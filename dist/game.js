@@ -2321,10 +2321,10 @@ function triggerGuard(x,z0,z1,top,col){
 let breakAngle=0;
 // Magazine swap shared by the pistol, SMG and carbine: hand presses the release, the old mag falls,
 // a fresh one comes up from the pouch and seats, then the hand moves on to the weapon's own action.
-function magSwap(p,rest,seat,action){
+function magSwap(p,rest,seat,action,rake=0){
  const pouch=[seat[0]-.22,-.80,.45];
  const hand=keyPath(p,[[0,rest],[.10,add3(seat,[-.04,-.02,0])],[.14,add3(seat,[-.06,-.12,-.02])],[.26,pouch],[.32,pouch],
-   [.48,add3(seat,[-.01,-.17,-.03])],[.56,seat],[.60,seat],...action]);
+   [.44,add3(seat,[-.01,-.24,-.03-.24*rake])],[.50,add3(seat,[0,-.12,-.12*rake])],[.56,seat],[.60,seat],...action]);
  const dropped=p>=.14?fall((p-.14)*reloadTotal):0;
  return {hand,dropped,carried:p>=.30&&p<.56,offset:[hand[0]-seat[0],hand[1]-seat[1],hand[2]-seat[2]],empty:p>=.14&&p<.30};
 }
@@ -2340,7 +2340,7 @@ function makeWeaponModel(age,p,handling){
  if(weapon===0){
    // Compact striker pistol: the slide snaps back on every shot, locks open on empty and is racked after a reload.
    const seat=[x-.005,-.50,.585];
-   const swap=r?magSwap(p,[x-.26,-.78,.45],seat,[[.68,[x-.035,-.12,.64]],[.74,[x-.035,-.12,.64]],[.79,[x-.035,-.12,.53]],[.83,[x-.08,-.09,.49]],[.96,[x-.26,-.78,.45]]]):null;
+   const swap=r?magSwap(p,[x-.26,-.78,.45],seat,[[.68,[x-.035,-.12,.64]],[.74,[x-.035,-.12,.64]],[.79,[x-.035,-.12,.53]],[.83,[x-.08,-.09,.49]],[.96,[x-.26,-.78,.45]]],.21):null;
    const fire=age<.032?age/.032*.12:age<.11?.12*(1-(age-.032)/.078):0;
    const locked=ammo===0&&!(r&&p>.80)?.12:0;
    const rack=r?.12*span(p,.74,.79)*(1-span(p,.80,.815)):0;
@@ -2357,10 +2357,14 @@ function makeWeaponModel(age,p,handling){
    box(x,-.166,.95-s,.014,.022,.02,black);
    box(x,-.145,.95-s,.008,.004,.012,accent);
    for(const side of [-1,1])box(x+side*.024,-.166,.56-s,.016,.022,.024,black);
-   const mag=o=>{box(x+o[0],-.445+o[1],.585+o[2],.066,.16,.084,'3b4350');box(x+o[0],-.455+o[1],.585+o[2],.076,.012,.094,black)};
+   // Raked to follow the grip so the magazine stays inside it.
+   const mag=o=>{
+     prism(x+o[0],.066,[[.575+o[2],-.27+o[1]],[.655+o[2],-.27+o[1]],[.618+o[2],-.445+o[1]],[.538+o[2],-.445+o[1]]],'3b4350');
+     prism(x+o[0],.076,[[.533+o[2],-.445+o[1]],[.623+o[2],-.445+o[1]],[.623+o[2],-.457+o[1]],[.533+o[2],-.457+o[1]]],black);
+   };
    if(!swap||p<.14)mag([0,0,0]);
    else{
-     if(swap.dropped<1.4)mag([-.02*swap.dropped,-swap.dropped,.05*swap.dropped]);
+     if(swap.dropped<1.4)mag([-.02*swap.dropped,-swap.dropped,-.21*Math.min(swap.dropped,.25)]);
      if(swap.carried)mag(swap.offset);else if(!swap.empty)mag([0,0,0]);
      if(p<.96)work=swap.hand;
    }
