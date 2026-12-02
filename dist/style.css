@@ -59,3 +59,26 @@ body{overflow:hidden;background:#162634}body header,body footer{display:none}mai
   background: #813749;
   color: #fff0ed;
 }
+
+#bossBar {
+  position: absolute;
+  top: clamp(108px, 20vh, 132px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(560px, calc(100% - 32px));
+  pointer-events: none;
+  z-index: 3;
+  filter: drop-shadow(0 2px 6px #000a);
+}
+#bossBar .boss-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px; color: #f6d78a; letter-spacing: .14em; }
+#bossBar .boss-head b { font-size: clamp(.78rem, 2.6vw, 1rem); }
+#bossBar .boss-head small { font-size: clamp(.6rem, 2vw, .75rem); color: #e9dcc4; }
+#bossBar .boss-track { position: relative; height: 12px; border: 2px solid #f6d78a; border-radius: 3px; background: #1a1622cc; overflow: hidden; }
+#bossBar .boss-track i { position: absolute; inset: 0 auto 0 0; width: 100%; background: linear-gradient(#f8d36a, #c98b2c); transition: width .12s linear; }
+#bossBar .boss-track span { position: absolute; top: 0; bottom: 0; width: 2px; background: #1a1622; }
+#bossBar[data-phase="2"] .boss-track i { background: linear-gradient(#ff9d52, #c4501f); }
+#bossBar[data-phase="3"] .boss-track i { background: linear-gradient(#ff5a4a, #9c1626); animation: boss-rage .5s steps(2) infinite; }
+#bossBar[data-phase="3"] .boss-head b { color: #ff8f7a; }
+@keyframes boss-rage { 50% { filter: brightness(1.35); } }
+@media (prefers-reduced-motion: reduce) { #bossBar[data-phase="3"] .boss-track i { animation: none; } }
+@media (max-height: 520px) { #bossBar { top: 96px; width: min(50vw, 420px); } #bossBar .boss-track { height: 9px; } }
