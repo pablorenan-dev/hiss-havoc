@@ -36,6 +36,9 @@ body{overflow:hidden;background:#162634}body header,body footer{display:none}mai
 }
 .blood-moon .stats .round b { color: #ffa38c; }
 .blood-moon #notice { background: #3a1a22ee; color: #ffd0bd; }
+.red-wave .stats .round b { color: #ff7a4a; }
+.red-wave #notice { background: #4a140eee; color: #ffd2a8; }
+.red-wave #moonTag { background: #5a1410ee; color: #ffc08a; }
 
 #blood-effect {
   display: inline-flex;
