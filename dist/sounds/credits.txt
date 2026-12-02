@@ -1,0 +1,21 @@
+Hiss Havoc — créditos de áudio
+
+Disparos de pistola, SMG, Boomstick, carabina, sniper e Pump Shotgun
+Gunshot Sounds — Vincent Sevedge (Tabasco), 2009
+https://opengameart.org/content/gunshot-sounds
+CC BY 3.0 — https://creativecommons.org/licenses/by/3.0/
+Trechos isolados, filtrados, mixados e ajustados em velocidade.
+
+Disparo da Raygun — síntese original com Web Audio.
+
+Disparos do revólver
+Gunshots — kurt
+https://opengameart.org/content/gunshots
+CC0 1.0 — https://creativecommons.org/publicdomain/zero/1.0/
+Trechos de 22 Magnum.wav combinados com gravações de CZ-52 da coleção de Vincent Sevedge e uma camada de graves.
+
+Ação da Pump Shotgun e recargas
+Gun reload sounds — SpringySpringo
+https://opengameart.org/content/gun-reload-sounds
+CC0 1.0 — https://creativecommons.org/publicdomain/zero/1.0/
+Conversão para Opus e ajuste de nível.
