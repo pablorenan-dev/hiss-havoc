@@ -109,6 +109,16 @@ function nightPass(){
    const glow=weapon===5?'7dffbe':'ffc27a',n=parseInt(glow,16),k=muzzle*2.4;
    active.push({x:cam.x+Math.sin(cam.yaw)*1.4,y:cam.y,z:cam.z+Math.cos(cam.yaw)*1.4,r2:64,inv:1/64,r:(n>>16&255)/255*k,g:(n>>8&255)/255*k,b:(n&255)/255*k});
  }
+ for(const e of mobs){
+   if(e.type!==redId||spawnProgress(e)<1)continue;
+   const k=e.rage?.95+.25*Math.sin(clock*16):.42;
+   active.push({x:e.x,y:(e.y??0)+.7,z:e.z,r2:9,inv:1/9,r:1*k,g:.32*k,b:.12*k});
+ }
+ for(let i=embers.length-1,n=0;i>=0&&n<10;i--){
+   const ember=embers[i],fade=1-ember.t/ember.life;if(fade<.25)continue;n++;
+   const k=fade*(.75+.25*Math.sin(clock*11+ember.spin));
+   active.push({x:ember.x,y:floorHeight(ember.x,ember.z)+.3,z:ember.z,r2:2.6,inv:1/2.6,r:.95*k,g:.4*k,b:.08*k});
+ }
  for(const f of fx){
    if(f.r<1||f.ring)continue;
    const n=parseInt(f.color,16),k=f.t/f.life*1.6,radius=f.r*2.8;
@@ -430,10 +440,10 @@ function city(){layer=map;
  storefront(8.2,-25.1,8.4,5.2,'4d4537','6b5a2a');
  planter(-10,-8.6,4.2,1.2);planter(0,-8.6,5,1.2);planter(10,-8.6,4.2,1.2);
  fountain(0,-19.6);
- facingNorth(-24.6,()=>shop(-6,-24.6,0,'c26873','VITALIDADE • 900'));
- facingNorth(-24.6,()=>shop(6,-24.6,1,'79c491','SPEEDRELOAD • 750'));
- shop(0,-9.72,2,'a381cb','CAIXA • 500');
- shop(-10,-9.66,antiCreeperId,'98dbad','ANTI-CREEPER • 1100');
+ facingNorth(-24.6,()=>shop(-6,-24.6,0,'c26873','VITALIDADE • '+offers[0].cost));
+ facingNorth(-24.6,()=>shop(6,-24.6,1,'79c491','SPEEDRELOAD • '+offers[1].cost));
+ shop(0,-9.72,2,'a381cb','CAIXA • '+offers[2].cost);
+ shop(-10,-9.66,antiCreeperId,'98dbad','ANTI-CREEPER • '+offers[8].cost);
  lamp(-12.3,-14,5,-1);lamp(12.3,-20,5,1);lamp(12.3,-13,5,1);lamp(-12.3,-21,5,-1);
  manhole(-10.4,-23.4,'start');manhole(10.4,-23.4,'start');
 
@@ -469,17 +479,17 @@ function city(){layer=map;
  for(const [x,z] of [[-20.4,21.3],[20.4,21.3],[-20.4,-6.2],[20.4,-6.2],[-20.6,6],[20.6,6]])manhole(x,z,'start');
 }
 const offers=[
- {name:'Vitalidade',cost:900,desc:'Aumenta a vida máxima de 100 para 160 e enche a barra.'},
- {name:'Speedreload',cost:750,desc:'Reduz o tempo de recarga em 45%.'},
- {name:'Caixa surpresa',cost:500,desc:'Sorteia uma arma diferente da equipada. Preenche um slot vazio ou troca a arma ativa.'},
+ {name:'Vitalidade',cost:2000,desc:'Aumenta a vida máxima de 100 para 160 e enche a barra.'},
+ {name:'Speedreload',cost:1500,desc:'Reduz o tempo de recarga em 45%.'},
+ {name:'Caixa surpresa',cost:950,desc:'Sorteia uma arma diferente da equipada. Preenche um slot vazio ou troca a arma ativa.'},
  null,
- {name:'Double Bullets',cost:1200,desc:'Cada tiro dispara o dobro de projéteis com uma bala do carregador.'},
- {name:'Bull Potion',cost:1300,desc:'Libera o terceiro slot para uma arma da caixa.'},
- {name:'Revive',cost:1100,desc:'Ao cair, volta com 65% da vida e 3 segundos de proteção. Consome a bebida.'},
- {name:'Stamina+',cost:800,desc:'Aumenta a stamina máxima de 100 para 155 e enche a barra.'},
- {name:'Anti-Creeper',cost:1100,desc:'Três cargas de spray. Elimina automaticamente Creepers que armarem uma explosão atrás de ti.'},
- {name:'Colete balístico',cost:1000,desc:'Reduz em 25% o dano das cobras pelo resto da partida.'},
- {name:'Granadas de pulso',cost:850,desc:'Mais dano em área, desacelera as cobras e aumenta a capacidade para cinco.'}
+ {name:'Double Bullets',cost:2000,desc:'Cada tiro dispara o dobro de projéteis com uma bala do carregador.'},
+ {name:'Bull Potion',cost:2500,desc:'Libera o terceiro slot para uma arma da caixa.'},
+ {name:'Revive',cost:1500,desc:'Ao cair, volta com 65% da vida e 3 segundos de proteção. Consome a bebida.'},
+ {name:'Stamina+',cost:1200,desc:'Aumenta a stamina máxima de 100 para 155 e enche a barra.'},
+ {name:'Anti-Creeper',cost:1500,desc:'Três cargas de spray. Elimina automaticamente Creepers que armarem uma explosão atrás de ti.'},
+ {name:'Colete balístico',cost:2000,desc:'Reduz em 25% o dano das cobras pelo resto da partida.'},
+ {name:'Granadas de pulso',cost:1500,desc:'Mais dano em área, desacelera as cobras e aumenta a capacidade para cinco.'}
 ];
 let boxDraw=null,boostLanding=false;
 const specials=['Queima por dois segundos','Ralentiza a cobra atingida','Onda de choque empurra cobras próximas','Perfura uma segunda cobra','Perfura até cinco cobras e marca as sobreviventes','Explosão de plasma ampliada','Restaura 8 de vida em eliminações','Chumbo pesado desacelera os alvos','Estabiliza o recuo em 35%','Campo elétrico maior, com um pulso a mais'];
@@ -490,13 +500,22 @@ const antiCreeperId=8,vestId=9,grenadeId=10;
 const grenadeLimit=()=>perks.has(grenadeId)?5:4;
 const bloodMoonRound=12;
 let bloodMoon=false;
+// Difficulty curve. Health grows by a flat amount per wave and, after wave 8, by 8% compounding per wave.
+const redId=5,redRage=.55,redWaveEvery=8;
+let redWave=false,embers=[],roundDrops=0,dryKills=0;
+const isRedWave=r=>r>=redWaveEvery&&r%redWaveEvery===0&&r!==bloodMoonRound;
+const healthScale=r=>Math.pow(1.08,Math.max(0,r-8));
+const snakeHealth=(type,r)=>type===4?breeds[4].hp+(r-1)*.35:(breeds[type].hp+(r-1)*.75)*healthScale(r);
+const snakePace=r=>1+Math.min(r-1,18)*.07;
+const woundScale=r=>1+Math.max(0,r-5)*.03;
+const packCost=3500,pulseRefillCost=600;
 const sniperId=4,lmgId=8,crossbowId=9;
 const verticalLimit=Math.PI/2;
 let regenDelay=0,weaponSwap=null,reloadTotal=0;
 const spawnDuration=.68,creeperFuse=1.55,creeperBlastRadius=3.5;
 let antiCreeperCharges=0,knifeTime=0;
 let perks=new Set(),slots=[{weapon:0,ammo:12},null],active=0,maxHP=100,damageFlash=0,hitFlash=0;
-const breeds=[{name:'Jiboia',body:'96d867',belly:'f6ddb0',hp:2,speed:2.70,size:1.17},{name:'Cuspidora',body:'69c0f0',belly:'f7e7b7',hp:1,speed:3.50,size:.88},{name:'Couraçada',body:'b891d1',belly:'f3cadb',hp:9,speed:2.05,size:1.43},{name:'Saltante',body:'f5ce52',belly:'fff0a1',hp:3,speed:3.1,size:1.04},{name:'Creeper',body:'385b36',belly:'4a5635',hp:3,speed:8,size:.68}];
+const breeds=[{name:'Jiboia',body:'96d867',belly:'f6ddb0',hp:2,speed:2.70,size:1.17},{name:'Cuspidora',body:'69c0f0',belly:'f7e7b7',hp:1,speed:3.50,size:.88},{name:'Couraçada',body:'b891d1',belly:'f3cadb',hp:9,speed:2.05,size:1.43},{name:'Saltante',body:'f5ce52',belly:'fff0a1',hp:3,speed:3.1,size:1.04},{name:'Creeper',body:'385b36',belly:'4a5635',hp:3,speed:8,size:.68},{name:'Vermelha',body:'b3222a',belly:'ffb067',hp:6,speed:2.85,size:1.12}];
 // Upward camera kick in radians, indexed by equipped weapon.
 const recoilByWeapon=[.055,.038,.36,.088,.16,.047,.13,.20,.11,.033];
 let recoilX=0,recoilZ=0,sprayIndex=0,lastShot=-Infinity,lastShotWeapon=-1;
@@ -562,7 +581,7 @@ function recoverHealth(dt){
  regenDelay=Math.max(0,regenDelay-dt);
  if(!elapsed||hp>=maxHP)return;
  const before=Math.ceil(hp);
- hp=Math.min(maxHP,hp+7*elapsed);
+ hp=Math.min(maxHP,hp+6*elapsed);
  if(Math.ceil(hp)!==before)updateLifeHud();
 }
 function hud(){
@@ -572,14 +591,19 @@ function hud(){
  }));
 $('wave').textContent=String(round).padStart(2,'0');$('score').textContent=String(points).padStart(6,'0');updateLifeHud();for(let i=0;i<3;i++){$('slot'+i).hidden=i>=slotLimit();$('slot'+i).textContent=(i+1)+' '+(i===active?guns[weapon].name:slots[i]?guns[slots[i].weapon].name:'Vazio');$('slot'+i).setAttribute('aria-pressed',String(active===i))}$('weapon').textContent=guns[weapon].name.toUpperCase()+(packed?' ★':'');$('ammo').innerHTML=(reloading?'··':ammo)+' <i>/ '+reserve+'</i>';$('bombs').textContent=perks.has(grenadeId)?'◆ '+grenades+' PULSO':'◆ '+grenades+' GRANADA'+(grenades===1?'':'S');$('power').textContent=insta>0?'INSTA-KILL · '+Math.ceil(insta)+' s':''}
 function setMode(m){mode=m;document.body.dataset.state=m;aimed=false;zoom=0;document.querySelector('[data-act=aim]').setAttribute('aria-pressed','false');$('headline').innerHTML=m==='paused'?'PAUSA':m==='over'?'FIM DE<br><em>JOGO</em>':'HISS<br><em>HAVOC</em>';$('summary').textContent=m==='over'?'Tu chegou à onda '+round+'.':m==='paused'?'Partida pausada na onda '+round+'.':'Sobrevive às ondas de cobras gigantes pelas ruas da vila.';held=touchFire=runTouch=jumpTouch=false;keys={};stick={x:0,z:0};$('go').hidden=m==='live';$('touch').classList.toggle('live',m==='live');$('arena').classList.toggle('livearena',m==='live');$('go').textContent=m==='over'?'↻  JOGAR DE NOVO':m==='paused'?'▶  CONTINUAR':'▶  JOGAR';if(m!=='live'){stopReloadSound();if(document.pointerLockElement)document.exitPointerLock();$('use').style.display='none'}}
-function reset(){stopReloadSound();resetDistricts();weaponSwap=null;reloadTotal=0;dashTime=dashCooldown=dashBlend=dashSpeed=queuedJump=hopGrace=0;onGround=true;regenDelay=0;antiCreeperCharges=0;$('spray-effect').classList.remove('active');$('reviveEffect').classList.remove('active');knifeTime=bootTime=0;slideTime=slideCooldown=slideBlend=slideX=slideZ=slideSpeed=0;boxDraw=null;boostLanding=false;$('pickup').className='';velocityX=velocityZ=jumpHeight=jumpSpeed=landing=cameraRoll=sprintBlend=turnLean=0;recoilX=recoilZ=sprayIndex=0;lastShot=-Infinity;lastShotWeapon=-1;smoke=[];blood=[];projectiles=[];electricFields=[];Object.assign(cam,{x:0,y:1.8,z:-15,yaw:0,pitch:.035});round=1;points=500;reserve=36;packed=false;insta=kills=0;drops=[];maxHP=hp=100;damageFlash=hitFlash=0;perks.clear();active=0;slots=[{weapon:0,ammo:12},null];weapon=0;ammo=12;grenades=2;stamina=100;walk=step=inv=cool=reloading=interlude=0;mobs=[];bombs=[];venom=[];fx=[];beginRound();hud()}
+function reset(){stopReloadSound();resetDistricts();weaponSwap=null;reloadTotal=0;dashTime=dashCooldown=dashBlend=dashSpeed=queuedJump=hopGrace=0;onGround=true;regenDelay=0;antiCreeperCharges=0;$('spray-effect').classList.remove('active');$('reviveEffect').classList.remove('active');knifeTime=bootTime=0;slideTime=slideCooldown=slideBlend=slideX=slideZ=slideSpeed=0;boxDraw=null;boostLanding=false;$('pickup').className='';velocityX=velocityZ=jumpHeight=jumpSpeed=landing=cameraRoll=sprintBlend=turnLean=0;recoilX=recoilZ=sprayIndex=0;lastShot=-Infinity;lastShotWeapon=-1;smoke=[];blood=[];projectiles=[];embers=[];roundDrops=dryKills=0;electricFields=[];Object.assign(cam,{x:0,y:1.8,z:-15,yaw:0,pitch:.035});round=1;points=500;reserve=36;packed=false;insta=kills=0;drops=[];maxHP=hp=100;damageFlash=hitFlash=0;perks.clear();active=0;slots=[{weapon:0,ammo:12},null];weapon=0;ammo=12;grenades=2;stamina=100;walk=step=inv=cool=reloading=interlude=0;mobs=[];bombs=[];venom=[];fx=[];beginRound();hud()}
 function beginRound(){
- bloodMoon=round===bloodMoonRound;
- spawnLeft=6+round*3+(bloodMoon?10:0);
- spawnDelay=.3;interlude=0;
+ bloodMoon=round===bloodMoonRound;redWave=isRedWave(round);
+ spawnLeft=redWave?Math.round(5+round*.75):Math.round(6+round*3.6+round*round*.08)+(bloodMoon?10:0);
+ spawnDelay=redWave?1.5:.3;interlude=0;roundDrops=0;
  $('arena').classList.toggle('blood-moon',bloodMoon);
- $('moonTag').hidden=!bloodMoon;
- if(bloodMoon){
+ $('arena').classList.toggle('red-wave',redWave);
+ $('moonTag').hidden=!bloodMoon&&!redWave;
+ $('moonTag').textContent=redWave?'ONDA VERMELHA':'LUA DE SANGUE';
+ if(redWave){
+   tell('ONDA VERMELHA · '+String(round).padStart(2,'0'),3.2);
+   sound(130,.8,'sawtooth');sound(196,.6,'triangle');
+ }else if(bloodMoon){
    tell('LUA DE SANGUE · ONDA 12',3.2);
    sound(97,.72,'triangle');sound(147,.58,'sine');
  }else{
@@ -640,7 +664,9 @@ function spawn(){
  const roll=Math.random();
  const creepAllowed=round>=4&&mobs.filter(enemy=>enemy.type===4).length<(round<9?1:2);
  const leapChance=bloodMoon?.30:.26,armorChance=bloodMoon?.52:.40;
- const type=creepAllowed&&roll<.10?4:round>=3&&roll<leapChance?3:round>=3&&roll<armorChance?2:roll>.57&&round>=2?1:0;
+ const reds=mobs.filter(enemy=>enemy.type===redId).length;
+ const redAllowed=round>=7&&reds<(round<14?1:2)&&Math.random()<(round<12?.06:.09);
+ const type=redWave?redId:redAllowed?redId:creepAllowed&&roll<.10?4:round>=3&&roll<leapChance?3:round>=3&&roll<armorChance?2:roll>.57&&round>=2?1:0;
  const breed=breeds[type];
  const reach=openZones();
  const pool=[];let total=0;
@@ -659,8 +685,10 @@ function spawn(){
    if(blocked(x,z,.75)||Math.hypot(x-cam.x,z-cam.z)<12||
       districts.some(d=>d.open<1&&Math.abs(x-d.x)<d.width/2&&Math.abs(z-d.z)<d.depth/2)||
       mobs.some(e=>Math.hypot(x-e.x,z-e.z)<1.6))continue;
-   mobs.push({x,z,type,hp:breed.hp+Math.floor((round-1)*(type===4?.32:.65)),
+   const health=Math.round(snakeHealth(type,round)*(redWave?.8:1)*2)/2;
+   mobs.push({x,z,type,hp:health,maxHp:health,
      phase:Math.random()*6,spit:1.5+Math.random(),spawnAt:clock});
+   if(type===redId)sound(150,.4,'sawtooth');
    return true;
  }
  return false;
@@ -800,7 +828,7 @@ function slither(enemy,tx,tz,speed,dt){
  move(enemy,dx*advance*(1-effort*.45),dz*advance*(1-effort*.45),.40);
  enemy.phase+=dt*speed*3.4*(1+effort*.9);
 }
-function wound(message,amount=28){if(inv>0||mode!=='live')return;regenDelay=4.5;hp=Math.max(0,hp-amount*(perks.has(vestId)?.75:1));damageFlash=.46;inv=.75;sound(98,.19,'triangle');hud();tell(message,.8);if(!hp&&perks.delete(6)){hp=Math.ceil(maxHP*.65);inv=3;hud();tell('REVIVE · DE VOLTA',2);
+function wound(message,amount=32){if(inv>0||mode!=='live')return;regenDelay=5.5;hp=Math.max(0,hp-amount*woundScale(round)*(perks.has(vestId)?.75:1));damageFlash=.46;inv=.75;sound(98,.19,'triangle');hud();tell(message,.8);if(!hp&&perks.delete(6)){hp=Math.ceil(maxHP*.65);inv=3;hud();tell('REVIVE · DE VOLTA',2);
  const effect=$('reviveEffect');effect.classList.remove('active');void effect.offsetWidth;effect.classList.add('active');
  sound(523,.55);sound(784,.72);return}if(!hp){setMode('over');tell('Fim de jogo · Onda '+round,999)}}
 // Ground hazards reach only as high as their radius, using the closest point on the player.
@@ -890,6 +918,35 @@ function settle(e,dt){
  const slope=e.fall?0:clamp((floorHeight(e.x+sin*.7,e.z+cos*.7)-floorHeight(e.x-sin*.7,e.z-cos*.7))/1.4,-.8,.8);
  e.slope=mix(e.slope||0,slope,1-Math.exp(-10*dt));
 }
+// Cobra vermelha: leaves embers behind it. Below 55% health it enters a fury: faster, harder bites, a denser trail.
+function enrage(e){
+ e.rage=true;
+ fx.push({x:e.x,y:floorHeight(e.x,e.z)+.5,z:e.z,t:.45,life:.45,r:1.6,color:'ff6a2a'});
+ fx.push({x:e.x,y:floorHeight(e.x,e.z)+.1,z:e.z,t:.5,life:.5,r:2.2,color:'ff8a3a',ring:true});
+ sound(120,.55,'sawtooth');sound(240,.3,'square');
+ if(Math.hypot(e.x-cam.x,e.z-cam.z)<26)tell('A cobra vermelha entrou em fúria!',1.4);
+}
+function scorch(e,moved){
+ e.trail=(e.trail||0)+moved;
+ const gap=e.rage?.55:.95;
+ if(e.trail<gap)return;
+ e.trail=0;
+ const back=breeds[redId].size*.9,heading=e.heading??0;
+ const x=e.x-Math.sin(heading)*back,z=e.z-Math.cos(heading)*back;
+ embers.push({x,z,t:0,life:e.rage?6:3.6,spin:Math.random()*TAU});
+ if(embers.length>220)embers.shift();
+}
+function updateEmbers(dt){
+ for(const ember of embers)ember.t+=dt;
+ embers=embers.filter(ember=>ember.t<ember.life);
+ if(inv>0)return;
+ const floor=floorHeight(cam.x,cam.z);
+ if(jumpHeight-floor>.35)return;
+ for(const ember of embers){
+   if(ember.t<.25||ember.t>ember.life-.3)continue;
+   if(Math.hypot(cam.x-ember.x,cam.z-ember.z)<.72&&Math.abs(floorHeight(ember.x,ember.z)-floor)<.4){wound('Brasas da cobra vermelha',10);return}
+ }
+}
 function chase(e,dt){
  settle(e,dt);
  if(spawnProgress(e)<1)return;
@@ -924,9 +981,12 @@ if(e.type===1){e.spit-=dt;if(e.spit<=0&&dist>2&&dist<17){
 let src=parts(e).h,dx=cam.x-src[0],dz=cam.z-src[2],len=Math.hypot(dx,dz);
 if(len>.01&&rayBlock(src,[dx/len,0,dz/len])>len){venom.push({src,x:cam.x,z:cam.z,t:0,duration:clamp(len/9,.85,1.65)});e.spit=3.8;sound(410,.15)}
 }}
-if(dist<1.2&&canBite(e)&&attackLine()){wound('Mordida');return}
- const speed=breeds[e.type].speed*(e.slow>0?.48:1)*(1+Math.min(round-1,20)*.064)*(bloodMoon?1.14:1);
+if(e.type===redId&&!e.rage&&e.hp<e.maxHp*redRage)enrage(e);
+if(dist<1.2&&canBite(e)&&attackLine()){wound(e.rage?'Mordida em fúria':'Mordida',e.rage?44:32);return}
+ const speed=breeds[e.type].speed*(e.rage?1.75:1)*(e.slow>0?.48:1)*snakePace(round)*(bloodMoon?1.14:1);
+ const ox=e.x,oz=e.z;
  slither(e,cam.x,cam.z,speed,dt);
+ if(e.type===redId)scorch(e,Math.hypot(e.x-ox,e.z-oz));
 }
 function parts(e){
  const s=breeds[e.type].size,angle=e.heading??Math.atan2(cam.x-e.x,cam.z-e.z),w=Math.sin(e.phase)*.10;
@@ -945,14 +1005,19 @@ function snake(e){
    let r=(.34*(1-t**1.8)+.014)*s,ring=[];
    for(let i=0;i<8;i++){let ang=i*TAU/8,side=r*Math.cos(ang);ring.push([center[0]+side*dz/len,center[1]+r*.8*Math.sin(ang),center[2]-side*dx/len])}
    rings.push(ring);
-   if(j)for(let i=0;i<8;i++){let k=(i+1)%8;face([rings[j-1][i],rings[j-1][k],ring[k],ring[i]],i>4?b.belly:e.type===4&&(j+i)%4===0?'263a2b':b.body,(j%4===2?.9:1)*(.90+.16*Math.sin((i+.5)*TAU/8)))}
+   if(j)for(let i=0;i<8;i++){let k=(i+1)%8;face([rings[j-1][i],rings[j-1][k],ring[k],ring[i]],i>4?b.belly:e.type===4&&(j+i)%4===0?'263a2b':e.type===redId&&(j+i)%3===0?(e.rage&&Math.sin(clock*14+j)>0?'ffb347':'7a1414'):b.body,(j%4===2?.9:1)*(.90+.16*Math.sin((i+.5)*TAU/8)))}
  }
  if(armor(e)){for(let k=-1;k<=1;k++)blob(...p(k*.31,1.38,.15),.19*s,.17*s,.32*s,'80915a',7,4)}
- blob(...h,.6*s,.45*s,.55*s,(e.windup>0||e.fuse>0)&&Math.sin(clock*25)>0?'fff6b9':b.body,12,6);let y=headY;
+ blob(...h,.6*s,.45*s,.55*s,(e.windup>0||e.fuse>0)&&Math.sin(clock*25)>0?'fff6b9':e.rage&&Math.sin(clock*18)>0?'ff5a1f':b.body,12,6);let y=headY;
  const detail=(a,yy,z,rx,ry,rz,c)=>blob(...p(a+w,yy,z+.38),rx*s,ry*s,rz*s,c,8,4);
- for(let side of [-1,1]){detail(side*.30,y+.07,.42,.11,.14,.1,'2e2531');detail(side*.30-.025,y+.12,.50,.037,.04,.03,'fff9ef');detail(side*.43,y-.08,.34,.10,.06,.075,'f4a0aa')}
+ for(let side of [-1,1]){detail(side*.30,y+.07,.42,.11,.14,.1,e.type===redId?'ffd23a':'2e2531');detail(side*.30-.025,y+.12,.50,.037,.04,.03,'fff9ef');detail(side*.43,y-.08,.34,.10,.06,.075,'f4a0aa')}
  detail(0,y-.10,.55,.086,.022,.025,'755464');detail(.02,y-.17,.58,.028,.062,.040,'ed839a');
  if(e.type===2)for(let j=-1;j<=1;j++)detail(j*.23,y+.40,-.04,.10,.13,.10,'e3c1f2');
+ if(e.type===redId){
+   // Horned crest over the head and a row of spines down the back.
+   for(const side of [-1,1])detail(side*.24,y+.36,.12,.07,.19,.07,'3a0c0c');
+   for(let j=1;j<6;j++){const c=spine(j*.13);blob(c[0],c[1]+.27*s*(1-j*.11),c[2],.06*s,.13*s*(1-j*.1),.06*s,e.rage?'ffb347':'5c0f0f',5,3)}
+ }
 }
 
 function rayBlock(origin,dir){let nearest=150;for(const b of blockers){if(b.open)continue;let lo=0,hi=150;for(let [o,d,min,max] of [[origin[0],dir[0],b.x-b.w,b.x+b.w],[origin[1],dir[1],0,b.h],[origin[2],dir[2],b.z-b.d,b.z+b.d]]){if(Math.abs(d)<.000001){if(o<min||o>max){hi=-1;break}}else{let a=(min-o)/d,c=(max-o)/d;lo=Math.max(lo,Math.min(a,c));hi=Math.min(hi,Math.max(a,c))}}if(hi>=lo)nearest=Math.min(nearest,lo)}return nearest}
@@ -963,7 +1028,9 @@ function damage(e,qty,instant=false,sniper=false,origin=cam,impact=null){
  if(bloodEnabled&&impact)emitBlood(e,impact);
  const resistance=armor(e,origin)&&!sniper?.35:1;
  e.hp-=instant?e.hp:qty*resistance*(e.mark>0?1.32:1);if(e.hp<=0){mobs.splice(mobs.indexOf(e),1);points+=44+e.type*10;
-if(++kills%5===0)drops.push({x:e.x,z:e.z,time:19,kind:kills%15===0?'insta':'ammo'});sound(180,.16,'triangle');sound(860,.24,'sine');return true}return false}
+kills++;dryKills++;
+if(redWave&&!spawnLeft&&!mobs.some(other=>other.type===redId)){drops.push({x:e.x,z:e.z,time:25,kind:'ammo'});grenades=Math.min(grenadeLimit(),grenades+1)}
+else if(roundDrops<4&&(Math.random()<.085||dryKills>=14)){roundDrops++;const insta=round>=3&&dryKills<14&&Math.random()<.22;dryKills=0;drops.push({x:e.x,z:e.z,time:19,kind:insta?'insta':'ammo'})}sound(180,.16,'triangle');sound(860,.24,'sine');return true}return false}
 // A short crack over a filtered noise tail and a low body layer.
 const gunSampleNames=['pistol','smg','boomstick','carbine','sniper',null,'revolver','pump'];
 const gunSamples=Array.from({length:gunSampleNames.length},()=>[]);
@@ -1418,15 +1485,15 @@ function buy(){
  const id=near.id;
  if(id===grenadeId&&perks.has(grenadeId)){
    if(grenades>=grenadeLimit()){tell('Granadas cheias');return}
-   if(points<350){tell('Faltam '+(350-points)+' pontos');return}
-   points-=350;grenades=grenadeLimit();tell('Granadas repostas');hud();return;
+   if(points<pulseRefillCost){tell('Faltam '+(pulseRefillCost-points)+' pontos');return}
+   points-=pulseRefillCost;grenades=grenadeLimit();tell('Granadas repostas');hud();return;
  }
  if(id===3&&weaponSwap)return;
  if(id===2&&boxDraw){tell('A caixa está girando');return}
  if(id===3){
    if(packed){tell('Arma já melhorada');return}
-   if(points<1400){tell('Faltam '+(1400-points)+' pontos');return}
-   points-=1400;packed=true;ammo=magazineCapacity();reserve=weapon===crossbowId?12:ammo*3;stopReloadSound();reloading=reloadTotal=0;tell(specials[weapon],2);sound(880,.3);hud();return;
+   if(points<packCost){tell('Faltam '+(packCost-points)+' pontos');return}
+   points-=packCost;packed=true;ammo=magazineCapacity();reserve=weapon===crossbowId?12:ammo*3;stopReloadSound();reloading=reloadTotal=0;tell(specials[weapon],2);sound(880,.3);hud();return;
  }
  const {name,cost}=offers[id];
  if(perks.has(id)){tell('Melhoria ativa');return}
@@ -1595,7 +1662,7 @@ function update(dt){clock+=dt;damageFlash=Math.max(0,damageFlash-dt);hitFlash=Ma
 stamina=clamp(stamina+(run?-17:dashTime?0:17)*dt,0,maxStamina());$('energy').style.width=(stamina/maxStamina()*100)+'%';let speed=(aimed?2.2:run?6.2:3.45)*(weapon===lmgId?.90:1);
 movePlayer(dt,x,z,n,run,speed);recoverHealth(dt);
 cool=Math.max(0,cool-dt);kick=Math.max(0,kick-dt*7);inv=Math.max(0,inv-dt);if(reloading>0){reloading=Math.max(0,reloading-dt);if(!reloading){stopReloadSound();reloadTotal=0;const count=Math.min(magazineCapacity()-ammo,reserve);ammo+=count;reserve-=count;hud()}}if(held||touchFire)fire();
-if(announcement>0&&(announcement-=dt)<=0)tell('',0);if(spawnLeft){spawnDelay-=dt;if(spawnDelay<=0&&mobs.length<(bloodMoon?21:18)){if(spawn())spawnLeft--;spawnDelay=Math.max(.35,1.04-round*.075)*(bloodMoon?.8:1)}}else if(!mobs.length){if(!interlude){interlude=3;grenades=Math.min(grenadeLimit(),grenades+1);hp=Math.min(maxHP,hp+25);tell('Onda concluída! +1 granada',2.7);hud()}else if((interlude-=dt)<=0){round++;beginRound()}}
+if(announcement>0&&(announcement-=dt)<=0)tell('',0);updateEmbers(dt);if(spawnLeft){spawnDelay-=dt;if(spawnDelay<=0&&mobs.length<(redWave?6:Math.min(24,13+round)+(bloodMoon?4:0))){if(spawn())spawnLeft--;spawnDelay=redWave?Math.max(.9,1.8-round*.04):Math.max(.26,.96-round*.06)*(bloodMoon?.8:1)}}else if(!mobs.length){if(!interlude){interlude=3;grenades=Math.min(grenadeLimit(),grenades+1);hp=Math.min(maxHP,hp+15);tell('Onda concluída! +1 granada',2.7);hud()}else if((interlude-=dt)<=0){round++;beginRound()}}
 if(insta>0){insta=Math.max(0,insta-dt);$('power').textContent=insta?'INSTA-KILL · '+Math.ceil(insta)+' s':''}
 for(const drop of drops){
  drop.time-=dt;
@@ -1711,12 +1778,12 @@ function fixtureOffer(site){
  if(fixture==='door')return {name:'Portão · '+site.name,cost:site.cost,
    desc:'Abre a passagem para uma nova área. As cobras também passam a sair dos bueiros de lá.',
    status:site.open>=1?'Aberto':site.opening?'Abrindo…':''};
- if(fixture==='gate')return {name:'Portão · '+district.name,cost:650,
+ if(fixture==='gate')return {name:'Portão · '+district.name,cost:1000,
    desc:'Abre os dois acessos do setor e libera os equipamentos.',
    status:district.open===1?'Aberto':district.opening?'Abrindo…':''};
- if(fixture==='trap')return {name:'Grade elétrica',cost:400,desc:'Eletrifica os dois acessos por 14 s.',
+ if(fixture==='trap')return {name:'Grade elétrica',cost:600,desc:'Eletrifica os dois acessos por 14 s.',
    status:district.trap>0?Math.ceil(district.trap)+' s':district.open<1?'Abra o portão':''};
- return {name:'Torreta',cost:850,desc:'Ativa a torreta do segundo andar por 22 s. Dispara nas cobras que estiverem à vista.',
+ return {name:'Torreta',cost:1250,desc:'Ativa a torreta do segundo andar por 22 s. Dispara nas cobras que estiverem à vista.',
    status:district.turret>0?Math.ceil(district.turret)+' s':district.open<1?'Abra o portão':''};
 }
 function activateFixture(site){
@@ -1859,10 +1926,10 @@ function showNearbyOffer(){
  let offer,status='';
  if(near.fixture){offer=fixtureOffer(near);status=offer.status}
  else if(near.id===3){
-   offer={name:'Pack-a-Punch',cost:1400,desc:'Mais balas e disparos mais rápidos. '+specials[weapon]};
+   offer={name:'Pack-a-Punch',cost:packCost,desc:'Mais balas e disparos mais rápidos. '+specials[weapon]};
    if(packed)status='Ativa';
  }else if(near.id===grenadeId&&perks.has(grenadeId)){
-   offer={name:'Repor granadas de pulso',cost:350,desc:'Enche as cinco granadas.'};
+   offer={name:'Repor granadas de pulso',cost:pulseRefillCost,desc:'Enche as cinco granadas.'};
    if(grenades>=grenadeLimit())status='Cheias';
  }else{
    offer=offers[near.id];
@@ -1904,8 +1971,8 @@ function details(){layer=map;
  for(const [x,z,w,d] of [[-35,-13.5,12,7]]){ground(x,z,w,d,'5a4030',.01);ground(x,z,w-.4,.08,'cfc2a0',.02);ground(x,z,.08,d-.4,'cfc2a0',.02)}
  bigBuilding(-30,-25,12,12,6.4,'5b4a40','3a3432','ESCOLA');
  lookout(-1);
- facingNorth(-18.45,()=>shop(-26,-18.45,6,'7cb8da','REVIVE • 1100'));
- elevate(3.2,()=>shop(-42,-10.2,grenadeId,'91c3dc','GRANADAS DE PULSO • 850'));
+ facingNorth(-18.45,()=>shop(-26,-18.45,6,'7cb8da','REVIVE • '+offers[6].cost));
+ elevate(3.2,()=>shop(-42,-10.2,grenadeId,'91c3dc','GRANADAS DE PULSO • '+offers[10].cost));
  bus(-21,-37.55);
  tree(-44.55,-31,1.25);tree(-30,-38.55,1.2);
  lamp(-45.4,-28,5,-1);lamp(-12.6,-31,5,1);
@@ -1914,7 +1981,7 @@ function details(){layer=map;
  // Posto (sudeste)
  ground(28.8,-23.7,32.4,30.6,'2c3036',.004);ground(34,-4,22.2,8.6,'2c3036',.004);
  bigBuilding(30,-25,12,12,6,'464b52','2b2e33','OFICINA DO POSTO','garage');
- facingNorth(-18.45,()=>shop(34,-18.45,vestId,'87a9dc','COLETE • 1000'));
+ facingNorth(-18.45,()=>shop(34,-18.45,vestId,'87a9dc','COLETE • '+offers[9].cost));
  elevate(3.2,()=>shop(42,-10.2,7,'77c8bc','STAMINA+ • 800'));
  lookout(1);
  box(19,0,-13.5,4.4,.9,1.4,'5b5e64');box(19,.9,-13.5,1,1.6,.6,'b84a3a');hitbox(19,-13.5,4.4,1.4,2.5);
@@ -1926,9 +1993,9 @@ function details(){layer=map;
  for(const [x,z] of [[43.2,-37.2],[38.5,-5],[14.4,-37.6],[22,-37.6],[43.2,-1.2],[24.8,-1.4]])manhole(x,z,'se');
 
  // Portões compráveis
- addDoor('Escola',-12.3,-16.5,.6,6,750,['start','sw']);
- addDoor('Posto',12.3,-16.5,.6,6,750,['start','se']);
- addDoor('Capela',0,23.3,6,.6,1000,['start','north']);
+ addDoor('Escola',-12.3,-16.5,.6,6,1000,['start','sw']);
+ addDoor('Posto',12.3,-16.5,.6,6,1000,['start','se']);
+ addDoor('Capela',0,23.3,6,.6,1250,['start','north']);
 
  // Setores fechados ligam o sul ao norte pelo lado de fora
  addDistrict('Subestação',-33.95,8,'90b2a6');
@@ -1946,9 +2013,9 @@ function details(){layer=map;
  ground(0,31.3,90.8,15.4,'1e2a1f',.004);ground(-34,19.7,22.2,7.8,'1e2a1f',.004);ground(34,19.7,22.2,7.8,'1e2a1f',.004);
  ground(0,27,3.4,7.4,'4a453d',.01);ground(0,25.6,80,2.4,'3a3631',.009);
  chapel(0,35.5);
- shop(0,29.3,3,'7797db','PACK-A-PUNCH • 1400');
- shop(-16,38.55,4,'e0a24e','DOUBLE BULLETS • 1200');
- shop(16,38.55,5,'a780bd','BULL POTION • 1300');
+ shop(0,29.3,3,'7797db','PACK-A-PUNCH • '+packCost);
+ shop(-16,38.55,4,'e0a24e','DOUBLE BULLETS • '+offers[4].cost);
+ shop(16,38.55,5,'a780bd','BULL POTION • '+offers[5].cost);
  graveyard(-16,31,10,5);graveyard(16,31,10,5);
  shed(-34,30.5,7,4.5);shed(34,30.5,7,4.5);
  for(const [x,z] of [[-44.55,26],[44.55,26],[-26,38.6],[26,38.6]])tree(x,z,1.2);
@@ -2547,6 +2614,13 @@ if(boxDraw){
 for(let shot of venom){const u=clamp(shot.t/shot.duration,0,1),x=mix(shot.src[0],shot.x,u),z=mix(shot.src[2],shot.z,u),y=mix(shot.src[1],floorHeight(shot.x,shot.z)+.07,u)+3.7*4*u*(1-u);
  blob(x,y,z,.21,.24,.21,'3caff4',8,4);
  for(let i=0;i<24;i++){let a=i*TAU/24,b=(i+1)*TAU/24;let mark=(a,r)=>{const x=shot.x+Math.cos(a)*r,z=shot.z+Math.sin(a)*r;return [x,floorHeight(x,z)+.075,z]};face([mark(a,1.99),mark(b,1.99),mark(b,2.15),mark(a,2.15)],'7be8ff',.86+.14*Math.cos(u*20))}
+}for(const ember of embers){
+ const fade=1-ember.t/ember.life,grow=Math.min(1,ember.t*5),r=.62*grow*(.55+.45*fade);
+ if(r<.05)continue;
+ const y=floorHeight(ember.x,ember.z)+.06,hot=Math.sin(clock*13+ember.spin)>0;
+ const corner=(a,rr)=>[ember.x+Math.cos(ember.spin+a)*rr,y,ember.z+Math.sin(ember.spin+a)*rr];
+ face([corner(0,r),corner(1.4,r*.8),corner(3.1,r),corner(4.6,r*.85)],fade>.5?(hot?'ff8a2a':'ff5a1a'):'8a2a12',1.25);
+ if(fade>.3)face([corner(.7,r*.45),corner(2.2,r*.4),corner(3.8,r*.5),corner(5.3,r*.4)].map(([x,yy,z])=>[x,yy+.01,z]),hot?'ffe07a':'ffb347',1.3);
 }drawDistricts();
 for(const drop of drops)drawDrop(drop);
 for(const field of electricFields)drawElectricField(field);
