@@ -613,7 +613,7 @@ function hud(){
  }));
 $('wave').textContent=String(round).padStart(2,'0');$('score').textContent=String(points).padStart(6,'0');updateLifeHud();for(let i=0;i<3;i++){$('slot'+i).hidden=i>=slotLimit();$('slot'+i).textContent=(i+1)+' '+(i===active?guns[weapon].name:slots[i]?guns[slots[i].weapon].name:'Vazio');$('slot'+i).setAttribute('aria-pressed',String(active===i))}$('weapon').textContent=guns[weapon].name.toUpperCase()+(packed?' ★':'');$('ammo').innerHTML=(reloading?'··':ammo)+' <i>/ '+reserve+'</i>';$('bombs').textContent=perks.has(grenadeId)?'◆ '+grenades+' PULSO':'◆ '+grenades+' GRANADA'+(grenades===1?'':'S');$('power').textContent=powerText()}
 function setMode(m){mode=m;document.body.dataset.state=m;aimed=false;zoom=0;document.querySelector('[data-act=aim]').setAttribute('aria-pressed','false');$('headline').innerHTML=m==='paused'?'PAUSA':m==='over'?'FIM DE<br><em>JOGO</em>':'HISS<br><em>HAVOC</em>';$('summary').textContent=m==='over'?'Tu chegou à onda '+round+'.':m==='paused'?'Partida pausada na onda '+round+'.':'Sobrevive às ondas de cobras gigantes pelas ruas da vila.';held=touchFire=runTouch=jumpTouch=false;keys={};stick={x:0,z:0};$('go').hidden=m==='live';$('touch').classList.toggle('live',m==='live');$('arena').classList.toggle('livearena',m==='live');$('go').textContent=m==='over'?'↻  JOGAR DE NOVO':m==='paused'?'▶  CONTINUAR':'▶  JOGAR';if(m!=='live'){stopReloadSound();if(document.pointerLockElement)document.exitPointerLock();$('use').style.display='none'}}
-function reset(){stopReloadSound();resetDistricts();weaponSwap=null;reloadTotal=0;dashTime=dashCooldown=dashBlend=dashSpeed=queuedJump=hopGrace=0;onGround=true;regenDelay=0;antiCreeperCharges=0;$('spray-effect').classList.remove('active');$('reviveEffect').classList.remove('active');knifeTime=bootTime=bootFreeze=0;Object.assign(punch,{p:0,vp:0,r:0,vr:0,f:0,vf:0});swayX=swayY=viewFov=0;slideTime=slideCooldown=slideBlend=slideX=slideZ=slideSpeed=0;boxDraw=null;boostLanding=false;$('pickup').className='';velocityX=velocityZ=jumpHeight=jumpSpeed=landing=cameraRoll=sprintBlend=turnLean=0;recoilX=recoilZ=sprayIndex=0;lastShot=-Infinity;lastShotWeapon=-1;smoke=[];flames=[];blood=[];projectiles=[];embers=[];roundDrops=dryKills=0;electricFields=[];Object.assign(cam,{x:0,y:1.8,z:-15,yaw:0,pitch:.035});round=1;points=500;reserve=36;packed=false;insta=kills=0;drops=[];doublePoints=freezeTime=nukeFlash=0;lastDropKind='';maxHP=hp=100;damageFlash=hitFlash=0;perks.clear();active=0;slots=[{weapon:0,ammo:12},null];weapon=0;ammo=12;grenades=2;stamina=100;walk=step=inv=cool=reloading=interlude=0;mobs=[];bombs=[];venom=[];fx=[];bossWaves=[];bossPending=0;bossesSlain=0;bossKnock=null;beginRound();hud()}
+function reset(){stopReloadSound();resetDistricts();weaponSwap=null;reloadTotal=0;dashTime=dashCooldown=dashBlend=dashSpeed=queuedJump=hopGrace=0;onGround=true;regenDelay=0;antiCreeperCharges=0;$('spray-effect').classList.remove('active');$('reviveEffect').classList.remove('active');$('arena').classList.remove('reviving');$('perkIntro').classList.remove('active');drink=null;knifeTime=bootTime=bootFreeze=0;Object.assign(punch,{p:0,vp:0,r:0,vr:0,f:0,vf:0});swayX=swayY=viewFov=0;slideTime=slideCooldown=slideBlend=slideX=slideZ=slideSpeed=0;boxDraw=null;boostLanding=false;$('pickup').className='';velocityX=velocityZ=jumpHeight=jumpSpeed=landing=cameraRoll=sprintBlend=turnLean=0;recoilX=recoilZ=sprayIndex=0;lastShot=-Infinity;lastShotWeapon=-1;smoke=[];flames=[];blood=[];projectiles=[];embers=[];roundDrops=dryKills=0;electricFields=[];Object.assign(cam,{x:0,y:1.8,z:-15,yaw:0,pitch:.035});round=1;points=500;reserve=36;packed=false;insta=kills=0;drops=[];doublePoints=freezeTime=nukeFlash=0;lastDropKind='';maxHP=hp=100;damageFlash=hitFlash=0;perks.clear();active=0;slots=[{weapon:0,ammo:12},null];weapon=0;ammo=12;grenades=2;stamina=100;walk=step=inv=cool=reloading=interlude=0;mobs=[];bombs=[];venom=[];fx=[];bossWaves=[];bossPending=0;bossesSlain=0;bossKnock=null;beginRound();hud()}
 function beginRound(){
  bloodMoon=round===bloodMoonRound;redWave=isRedWave(round)&&!bossRound(round);
  spawnLeft=redWave?Math.round(5+round*.75):Math.round(6+round*3.6+round*round*.08)+(bloodMoon?10:0);
@@ -853,8 +853,7 @@ function slither(enemy,tx,tz,speed,dt){
  enemy.phase+=dt*speed*3.4*(1+effort*.9);
 }
 function wound(message,amount=32){if(inv>0||mode!=='live')return;regenDelay=5.5;hp=Math.max(0,hp-amount*woundScale(round)*(perks.has(vestId)?.75:1));damageFlash=.46;inv=.75;sound(98,.19,'triangle');hud();tell(message,.8);if(!hp&&perks.delete(6)){hp=Math.ceil(maxHP*.65);inv=3;hud();tell('REVIVE · DE VOLTA',2);
- const effect=$('reviveEffect');effect.classList.remove('active');void effect.offsetWidth;effect.classList.add('active');
- sound(523,.55);sound(784,.72);return}if(!hp){setMode('over');tell('Fim de jogo · Onda '+round,999)}}
+ playRevive();return}if(!hp){setMode('over');tell('Fim de jogo · Onda '+round,999)}}
 // Ground hazards reach only as high as their radius, using the closest point on the player.
 function hazardDistance(x,y,z){
  const targetY=clamp(y,jumpHeight+.20,jumpHeight+1.68);
@@ -1763,7 +1762,7 @@ function fireSniper(origin){
  else if(pierced)tell('ACERTO!',.33);
  if(kills>=2&&reserve<magazineCapacity()*5)reserve++;
 }
-function fire(){if(mode!=='live'||cool>0||reloading||weaponSwap)return;if(ammo<=0){reload();return}let gun=guns[weapon];ammo--;cool=gun.delay*(packed?.75:1);kick=1;playShot();let o=[cam.x,cam.y,cam.z],heads=false,hit=false,penetrationKills=0,impulse=new Set();
+function fire(){if(mode!=='live'||cool>0||reloading||weaponSwap||drink)return;if(ammo<=0){reload();return}let gun=guns[weapon];ammo--;cool=gun.delay*(packed?.75:1);kick=1;playShot();let o=[cam.x,cam.y,cam.z],heads=false,hit=false,penetrationKills=0,impulse=new Set();
 if(gun.flame){fireFlame(o);applyRecoil();if(!ammo)reload();hud();return}
 if(weapon===5||gun.projectile){
  const count=perks.has(4)?2:1;
@@ -1821,7 +1820,7 @@ function meleeTargets(range,minimumDot=.64){
  });
 }
 function boot(){
- if(mode!=='live'||bootTime>0||knifeTime>0)return;
+ if(mode!=='live'||bootTime>0||knifeTime>0||drink)return;
  bootTime=bootDuration;cool=Math.max(cool,.52);
  sound(144,.13,'triangle');
 }
@@ -1839,7 +1838,7 @@ function bootImpact(){
  return true;
 }
 function knife(){
- if(mode!=='live'||knifeTime>0||bootTime>0)return;
+ if(mode!=='live'||knifeTime>0||bootTime>0||drink)return;
  knifeTime=knifeDuration;cool=Math.max(cool,.37);
  sound(330,.14,'triangle');
 }
@@ -1862,7 +1861,7 @@ function updateMelee(dt){
  if(prevKnife>.29&&knifeTime<=.29)knifeImpact();
 }
 function reload(){
- if(mode!=='live'||weaponSwap||reloading||ammo>=magazineCapacity())return;
+ if(mode!=='live'||weaponSwap||drink||reloading||ammo>=magazineCapacity())return;
  if(!reserve){tell('Sem munição na reserva');return}
  reloadTotal=guns[weapon].load*(perks.has(1)?.55:1);
  reloading=reloadTotal;
@@ -1876,7 +1875,7 @@ function toss(){
  sound(320,.12);hud();
 }
 function equipSlot(index){
- if(mode!=='live'||index===active||weaponSwap?.index===index||!slots[index])return;
+ if(mode!=='live'||drink||index===active||weaponSwap?.index===index||!slots[index])return;
  stopReloadSound();reloading=reloadTotal=0;
  weaponSwap={index,elapsed:0,swapped:false};
  sound(410,.08,'triangle');hud();
@@ -1894,6 +1893,130 @@ function updateWeaponSwap(dt){
  }
  if(weaponSwap.elapsed>=.34)weaponSwap=null;
 }
+// ---- Perk drinks: buying a perk hands the player a bottle in its colour; the effect only lands after the last gulp ----
+const brews={
+ 0:{color:'d8323f',deep:'8e1622',cap:'f0c75a',label:'f4e6d0',icon:'♥',tag:'Vida máxima 160',shape:'cola'},
+ 1:{color:'35b862',deep:'1b6e39',cap:'e8eef0',label:'eaf6e0',icon:'⟳',tag:'Recarga 45% mais rápida',shape:'cola'},
+ 4:{color:'eea12f',deep:'9c5d10',cap:'4a3020',label:'fff1d2',icon:'⁑',tag:'Dois projéteis por bala',shape:'stubby'},
+ 5:{color:'9b55d6',deep:'54247e',cap:'d8b45a',label:'efe2fb',icon:'♞',tag:'Terceiro slot de arma',shape:'flask'},
+ 6:{color:'3fa6ec',deep:'1a5a8c',cap:'f4f4f4',label:'e4f2fc',icon:'✚',tag:'Volta do chão uma vez',shape:'cola'},
+ 7:{color:'27c2ad',deep:'11685c',cap:'e8d06a',label:'ddf8f2',icon:'»',tag:'Stamina máxima 155',shape:'vial'},
+ 8:{color:'7fe08f',deep:'2f7a3c',icon:'☣',tag:'Três cargas de spray'},
+ 9:{color:'7d9fe0',deep:'34508c',icon:'⛨',tag:'25% menos dano'},
+ 10:{color:'8fd6f0',deep:'2f6f8a',icon:'◈',tag:'Cinco granadas de pulso'}
+};
+const drinkable=id=>!!brews[id]?.shape;
+const drinkDuration=2.05,drinkGulp=1.42;
+let drink=null;
+function grantPerk(id){
+ perks.add(id);
+ if(id===0)maxHP=hp=160;if(id===7)stamina=maxStamina();
+ if(id===antiCreeperId)antiCreeperCharges=3;
+ if(id===grenadeId)grenades=grenadeLimit();
+ showPerkIntro(id);hud();
+}
+function startDrink(id){
+ stopReloadSound();reloading=reloadTotal=0;aimed=false;
+ drink={id,t:0,popped:false,granted:false,gulps:0};
+ tell(offers[id].name+' · bebendo…',1.3);
+}
+function updateDrink(dt){
+ if(!drink)return;
+ const before=drink.t;drink.t+=dt;const t=drink.t;
+ if(before<.56&&t>=.56){sound(1250,.05,'square');sound(620,.09,'triangle')}
+ for(let k=0;k<3;k++){const g=.98+k*.15;if(before<g&&t>=g)sound(150-k*12,.11,'sine')}
+ if(!drink.granted&&t>=drinkGulp){drink.granted=true;grantPerk(drink.id);sound(990,.18);sound(1480,.24,'triangle')}
+ if(before<1.62&&t>=1.62)sound(240,.07,'triangle');
+ if(t>=drinkDuration)drink=null;
+}
+// How far the weapon is pushed down out of view while drinking (0..1).
+function drinkLowered(){
+ if(!drink)return 0;
+ return span(drink.t,0,.26)*(1-span(drink.t,1.58,1.98));
+}
+// Bottle path: [time, base position, axis from the base to the neck]. The neck swings towards the mouth to drink.
+const bottleKeys=[[.16,[.36,-1.0,.56],[-.25,1,.05]],[.44,[.21,-.43,.55],[-.06,1,0]],[.64,[.19,-.41,.53],[-.03,1,-.04]],
+ [.92,[.21,.15,.60],[-.50,-.66,-.56]],[1.40,[.20,.16,.60],[-.48,-.70,-.53]],[1.68,[.48,-.85,.55],[.4,.6,-.4]]];
+function bottlePose(t){
+ const k=bottleKeys;let base=k[0][1],axis=k[0][2];
+ if(t>k[k.length-1][0]){base=k[k.length-1][1];axis=k[k.length-1][2]}
+ else for(let i=1;i<k.length;i++)if(t<=k[i][0]&&t>k[0][0]){
+   const a=k[i-1],b=k[i],u=easeMotion((t-a[0])/(b[0]-a[0]));
+   base=lerp3(a[1],b[1],u);axis=lerp3(a[2],b[2],u);break;
+ }
+ return {base,axis:norm3(axis)};
+}
+function drawBottle(){
+ if(!drink||drink.t<.16||drink.t>1.68)return;
+ const geom=[];layer=geom;
+ const t=drink.t,b=brews[drink.id],{base}=bottlePose(t);let {axis}=bottlePose(t);
+ if(t>.92&&t<1.40)axis=norm3(add3(axis,[0,Math.sin((t-.92)*TAU/.16)*.06,0]));
+ const shape=b.shape,r=shape==='flask'?.072:shape==='stubby'?.062:shape==='vial'?.038:.05;
+ const h=shape==='flask'?.13:shape==='stubby'?.15:shape==='vial'?.23:.21;
+ const neckR=shape==='vial'?.017:.02,neckL=shape==='stubby'?.05:.075;
+ const level=1-span(t,.95,1.38),tipped=axis[1]<-.2,glass='3d4a55';
+ const up=[0,1,0],at=y=>[0,y,0];
+ // Liquid sits at whichever end points down.
+ const lo=tipped?h*(1-level):0,hi=tipped?h:h*level;
+ if(shape==='flask'){
+   blob(0,h*.5,0,r,h*.55,r,level>.02?b.color:glass,10,6);
+   if(level>.02)blob(0,h*.5+(tipped?.01:-.01),0,r*.82,h*.44,r*.82,b.deep,8,4);
+ }else{
+   if(lo>0)limb(at(0),at(lo),r,r,glass,10);
+   if(hi>lo+.002)limb(at(lo),at(hi),r,r,b.color,10);
+   if(hi<h)limb(at(hi),at(h),r,r,glass,10);
+   limb(at(0),at(.012),r*1.03,r*1.03,b.deep,10);
+   limb(at(h*.36),at(h*.68),r*1.06,r*1.06,b.label,10);
+   limb(at(h*.47),at(h*.57),r*1.08,r*1.08,b.color,10);
+   limb(at(h*.60),at(h*.64),r*1.075,r*1.075,b.deep,10);
+ }
+ const shoulder=shape==='flask'?h*1.02:h;
+ limb(at(shoulder),at(shoulder+.045),shape==='flask'?neckR*1.4:r,neckR,tipped&&level>.02?b.color:glass,10);
+ limb(at(shoulder+.045),at(shoulder+.045+neckL),neckR,neckR*1.05,tipped&&level>.02?b.color:glass,8);
+ const top=shoulder+.045+neckL;
+ limb(at(top-.008),at(top+.004),neckR*1.35,neckR*1.35,b.deep,8);
+ if(t<.56)limb(at(top),at(top+.022),neckR*1.4,neckR*1.3,b.cap,10);
+ // Glass highlight streak.
+ face([[-r*.55,h*.12,-r*.86],[-r*.35,h*.12,-r*.95],[-r*.35,h*.9,-r*.95],[-r*.55,h*.9,-r*.86]],'ffffff',1.15);
+ // Gloved hand wraps the lower body, on the side the arm comes from.
+ glove([r+.02,h*.28,-.005],up,1.15);
+ const R=[1,-.6,.2],side=norm3(add3(R,axis,-(R[0]*axis[0]+R[1]*axis[1]+R[2]*axis[2])));
+ const depthAxis=[side[1]*axis[2]-side[2]*axis[1],side[2]*axis[0]-side[0]*axis[2],side[0]*axis[1]-side[1]*axis[0]];
+ const place=v=>[base[0]+side[0]*v[0]+axis[0]*v[1]+depthAxis[0]*v[2],base[1]+side[1]*v[0]+axis[1]*v[1]+depthAxis[1]*v[2],base[2]+side[2]*v[0]+axis[2]*v[1]+depthAxis[2]*v[2]];
+ for(const part of geom)part.v=part.v.map(place);
+ const cuff=place([r+.02,h*.28-.11,-.005]);
+ const elbow=[cuff[0]+.34,cuff[1]-.55,Math.max(.32,cuff[2]-.12)];
+ limb(elbow,cuff,.074,.06,'46546b',8);
+ // The cap pops off with a flick and spins away.
+ if(t>=.56&&t<1.1){
+   const k=t-.56,neck=place(at(top));
+   const c=[neck[0]+.55*k,neck[1]+1.5*k-4.9*k*k,neck[2]+.25*k],s=.024;
+   blob(c[0],c[1],c[2],s,s*.6,s,b.cap,6,3);
+ }
+ // Drops spill at the lip while gulping.
+ if(t>.95&&t<1.38){
+   const lip=place(at(top+.01));
+   for(let i=0;i<3;i++){const f=((t*5+i/3)%1);blob(lip[0]+.01*i,lip[1]-.06*f,lip[2]-.01,.007,.011,.007,b.color,5,3)}
+ }
+ projectLayer(geom);
+}
+function showPerkIntro(id){
+ const el=$('perkIntro'),b=brews[id];
+ if(!el||!b)return;
+ el.style.setProperty('--perk','#'+b.color);el.style.setProperty('--perk-deep','#'+b.deep);
+ el.querySelector('i').textContent=b.icon;
+ el.querySelector('strong').textContent=offers[id].name.toUpperCase();
+ el.querySelector('em').textContent=b.tag;
+ el.classList.remove('active');void el.offsetWidth;el.classList.add('active');
+}
+function playRevive(){
+ const effect=$('reviveEffect'),arena=$('arena');
+ effect.classList.remove('active');arena.classList.remove('reviving');void effect.offsetWidth;
+ effect.classList.add('active');arena.classList.add('reviving');
+ sound(70,.5,'sine');setTimeout(()=>{sound(523,.16,'triangle');sound(784,.3,'triangle')},620);setTimeout(()=>sound(1046,.4),900);
+ const y=floorHeight(cam.x,cam.z)+.08;
+ for(let i=0;i<3;i++)fx.push({x:cam.x,y:y+i*.25,z:cam.z,r:3.2+i*1.4,t:.55+i*.12,life:.55+i*.12,color:i?'9fe3ff':'e9fbff',ring:true});
+}
 function buy(){
  if(mode!=='live'||!near)return;
  if(near.fixture){activateFixture(near);return}
@@ -1903,6 +2026,7 @@ function buy(){
    if(points<pulseRefillCost){tell('Faltam '+(pulseRefillCost-points)+' pontos');return}
    points-=pulseRefillCost;grenades=grenadeLimit();tell('Granadas repostas');hud();return;
  }
+ if(drink)return;
  if(id===3&&weaponSwap)return;
  if(id===2&&boxDraw){if(boxDraw.phase==='ready')takeBoxWeapon();else if(boxDraw.phase==='spin')tell('A caixa está girando');return}
  if(id===3){
@@ -1921,11 +2045,8 @@ function buy(){
    boxDraw={phase:'spin',t:0,selected,shown:boxPool[Math.floor(Math.random()*boxPool.length)],nextFlip:0};
    tell('Caixa girando…',1.45);
  }else{
-   perks.add(id);
-   if(id===0)maxHP=hp=160;if(id===7)stamina=maxStamina();
-   if(id===antiCreeperId)antiCreeperCharges=3;
-   if(id===grenadeId)grenades=grenadeLimit();
-   tell(name+' ativa');
+   if(drinkable(id))startDrink(id);
+   else{grantPerk(id);tell(name+' ativa')}
  }
  sound(880,.22);hud();
 }
@@ -2110,9 +2231,9 @@ function retroColors(){
    pixels[i]=(255<<24)|(b<<16)|(g<<8)|r;
  }
 }
-function update(dt){clock+=dt;damageFlash=Math.max(0,damageFlash-dt);hitFlash=Math.max(0,hitFlash-dt);$('hitmarker').hidden=!hitFlash;if(mode!=='live')return;recoverRecoil(dt);updatePunch(dt);animateBox(dt);updateWeaponSwap(dt);updateProjectiles(dt);updateFlames(dt);updateElectricFields(dt);updateMelee(dt);updateDistricts(dt);for(const puff of smoke)puff.t+=dt;smoke=smoke.filter(puff=>puff.t<puff.life);
+function update(dt){clock+=dt;damageFlash=Math.max(0,damageFlash-dt);hitFlash=Math.max(0,hitFlash-dt);$('hitmarker').hidden=!hitFlash;if(mode!=='live')return;recoverRecoil(dt);updatePunch(dt);animateBox(dt);updateWeaponSwap(dt);updateProjectiles(dt);updateFlames(dt);updateElectricFields(dt);updateMelee(dt);updateDrink(dt);updateDistricts(dt);for(const puff of smoke)puff.t+=dt;smoke=smoke.filter(puff=>puff.t<puff.life);
  for(const drop of blood)drop.t+=dt;
- blood=blood.filter(drop=>drop.t<drop.life);zoom=mix(zoom,aimed&&!reloading&&!weaponSwap&&!dashTime&&!slideTime&&!bootTime&&!knifeTime&&!boltCycling()?1:0,Math.min(1,dt*14));let turn=(keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0);cam.yaw+=turn*dt*1.8;const {x,z}=movementInput();let n=Math.hypot(x,z),run=!aimed&&n>.1&&(keys.ShiftLeft||keys.ShiftRight||runTouch)&&stamina>1&&!slideTime&&!dashTime&&onGround;
+ blood=blood.filter(drop=>drop.t<drop.life);zoom=mix(zoom,aimed&&!drink&&!reloading&&!weaponSwap&&!dashTime&&!slideTime&&!bootTime&&!knifeTime&&!boltCycling()?1:0,Math.min(1,dt*14));let turn=(keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0);cam.yaw+=turn*dt*1.8;const {x,z}=movementInput();let n=Math.hypot(x,z),run=!aimed&&n>.1&&(keys.ShiftLeft||keys.ShiftRight||runTouch)&&stamina>1&&!slideTime&&!dashTime&&onGround;
 stamina=clamp(stamina+(run?-17:dashTime?0:17)*dt,0,maxStamina());$('energy').style.width=(stamina/maxStamina()*100)+'%';let speed=(aimed?2.2:run?6.2:3.45)*(weapon===lmgId?.90:1);
 movePlayer(dt,x,z,n,run,speed);recoverHealth(dt);
 cool=Math.max(0,cool-dt);kick=Math.max(0,kick-dt*7);inv=Math.max(0,inv-dt);if(reloading>0){reloading=Math.max(0,reloading-dt);if(!reloading){stopReloadSound();reloadTotal=0;const count=Math.min(magazineCapacity()-ammo,reserve);ammo+=count;reserve-=count;hud()}}if(held||touchFire)fire();
@@ -2673,7 +2794,7 @@ function poseWeapon(age,p){
  if(!reloading&&weapon===sniperId){const cycle=bump(age,.10,.20,.52,.64);o.roll+=.24*cycle;o.pitch+=.05*cycle;o.dx-=.03*cycle;o.dy+=.02*cycle}
  if(!reloading&&weapon===6)o.roll+=.05*pulse(age,.0,.3);
  const offscreen=weaponSwap?(weaponSwap.elapsed<.14?easeMotion(weaponSwap.elapsed/.14):
-   1-easeMotion((weaponSwap.elapsed-.14)/.20)):0;
+   1-easeMotion((weaponSwap.elapsed-.14)/.20)):drinkLowered();
  o.pitch-=offscreen*.34;
  if(bootTime>0){const low=bump(bootDuration-bootTime,0,.08,.40,.60);o.pitch-=.55*low;o.roll+=.45*low;o.dy-=.32*low;o.dx+=.08*low}
  const calm=1-ads*.78;
@@ -2773,6 +2894,7 @@ function drawFirstPerson(){
  weaponDepth.fill(0);
  depth=weaponDepth;
  drawWeapon();
+ drawBottle();
  depth=sceneDepth;
 }
 function gunFrame(x,y,z,width,height,length,color,sides=8){
