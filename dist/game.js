@@ -168,7 +168,7 @@ const breeds=[{name:'Jiboia',body:'96d867',belly:'f6ddb0',hp:2,speed:2.70,size:1
 const recoilByWeapon=[.055,.038,.36,.088,.16,.047,.13,.20,.11,.033];
 let recoilX=0,recoilZ=0,sprayIndex=0,lastShot=-Infinity,lastShotWeapon=-1;
 const sprayDrift=[.16,.24,.30,.18,-.24,-.34,-.24,-.12,.30,.35,.23,.12];
-const barrelLengths=[.27,.38,.61,.64,.91,.36,.40,.76,.72,.59];
+const barrelLengths=[.20,.485,.96,.74,1.06,.36,.42,.82,.84,.59];
 let smoke=[],blood=[],projectiles=[],electricFields=[],shotNoise=null;
 const bloodSettingKey='hiss-havoc:blood';
 let bloodEnabled=false;
@@ -1544,6 +1544,8 @@ function drawMelee(){
    for(let i=2;i<projected.length;i++)triangle(projected[0],projected[i-1],projected[i],part.col);
  }
 }
+// Height of each front sight above the bore line, so aiming lines the sights up with the reticle.
+const adsRise=[.144,.14,.153,.138,.119,.055,.15,.158,.13,.144];
 function weaponPose(age,reloadHandling){
  const offscreen=weaponSwap?(weaponSwap.elapsed<.14?easeMotion(weaponSwap.elapsed/.14):
    1-easeMotion((weaponSwap.elapsed-.14)/.20)):0;
@@ -1553,7 +1555,7 @@ function weaponPose(age,reloadHandling){
  const bob=walk*Math.sin(step)*mix(.015,.045,sprintBlend);
  const side=bob*(1-zoom)+reloadHandling*.10+offscreen*.19+mix(.018,-.32,zoom);
  const rise=Math.abs(bob)*(1-zoom)-reloadHandling*.10-offscreen*.55+
-   mix(-.065-sprintBlend*.075-(jumpHeight-floorHeight(cam.x,cam.z))*.030+landing*.3-slideBlend*.055,weapon===5?.055:.119,zoom);
+   mix(-.065-sprintBlend*.075-(jumpHeight-floorHeight(cam.x,cam.z))*.030+landing*.3-slideBlend*.055,adsRise[weapon],zoom);
  const recoil=kickShape*modelTravel[weapon];
  return ([x,y,z])=>{
    const along=z-.65;
@@ -1623,40 +1625,122 @@ function drawReloadHand(phase,handling){
  }
  if(handling>.65&&weapon===5)box(x+.07,y+.085,z,.082,.08,.117,'73d5ad');
 }
+// Side profile (z,y) extruded across x. Each profile must be convex.
+function prism(x,w,pts,col){
+ const a=x-w/2,b=x+w/2;let area=0;
+ for(let i=0;i<pts.length;i++){const [z0,y0]=pts[i],[z1,y1]=pts[(i+1)%pts.length];area+=z0*y1-z1*y0}
+ const s=area>0?1:-1;
+ for(let i=0;i<pts.length;i++){
+   const [z0,y0]=pts[i],[z1,y1]=pts[(i+1)%pts.length];
+   const ny=-s*(z1-z0)/(Math.hypot(z1-z0,y1-y0)||1);
+   face([[a,y0,z0],[b,y0,z0],[b,y1,z1],[a,y1,z1]],col,ny>=0?.86+.26*ny:.86+.16*ny);
+ }
+ face(pts.map(([z,y])=>[a,y,z]),col,.82);
+ face(pts.map(([z,y])=>[b,y,z]),col,.92);
+}
+// Tapered round tube along z, from z0 (width w0) to z1 (width w1).
+function tube(x,y,z0,z1,w0,w1,col,sides=8,h0=w0,h1=w1){
+ const ring=(z,w,h,i)=>{const a=TAU*(i+.5)/sides;return [x+Math.cos(a)*w/2,y+Math.sin(a)*h/2,z]};
+ for(let i=0;i<sides;i++){
+   const j=(i+1)%sides;
+   face([ring(z0,w0,h0,i),ring(z0,w0,h0,j),ring(z1,w1,h1,j),ring(z1,w1,h1,i)],col,
+     .77+.27*(Math.sin(TAU*(i+1)/sides)+1)/2);
+ }
+ face(Array.from({length:sides},(_,i)=>ring(z0,w0,h0,i)),col,.82);
+ face(Array.from({length:sides},(_,i)=>ring(z1,w1,h1,i)),col,.66);
+}
+// Raked pistol grip under the receiver, where the trigger hand closes.
+function pistolGrip(x,w,col,top=-.25){
+ prism(x,w,[[.555,top],[.675,top],[.635,-.43],[.52,-.43]],col);
+}
+function triggerGuard(x,z0,z1,top,col){
+ box(x,top-.062,(z0+z1)/2,.02,.012,z1-z0,col);
+ box(x,top-.062,z1-.006,.02,.062,.012,col);
+ box(x,top-.05,z0+.045,.012,.05,.012,'1b1f26');
+}
+let breakAngle=0;
 function makeWeaponModel(age,reloadPhase,handling){
  const x=.32,muzzle=.78+barrelLengths[weapon];
  const metal=packed?'544161':'45505a',steel=packed?'7ca6ae':'727e87',black='222832';
  const wood=packed?'8161a4':'9a6141',accent=packed?'90ecff':'c7a981';
+ const darkWood=packed?'6a4f8f':'6e4530',polymer=packed?'4a3d5c':'2c333d';
  const slide=age<.095?Math.max(0,1-age/.095)*.13:0;
  const pump=pulse(age,.095,.42)*.17+handling*.09;
  const bolt=pulse(age,.11,.48)*.14+handling*.15;
  const magazineDrop=handling*.24;
+ let support=null,glowWidth=.09;
+ breakAngle=0;
 
  if(weapon===0){
-   gunFrame(x,-.244,.76-slide,.175,.12,.44,steel);
-   box(x,-.29,.68,.146,.08,.35,black);
-   for(let i=0;i<5;i++)box(x+.086,-.245,.58+i*.023-slide,.009,.075,.008,black);
-   gunFrame(x,-.207,muzzle-.052,.082,.080,.12,metal);
- }else if(weapon===6){
-   gunFrame(x,-.258,.77,.176,.16,.24,steel);
-   gunFrame(x+.135*handling,-.261,.80,.207,.191,.108,black,6);
-   const rotation=(sprayIndex+pulse(age,0,.16))*TAU/6;
-   for(let i=0;i<6;i++){
-     const a=i*TAU/6+rotation;
-     box(x+.135*handling+Math.cos(a)*.087,-.26+Math.sin(a)*.079,.737,.023,.023,.009,'b99662');
-   }
-   gunFrame(x,-.207,muzzle-.13,.11,.079,.31,steel);
-   box(x,-.285,.66,.134,.083,.115,wood);
+   // Compact striker pistol: slim slide over a polymer frame.
+   const s=slide;
+   prism(x,.092,[[.52-s,-.245],[.975-s,-.245],[.975-s,-.182],[.958-s,-.166],[.537-s,-.166],[.52-s,-.18]],steel);
+   for(let i=0;i<6;i++)for(const side of [-1,1])box(x+side*.047,-.236,.545+i*.018-s,.004,.06,.007,black);
+   box(x+.046,-.205,.80-s,.004,.034,.11,black);
+   tube(x,-.207,.94,.98,.046,.046,metal,8);
+   prism(x,.086,[[.535,-.245],[.95,-.245],[.95,-.278],[.72,-.288],[.6,-.292],[.545,-.27]],polymer);
+   for(let i=0;i<3;i++)box(x,-.285,.80+i*.045,.074,.01,.022,black);
+   pistolGrip(x,.084,polymer);
+   triggerGuard(x,.655,.76,-.286,polymer);
+   box(x,-.166,.95-s,.014,.022,.02,black);
+   box(x,-.145,.95-s,.008,.004,.012,accent);
+   for(const side of [-1,1])box(x+side*.024,-.166,.56-s,.016,.022,.024,black);
+   glowWidth=.094;
+ }else if(weapon===1){
+   // Roller-delayed style SMG: round receiver, slim handguard, curved magazine, sliding stock.
+   tube(x,-.215,.57,1.03,.098,.098,metal,10,.102,.102);
+   prism(x,.084,[[.56,-.25],[.80,-.25],[.80,-.285],[.66,-.30],[.56,-.28]],polymer);
+   tube(x,-.232,1.03,1.20,.12,.112,black,8,.136,.126);
+   for(let i=0;i<4;i++)box(x,-.288,1.06+i*.035,.096,.01,.016,'2d343d');
+   tube(x-.03,-.172,.93,1.19,.034,.034,metal,6);
+   box(x-.072,-.18,1.12-slide*.6,.05,.016,.022,black);
+   tube(x,-.215,1.20,1.265,.05,.05,steel,8);
+   tube(x,-.215,1.215,1.265,.066,.066,black,8);
+   for(const side of [-1,1])box(x+side*.026,-.172,1.17,.012,.05,.018,black);
+   box(x,-.172,1.17,.006,.032,.006,accent);
+   box(x,-.172,.64,.07,.012,.04,black);
+   for(const side of [-1,1])box(x+side*.022,-.164,.64,.014,.024,.04,black);
+   box(x,-.31,.875,.084,.05,.082,polymer);
+   const d=magazineDrop;
+   prism(x,.066,[[.84,-.30-d],[.92,-.30-d],[.94,-.43-d],[.855,-.435-d]],'384756');
+   prism(x,.066,[[.855,-.435-d],[.94,-.43-d],[.985,-.52-d],[.90,-.53-d]],'384756');
+   box(x+.05,-.218,.80-slide*.45,.012,.03,.08,steel);
+   for(const side of [-1,1])tube(x+side*.036,-.232,.44,.58,.022,.022,'59636c',6);
+   prism(x,.09,[[.425,-.2],[.445,-.2],[.445,-.33],[.425,-.33]],black);
+   triggerGuard(x,.655,.77,-.285,polymer);
+   pistolGrip(x,.084,polymer);
+   support=[1.115,-.35];glowWidth=.104;
  }else if(weapon===2){
-   gunFrame(x,-.265,.76,.267,.15,.26,metal);
-   gunFrame(x,-.304,1.00,.211,.103,.29,wood);
+   // Side-by-side break-action coach gun: long slim barrels, splinter forend, full wooden stock.
+   const start=layer.length;
    for(const side of [-1,1]){
-     const center=x+side*.065;
-     gunFrame(center,-.218,(muzzle+.82)/2,.115,.115,muzzle-.82,steel);
-     gunFrame(center,-.218,muzzle-.038,.124,.124,.069,metal);
+     tube(x+side*.036,-.205,.85,muzzle,.074,.066,steel,10);
+     tube(x+side*.036,-.205,muzzle-.02,muzzle,.072,.072,metal,10);
    }
-   box(x,-.158,1.04,.035,.026,muzzle-.80,black);
-   box(x,-.283,.48,.155,.142,.27,wood);
+   box(x,-.175,(muzzle+.85)/2,.026,.012,muzzle-.85,metal);
+   box(x,-.25,(muzzle+.85)/2,.03,.012,muzzle-.85,metal);
+   box(x,-.165,muzzle-.03,.012,.012,.012,accent);
+   prism(x,.12,[[.86,-.232],[1.17,-.232],[1.17,-.252],[1.13,-.275],[.88,-.282]],wood);
+   const hinge=[.86,-.25];
+   breakAngle=handling*.5;
+   if(breakAngle>.01){
+     const c=Math.cos(breakAngle),s=Math.sin(breakAngle);
+     for(let i=start;i<layer.length;i++)layer[i].v=layer[i].v.map(([px,py,pz])=>{
+       const dz=pz-hinge[0],dy=py-hinge[1];
+       return [px,hinge[1]+dy*c-dz*s,hinge[0]+dz*c+dy*s];
+     });
+     if(reloadPhase<.5||reloadPhase>.62)for(const side of [-1,1])
+       tube(x+side*.036,-.205,.84,.85,.07,.07,'c49a52',8);
+   }
+   prism(x,.145,[[.62,-.19],[.86,-.19],[.86,-.25],[.80,-.30],[.67,-.31],[.62,-.29]],metal);
+   for(const side of [-1,1])prism(x+side*.032,.022,[[.6,-.17],[.64,-.19],[.66,-.215],[.62,-.215]],black);
+   box(x,-.192,.61,.03,.012,.05,black);
+   prism(x,.11,[[.62,-.20],[.62,-.29],[.53,-.31],[.47,-.30],[.49,-.21]],wood);
+   prism(x,.12,[[.49,-.205],[.47,-.31],[.36,-.37],[.36,-.212]],wood);
+   triggerGuard(x,.645,.765,-.30,metal);
+   box(x,-.34,.70,.012,.04,.012,'1b1f26');
+   pistolGrip(x,.09,wood,-.29);
+   support=[1.03,-.335];glowWidth=.15;
  }else if(weapon===5){
    gunFrame(x,-.263,.76,.235,.194,.30,'643d68');
    gunFrame(x,-.23,1.02,.224,.172,.32,packed?'7d59b2':'3b6162');
@@ -1664,81 +1748,164 @@ function makeWeaponModel(age,reloadPhase,handling){
    gunFrame(x,-.23,muzzle-.012,.14,.133,.077,metal);
    gunFrame(x,-.23,muzzle+.025,.087,.085,.034,'78ffcc');
    box(x,-.186,.65,.095,.021,.109,'548f94');
- }else if(weapon===1){
-   gunFrame(x,-.244,.77,.178,.133,.39,metal);
-   gunFrame(x,-.218,(muzzle+1.00)/2,.093,.089,muzzle-1.00,steel);
-   gunFrame(x,-.215,muzzle-.024,.127,.115,.064,black);
-   box(x,-.286,.95,.171,.078,.177,black);
-   box(x,-.402-magazineDrop,.814,.072,.174,.104,'384756');
-   box(x+.096,-.218,.787-slide*.45,.018,.039,.086,steel);
-   box(x-.072,-.236,.466,.023,.031,.233,'59636c');
-   box(x+.072,-.236,.466,.023,.031,.233,'59636c');
- }else if(weapon===lmgId){
-   gunFrame(x,-.27,.82,.244,.17,.54,metal);
-   gunFrame(x,-.206,1.29,.091,.088,.47,steel);
-   gunFrame(x,-.216,muzzle-.029,.126,.116,.072,black);
-   gunFrame(x,-.269,.51,.197,.148,.28,'495045');
-   box(x+.016,-.430-magazineDrop,.92,.191,.146,.239,'657054');
-   for(const side of [-1,1]){
-     box(x+side*.103,-.242,1.08,.027,.065,.21,black);
-     for(let i=0;i<4;i++)box(x+side*.117,-.210,1+i*.041,.012,.023,.018,steel);
+   box(x,-.160,muzzle-.028,.023,.041,.031,black);
+   box(x,-.121,muzzle-.028,.017,.005,.032,'9effdc');
+   for(const side of [-1,1]){box(x+side*.043,-.16,.62,.022,.038,.037,black);box(x+side*.043,-.123,.62,.013,.005,.038,accent)}
+   box(x,-.40,.61,.109,.164,.134,black);
+   support=[.93,-.364];glowWidth=.25;
+ }else if(weapon===6){
+   // Double-action revolver: solid frame, fluted cylinder, full-lug barrel, hammer and round butt.
+   prism(x,.074,[[.66,-.192],[.905,-.192],[.905,-.30],[.71,-.305],[.66,-.27]],steel);
+   const open=.13*handling;
+   gunFrame(x+open,-.252,.785,.15,.15,.15,metal,10);
+   const rotation=(sprayIndex+pulse(age,0,.16))*TAU/6;
+   for(let i=0;i<6;i++){
+     const a=i*TAU/6+rotation;
+     box(x+open+Math.cos(a)*.072,-.252+Math.sin(a)*.072-.01,.785,.018,.02,.11,black);
+     box(x+open+Math.cos(a)*.042,-.252+Math.sin(a)*.042-.008,.708,.022,.022,.006,'b99662');
    }
-   for(let i=0;i<5;i++)box(x+.128,-.272,.79+i*.032-slide*.13,.046,.035,.022,'bf9c61');
+   tube(x,-.215,.905,muzzle,.062,.06,steel,10);
+   prism(x,.05,[[.905,-.24],[muzzle,-.24],[muzzle,-.265],[muzzle-.03,-.275],[.905,-.29]],steel);
+   box(x,-.188,(muzzle+.905)/2,.024,.012,muzzle-.905,metal);
+   prism(x,.012,[[muzzle-.05,-.176],[muzzle-.006,-.176],[muzzle-.006,-.15],[muzzle-.03,-.15]],black);
+   box(x,-.192,.69,.03,.012,.03,black);
+   const cock=pulse(age,0,.18)*.03;
+   prism(x,.022,[[.6-cock,-.165],[.63-cock,-.162],[.68,-.215],[.66,-.24],[.64,-.22]],black);
+   prism(x,.082,[[.6,-.27],[.69,-.285],[.63,-.43],[.54,-.425],[.55,-.32]],wood);
+   triggerGuard(x,.70,.80,-.30,steel);
+   glowWidth=.08;
+ }else if(weapon===3){
+   // Gas-operated carbine: flat-top upper with rail, round ribbed handguard, curved magazine, collapsible stock.
+   prism(x,.084,[[.60,-.252],[.95,-.252],[.95,-.195],[.62,-.195],[.60,-.21]],metal);
+   box(x,-.195,.79,.056,.018,.36,black);
+   for(let i=0;i<9;i++)box(x,-.18,.63+i*.038,.06,.006,.012,'2d343d');
+   prism(x,.08,[[.56,-.252],[.90,-.252],[.90,-.285],[.85,-.302],[.66,-.302],[.56,-.275]],metal);
+   box(x+.043,-.232,.80-slide*.45,.006,.032,.10,black);
+   tube(x+.046,-.205,.64,.69,.026,.026,metal,6);
+   box(x,-.19,.595-slide*.3,.05,.014,.04,black);
+   tube(x,-.218,.95,1.29,.104,.104,black,8);
+   for(let i=0;i<7;i++)for(const side of [-1,1])box(x+side*.05,-.235,.98+i*.042,.006,.03,.016,'14181e');
+   box(x,-.18,1.12,.05,.016,.34,'2d343d');
+   prism(x,.03,[[1.29,-.24],[1.335,-.24],[1.32,-.15],[1.305,-.15]],black);
+   tube(x,-.215,1.29,muzzle,.04,.036,steel,8);
+   tube(x,-.215,muzzle-.06,muzzle,.052,.052,black,6);
+   for(const side of [-1,1])box(x+side*.02,-.18,.645,.008,.042,.03,black);
+   box(x,-.146,1.317,.006,.008,.006,accent);
+   const d=magazineDrop;
+   box(x,-.33,.795,.082,.05,.09,metal);
+   prism(x,.064,[[.755,-.32-d],[.84,-.32-d],[.855,-.44-d],[.77,-.45-d]],black);
+   prism(x,.064,[[.77,-.45-d],[.855,-.44-d],[.885,-.53-d],[.80,-.545-d]],black);
+   tube(x,-.215,.44,.60,.052,.052,black,8);
+   prism(x,.07,[[.37,-.195],[.48,-.205],[.48,-.29],[.37,-.33]],polymer);
+   triggerGuard(x,.645,.76,-.285,metal);
+   pistolGrip(x,.08,polymer);
+   support=[1.12,-.325];glowWidth=.106;
+ }else if(weapon===sniperId){
+   // Bolt-action sniper: long tapered barrel, full stock with cheek riser, scope on rings, side bolt handle.
+   const stock=packed?'5c4a7a':'5b6449';
+   prism(x,.10,[[.34,-.19],[.44,-.205],[.48,-.30],[.34,-.39]],stock);
+   prism(x,.08,[[.355,-.165],[.44,-.175],[.44,-.205],[.355,-.192]],stock);
+   prism(x,.096,[[.44,-.205],[.62,-.212],[.62,-.30],[.48,-.30]],stock);
+   prism(x,.098,[[.62,-.212],[1.24,-.222],[1.26,-.242],[1.22,-.272],[.62,-.302]],stock);
+   tube(x,-.205,.62,.98,.076,.076,metal,10);
+   tube(x,-.205,.98,muzzle-.08,.06,.044,metal,10);
+   tube(x,-.205,muzzle-.08,muzzle,.064,.064,black,8);
+   for(let i=0;i<3;i++)for(const side of [-1,1])box(x+side*.033,-.217,muzzle-.07+i*.022,.004,.024,.012,'101318');
+   const b=bolt;
+   tube(x,-.205,.64-b,.72-b,.06,.06,steel,8);
+   box(x+.065,-.222,.70-b,.07,.016,.016,steel);
+   gunFrame(x+.105,-.236,.70-b,.034,.034,.034,black,6);
+   box(x,-.32-magazineDrop,.82,.07,.05,.13,black);
+   for(const side of [-1,1])box(x+side*.03,-.296,1.14,.012,.016,.2,black);
+   const sy=-.118;
+   for(const z of [.72,.92])box(x,-.17,z,.05,.04,.03,black);
+   tube(x,sy,.70,1.03,.052,.052,black,10);
+   tube(x,sy,1.03,1.10,.052,.094,black,10);
+   tube(x,sy,1.10,1.21,.094,.094,black,10);
+   tube(x,sy,.62,.70,.08,.052,black,10);
+   tube(x,sy,.56,.62,.08,.08,black,10);
+   tube(x,sy,1.211,1.212,.074,.074,'6fb3c9',10);
+   box(x,sy+.024,.86,.036,.03,.036,metal);
+   box(x+.04,sy-.016,.86,.03,.032,.036,metal);
+   triggerGuard(x,.645,.76,-.30,metal);
+   pistolGrip(x,.09,stock,-.29);
+   support=[1.08,-.325];glowWidth=.10;
+ }else if(weapon===7){
+   // Pump-action shotgun: tube magazine, ribbed sliding forend, vent rib and bead, wooden stock.
+   prism(x,.10,[[.62,-.19],[.92,-.19],[.92,-.295],[.64,-.30],[.62,-.29]],metal);
+   box(x+.051,-.235,.79,.004,.044,.12,black);
+   tube(x,-.205,.92,muzzle,.062,.058,steel,10);
+   box(x,-.178,(muzzle+.92)/2,.018,.01,muzzle-.92,metal);
+   for(let i=0;i<8;i++)box(x,-.176,.97+i*(muzzle-1.02)/7,.012,.01,.008,metal);
+   box(x,-.17,muzzle-.025,.012,.012,.012,'d7af77');
+   tube(x,-.264,.92,1.45,.052,.052,metal,8);
+   tube(x,-.264,1.45,1.49,.058,.058,black,8);
+   box(x,-.275,1.43,.064,.11,.03,metal);
+   for(const side of [-1,1])box(x+side*.03,-.262,(1.0-pump+.92)/2,.006,.014,1.0-pump-.92+.2,black);
+   const f=1.13-pump;
+   gunFrame(x,-.266,f,.118,.092,.26,wood,10);
+   for(let i=0;i<7;i++)gunFrame(x,-.266,f-.105+i*.035,.124,.098,.012,darkWood,10);
+   prism(x,.11,[[.62,-.20],[.62,-.295],[.53,-.31],[.47,-.30],[.49,-.21]],wood);
+   prism(x,.12,[[.49,-.205],[.47,-.31],[.36,-.37],[.36,-.212]],wood);
+   triggerGuard(x,.645,.765,-.295,metal);
+   pistolGrip(x,.09,wood,-.29);
+   support=[f+.01,-.365];glowWidth=.104;
+ }else if(weapon===lmgId){
+   // Belt-fed light machine gun: boxy receiver with feed cover, heavy barrel, carry handle, bipod and ammo box.
+   prism(x,.13,[[.56,-.18],[.99,-.18],[.99,-.32],[.60,-.32],[.56,-.29]],metal);
+   prism(x,.12,[[.58,-.162],[.86,-.162],[.92,-.18],[.58,-.18]],'3a4248');
+   for(const side of [-1,1])box(x+side*.018,-.162,.72,.01,.032,.04,black);
+   prism(x,.12,[[.99,-.19],[1.22,-.195],[1.22,-.27],[1.18,-.29],[.99,-.30]],black);
+   for(let i=0;i<4;i++)for(const side of [-1,1])box(x+side*.061,-.26,1.03+i*.045,.004,.04,.02,'14181e');
+   tube(x,-.21,.99,muzzle-.06,.064,.058,steel,10);
+   tube(x,-.255,1.22,1.36,.036,.036,metal,6);
+   tube(x,-.21,muzzle-.06,muzzle,.074,.074,black,6);
+   box(x,-.18,muzzle-.15,.012,.05,.012,black);
+   for(const z of [1.00,1.13])box(x-.05,-.18,z,.02,.04,.02,black);
+   box(x-.05,-.145,1.065,.024,.018,.17,black);
+   for(const side of [-1,1])box(x+side*.028,-.27,1.42,.01,.016,.26,black);
+   box(x+.07,-.24,.76-slide*.3,.02,.02,.05,black);
+   box(x-.04,-.44-magazineDrop,.86,.17,.13,.22,'657054');
+   box(x-.04,-.31-magazineDrop,.86,.12,.01,.16,'4e5741');
+   for(let i=0;i<5;i++)box(x+.072,-.272,.79+i*.032-slide*.13,.03,.035,.022,'bf9c61');
+   prism(x,.08,[[.40,-.19],[.56,-.2],[.56,-.30],[.40,-.35]],'495045');
+   triggerGuard(x,.645,.76,-.32,metal);
+   pistolGrip(x,.09,polymer,-.32);
+   support=[1.09,-.355];glowWidth=.134;
  }else if(weapon===crossbowId){
+   // Crossbow: wooden stock, metal flight rail, thick recurve limbs, stirrup and red-dot.
    const stringZ=mix(1.32,.83,reloading?easeMotion((reloadPhase-.26)/.62):age<.18?.15:1);
    const armColor=packed?'a982da':'8e6245';
    const stringColor=packed?'9ce5ff':'dac7a7';
-   gunFrame(x,-.25,.87,.111,.102,.73,metal);
-   gunFrame(x,-.281,1.14,.156,.102,.40,armColor);
+   prism(x,.09,[[.36,-.185],[.50,-.205],[.53,-.30],[.36,-.36]],armColor);
+   prism(x,.10,[[.50,-.205],[1.20,-.212],[1.22,-.24],[1.18,-.27],[.53,-.30]],armColor);
+   box(x,-.222,.86,.052,.024,.70,metal);
+   box(x,-.199,.86,.012,.004,.70,'14181e');
+   box(x,-.19,.70,.036,.04,.08,black);
+   tube(x,-.162,.70,.74,.036,.036,'d94b4b',8);
+   for(const side of [-1,1])box(x+side*.06,-.29,1.39,.012,.09,.012,metal);
+   box(x,-.29,1.39,.13,.012,.012,metal);
    for(const side of [-1,1]){
-     const arm=x+side*.38;
-     face([[x,-.237,1.23],[x+side*.24,-.222,1.32],[arm,-.224,1.23],
-       [arm,-.224,1.265],[x+side*.24,-.222,1.39],[x,-.237,1.32]],armColor,1);
-     face([[x,-.211,stringZ],[arm,-.213,1.24],[arm,-.213,1.251],[x,-.211,stringZ+.012]],stringColor,1);
+     const arm=x+side*.38,limb=(dy)=>[[x,-.227+dy,1.23],[x+side*.24,-.212+dy,1.32],[arm,-.214+dy,1.23],
+       [arm,-.214+dy,1.265],[x+side*.24,-.212+dy,1.39],[x,-.227+dy,1.32]];
+     const top=limb(.012),bottom=limb(-.012);
+     face(top,armColor,1.1);face(bottom,armColor,.72);
+     for(let i=0;i<top.length;i++){const j=(i+1)%top.length;face([top[i],top[j],bottom[j],bottom[i]],armColor,.86)}
+     face([[x,-.205,stringZ],[arm,-.207,1.24],[arm,-.207,1.251],[x,-.205,stringZ+.012]],stringColor,1);
    }
-   if(ammo>0&&age>.12)gunFrame(x,-.191,1.10,.024,.031,.38,'e6b77d',6);
- }else{
-   gunFrame(x,-.26,.76,.184,.145,.38,metal);
-   gunFrame(x,-.204,(muzzle+.83)/2,.078,.078,muzzle-.83,steel);
-   gunFrame(x,-.205,muzzle-.055,.103,.091,.115,black);
-   const handguard=weapon===7?wood:weapon===4?'765a48':'4e5850';
-   gunFrame(x,-.289,1.015-pump,.176,.137,weapon===7?.34:.28,handguard);
-   for(let i=0;i<5;i++)box(x,-.257,.895+i*.057-pump,.185,.012,.017,black);
-   gunFrame(x,-.267,.49,.169,.14,.26,handguard);
-   if(weapon===7){
-     gunFrame(x,-.287,1.26,.077,.075,.37,steel);
-   }else{
-     box(x,-.42-magazineDrop,.87,.104,.178,.127,black);
-     const movingBolt=weapon===4?bolt:slide*.45;
-     box(x+.096,-.236,.80-movingBolt,.023,.049,.114,black);
-     box(x+.128,-.235,.81-movingBolt,.060,.025,.025,steel);
-   }
-   if(weapon===4){
-     box(x,-.174,.76,.079,.087,.055,black);
-     box(x,-.174,1.02,.079,.087,.055,black);
-     gunFrame(x,-.096,.89,.094,.092,.32,black);
-     gunFrame(x,-.096,1.071,.141,.132,.097,metal);
-     gunFrame(x,-.096,.704,.121,.106,.055,steel);
-   }
+   if(ammo>0&&age>.12)gunFrame(x,-.198,1.10,.024,.031,.38,'e6b77d',6);
+   triggerGuard(x,.645,.76,-.30,metal);
+   pistolGrip(x,.085,armColor,-.29);
+   support=[1.0,-.325];glowWidth=.10;
  }
- if(weapon!==4){
-   box(x,-.160,muzzle-.028,.023,.041,.031,black);
-   box(x,-.121,muzzle-.028,.017,.005,.032,weapon===5?'9effdc':accent);
-   for(const side of [-1,1]){
-     const gap=weapon===2?.051:.043;
-     box(x+side*gap,-.16,.62,.022,.038,.037,black);
-     box(x+side*gap,-.123,.62,.013,.005,.038,accent);
-   }
- }
- box(x,-.40,.61,.109,.164,.134,black);
- if(weapon===0&&magazineDrop>.02)box(x,-.45-magazineDrop,.61,.089,.137,.10,steel);
+ if(weapon===0&&magazineDrop>.02)box(x,-.45-magazineDrop,.58,.072,.11,.09,steel);
  gunFrame(x+.048,-.426,.572,.165,.149,.207,'ad805f');
  gunFrame(x+.048,-.453,.422,.186,.155,.184,'41485b');
- if(weapon!==0&&weapon!==6)gunFrame(x-.081,-.364,weapon===7?1.02-pump:.93,.14,.105,.213,'9b7357');
+ if(support)gunFrame(x-.062,support[1],support[0],.14,.105,.213,'9b7357');
  if(packed){
    for(const side of [-1,1]){
-     box(x+side*.103,-.247,.79,.024,.068,.173,'89d9ed');
-     box(x+side*.115,-.266,.85,.009,.023,.096,'c0a1f8');
+     box(x+side*(glowWidth/2+.006),-.247,.79,.012,.05,.16,'89d9ed');
+     box(x+side*(glowWidth/2+.012),-.262,.85,.006,.02,.09,'c0a1f8');
    }
  }
 }
@@ -1752,16 +1919,16 @@ function drawCasing(age){
  gunFrame(x,y,.78-t*.36,weapon===7?.033:.022,.023,.056,casing,6);
 }
 // The end face of each bore in model coordinates, including the two Boomstick barrels.
-const muzzleOffsets=[[-.207,.008],[-.215,.008],[-.218,0],[-.205,.003],[-.205,.003],
-  [-.230,.042],[-.207,.025],[-.205,.003],[-.206,.025]];
+const muzzleOffsets=[[-.207,0],[-.215,0],[-.205,0],[-.215,0],[-.205,0],
+  [-.230,.042],[-.215,0],[-.205,0],[-.21,0]];
 function muzzleTips(){
  const [y,offset]=muzzleOffsets[weapon],z=.78+barrelLengths[weapon]+offset+.004;
- return weapon===2?[[.255,y,z],[.385,y,z]]:[[.32,y,z]];
+ return weapon===2?[[.284,y,z],[.356,y,z]]:[[.32,y,z]];
 }
 function drawMuzzleFlash(age){
- if(weapon===crossbowId)return;
+ if(weapon===crossbowId||(weapon===2&&breakAngle>.01))return;
  for(const [x,y,z] of muzzleTips()){
-   const hole=weapon===2?.036:weapon===5?.022:.027;
+   const hole=weapon===2?.027:weapon===5?.022:.027;
    const center=[x,y,z];
    const bore=Array.from({length:8},(_,i)=>{
      const a=TAU*i/8;
