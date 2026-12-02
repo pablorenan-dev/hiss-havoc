@@ -182,10 +182,26 @@ function bus(x,z){let y=.55;hitbox(x,z,8.7,2.75,3.4);box(x,y,z,8.7,2.75,2.75,'ed
 function shop(x,z,id,color,label){
  shops.push({x,z,id});
  if(id===2){
-   box(x,0,z,1.28,.72,.86,'6a4b82');
-   for(const side of [-1,1])box(x+side*.42,.03,z,.08,.69,.9,'c0a16f');
-   box(x,.36,z-.44,.17,.21,.08,'ffdc85');
-   hitbox(x,z,1.28,.86,.82);
+   // Old wooden chest with iron corners, feet and a glowing snake carved into the front.
+   const fz=z-.43;
+   for(const sx of [-1,1])for(const sz of [-1,1])box(x+sx*.6,0,z+sz*.36,.14,.08,.14,'2a2622');
+   box(x,.08,z,1.32,.64,.84,'5b3a26');
+   for(let i=0;i<4;i++){box(x,.14+i*.15,fz-.005,1.26,.012,.02,'3a2418');box(x,.14+i*.15,z+.425,1.26,.012,.02,'3a2418')}
+   for(const sx of [-1,1]){
+     box(x+sx*.665,.14,z,.02,.5,.8,'4e3120');
+     for(const sz of [-1,1])box(x+sx*.64,.08,z+sz*.4,.08,.64,.08,'7d838b');
+     box(x+sx*.42,.08,fz-.01,.07,.64,.03,'6b7178');
+     box(x+sx*.42,.08,z+.43,.07,.64,.03,'6b7178');
+     for(const sy of [.18,.62])box(x+sx*.42,sy,fz-.03,.03,.03,.02,'b9bec4');
+   }
+   box(x,.08,z,1.34,.05,.86,'6b7178');box(x,.67,z,1.34,.05,.86,'6b7178');
+   // Glowing green snake slithering across a dark plaque.
+   box(x,.24,fz-.012,.48,.34,.012,'2e1d14');
+   for(let i=0;i<9;i++){const k=i/8;box(x-.19+i*.04,.37+.06*Math.sin(i*1.15),fz-.022,.05,.045-.012*(1-k),.012,'9dff8a')}
+   box(x+.18,.385,fz-.022,.075,.06,.012,'9dff8a');
+   box(x+.195,.425,fz-.03,.014,.014,.01,'1a1a1a');
+   box(x+.235,.395,fz-.026,.04,.01,.01,'ff5d5d');
+   hitbox(x,z,1.32,.86,.82);
  }else{
    box(x,0,z,1.12,2.43,.82,'373e4b');
    box(x,.12,z-.42,1.02,2.17,.12,color);
@@ -204,7 +220,7 @@ function shop(x,z,id,color,label){
    box(x+.33,1.19,z-.51,.12,.21,.09,'ede4ab');
    hitbox(x,z,1.12,.98,2.45);
  }
- labels.push({x,y:id===2?1.32:2.66,z,text:label,range:id===2?7:10});
+ labels.push({x,y:id===2?1.32:2.66,z,text:label,range:id===2?7:10,box:id===2});
  addLight(x,1.5,z,color,id===2?3.6:4.4,id===2?.75:.85);
 }
 function lamp(x,z,height=5,dir=1){
@@ -481,7 +497,7 @@ function city(){layer=map;
 const offers=[
  {name:'Vitalidade',cost:2000,desc:'Aumenta a vida máxima de 100 para 160 e enche a barra.'},
  {name:'Speedreload',cost:1500,desc:'Reduz o tempo de recarga em 45%.'},
- {name:'Caixa surpresa',cost:950,desc:'Sorteia uma arma diferente da equipada. Preenche um slot vazio ou troca a arma ativa.'},
+ {name:'Caixa surpresa',cost:950,desc:'Sorteia uma arma diferente da equipada. Ela sai da caixa e tu tens alguns segundos pra pegar com E.'},
  null,
  {name:'Double Bullets',cost:2000,desc:'Cada tiro dispara o dobro de projéteis com uma bala do carregador.'},
  {name:'Bull Potion',cost:2500,desc:'Libera o terceiro slot para uma arma da caixa.'},
@@ -492,7 +508,7 @@ const offers=[
  {name:'Granadas de pulso',cost:1500,desc:'Mais dano em área, desacelera as cobras e aumenta a capacidade para cinco.'}
 ];
 let boxDraw=null,boostLanding=false;
-const specials=['Queima por dois segundos','Ralentiza a cobra atingida','Onda de choque empurra cobras próximas','Perfura uma segunda cobra','Perfura até cinco cobras e marca as sobreviventes','Explosão de plasma ampliada','Restaura 8 de vida em eliminações','Chumbo pesado desacelera os alvos','Estabiliza o recuo em 35%','Campo elétrico maior, com um pulso a mais'];
+const specials=['Queima por dois segundos','Ralentiza a cobra atingida','Onda de choque empurra cobras próximas','Perfura uma segunda cobra','Perfura até cinco cobras e marca as sobreviventes','Explosão de plasma ampliada','Restaura 8 de vida em eliminações','Chumbo pesado desacelera os alvos','Estabiliza o recuo em 35%','Campo elétrico maior, com um pulso a mais','Chama azul com mais alcance e queimadura mais longa','Serras maiores que ricocheteiam cinco vezes'];
 let reserve=36,packed=false,insta=0,drops=[],kills=0;
 // Power-ups das cobras: timers globais e o último tipo sorteado.
 let doublePoints=0,freezeTime=0,nukeFlash=0,lastDropKind='';
@@ -519,10 +535,10 @@ let antiCreeperCharges=0,knifeTime=0;
 let perks=new Set(),slots=[{weapon:0,ammo:12},null],active=0,maxHP=100,damageFlash=0,hitFlash=0;
 const breeds=[{name:'Jiboia',body:'96d867',belly:'f6ddb0',hp:2,speed:2.70,size:1.17},{name:'Cuspidora',body:'69c0f0',belly:'f7e7b7',hp:1,speed:3.50,size:.88},{name:'Couraçada',body:'b891d1',belly:'f3cadb',hp:9,speed:2.05,size:1.43},{name:'Saltante',body:'f5ce52',belly:'fff0a1',hp:3,speed:3.1,size:1.04},{name:'Creeper',body:'385b36',belly:'4a5635',hp:3,speed:8,size:.68},{name:'Vermelha',body:'b3222a',belly:'ffb067',hp:6,speed:2.85,size:1.12}];
 // Upward camera kick in radians, indexed by equipped weapon.
-const recoilByWeapon=[.055,.038,.36,.088,.16,.047,.13,.20,.11,.033];
+const recoilByWeapon=[.055,.038,.36,.088,.16,.047,.13,.20,.11,.033,.012,.12];
 let recoilX=0,recoilZ=0,sprayIndex=0,lastShot=-Infinity,lastShotWeapon=-1;
 const sprayDrift=[.16,.24,.30,.18,-.24,-.34,-.24,-.12,.30,.35,.23,.12];
-const barrelLengths=[.20,.485,.96,.74,1.06,.36,.64,.82,.84,.59];
+const barrelLengths=[.20,.485,.96,.74,1.06,.36,.64,.82,.84,.59,.62,.42];
 let smoke=[],blood=[],projectiles=[],electricFields=[],shotNoise=null;
 const bloodSettingKey='hiss-havoc:blood';
 let bloodEnabled=false;
@@ -549,7 +565,7 @@ function applyRecoil(){
    recoilX=-Math.sin(cam.yaw)*force;recoilZ=-Math.cos(cam.yaw)*force;
    if(packed&&!onGround&&jumpHeight>floorHeight(cam.x,cam.z)+.06&&shotPitch<-.52){jumpSpeed=Math.max(jumpSpeed,13.6);boostLanding=true}
  }
- if(weapon!==crossbowId)emitSmoke();
+ if(weapon!==crossbowId&&weapon!==flameId)emitSmoke();
  const [pp,pr,pf]=shotPunch[weapon];addPunch(pp*(aimed?.7:1),pr*(sprayIndex%2?1:-1),pf);
 }
 function recoverRecoil(dt){
@@ -564,7 +580,10 @@ const guns=[{name:'Pistola',cap:12,damage:1,delay:.23,load:1.12,color:'b78cce'},
 {name:'Revólver',cap:6,damage:3.5,delay:.41,load:1.55,color:'e4ab6d'},
 {name:'Pump Shotgun',cap:6,damage:1.24,delay:.66,load:1.8,color:'bf9973',range:21,pellets:5,spread:.029},
 {name:'Metralhadora leve',cap:48,damage:2.8,delay:.135,load:2.85,color:'7f9973'},
-{name:'Besta',cap:1,damage:7,delay:.52,load:.85,color:'d19063',projectile:'bolt',reservePerLoad:8}];
+{name:'Besta',cap:1,damage:7,delay:.52,load:.85,color:'d19063',projectile:'bolt',reservePerLoad:8},
+{name:'Bafo de Dragão',cap:50,damage:.5,delay:.075,load:2.25,color:'f08a3c',flame:true,range:6.5},
+{name:'Ceifadora',cap:4,damage:5,delay:.62,load:2.1,color:'c9d3d8',projectile:'saw'}];
+const flameId=10,sawId=11;
 function magazineCapacity(){
  const base=guns[weapon].cap;
  return packed?Math.ceil(base*1.5):base;
@@ -594,7 +613,7 @@ function hud(){
  }));
 $('wave').textContent=String(round).padStart(2,'0');$('score').textContent=String(points).padStart(6,'0');updateLifeHud();for(let i=0;i<3;i++){$('slot'+i).hidden=i>=slotLimit();$('slot'+i).textContent=(i+1)+' '+(i===active?guns[weapon].name:slots[i]?guns[slots[i].weapon].name:'Vazio');$('slot'+i).setAttribute('aria-pressed',String(active===i))}$('weapon').textContent=guns[weapon].name.toUpperCase()+(packed?' ★':'');$('ammo').innerHTML=(reloading?'··':ammo)+' <i>/ '+reserve+'</i>';$('bombs').textContent=perks.has(grenadeId)?'◆ '+grenades+' PULSO':'◆ '+grenades+' GRANADA'+(grenades===1?'':'S');$('power').textContent=powerText()}
 function setMode(m){mode=m;document.body.dataset.state=m;aimed=false;zoom=0;document.querySelector('[data-act=aim]').setAttribute('aria-pressed','false');$('headline').innerHTML=m==='paused'?'PAUSA':m==='over'?'FIM DE<br><em>JOGO</em>':'HISS<br><em>HAVOC</em>';$('summary').textContent=m==='over'?'Tu chegou à onda '+round+'.':m==='paused'?'Partida pausada na onda '+round+'.':'Sobrevive às ondas de cobras gigantes pelas ruas da vila.';held=touchFire=runTouch=jumpTouch=false;keys={};stick={x:0,z:0};$('go').hidden=m==='live';$('touch').classList.toggle('live',m==='live');$('arena').classList.toggle('livearena',m==='live');$('go').textContent=m==='over'?'↻  JOGAR DE NOVO':m==='paused'?'▶  CONTINUAR':'▶  JOGAR';if(m!=='live'){stopReloadSound();if(document.pointerLockElement)document.exitPointerLock();$('use').style.display='none'}}
-function reset(){stopReloadSound();resetDistricts();weaponSwap=null;reloadTotal=0;dashTime=dashCooldown=dashBlend=dashSpeed=queuedJump=hopGrace=0;onGround=true;regenDelay=0;antiCreeperCharges=0;$('spray-effect').classList.remove('active');$('reviveEffect').classList.remove('active');knifeTime=bootTime=bootFreeze=0;Object.assign(punch,{p:0,vp:0,r:0,vr:0,f:0,vf:0});swayX=swayY=viewFov=0;slideTime=slideCooldown=slideBlend=slideX=slideZ=slideSpeed=0;boxDraw=null;boostLanding=false;$('pickup').className='';velocityX=velocityZ=jumpHeight=jumpSpeed=landing=cameraRoll=sprintBlend=turnLean=0;recoilX=recoilZ=sprayIndex=0;lastShot=-Infinity;lastShotWeapon=-1;smoke=[];blood=[];projectiles=[];embers=[];roundDrops=dryKills=0;electricFields=[];Object.assign(cam,{x:0,y:1.8,z:-15,yaw:0,pitch:.035});round=1;points=500;reserve=36;packed=false;insta=kills=0;drops=[];doublePoints=freezeTime=nukeFlash=0;lastDropKind='';maxHP=hp=100;damageFlash=hitFlash=0;perks.clear();active=0;slots=[{weapon:0,ammo:12},null];weapon=0;ammo=12;grenades=2;stamina=100;walk=step=inv=cool=reloading=interlude=0;mobs=[];bombs=[];venom=[];fx=[];beginRound();hud()}
+function reset(){stopReloadSound();resetDistricts();weaponSwap=null;reloadTotal=0;dashTime=dashCooldown=dashBlend=dashSpeed=queuedJump=hopGrace=0;onGround=true;regenDelay=0;antiCreeperCharges=0;$('spray-effect').classList.remove('active');$('reviveEffect').classList.remove('active');knifeTime=bootTime=bootFreeze=0;Object.assign(punch,{p:0,vp:0,r:0,vr:0,f:0,vf:0});swayX=swayY=viewFov=0;slideTime=slideCooldown=slideBlend=slideX=slideZ=slideSpeed=0;boxDraw=null;boostLanding=false;$('pickup').className='';velocityX=velocityZ=jumpHeight=jumpSpeed=landing=cameraRoll=sprintBlend=turnLean=0;recoilX=recoilZ=sprayIndex=0;lastShot=-Infinity;lastShotWeapon=-1;smoke=[];flames=[];blood=[];projectiles=[];embers=[];roundDrops=dryKills=0;electricFields=[];Object.assign(cam,{x:0,y:1.8,z:-15,yaw:0,pitch:.035});round=1;points=500;reserve=36;packed=false;insta=kills=0;drops=[];doublePoints=freezeTime=nukeFlash=0;lastDropKind='';maxHP=hp=100;damageFlash=hitFlash=0;perks.clear();active=0;slots=[{weapon:0,ammo:12},null];weapon=0;ammo=12;grenades=2;stamina=100;walk=step=inv=cool=reloading=interlude=0;mobs=[];bombs=[];venom=[];fx=[];beginRound();hud()}
 function beginRound(){
  bloodMoon=round===bloodMoonRound;redWave=isRedWave(round);
  spawnLeft=redWave?Math.round(5+round*.75):Math.round(6+round*3.6+round*round*.08)+(bloodMoon?10:0);
@@ -1181,7 +1200,8 @@ function playShot(){
  if(weapon===5){playRaygun();return}
  if(guns[weapon].projectile==='bolt'){sound(438,.14,'triangle');sound(134,.08);return}
  if(!sampleLoadStarted)loadGunSamples();
- const takes=gunSamples[weapon===lmgId?3:weapon];
+ if(weapon===sawId){sound(1650,.12,'sawtooth');sound(820,.2,'triangle')}
+ const takes=gunSamples[weapon===lmgId?3:weapon]??[];
  if(!takes.length){playSynthesizedShot();return}
  if(audio.state==='suspended')audio.resume().catch(()=>{});
  const player=audio.createBufferSource(),gain=audio.createGain();
@@ -1197,7 +1217,7 @@ function playShot(){
 }
 const shotAudio=[
  [.14,145,1650,.24],[.10,170,2200,.20],[.52,81,1250,.45],
- [.23,115,1850,.32],[.44,96,2400,.39],null,[.26,122,1700,.34],[.36,100,1550,.37],[.19,110,1830,.33]
+ [.23,115,1850,.32],[.44,96,2400,.39],null,[.26,122,1700,.34],[.36,100,1550,.37],[.19,110,1830,.33],null,[.12,58,620,.07],[.26,190,2600,.2]
 ];
 function playSynthesizedShot(){
  if(muted)return;
@@ -1359,6 +1379,7 @@ function shotSurface(origin,direction){
 function updateProjectiles(dt){
  const travelling=[];
  for(const shot of projectiles){
+   if(shot.kind==='saw'){if(updateSaw(shot,dt))travelling.push(shot);continue}
    let distance=Math.min((shot.kind==='bolt'?52:39)*dt,shot.remaining),direct=null,isHead=false;
    const {position:o,dir:d}=shot;
    const obstacle=shotSurface(o,d);
@@ -1380,6 +1401,110 @@ function updateProjectiles(dt){
    }else travelling.push(shot);
  }
  projectiles=travelling;
+}
+// ---- Ceifadora: spinning saw blades that cut through every snake in line and bounce off walls ----
+function sawNormal(p,d,distance){
+ const ground=d[1]<0?-p[1]/d[1]:Infinity;
+ if(ground<=distance+.02)return 1;
+ const at=p.map((value,k)=>value+d[k]*Math.max(0,distance-.06));
+ const wallX=Math.abs(d[0])>.02?rayBlock(at,[Math.sign(d[0]),0,0]):Infinity;
+ const wallZ=Math.abs(d[2])>.02?rayBlock(at,[0,0,Math.sign(d[2])]):Infinity;
+ return wallX<wallZ?0:2;
+}
+function updateSaw(shot,dt){
+ shot.spin+=dt*(shot.packed?42:34);
+ for(const [enemy,time] of shot.hits)if(time-dt<=0)shot.hits.delete(enemy);else shot.hits.set(enemy,time-dt);
+ let budget=Math.min(31*dt,shot.remaining);
+ shot.remaining-=budget;
+ const radius=shot.packed?.34:.26;
+ for(let guard=0;guard<4&&budget>1e-4;guard++){
+   const o=shot.position,d=shot.dir;
+   const obstacle=shotSurface(o,d),travel=Math.min(budget,obstacle);
+   const struck=mobs.filter(enemy=>spawnProgress(enemy)===1&&!shot.hits.has(enemy))
+     .map(enemy=>traceSnake(o,d,enemy,travel+radius)).filter(Boolean).sort((a,b)=>a.distance-b.distance);
+   for(const {enemy,distance,head} of struck){
+     shot.hits.set(enemy,.4);
+     const impact=o.map((value,k)=>value+d[k]*distance);
+     const killed=damage(enemy,guns[sawId].damage*(shot.packed?1.65:1)*(head?1.6:1),insta>0,false,shot.origin,impact);
+     fx.push({x:impact[0],y:impact[1],z:impact[2],t:.18,life:.18,r:.3,color:'fff1c4'});
+     if(killed){shot.kills++;if(shot.kills>1)awardPenetration(1);if(head)points+=8}
+     else{enemy.pushX=d[0];enemy.pushZ=d[2];enemy.shove=.9}
+     showHit(head);sound(1180,.05,'sawtooth');
+   }
+   if(struck.length)hud();
+   shot.position=o.map((value,k)=>value+d[k]*Math.max(0,travel-(travel<budget?.04:0)));
+   budget-=travel;
+   if(travel>=obstacle-1e-4&&budget>0||obstacle<.04){
+     if(shot.bounces<=0){
+       const [x,y,z]=shot.position;
+       fx.push({x,y,z,t:.25,life:.25,r:.38,color:'ffd27a'});sound(1900,.09,'square');
+       return false;
+     }
+     const axis=sawNormal(o,d,obstacle);
+     d[axis]=-d[axis];
+     if(axis===1)d[1]*=.55;
+     const n=Math.hypot(...d);for(let k=0;k<3;k++)d[k]/=n;
+     shot.bounces--;
+     const [x,y,z]=shot.position;
+     fx.push({x,y,z,t:.16,life:.16,r:.24,color:'fff4b8'});
+     sound(2300+Math.random()*400,.06,'square');
+   }
+ }
+ return shot.remaining>0;
+}
+// ---- Bafo de Dragão: a short cone of fire that sets every snake in it alight ----
+let flames=[];
+function flameMuzzle(){
+ const forward=[Math.sin(cam.yaw)*Math.cos(cam.pitch),Math.sin(cam.pitch),Math.cos(cam.yaw)*Math.cos(cam.pitch)];
+ const right=[Math.cos(cam.yaw),0,-Math.sin(cam.yaw)];
+ const lift=aimed?-.12:-.24,side=aimed?.02:.2;
+ return {forward,origin:[cam.x+forward[0]*1.05+right[0]*side,cam.y+forward[1]*1.05+lift,cam.z+forward[2]*1.05+right[2]*side]};
+}
+function fireFlame(o){
+ const range=packed?9:6.5,cone=packed?.93:.945;
+ const {forward,origin}=flameMuzzle();
+ for(let i=0;i<3;i++){
+   const jitter=[(Math.random()-.5)*.16,(Math.random()-.5)*.12,(Math.random()-.5)*.16];
+   const dir=norm3(add3(forward,jitter));
+   flames.push({p:origin.map((value,k)=>value+dir[k]*.35),dir,speed:10+Math.random()*3.5,travel:0,max:Math.min(range,shotSurface(origin,dir)),t:0,life:.42+Math.random()*.16,blue:packed});
+ }
+ let burned=0,killed=0;
+ for(const enemy of [...mobs]){
+   if(spawnProgress(enemy)<1)continue;
+   const v=parts(enemy),targets=[v.h,v.spine(.3),v.spine(.6)];
+   let best=null;
+   for(const t of targets){
+     const dx=t[0]-o[0],dy=t[1]-o[1],dz=t[2]-o[2],dist=Math.hypot(dx,dy,dz);
+     if(dist>range+.4*v.s)continue;
+     const dir=[dx/dist,dy/dist,dz/dist],dot=dir[0]*forward[0]+dir[1]*forward[1]+dir[2]*forward[2];
+     if(dot<cone-.05*dist/range)continue;
+     if(rayBlock(o,dir)<dist-.3)continue;
+     best=t;break;
+   }
+   if(!best)continue;
+   burned++;
+   const amount=guns[flameId].damage*(packed?1.6:1)*(perks.has(4)?1.5:1);
+   if(damage(enemy,amount,insta>0,false,cam,null))killed++;
+   else enemy.burn=Math.max(enemy.burn||0,packed?3.6:2.4);
+ }
+ if(burned){hitFlash=Math.max(hitFlash,.08);$('hitmarker').classList.toggle('critical',false);$('hitmarker').hidden=false}
+}
+function updateFlames(dt){
+ for(const f of flames){
+   f.t+=dt;
+   const step=Math.min(f.speed*dt,Math.max(0,f.max-f.travel));
+   f.travel+=step;f.speed*=Math.exp(-1.6*dt);
+   for(let k=0;k<3;k++)f.p[k]+=f.dir[k]*step;
+   f.p[1]+=dt*(.6+f.t*2.2);
+ }
+ flames=flames.filter(f=>f.t<f.life);
+}
+const flamePalette=[['ffe08a','ffb347','ff7a26','d8462a','5a4a48'],['e8fbff','8fe3ff','4f9bff','3a5adf','4a4a5c']];
+function drawFlame(f){
+ const u=f.t/f.life,colors=flamePalette[f.blue?1:0],col=colors[Math.min(4,Math.floor(u*5))];
+ const s=.05+u*.5;
+ if(coords(f.p)[2]<s+.35)return;
+ blob(f.p[0],f.p[1],f.p[2],s,s*.85,s,col,8,4);
 }
 function traceSnake(origin,direction,enemy,limit){
  const {h,spine,s}=parts(enemy);
@@ -1426,11 +1551,19 @@ function fireSniper(origin){
  if(kills>=2&&reserve<magazineCapacity()*5)reserve++;
 }
 function fire(){if(mode!=='live'||cool>0||reloading||weaponSwap)return;if(ammo<=0){reload();return}let gun=guns[weapon];ammo--;cool=gun.delay*(packed?.75:1);kick=1;playShot();let o=[cam.x,cam.y,cam.z],heads=false,hit=false,penetrationKills=0,impulse=new Set();
+if(gun.flame){fireFlame(o);applyRecoil();if(!ammo)reload();hud();return}
 if(weapon===5||gun.projectile){
  const count=perks.has(4)?2:1;
  for(let i=0;i<count;i++){
    const yaw=cam.yaw+i*.035,pitch=cam.pitch;
-   projectiles.push({kind:gun.projectile??'plasma',position:o.slice(),origin:{x:cam.x,z:cam.z},dir:[Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch)],remaining:gun.projectile?52:78,packed});
+   const shot={kind:gun.projectile??'plasma',position:o.slice(),origin:{x:cam.x,z:cam.z},dir:[Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch)],remaining:gun.projectile?52:78,packed};
+   if(shot.kind==='saw'){
+     // Starts at the launcher mouth so the disc is seen leaving the gun.
+     const right=[Math.cos(yaw),0,-Math.sin(yaw)];
+     shot.position=o.map((value,k)=>value+shot.dir[k]*.55+right[k]*.16-(k===1?.2:0));
+     Object.assign(shot,{remaining:70,bounces:packed?5:2,hits:new Map(),spin:0,kills:0});
+   }
+   projectiles.push(shot);
  }
  applyRecoil();if(!ammo)reload();hud();return;
 }
@@ -1558,7 +1691,7 @@ function buy(){
    points-=pulseRefillCost;grenades=grenadeLimit();tell('Granadas repostas');hud();return;
  }
  if(id===3&&weaponSwap)return;
- if(id===2&&boxDraw){tell('A caixa está girando');return}
+ if(id===2&&boxDraw){if(boxDraw.phase==='ready')takeBoxWeapon();else if(boxDraw.phase==='spin')tell('A caixa está girando');return}
  if(id===3){
    if(packed){tell('Arma já melhorada');return}
    if(points<packCost){tell('Faltam '+(packCost-points)+' pontos');return}
@@ -1570,10 +1703,9 @@ function buy(){
  points-=cost;
  if(id===2){
    const owned=new Set([weapon,...slots.flatMap((slot,index)=>slot&&index!==active?[slot.weapon]:[])]);
-   const choices=[1,2,3,4,6,7,8,9].filter(value=>!owned.has(value));
+   const choices=boxPool.filter(value=>!owned.has(value));
    const selected=!owned.has(5)&&Math.random()<.045?5:choices[Math.floor(Math.random()*choices.length)];
-   const empty=Array.from({length:slotLimit()},(_,index)=>index).find(index=>index!==active&&!slots[index]);
-   boxDraw={selected,left:2.25,slot:empty??active};
+   boxDraw={phase:'spin',t:0,selected,shown:boxPool[Math.floor(Math.random()*boxPool.length)],nextFlip:0};
    tell('Caixa girando…',1.45);
  }else{
    perks.add(id);
@@ -1584,18 +1716,58 @@ function buy(){
  }
  sound(880,.22);hud();
 }
-function animateBox(dt){
- if(!boxDraw)return;
- const previous=boxDraw.left;
- boxDraw.left-=dt;
- if(previous>1.02&&boxDraw.left<=1.02){tell(guns[boxDraw.selected].name,1.55);sound(1010,.25)}
- if(boxDraw.left>0)return;
- const {slot,selected}=boxDraw,cap=guns[selected].cap;
+// ---- Caixa surpresa: the lid opens, weapons flicker as they rise out of the chest and slow down
+// until one stays floating. The player has a few seconds to grab it before it sinks back. ----
+const boxPool=[1,2,3,4,6,7,8,9,flameId,sawId];
+const boxSpin=3.1,boxOffer=7.5,boxClose=.45;
+const boxBlurb={
+ [flameId]:'Lança-chamas de curto alcance. Queima todas as cobras no cone e deixa elas pegando fogo.',
+ [sawId]:'Dispara serras que cortam todas as cobras em linha e ricocheteiam nas paredes.',
+ 5:'Rara! Plasma com dano em área.'
+};
+function takeBoxWeapon(){
+ const selected=boxDraw.selected,cap=guns[selected].cap;
  const startingReserve=guns[selected].reservePerLoad??cap*3;
- boxDraw=null;
+ const empty=Array.from({length:slotLimit()},(_,index)=>index).find(index=>index!==active&&!slots[index]);
+ const slot=empty??active;
+ boxDraw={phase:'close',t:0,selected,lift:boxDraw.lift};
  if(slot===active){stopReloadSound();weapon=selected;ammo=cap;reserve=startingReserve;packed=false;reloading=reloadTotal=0;weaponSwap={index:slot,elapsed:.14,swapped:true}}
  else {slots[slot]={weapon:selected,ammo:cap,reserve:startingReserve,packed:false};equipSlot(slot)}
+ tell(guns[selected].name+' na mão',1.2);sound(660,.08,'triangle');sound(990,.14,'triangle');
  hud();
+}
+function boxLift(){
+ // Height of the floating weapon above the chest lid line.
+ if(!boxDraw)return 0;
+ const {phase,t}=boxDraw;
+ if(phase==='spin')return .62*easeMotion(t/boxSpin*1.35);
+ if(phase==='ready')return .62+.04*Math.sin(t*2.4)-.5*easeMotion((t-(boxOffer-3.2))/3.2);
+ return (boxDraw.lift??0)*(1-easeMotion(t/.3));
+}
+function animateBox(dt){
+ if(!boxDraw)return;
+ boxDraw.t+=dt;
+ if(boxDraw.phase==='spin'){
+   const u=boxDraw.t/boxSpin;
+   if(boxDraw.t>=boxDraw.nextFlip&&u<.97){
+     // Flicker between weapons, slowing down towards the end.
+     let next=boxDraw.shown;
+     while(next===boxDraw.shown)next=[...boxPool,5][Math.floor(Math.random()*(boxPool.length+1))];
+     boxDraw.shown=next;
+     boxDraw.nextFlip=boxDraw.t+mix(.06,.32,u*u);
+     sound(520+Math.random()*260,.035,'square');
+   }
+   if(boxDraw.t>=boxSpin){
+     Object.assign(boxDraw,{phase:'ready',t:0,shown:boxDraw.selected});
+     tell(guns[boxDraw.selected].name+' · E para pegar',2);sound(1010,.25);sound(1520,.18,'triangle');
+   }
+ }else if(boxDraw.phase==='ready'){
+   if(boxDraw.t>=boxOffer){
+     boxDraw={phase:'close',t:0,selected:boxDraw.selected,lift:boxLift(),lost:true};
+     tell('A caixa levou a arma de volta',1.4);sound(220,.3,'sawtooth');
+   }
+ }else if(boxDraw.t>=boxClose){boxDraw=null;sound(140,.12,'triangle')}
+ if(boxDraw&&boxDraw.phase!=='close')boxDraw.lift=boxLift();
 }
 function landingWave(){
  boostLanding=false;
@@ -1725,7 +1897,7 @@ function retroColors(){
    pixels[i]=(255<<24)|(b<<16)|(g<<8)|r;
  }
 }
-function update(dt){clock+=dt;damageFlash=Math.max(0,damageFlash-dt);hitFlash=Math.max(0,hitFlash-dt);$('hitmarker').hidden=!hitFlash;if(mode!=='live')return;recoverRecoil(dt);updatePunch(dt);animateBox(dt);updateWeaponSwap(dt);updateProjectiles(dt);updateElectricFields(dt);updateMelee(dt);updateDistricts(dt);for(const puff of smoke)puff.t+=dt;smoke=smoke.filter(puff=>puff.t<puff.life);
+function update(dt){clock+=dt;damageFlash=Math.max(0,damageFlash-dt);hitFlash=Math.max(0,hitFlash-dt);$('hitmarker').hidden=!hitFlash;if(mode!=='live')return;recoverRecoil(dt);updatePunch(dt);animateBox(dt);updateWeaponSwap(dt);updateProjectiles(dt);updateFlames(dt);updateElectricFields(dt);updateMelee(dt);updateDistricts(dt);for(const puff of smoke)puff.t+=dt;smoke=smoke.filter(puff=>puff.t<puff.life);
  for(const drop of blood)drop.t+=dt;
  blood=blood.filter(drop=>drop.t<drop.life);zoom=mix(zoom,aimed&&!reloading&&!weaponSwap&&!dashTime&&!slideTime&&!bootTime&&!knifeTime&&!boltCycling()?1:0,Math.min(1,dt*14));let turn=(keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0);cam.yaw+=turn*dt*1.8;const {x,z}=movementInput();let n=Math.hypot(x,z),run=!aimed&&n>.1&&(keys.ShiftLeft||keys.ShiftRight||runTouch)&&stamina>1&&!slideTime&&!dashTime&&onGround;
 stamina=clamp(stamina+(run?-17:dashTime?0:17)*dt,0,maxStamina());$('energy').style.width=(stamina/maxStamina()*100)+'%';let speed=(aimed?2.2:run?6.2:3.45)*(weapon===lmgId?.90:1);
@@ -1992,6 +2164,10 @@ function showNearbyOffer(){
  else if(near.id===3){
    offer={name:'Pack-a-Punch',cost:packCost,desc:'Mais balas e disparos mais rápidos. '+specials[weapon]};
    if(packed)status='Ativa';
+ }else if(near.id===2&&boxDraw){
+   const ready=boxDraw.phase==='ready';
+   offer={name:ready?'Pegar '+guns[boxDraw.selected].name:'Caixa surpresa',cost:0,desc:ready?(boxBlurb[boxDraw.selected]??'Toca E antes que ela afunde de volta na caixa.'):'Esperando a caixa…'};
+   status=ready?'E':boxDraw.phase==='spin'?'Girando…':'Fechando';
  }else if(near.id===grenadeId&&perks.has(grenadeId)){
    offer={name:'Repor granadas de pulso',cost:pulseRefillCost,desc:'Enche as cinco granadas.'};
    if(grenades>=grenadeLimit())status='Cheias';
@@ -2209,7 +2385,7 @@ const fall=t=>t>0?4.9*t*t:0;
 
 // ---- Weapon pose: recoil, action cycling, reload choreography, sway and aiming ----
 // Height of each front sight above the bore line, so aiming lines the sights up with the reticle.
-const adsRise=[.144,.14,.153,.138,.119,.055,.14,.158,.13,.144];
+const adsRise=[.144,.14,.153,.138,.119,.055,.14,.158,.13,.144,.085,.075];
 // Per-weapon recoil spring: peak pitch, rise time, decay, wobble frequency, push-back, roll, lift and shake.
 const fireMotion=[
  {pitch:.26,rise:.028,decay:13,freq:10,back:.075,roll:.07,up:.01,shake:0},
@@ -2221,9 +2397,11 @@ const fireMotion=[
  {pitch:.68,rise:.045,decay:7.5,freq:8,back:.13,roll:.14,up:.03,shake:0},
  {pitch:.36,rise:.04,decay:10,freq:7,back:.17,roll:.08,up:.02,shake:0},
  {pitch:.07,rise:.02,decay:22,freq:0,back:.055,roll:.025,up:0,shake:.035},
- {pitch:.12,rise:.03,decay:12,freq:10,back:.045,roll:.03,up:0,shake:0}];
+ {pitch:.12,rise:.03,decay:12,freq:10,back:.045,roll:.03,up:0,shake:0},
+ {pitch:.012,rise:.02,decay:20,freq:0,back:.012,roll:.008,up:0,shake:.012},
+ {pitch:.30,rise:.04,decay:9,freq:9,back:.12,roll:-.06,up:.02,shake:0}];
 // Camera punch per shot (pitch, roll, field of view), layered over the permanent recoil.
-const shotPunch=[[.012,.006,.006],[.006,.004,0],[.07,.03,.05],[.012,.005,.004],[.035,.012,.022],[.014,.01,.01],[.05,.02,.03],[.045,.016,.03],[.009,.006,0],[.01,.004,0]];
+const shotPunch=[[.012,.006,.006],[.006,.004,0],[.07,.03,.05],[.012,.005,.004],[.035,.012,.022],[.014,.01,.01],[.05,.02,.03],[.045,.016,.03],[.009,.006,0],[.01,.004,0],[.002,.002,0],[.03,.01,.015]];
 const punch={p:0,vp:0,r:0,vr:0,f:0,vf:0};
 let swayX=0,swayY=0,bootFreeze=0,viewFov=0;
 function addPunch(pitch,roll=0,fov=0){punch.vp+=pitch*34;punch.vr+=roll*34;punch.vf+=fov*34}
@@ -2264,6 +2442,8 @@ function reloadPose(p){
    const rack=bump(p,.86,.90,.91,.95);o.pitch-=.05*rack;o.dz+=.03*rack;
  }else if(weapon===lmgId){o.pitch=.10*R-.07*pulse(p,.74,.80);o.roll=.30*R;o.dx=-.06*R;o.dy=.05*R}
  else if(weapon===crossbowId){const draw=bump(p,.22,.30,.60,.66);o.pitch=.18*R+.10*draw;o.roll=.16*R;o.dy=.05*R}
+ else if(weapon===flameId){o.pitch=.16*R+.03*(pulse(p,.74,.80)+pulse(p,.82,.88));o.roll=.55*R+.12*pulse(p,.12,.28)-.1*pulse(p,.56,.68);o.dx=-.13*R;o.dy=.17*R}
+ else if(weapon===sawId){const cord=bump(p,.76,.82,.84,.92);o.pitch=.10*R+.06*cord;o.roll=.42*R-.12*cord;o.yaw=-.10*R;o.dx=.02*R;o.dy=.07*R;o.dz=-.04*cord}
  return o;
 }
 function poseWeapon(age,p){
@@ -2287,7 +2467,7 @@ function poseWeapon(age,p){
  const arc=Math.sin(Math.PI*ads);o.roll-=arc*.14;o.dy-=arc*.03;o.dz-=arc*.025;
  o.roll+=sprintBlend*.16*(1-ads);o.yaw-=sprintBlend*.09;o.pitch-=sprintBlend*.07;
  const bob=walk*Math.sin(step)*mix(.015,.045,sprintBlend);
- const side=bob*(1-ads)+offscreen*.19+mix(.018,-.32,ads)+o.dx;
+ const side=bob*(1-ads)+offscreen*.19+mix(.018,weapon===flameId||weapon===sawId?-.2:-.32,ads)+o.dx;
  const rise=Math.abs(bob)*(1-ads)-offscreen*.55+o.dy+
    mix(-.065-sprintBlend*.075-(jumpHeight-floorHeight(cam.x,cam.z))*.030+landing*.3-slideBlend*.055,adsRise[weapon],ads);
  xform(0,[.32,-.2,.65],o.pitch,o.yaw,o.roll,[side,rise,.18+o.dz]);
@@ -2455,7 +2635,7 @@ function magSwap(p,rest,seat,action,rake=0){
  const dropped=p>=.14?fall((p-.14)*reloadTotal):0;
  return {hand,dropped,carried:p>=.30&&p<.56,offset:[hand[0]-seat[0],hand[1]-seat[1],hand[2]-seat[2]],empty:p>=.14&&p<.30};
 }
-function makeWeaponModel(age,p,handling){
+function makeWeaponModel(age,p,handling,bare=false){
  const x=.32,muzzle=.78+barrelLengths[weapon],r=reloading>0,T=reloadTotal||1;
  const metal=packed?'544161':'45505a',steel=packed?'7ca6ae':'727e87',black='222832';
  const wood=packed?'8161a4':'9a6141',accent=packed?'90ecff':'c7a981';
@@ -2872,15 +3052,122 @@ function makeWeaponModel(age,p,handling){
    triggerGuard(x,.645,.76,-.30,metal);
    pistolGrip(x,.085,armColor,-.29);
    support=[1.0,-.325];glowWidth=.10;
+ }else if(weapon===flameId){
+   // Flamethrower: the jet shivers on its nozzle; a reload unscrews the fuel tank, drops it,
+   // screws a fresh one in and pumps the pressure plunger twice.
+   const enamel=packed?'6d4aa3':'b8392b',brass=packed?'9fd8ff':'c8a04a',tankCol=packed?'7d5cc4':'d9752e';
+   const rest=[x-.062,-.355,1.17],tankAxis=[x,-.355,.95],seat=[x-.02,-.43,.95];
+   const firing=age<.11&&!r?1:0,buzz=firing?Math.sin(clock*90)*.004:0;
+   prism(x,.11,[[.42,-.165],[.97,-.165],[.97,-.285],[.50,-.30],[.42,-.255]],enamel);
+   tube(x,-.222,.40,.43,.06,.1,black,10,.05,.1);
+   for(let i=0;i<3;i++)box(x,-.165,.52+i*.14,.115,.012,.05,black);
+   tube(x,-.2+buzz,.96,muzzle-.11,.07,.06,steel,10);
+   tube(x,-.2+buzz,1.0,1.29,.112,.112,metal,10);
+   for(let i=0;i<5;i++)for(const side of [-1,1])box(x+side*.057,-.2+buzz,1.03+i*.052,.004,.03,.022,'14181e');
+   tube(x,-.2+buzz,muzzle-.12,muzzle,.085,.135,brass,10);
+   tube(x,-.2+buzz,muzzle-.06,muzzle+.002,.10,.10,'1a1c20',10);
+   for(let i=0;i<4;i++){const a=i*TAU/4+TAU/8;box(x+Math.cos(a)*.06,-.2+buzz+Math.sin(a)*.06,muzzle-.02,.022,.022,.05,brass)}
+   box(x,-.155+buzz,1.24,.012,.024,.012,black);
+   box(x,-.145+buzz,1.24,.006,.006,.008,accent);
+   for(const side of [-1,1])box(x+side*.02,-.157,.50,.012,.022,.02,black);
+   // Pressure gauge facing the player, needle jumps while firing.
+   gunFrame(x-.07,-.155,.70,.075,.075,.02,brass,10);
+   gunFrame(x-.07,-.155,.689,.06,.06,.004,'f2ead2',10);
+   const needle=-.9+(r?-.6*bump(p,.3,.35,.66,.72):0)+firing*(.6+Math.sin(clock*40)*.15);
+   box(x-.07+Math.cos(needle)*.012,-.155+Math.sin(needle)*.012,.684,.004,.004,.004,'c0392b');
+   for(let i=1;i<4;i++)box(x-.07+Math.cos(needle)*.006*i,-.155+Math.sin(needle)*.006*i,.684,.006,.006,.003,'c0392b');
+   limb([x-.07,-.19,.70],[x-.03,-.22,.74],.012,.012,black,6);
+   const tank=(o,twist)=>{
+     const start=layer.length;
+     tube(x+o[0],-.355+o[1],.80+o[2],1.10+o[2],.13,.13,tankCol,12);
+     for(const z of [.84,1.06])tube(x+o[0],-.355+o[1],z+o[2],z+.018+o[2],.136,.136,black,12);
+     box(x+o[0],-.29+o[1],.95+o[2],.022,.012,.20,'f2d16b');
+     tube(x+o[0],-.355+o[1],1.10+o[2],1.14+o[2],.06,.05,metal,8);
+     box(x+o[0]+.068,-.355+o[1],.95+o[2],.006,.05,.09,'f5efe0');
+     if(twist)xform(start,add3(tankAxis,o),0,0,twist);
+   };
+   limb([x,-.30,1.12],[x,-.235,1.16],.016,.016,black,6);
+   const plunge=r?.05*(pulse(p,.74,.80)+pulse(p,.82,.88)):0;
+   tube(x,-.355,1.14-plunge,1.19-plunge,.022,.022,steel,6);
+   box(x,-.355,1.20-plunge,.06,.022,.022,'c0392b');
+   prism(x,.05,[[1.15,-.285],[1.20,-.285],[1.19,-.43],[1.15,-.43]],black);
+   if(!r)tank([0,0,0],0);
+   else{
+     const twistOff=span(p,.12,.28)*2.2,dropped=p>=.30?fall((p-.30)*T):0;
+     if(p<.30)tank([0,-.012*span(p,.2,.3),0],twistOff);
+     else if(dropped<1.5)tank([-.02*dropped,-dropped,0],2.2+dropped*3);
+     const pouch=[x-.24,-.80,.62];
+     const bring=keyPath(p,[[.36,pouch],[.42,pouch],[.52,add3(seat,[-.02,-.14,0])],[.56,seat]]);
+     if(p>=.40&&p<.56)tank([bring[0]-seat[0],bring[1]-seat[1],bring[2]-seat[2]],-1.4);
+     else if(p>=.56)tank([0,0,0],-1.4*(1-span(p,.56,.68)));
+     work=keyPath(p,[[0,rest],[.10,add3(seat,[0,-.01,-.04])],[.12,seat],[.28,add3(seat,[0,0,0])],[.30,add3(seat,[-.04,-.06,0])],[.36,pouch],[.42,pouch],
+       [.52,add3(seat,[-.02,-.14,0])],[.56,seat],[.68,seat],[.72,[x-.02,-.36,1.23]],[.77,[x-.02,-.36,1.18]],[.80,[x-.02,-.36,1.23]],[.85,[x-.02,-.36,1.18]],[.88,[x-.02,-.36,1.23]],[.97,rest]]);
+   }
+   triggerGuard(x,.645,.76,-.30,metal);
+   pistolGrip(x,.088,black,-.29);
+   support=[1.17,-.355];glowWidth=.12;
+ }else if(weapon===sawId){
+   // Saw launcher: the chambered disc leaves the mouth and the drum feeds the next one; a reload
+   // opens the drum lid, drops in a new stack, shuts it and yanks the starter cord.
+   const yellow=packed?'8a62c9':'d8a82b',motor=packed?'5fd0e8':'b83228';
+   const rest=[x-.062,-.355,1.02],drum=[x-.135,-.21,.80];
+   const sinceShot=age,feeding=!r&&sinceShot<.45;
+   prism(x,.13,[[.44,-.158],[1.0,-.158],[1.03,-.19],[1.03,-.255],[1.0,-.29],[.48,-.30],[.44,-.26]],yellow);
+   tube(x,-.225,.40,.45,.06,.11,black,8,.05,.1);
+   for(let i=0;i<4;i++)box(x,-.158,.56+i*.1,.132,.008,.035,black);
+   // Wide horizontal mouth for the flat discs.
+   box(x,-.2,muzzle-.09,.30,.016,.18,yellow);
+   box(x,-.248,muzzle-.09,.30,.016,.18,yellow);
+   for(const side of [-1,1])box(x+side*.15,-.224,muzzle-.09,.016,.064,.18,black);
+   box(x,-.224,1.04,.27,.05,.03,'1a1c20');
+   for(let i=0;i<3;i++)box(x-.08+i*.08,-.19,muzzle-.012,.012,.012,.02,'eef3f5');
+   const chambered=!r&&ammo>0&&!(sinceShot<.24)||r&&p>.92&&ammo>=0;
+   const slide=feeding&&sinceShot>=.24?1-span(sinceShot,.24,.42):0;
+   if(chambered)drawSawBlade([x-.12*slide,-.224,muzzle-.11-.15*slide],0,clock*(sinceShot<1.5?28:2),.11,packed);
+   box(x,-.142,.98,.01,.03,.01,black);
+   box(x,-.128,.98,.006,.006,.006,accent);
+   for(const side of [-1,1])box(x+side*.024,-.15,.50,.014,.02,.02,black);
+   // Side motor with a cooling fan that whirs after every shot.
+   tube(x+.09,-.235,.52,.78,.075,.075,motor,10);
+   for(let i=0;i<5;i++)tube(x+.09,-.235,.55+i*.045,.565+i*.045,.088,.088,'2b2f35',10);
+   const fanSpin=clock*(sinceShot<1.2?60*(1-sinceShot/1.2)+4:4);
+   for(let i=0;i<3;i++){const a=fanSpin+i*TAU/3;box(x+.09+Math.cos(a)*.022,-.235+Math.sin(a)*.022,.51,.012+Math.abs(Math.cos(a))*.025,.012+Math.abs(Math.sin(a))*.025,.008,'9aa4ad')}
+   // Drum on the left side; the lid hinges open towards the player during a reload.
+   limb(add3(drum,[0,-.06,0]),add3(drum,[0,.045,0]),.12,.12,'3a3f45',14);
+   const lidOpen=r?bump(p,.12,.22,.58,.66):0;
+   const lid=layer.length;
+   limb(add3(drum,[0,.045,0]),add3(drum,[0,.062,0]),.125,.125,yellow,14);
+   box(drum[0],drum[1]+.07,drum[2]-.06,.04,.014,.04,black);
+   if(lidOpen>.01)xform(lid,add3(drum,[0,.06,.12]),-1.6*lidOpen,0,0);
+   const discs=r?(p>.5?4:p>.12?0:Math.max(0,ammo-1)):Math.max(0,ammo-1);
+   for(let i=0;i<Math.min(discs,4);i++)limb(add3(drum,[0,-.048+i*.022,0]),add3(drum,[0,-.036+i*.022,0]),.108,.108,i%2?'d6dde2':'b8c2c8',12);
+   if(!r)box(drum[0]-.122,drum[1],drum[2],.006,.07,.03,ammo>1?'7be38a':'d9534f');
+   // Starter cord T-handle at the rear of the motor.
+   let cord=[x+.09,-.235,.47];
+   if(r&&p>=.74&&p<.92){const yank=bump(p,.76,.82,.84,.92);cord=add3(cord,[.06*yank,.04*yank,-.26*yank]);limb([x+.09,-.235,.50],cord,.004,.004,'eae0c8',4)}
+   box(cord[0],cord[1],cord[2],.07,.022,.022,black);
+   if(r){
+     const pouch=[x-.26,-.78,.6],stackAt=add3(drum,[0,.02,0]);
+     work=keyPath(p,[[0,rest],[.08,add3(drum,[.02,.06,-.13])],[.12,add3(drum,[.02,.08,-.12])],[.22,add3(drum,[.03,.18,0])],[.30,pouch],[.36,pouch],
+       [.46,add3(stackAt,[0,.16,0])],[.52,add3(stackAt,[0,.03,0])],[.56,add3(drum,[.03,.2,0])],[.60,add3(drum,[.03,.2,.04])],[.66,add3(drum,[.02,.08,-.1])],
+       [.72,[x+.04,-.235,.47]],[.76,[x+.08,-.235,.47]],[.82,add3(cord,[0,0,0])],[.84,[x+.15,-.195,.21]],[.92,[x+.09,-.235,.47]],[.98,rest]]);
+     if(p>=.76&&p<.92)work=[cord[0]-.03,cord[1]-.01,cord[2]];
+     if(p>=.34&&p<.52)for(let i=0;i<4;i++)limb(add3(work,[.02,.02+i*.022,.04]),add3(work,[.02,.032+i*.022,.04]),.108,.108,i%2?'d6dde2':'b8c2c8',12);
+   }
+   prism(x,.05,[[.98,-.29],[1.04,-.29],[1.03,-.43],[.98,-.43]],black);
+   triggerGuard(x,.645,.76,-.30,metal);
+   pistolGrip(x,.088,black,-.29);
+   support=[1.01,-.355];glowWidth=.14;
  }
- {
+ if(!bare){
    const hand=[x+.048+grip[0],-.426+grip[1],.572+grip[2]],elbow=[x+.06+grip[0]*.6,-.50+grip[1]*.6,.32+grip[2]*.6];
    gunFrame(hand[0],hand[1],hand[2],.165,.149,.207,'33363c');
    gunFrame(hand[0],hand[1]+.06,hand[2]+.01,.12,.04,.13,'4a4f58');
    gunFrame(hand[0]+(elbow[0]-hand[0])*.45,hand[1]-.02,hand[2]-.105,.17,.15,.04,'1d1f23');
    gunFrame(x+.048+grip[0]*.6,-.453+grip[1]*.6,.422+grip[2]*.6,.186,.155,.184,'41485b');
  }
- if(work)drawHand(work);
+ if(bare){}
+ else if(work)drawHand(work);
  else if(support)drawHand([x-.05,support[1]+.012,support[0]]);
  if(packed){
    for(const side of [-1,1]){
@@ -2891,7 +3178,7 @@ function makeWeaponModel(age,p,handling){
 }
 
 function drawCasing(age){
- if(weapon===2||weapon===5||weapon===6||weapon===crossbowId)return;
+ if(weapon===2||weapon===5||weapon===6||weapon===crossbowId||weapon===flameId||weapon===sawId)return;
  const delay=weapon===7?.25:weapon===sniperId?.30:.016,t=age-delay;
  if(t<0||t>.42)return;
  const o=weapon===sniperId?[.36,-.19,.67]:weapon===0?[.35,-.18,.84]:[.37,-.21,.79];
@@ -2903,12 +3190,25 @@ function drawCasing(age){
 }
 // The end face of each bore in model coordinates, including the two Boomstick barrels.
 const muzzleOffsets=[[-.207,0],[-.215,0],[-.205,0],[-.215,0],[-.205,0],
-  [-.230,.042],[-.215,0],[-.205,0],[-.21,0]];
+  [-.230,.042],[-.215,0],[-.205,0],[-.21,0],[-.2,0],[-.2,.03],[-.2,0]];
 function muzzleTips(){
  const [y,offset]=muzzleOffsets[weapon],z=.78+barrelLengths[weapon]+offset+.004;
  return weapon===2?[[.284,y,z],[.356,y,z]]:[[.32,y,z]];
 }
+function drawFlameJet(age){
+ // Pilot light always burns; while the trigger is held a roaring jet leaves the nozzle.
+ const z=.78+barrelLengths[flameId]+.01,y=-.2,flick=Math.sin(clock*47)*.006;
+ blob(.32,y-.045,z-.02,.012,.016+flick,.012,packed?'9ff0ff':'5aa8ff',6,3);
+ if(age>.11||reloading)return;
+ const t=clock*31;
+ for(let i=0;i<6;i++){
+   const k=i/5,r=.035+k*.11,jit=Math.sin(t+i*1.7)*.012*k;
+   blob(.32+jit,y+k*.03,z+.04+k*.42,r,r*.85,r*1.3,packed?flamePalette[1][Math.min(3,i)]:flamePalette[0][Math.min(3,i)],7,3);
+ }
+}
 function drawMuzzleFlash(age){
+ if(weapon===flameId){drawFlameJet(age);return}
+ if(weapon===sawId)return;
  if(weapon===crossbowId||(weapon===2&&breakAngle>.01))return;
  for(const [x,y,z] of muzzleTips()){
    const hole=weapon===2?.027:weapon===5?.022:.027;
@@ -2947,6 +3247,65 @@ function drawSlideWind(){
    ctx.moveTo(width/2+x*edge,height/2+y*edge);
    ctx.lineTo(width/2+x*end,height/2+y*end);
    ctx.stroke();
+ }
+}
+function drawBurning(e){
+ const v=parts(e),s=v.s;
+ if(coords(v.h)[2]<1.2)return;
+ for(let i=0;i<4;i++){
+   const p=i?v.spine(.18+i*.2):v.h,k=(clock*2.6+i*.37+e.phase)%1;
+   blob(p[0]+Math.sin(clock*9+i)*.06*s,p[1]+.18*s+k*.45*s,p[2],.13*s*(1-k),.2*s*(1-k),.13*s*(1-k),k<.35?'ffd25e':k<.7?'ff7a26':'c8402a',6,3);
+ }
+}
+function boxLidAngle(){
+ if(!boxDraw)return 0;
+ const {phase,t}=boxDraw;
+ if(phase==='spin')return 1.9*easeMotion(t/.4);
+ if(phase==='ready')return 1.9;
+ return 1.9*(1-easeMotion((t-.15)/.3));
+}
+// World copy of a first-person model, without the hands, laid on its side above the chest.
+function drawBoxWeapon(id,center,heading,size){
+ const saved={weapon,packed,ammo,reloading,reloadTotal,layer},geom=[];
+ weapon=id;packed=false;ammo=guns[id].cap;reloading=0;reloadTotal=0;layer=geom;
+ try{makeWeaponModel(Infinity,0,0,true)}finally{({weapon,packed,ammo,reloading,reloadTotal,layer}=saved)}
+ let lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity];
+ for(const f of geom)for(const v of f.v)for(let k=0;k<3;k++){lo[k]=Math.min(lo[k],v[k]);hi[k]=Math.max(hi[k],v[k])}
+ const mid=[(lo[0]+hi[0])/2,(lo[1]+hi[1])/2,(lo[2]+hi[2])/2],scale=Math.min(size/(hi[2]-lo[2]),1.35);
+ const c=Math.cos(heading),sn=Math.sin(heading);
+ for(const f of geom){
+   layer.push({col:f.col,v:f.v.map(([vx,vy,vz])=>{
+     const dx=(vx-mid[0])*scale,dy=(vy-mid[1])*scale,dz=(vz-mid[2])*scale;
+     return [center[0]+dx*c+dz*sn,center[1]+dy,center[2]-dx*sn+dz*c];
+   })});
+ }
+}
+function drawMysteryBox(){
+ const chest=shops.find(s=>s.id===2);if(!chest)return;
+ const {x,z}=chest,tilt=boxLidAngle(),start=layer.length;
+ // Lid built closed, then swung open around the hinge at the back.
+ box(x,.72,z,1.36,.13,.88,'6b4630');
+ box(x,.85,z,1.2,.04,.72,'5b3a26');
+ for(const sx of [-1,1]){box(x+sx*.42,.715,z,.07,.15,.9,'6b7178');for(const sz of [-1,1])box(x+sx*.64,.715,z+sz*.41,.09,.15,.09,'7d838b')}
+ box(x,.73,z-.445,.16,.1,.03,'c9a24a');
+ box(x,.70,z-.455,.06,.06,.02,'2a2622');
+ if(tilt>.001)xform(start,[x,.72,z+.44],-tilt,0,0);
+ if(!boxDraw){
+   for(let i=0;i<2;i++){const a=clock*1.2+i*Math.PI;blob(x+Math.cos(a)*.5,1.0+.08*Math.sin(clock*2+i),z+Math.sin(a)*.3,.025,.025,.025,'b7ffa6',5,3)}
+   return;
+ }
+ const open=clamp(tilt/1.9,0,1);
+ // Golden glow from inside the chest.
+ face([[x-.6,.70,z-.36],[x+.6,.70,z-.36],[x+.6,.70,z+.36],[x-.6,.70,z+.36]],'ffe7a0',.6+.5*open);
+ const lift=boxLift(),id=boxDraw.phase==='spin'?boxDraw.shown:boxDraw.selected;
+ if(boxDraw.phase!=='close'||boxDraw.lost&&lift>.04){
+   const heading=Math.PI/2+(boxDraw.phase==='ready'?.22*Math.sin(boxDraw.t*1.3):0);
+   drawBoxWeapon(id,[x,.84+lift,z],heading,1.12);
+ }
+ const rays=boxDraw.phase==='close'?1-boxDraw.t/boxClose:1;
+ for(let i=0;i<10;i++){
+   const k=(clock*.55+i/10)%1,a=i*2.39+clock*.4;
+   blob(x+Math.cos(a)*.48*(1-k*.4),.78+k*1.6*rays,z+Math.sin(a)*.28*(1-k*.4),.03*(1-k),.05*(1-k),.03*(1-k),k<.5?'fff2b0':'ffd45e',5,3);
  }
 }
 function drawSpawningSnake(enemy){
@@ -3063,8 +3422,28 @@ function drawElectricField(field){
  }
  blob(field.x,floorHeight(field.x,field.z)+.14,field.z,.11,.15,.11,palette,7,4);
 }
+function drawSawBlade(center,heading,spin,radius,packedLook){
+ // Flat disc lying in the travel plane: teeth around a steel plate and a red hub.
+ const right=[Math.cos(heading),0,-Math.sin(heading)],ahead=[Math.sin(heading),0,Math.cos(heading)];
+ const at=(a,r,h)=>[center[0]+(right[0]*Math.cos(a)+ahead[0]*Math.sin(a))*r,center[1]+h,center[2]+(right[2]*Math.cos(a)+ahead[2]*Math.sin(a))*r];
+ const teeth=14,steel=packedLook?'b9f2ff':'c9d3d8',edge=packedLook?'e9fbff':'eef3f5';
+ const rim=[];
+ for(let i=0;i<teeth;i++){
+   const a=spin+i*TAU/teeth;
+   rim.push(at(a,radius*.82,0),at(a+TAU/teeth*.35,radius,0));
+ }
+ face(rim.map(([x,y,z])=>[x,y+.012,z]),steel,1.08);
+ face(rim.map(([x,y,z])=>[x,y-.012,z]),steel,.7);
+ for(let i=0;i<teeth;i++){
+   const a=spin+i*TAU/teeth;
+   face([at(a,radius*.82,.014),at(a+TAU/teeth*.35,radius,.014),at(a+TAU/teeth*.35,radius*.86,.014)],edge,1.15);
+ }
+ for(let i=0;i<4;i++){const a=spin*1.0+i*TAU/4;face([at(a,radius*.28,.016),at(a+.32,radius*.62,.016),at(a+.62,radius*.5,.016)],'5c6670',1)}
+ blob(center[0],center[1],center[2],radius*.2,.03,radius*.2,packedLook?'c88cff':'c0392b',8,3);
+}
 function drawProjectile(shot){
  const [x,y,z]=shot.position;
+ if(shot.kind==='saw'){drawSawBlade(shot.position,Math.atan2(shot.dir[0],shot.dir[2]),shot.spin,shot.packed?.34:.26,shot.packed);return}
  if(shot.kind==='bolt'){
    const tip=[x,y,z],d=shot.dir;
    const tail=[x-d[0]*.62,y-d[1]*.62,z-d[2]*.62];
@@ -3078,18 +3457,7 @@ function drawProjectile(shot){
    blob(x-shot.dir[0]*.28,y-shot.dir[1]*.28,z-shot.dir[2]*.28,.13,.13,.13,'58cf97',7,4);
  }
 }
-function render(){focal=height*.83*(1+zoom*(weapon===4?1.48:.44)-sprintBlend*.09-Math.max(dashBlend*.12,momentumStrength()*.10))*(1+viewFov);cy=Math.cos(cam.yaw);sy=Math.sin(cam.yaw);cp=Math.cos(cam.pitch);sp=Math.sin(cam.pitch);sky();for(let f of map)drawFace(f);layer=[];for(let e of mode==='intro'?mascots:mobs){if(coords([e.x,1,e.z])[2]<-2)continue;drawSpawningSnake(e)}if(!boxDraw){const chest=shops.find(s=>s.id===2);box(chest.x,.72,chest.z,1.28,.11,.86,'9b75bc')}
-if(boxDraw){
- const chest=shops.find(s=>s.id===2),opened=clamp((2.25-boxDraw.left)*5,0,1);
- const y=.83+opened*(.65+.15*Math.sin(clock*5)),selected=boxDraw.left>1.02?1+Math.floor(clock*14)%(guns.length-1):boxDraw.selected;
- const tilt=opened*1.36;
- const hinge=(x,t)=>[chest.x+x, .83+t*Math.sin(tilt),chest.z+.42-t*Math.cos(tilt)];
- face([hinge(-.64,0),hinge(.64,0),hinge(.64,.86),hinge(-.64,.86)],'b998db',1);
-
- box(chest.x,y,chest.z,guns[selected].cap<7?1.13:.85,.18,.32,guns[selected].color);
- box(chest.x+.18,y-.23,chest.z,.16,.30,.19,'54506d');
- for(let i=0;i<9;i++){const a=clock*3+i*TAU/9;blob(chest.x+Math.cos(a)*.75,y+.18*Math.sin(a*2),chest.z+Math.sin(a)*.67,.045,.045,.045,'ffeaa3',5,3)}
-}
+function render(){focal=height*.83*(1+zoom*(weapon===4?1.48:.44)-sprintBlend*.09-Math.max(dashBlend*.12,momentumStrength()*.10))*(1+viewFov);cy=Math.cos(cam.yaw);sy=Math.sin(cam.yaw);cp=Math.cos(cam.pitch);sp=Math.sin(cam.pitch);sky();for(let f of map)drawFace(f);layer=[];for(let e of mode==='intro'?mascots:mobs){if(coords([e.x,1,e.z])[2]<-2)continue;drawSpawningSnake(e);if(e.burn>0)drawBurning(e)}drawMysteryBox();
 for(let shot of venom){const u=clamp(shot.t/shot.duration,0,1),x=mix(shot.src[0],shot.x,u),z=mix(shot.src[2],shot.z,u),y=mix(shot.src[1],floorHeight(shot.x,shot.z)+.07,u)+3.7*4*u*(1-u);
  blob(x,y,z,.21,.24,.21,'3caff4',8,4);
  for(let i=0;i<24;i++){let a=i*TAU/24,b=(i+1)*TAU/24;let mark=(a,r)=>{const x=shot.x+Math.cos(a)*r,z=shot.z+Math.sin(a)*r;return [x,floorHeight(x,z)+.075,z]};face([mark(a,1.99),mark(b,1.99),mark(b,2.15),mark(a,2.15)],'7be8ff',.86+.14*Math.cos(u*20))}
@@ -3105,6 +3473,7 @@ for(const drop of drops)drawDrop(drop);
 for(const field of electricFields)drawElectricField(field);
 drawBlood();
 for(const shot of projectiles)drawProjectile(shot);
+for(const f of flames)drawFlame(f);
 for(const b of bombs)blob(b.x,b.y,b.z,.20,.21,.20,b.upgraded?'8be1fb':'acdf89',8,4);for(let f of fx){let s=f.r*(.2+.8*(1-f.t/f.life));if(f.ring){for(let i=0;i<28;i++){
  const a=i*TAU/28,b=(i+1)*TAU/28,at=(ang,r)=>[f.x+Math.cos(ang)*r,f.y,f.z+Math.sin(ang)*r];
  face([at(a,s),at(b,s),at(b,s-.24),at(a,s-.24)],f.color,1);
@@ -3116,9 +3485,7 @@ if(mode==='live'&&sniperScoped()){
  const radius=height*.43;ctx.fillStyle='#0a0e13';ctx.beginPath();ctx.rect(0,0,width,height);ctx.arc(width/2,height/2,radius,0,TAU);ctx.fill('evenodd');
  ctx.strokeStyle='#151922';ctx.beginPath();ctx.moveTo(width/2-radius,height/2);ctx.lineTo(width/2+radius,height/2);ctx.moveTo(width/2,height/2-radius);ctx.lineTo(width/2,height/2+radius);ctx.stroke();
 }
-for(let l of mode==='intro'||weapon===4&&zoom>.35?[]:labels){if(l.range&&Math.hypot(l.x-cam.x,l.z-cam.z)>l.range)continue;let v=coords([l.x,l.y,l.z]);if(v[2]<1)continue;let [x,y,z]=screen(v);if(x<0||x>=width||y<0||y>=height||depth[(y|0)*width+(x|0)]>z+.018)continue;let size=clamp(focal*.28/v[2],7,12);ctx.font='bold '+size+'px monospace';let w=ctx.measureText(l.text).width;ctx.fillStyle='#24212cd9';ctx.fillRect(x-w/2-4,y-size,w+8,size+5);ctx.fillStyle='#fff0ca';ctx.fillText(l.text,x-w/2,y+1)}
-if(nukeFlash>0){ctx.fillStyle='rgba(255,236,206,'+Math.min(1,nukeFlash*1.25)+')';ctx.fillRect(0,0,width,height)}
-if(freezeTime>0){ctx.fillStyle='rgba(140,210,255,'+(.10+.04*Math.sin(clock*3))+')';ctx.fillRect(0,0,width,height)}
+for(let l of mode==='intro'||weapon===4&&zoom>.35?[]:labels){if(l.box&&boxDraw)continue;if(l.range&&Math.hypot(l.x-cam.x,l.z-cam.z)>l.range)continue;let v=coords([l.x,l.y,l.z]);if(v[2]<1)continue;let [x,y,z]=screen(v);if(x<0||x>=width||y<0||y>=height||depth[(y|0)*width+(x|0)]>z+.018)continue;let size=clamp(focal*.28/v[2],7,12);ctx.font='bold '+size+'px monospace';let w=ctx.measureText(l.text).width;ctx.fillStyle='#24212cd9';ctx.fillRect(x-w/2-4,y-size,w+8,size+5);ctx.fillStyle='#fff0ca';ctx.fillText(l.text,x-w/2,y+1)}
 if(damageFlash>0){ctx.fillStyle='rgba(220,18,39,'+(damageFlash*1.12)+')';ctx.fillRect(0,0,width,height)}}
 function look(dx,dy){let gain=.003*(1-.42*zoom);cam.yaw+=dx*gain;turnLean=clamp(turnLean+dx*.00075,-.065,.065);swayX=clamp(swayX+dx*.00045,-.07,.07);swayY=clamp(swayY+dy*.00045,-.05,.05);cam.pitch=clamp(cam.pitch-dy*gain,-verticalLimit,verticalLimit)}
 canvas.onpointerdown=e=>{if(mode!=='live')return;if(e.pointerType==='touch'){canvas.setPointerCapture(e.pointerId);drag={id:e.pointerId,x:e.clientX,y:e.clientY};return}};canvas.onmousedown=e=>{if(mode!=='live'||e.sourceCapabilities?.firesTouchEvents)return;if(e.button===2){aimed=true;return}if(e.button!==0)return;held=true;fire();if(!document.pointerLockElement){try{canvas.requestPointerLock?.()?.catch(()=>{})}catch{}}};
