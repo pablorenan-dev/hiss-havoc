@@ -2052,8 +2052,10 @@ function framePrism(o,U,V,W,width,pts,col){
 // Support hand with its forearm, reaching from the elbow to p.
 function drawHand(p,elbow=add3(p,lerp3([-.17,-.36,-.34],[-.20,-.30,-.10],clamp((p[1]+.30)/.15,0,1)))){
  const d=norm3([p[0]-elbow[0],p[1]-elbow[1],p[2]-elbow[2]]);
- limb(elbow,add3(p,d,-.07),.06,.05,'46546b',8);
- glove(p,d);
+ limb(elbow,add3(p,d,-.075),.06,.052,'46546b',8);
+ limb(add3(p,d,-.09),add3(p,d,-.055),.058,.056,'1d1f23',8);
+ gunFrame(p[0],p[1],p[2],.13,.10,.19,'33363c');
+ gunFrame(p[0]+d[0]*.03,p[1]+.035,p[2]+d[2]*.03,.10,.03,.11,'4a4f58');
 }
 // Simple tactical glove: cuff, padded back of the hand, four curled fingers and a thumb.
 function glove(p,d,k=1,sleeve='46546b'){
@@ -2213,7 +2215,7 @@ function drawLeg(){
  limb(ankle,lerp3(ankle,knee,.33),.082,.08,boot,10);
  limb(lerp3(ankle,knee,.30),lerp3(ankle,knee,.37),.088,.088,bootDark,10);
  // Foot frame: f runs heel to toe, n is the top of the foot, s across it; turned so the boot shows its profile.
- const f=[0,Math.sin(toe),Math.cos(toe)],n0=[0,Math.cos(toe),-Math.sin(toe)],s0=[1,0,0],turn=1.05;
+ const f=[0,Math.sin(toe),Math.cos(toe)],n0=[0,Math.cos(toe),-Math.sin(toe)],s0=[1,0,0],turn=0;
  const n=add3(n0.map(v=>v*Math.cos(turn)),s0,Math.sin(turn)),s=add3(s0.map(v=>v*Math.cos(turn)),n0,-Math.sin(turn));
  const k=1.3,P=pts=>pts.map(([u,v])=>[u*k,v*k]);
  framePrism(ankle,f,n,s,.15,P([[-.075,-.075],[.20,-.075],[.235,-.045],[.215,-.005],[.10,.05],[0,.07],[-.075,.05]]),boot);
@@ -2742,8 +2744,10 @@ function makeWeaponModel(age,p,handling){
  }
  {
    const hand=[x+.048+grip[0],-.426+grip[1],.572+grip[2]],elbow=[x+.06+grip[0]*.6,-.50+grip[1]*.6,.32+grip[2]*.6];
-   limb(elbow,add3(hand,[0,-.012,-.11]),.088,.078,'41485b',10);
-   glove(hand,norm3([0,.32,1]),1.55,'41485b');
+   gunFrame(hand[0],hand[1],hand[2],.165,.149,.207,'33363c');
+   gunFrame(hand[0],hand[1]+.06,hand[2]+.01,.12,.04,.13,'4a4f58');
+   gunFrame(hand[0]+(elbow[0]-hand[0])*.45,hand[1]-.02,hand[2]-.105,.17,.15,.04,'1d1f23');
+   gunFrame(x+.048+grip[0]*.6,-.453+grip[1]*.6,.422+grip[2]*.6,.186,.155,.184,'41485b');
  }
  if(work)drawHand(work);
  else if(support)drawHand([x-.05,support[1]+.012,support[0]]);
