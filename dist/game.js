@@ -2053,8 +2053,28 @@ function framePrism(o,U,V,W,width,pts,col){
 function drawHand(p,elbow=add3(p,lerp3([-.17,-.36,-.34],[-.20,-.30,-.10],clamp((p[1]+.30)/.15,0,1)))){
  const d=norm3([p[0]-elbow[0],p[1]-elbow[1],p[2]-elbow[2]]);
  limb(elbow,add3(p,d,-.07),.06,.05,'46546b',8);
- limb(add3(p,d,-.078),add3(p,d,.03),.058,.052,'a57759',8);
- limb(add3(p,d,.026),add3(p,d,.074),.048,.037,'93694f',8);
+ glove(p,d);
+}
+// Simple tactical glove: cuff, padded back of the hand, four curled fingers and a thumb.
+function glove(p,d,k=1,sleeve='46546b'){
+ const ref=Math.abs(d[1])<.92?[0,1,0]:[1,0,0];
+ const s=norm3([d[1]*ref[2]-d[2]*ref[1],d[2]*ref[0]-d[0]*ref[2],d[0]*ref[1]-d[1]*ref[0]]);
+ const u=[s[1]*d[2]-s[2]*d[1],s[2]*d[0]-s[0]*d[2],s[0]*d[1]-s[1]*d[0]];
+ const at=(a,b,c)=>[p[0]+(d[0]*a+u[0]*b+s[0]*c)*k,p[1]+(d[1]*a+u[1]*b+s[1]*c)*k,p[2]+(d[2]*a+u[2]*b+s[2]*c)*k];
+ const leather='2e3136',pad='474c55',cuff='1d1f23',seam='5b616b';
+ limb(at(-.088,0,0),at(-.052,0,0),.055*k,.054*k,cuff,8);
+ limb(at(-.093,0,0),at(-.086,0,0),.06*k,.06*k,sleeve,8);
+ framePrism(at(-.008,0,0),d,u,s,.074*k,[[-.05*k,-.02*k],[.045*k,-.02*k],[.05*k,.012*k],[.035*k,.026*k],[-.04*k,.026*k],[-.052*k,.01*k]],leather);
+ framePrism(at(.008,.021,0),d,u,s,.058*k,[[-.03*k,-.006*k],[.032*k,-.006*k],[.028*k,.01*k],[-.026*k,.01*k]],pad);
+ // Fingers fan out ahead of the palm and curl up around the far side of whatever the hand holds.
+ for(let i=0;i<4;i++){
+   const a=.012+i*.019,base=at(a,.018,-.03),mid=at(a+.006,.028,-.058),tip=at(a+.004,.058,-.066);
+   limb(base,mid,.0125*k,.0118*k,leather,6);
+   limb(mid,tip,.0118*k,.0105*k,leather,6);
+   limb(at(a,.02,-.03),at(a,.024,-.04),.0128*k,.0128*k,seam,6);
+ }
+ limb(at(-.02,.02,.034),at(.018,.04,.044),.015*k,.013*k,leather,6);
+ limb(at(.018,.04,.044),at(.04,.06,.038),.013*k,.012*k,leather,6);
 }
 const fall=t=>t>0?4.9*t*t:0;
 
@@ -2167,12 +2187,12 @@ function drawWeapon(){
 // ---- Front kick: a full leg in view space, driven by keyframes ----
 // [time, knee, ankle, toe angle] where the toe angle tips the foot from forward (0) to straight up (π/2).
 const legFrames=[
- [0,[.25,-1.0,.46],[.25,-1.48,.66],-.6],
- [.11,[.19,-.37,.66],[.16,-.70,1.06],-.1],
- [.18,[.13,-.63,.80],[.06,-.31,1.24],1.32],
- [.29,[.13,-.60,.84],[.06,-.28,1.30],1.30],
- [.42,[.19,-.39,.66],[.16,-.71,1.04],-.05],
- [.62,[.25,-1.0,.46],[.25,-1.48,.66],-.6]];
+ [0,[.25,-1.0,.46],[.25,-1.48,.66],.3],
+ [.11,[.19,-.37,.66],[.16,-.70,1.06],.75],
+ [.18,[.13,-.63,.80],[.06,-.31,1.24],1.8],
+ [.29,[.13,-.60,.84],[.06,-.28,1.30],1.78],
+ [.42,[.19,-.39,.66],[.16,-.71,1.04],.75],
+ [.62,[.25,-1.0,.46],[.25,-1.48,.66],.3]];
 function legPose(t){
  let i=0;while(i<legFrames.length-2&&t>legFrames[i+1][0])i++;
  const [t0,k0,a0,r0]=legFrames[i],[t1,k1,a1,r1]=legFrames[i+1];
@@ -2193,7 +2213,7 @@ function drawLeg(){
  limb(ankle,lerp3(ankle,knee,.33),.082,.08,boot,10);
  limb(lerp3(ankle,knee,.30),lerp3(ankle,knee,.37),.088,.088,bootDark,10);
  // Foot frame: f runs heel to toe, n is the top of the foot, s across it; turned so the boot shows its profile.
- const f=[0,Math.sin(toe),Math.cos(toe)],n0=[0,Math.cos(toe),-Math.sin(toe)],s0=[1,0,0],turn=.7;
+ const f=[0,Math.sin(toe),Math.cos(toe)],n0=[0,Math.cos(toe),-Math.sin(toe)],s0=[1,0,0],turn=1.05;
  const n=add3(n0.map(v=>v*Math.cos(turn)),s0,Math.sin(turn)),s=add3(s0.map(v=>v*Math.cos(turn)),n0,-Math.sin(turn));
  const k=1.3,P=pts=>pts.map(([u,v])=>[u*k,v*k]);
  framePrism(ankle,f,n,s,.15,P([[-.075,-.075],[.20,-.075],[.235,-.045],[.215,-.005],[.10,.05],[0,.07],[-.075,.05]]),boot);
@@ -2720,10 +2740,13 @@ function makeWeaponModel(age,p,handling){
    pistolGrip(x,.085,armColor,-.29);
    support=[1.0,-.325];glowWidth=.10;
  }
- gunFrame(x+.048+grip[0],-.426+grip[1],.572+grip[2],.165,.149,.207,'ad805f');
- gunFrame(x+.048+grip[0]*.6,-.453+grip[1]*.6,.422+grip[2]*.6,.186,.155,.184,'41485b');
+ {
+   const hand=[x+.048+grip[0],-.426+grip[1],.572+grip[2]],elbow=[x+.06+grip[0]*.6,-.50+grip[1]*.6,.32+grip[2]*.6];
+   limb(elbow,add3(hand,[0,-.012,-.11]),.088,.078,'41485b',10);
+   glove(hand,norm3([0,.32,1]),1.55,'41485b');
+ }
  if(work)drawHand(work);
- else if(support)drawHand([x-.062,support[1],support[0]]);
+ else if(support)drawHand([x-.05,support[1]+.012,support[0]]);
  if(packed){
    for(const side of [-1,1]){
      box(x+side*(glowWidth/2+.006),-.247,.79,.012,.05,.16,'89d9ed');
