@@ -80,7 +80,8 @@ function drawBloodMoon(){
  for(const part of layer)drawFace(part);
 }
 const lightOriginX=-50,lightOriginZ=-44,lightCols=200,lightRows=176,fogTable=new Float32Array(1024);
-let lightMap=null,fogDensity=0;
+let lightMap=null,fogDensity=0,flashlight=true;
+function toggleFlashlight(){flashlight=!flashlight;sound(flashlight?1250:900,.04,'square');tell(flashlight?'Lanterna ligada':'Lanterna desligada',.8)}
 // Static lights are baked once into a half-metre grid over the ground.
 function bakeLights(){
  const grid=new Float32Array(lightCols*lightRows*3);
@@ -134,7 +135,11 @@ function nightPass(){
      const up=-Y*cp+z*sp,forward=z*cp+Y*sp;
      const wx=cam.x+X*cy+forward*sy,wz=cam.z+forward*cy-X*sy,wy=cam.y+up;
      const dist=Math.sqrt(X*X+Y*Y+z*z);
-     let near=1-dist/12.5;near=near>0?near*near*.7:0;
+     let near=1-dist/12.5;near=near>0?near*near*(flashlight?.38:.7):0;
+     if(flashlight){
+       const aim=(z+Y*.09)/dist;
+       if(aim>.9){const cone=aim>.975?1:(aim-.9)/.075,beam=cone*cone*1.5/(1+dist*dist*.0042);near+=beam}
+     }
      lr=ambR+near;lg=ambG+near;lb=ambB+near*.95;
      const col=((wx-lightOriginX)*2)|0,row=((wz-lightOriginZ)*2)|0;
      if(col>=0&&col<lightCols&&row>=0&&row<lightRows){
@@ -201,7 +206,7 @@ function lamp(x,z,height=5,dir=1){
 }
 // Vila Víbora à noite. Praça inicial e quarteirão em anel formam a área livre.
 // Portões levam à Escola (SO), ao Posto (SE) e à Capela (N); os setores fechados ligam tudo num anel externo.
-const spawnPoints=[],doors=[],lights=[];
+const spawnPoints=[],doors=[],lights=[],terrain=[];
 function addLight(x,y,z,color,radius,strength=1){
  const n=parseInt(color,16);
  lights.push({x,y,z,r2:radius*radius,inv:1/(radius*radius),r:(n>>16&255)/255*strength,g:(n>>8&255)/255*strength,b:(n&255)/255*strength});
@@ -270,6 +275,43 @@ function addDoor(name,x,z,w,d,cost,links){
  labels.push({x,y:3.4,z,text:name.toUpperCase()+' • '+cost,range:15});
  addLight(x,2.7,z,'ff9a4a',4.2,.75);
  return door;
+}
+// Builds geometry and labels raised onto a platform.
+function elevate(h,build){
+ const start=layer.length,labelStart=labels.length;build();
+ for(let i=start;i<layer.length;i++)layer[i].v=layer[i].v.map(([a,b,c])=>[a,b+h,c]);
+ for(let i=labelStart;i<labels.length;i++)labels[i].y+=h;
+ const glow=lights[lights.length-1];if(glow)glow.y+=h;
+}
+// Mirante: a ramp climbs beside the school (or the garage) to a 3.2 m terrace.
+// The terrace has no railing on its open sides, so the player can drop to the yard and the snakes follow.
+function lookout(side){
+ const h=3.2,x0=side<0?-45:36,x1=side<0?-36:45,cx=(x0+x1)/2,w=x1-x0;
+ const deck={x0,x1,z0:-17,z1:-8.6,h0:h,h1:h,axis:'z'},ramp={x0,x1,z0:-26,z1:-17,h0:0,h1:h,axis:'z'};
+ terrain.push(deck,ramp);
+ const dz=deck.z1-deck.z0,cz=(deck.z0+deck.z1)/2;
+ box(cx,0,cz,w,h,dz,'4a4640');box(cx,h-.35,cz,w+.06,.35,dz+.06,'5c574e');
+ ground(cx,cz,w,dz,'5f5a50',h+.012);
+ for(let i=0;i<Math.floor(w/1.6);i++)ground(x0+.8+i*1.6,cz,.06,dz,'4f4a42',h+.02);
+ const inner=side<0?x1:x0;
+ for(let i=0;i<9;i++){
+   ground(inner-side*.25,deck.z0+.5+i*.95,.4,.48,i%2?'d8b23a':'1d1d1d',h+.03);
+   ground(x0+.5+i*w/9,deck.z1-.25,w/18,.4,i%2?'d8b23a':'1d1d1d',h+.03);
+ }
+ hitbox(cx,cz,w,dz,h,true);
+ const slices=12;
+ for(let i=0;i<slices;i++){
+   const a=i/slices,b=(i+1)/slices,za=mix(ramp.z0,ramp.z1,a),zb=mix(ramp.z0,ramp.z1,b);
+   face([[x0,h*a+.03,za],[x1,h*a+.03,za],[x1,h*b+.03,zb],[x0,h*b+.03,zb]],i%3===0?'8a7d5c':'6c6658',1);
+   for(let k=1;k<4;k++)ground(x0+k*w/4,mix(za,zb,.5),.08,(zb-za)*.6,'b8a46a',h*(a+b)/2+.06);
+   if(h*b>.2)hitbox(cx,mix(za,zb,.5),w,zb-za,h*a,true);
+ }
+ face([[inner,0,ramp.z0],[inner,0,ramp.z1],[inner,h,ramp.z1]],'433f39',.85);
+ const railX=side<0?x0+.15:x1-.15;
+ for(let i=0;i<=5;i++){const z=mix(ramp.z0,deck.z1,i/5);box(railX,floorHeight(railX,z),z,.1,1,.1,'2e2c2a')}
+ lamp(side<0?-45.4:45.4,-12,5+h,side<0?-1:1);
+ addLight(cx,h+2.2,cz,'ffcf8a',6.5,.6);
+ labels.push({x:cx,y:h+3.1,z:deck.z0+1,text:'MIRANTE',range:16});
 }
 function fountain(x,z){
  box(x,0,z,3.6,.7,3.6,'6a6762');box(x,.7,z,3.8,.12,3.8,'85817a');
@@ -555,12 +597,18 @@ function blocked(x,z,r){
  return candidates?.some(b=>!b.open&&!b.walkable&&Math.abs(x-b.x)<b.w+r&&Math.abs(z-b.z)<b.d+r)??false;
 }
 function floorHeight(x,z){
+ let best=0;
  for(const walk of walkways){
    if(Math.abs(x-walk.x)>walk.width/2)continue;
    const offset=Math.abs(z-walk.z)-walk.deckDepth/2;
-   if(offset<walk.rampLength)return walk.height*(1-clamp(offset/walk.rampLength,0,1));
+   if(offset<walk.rampLength){best=walk.height*(1-clamp(offset/walk.rampLength,0,1));break}
  }
- return 0;
+ for(const t of terrain){
+   if(x<t.x0||x>t.x1||z<t.z0||z>t.z1)continue;
+   const k=t.axis==='x'?(x-t.x0)/(t.x1-t.x0):(z-t.z0)/(t.z1-t.z0),h=t.h0+(t.h1-t.h0)*k;
+   if(h>best)best=h;
+ }
+ return best;
 }
 // When a step hits a corner or a post head on, sidestep up to half a metre so the player glides past it.
 function slipAround(ent,dx,dz,canMove){
@@ -651,8 +699,22 @@ function walkableLine(x,z,tx,tz){
  }
  return true;
 }
+// A drop is a one-way edge: snakes can fall off a ledge but not climb back up it.
+let navDrops=null;
+function dropLine(x,z,tx,tz){
+ const steps=Math.max(1,Math.ceil(Math.hypot(tx-x,tz-z)/.28));
+ let y=floorHeight(x,z),fell=false;
+ for(let i=1;i<=steps;i++){
+   const px=mix(x,tx,i/steps),pz=mix(z,tz,i/steps),nextY=floorHeight(px,pz);
+   if(nextY-y>.19||blocked(px,pz,.43))return false;
+   if(y-nextY>.19)fell=true;
+   y=nextY;
+ }
+ return fell;
+}
 function buildNavigation(){
  const free=new Uint8Array(navCount),links=new Uint8Array(navCount);
+ navDrops=new Uint8Array(navCount);
  for(let i=0;i<navCount;i++)free[i]=!blocked(navX(i),navZ(i),.43);
  for(let id=0;id<navCount;id++){
    if(!free[id])continue;
@@ -660,8 +722,10 @@ function buildNavigation(){
    for(const [dir,dx,dz] of [[1,0,1],[3,1,0]]){
      if((dx&&id%navCols===navCols-1)||id+dx+dz*navCols>=navCount)continue;
      const next=id+dx+dz*navCols;
-     if(!free[next]||!walkableLine(x,z,navX(next),navZ(next)))continue;
-     links[id]|=1<<dir;links[next]|=1<<(dir-1);
+     if(!free[next])continue;
+     if(walkableLine(x,z,navX(next),navZ(next))){links[id]|=1<<dir;links[next]|=1<<(dir-1);continue}
+     if(dropLine(x,z,navX(next),navZ(next)))navDrops[id]|=1<<dir;
+     else if(dropLine(navX(next),navZ(next),x,z))navDrops[next]|=1<<(dir-1);
    }
  }
  return links;
@@ -683,8 +747,8 @@ function navigationField(goal){
  for(let i=0;i<count;i++){
    const node=queue[i];
    for(const [dir,[x,z]] of navDirs.entries()){
-     if(!(navLinks[node]&(1<<dir)))continue;
      const neighbor=node+x+z*navCols;
+     if(!(navLinks[node]&(1<<dir))&&!(neighbor>=0&&neighbor<navCount&&navDrops[neighbor]&(1<<(dir^1))))continue;
      if(next[neighbor]!==-1)continue;
      next[neighbor]=node;
      queue[count++]=neighbor;
@@ -716,7 +780,11 @@ function pathStep(enemy,tx,tz){
  let end=anchor;
  for(let i=0;i<5;i++){
    const next=field[end];
-   if(next===end||!walkableLine(enemy.x,enemy.z,navX(next),navZ(next)))break;
+   if(next===end)break;
+   if(!walkableLine(enemy.x,enemy.z,navX(next),navZ(next))){
+     if(dropLine(enemy.x,enemy.z,navX(next),navZ(next)))end=next;
+     break;
+   }
    end=next;
  }
  return {x:navX(end),z:navZ(end)};
@@ -728,8 +796,9 @@ function slither(enemy,tx,tz,speed,dt){
  if(distance<.015)return;
  const advance=Math.min(distance,speed*dt)/distance;
  enemy.heading=Math.atan2(dx,dz);
- move(enemy,dx*advance,dz*advance,.40);
- enemy.phase+=dt*speed*3.4;
+ const effort=Math.max(0,enemy.slope||0);
+ move(enemy,dx*advance*(1-effort*.45),dz*advance*(1-effort*.45),.40);
+ enemy.phase+=dt*speed*3.4*(1+effort*.9);
 }
 function wound(message,amount=28){if(inv>0||mode!=='live')return;regenDelay=4.5;hp=Math.max(0,hp-amount*(perks.has(vestId)?.75:1));damageFlash=.46;inv=.75;sound(98,.19,'triangle');hud();tell(message,.8);if(!hp&&perks.delete(6)){hp=Math.ceil(maxHP*.65);inv=3;hud();tell('REVIVE · DE VOLTA',2);
  const effect=$('reviveEffect');effect.classList.remove('active');void effect.offsetWidth;effect.classList.add('active');
@@ -805,7 +874,24 @@ function creep(e,dt){
    slither(e,e.x+Math.sin(flank)*3,e.z+Math.cos(flank)*3,speed,dt);
  }
 }
+// Visual height of a snake. Ramps are followed directly; ledges make it fall with gravity and land with a squash.
+function settle(e,dt){
+ const floor=floorHeight(e.x,e.z);
+ e.land=Math.max(0,(e.land||0)-dt);
+ if(e.y===undefined||spawnProgress(e)<1){e.y=floor;e.vy=0;return}
+ if(e.y>floor+.04){
+   e.vy=(e.vy||0)-19*dt;e.y=Math.max(floor,e.y+e.vy*dt);e.fall=(e.fall||0)+dt;
+   if(e.y<=floor){
+     if(e.vy<-4){e.land=.34;fx.push({x:e.x,y:floor+.08,z:e.z,r:1.1,t:.26,life:.26,color:'b9b2a3',ring:true});if(Math.hypot(e.x-cam.x,e.z-cam.z)<20)sound(82,.12,'triangle')}
+     e.vy=0;e.fall=0;
+   }
+ }else{e.y=floor;e.vy=0;e.fall=0}
+ const sin=Math.sin(e.heading||0),cos=Math.cos(e.heading||0);
+ const slope=e.fall?0:clamp((floorHeight(e.x+sin*.7,e.z+cos*.7)-floorHeight(e.x-sin*.7,e.z-cos*.7))/1.4,-.8,.8);
+ e.slope=mix(e.slope||0,slope,1-Math.exp(-10*dt));
+}
 function chase(e,dt){
+ settle(e,dt);
  if(spawnProgress(e)<1)return;
  e.slow=(e.slow||0)-dt;e.mark=(e.mark||0)-dt;
  if(e.burn>0){e.burn-=dt;if(damage(e,dt*1.6))return}
@@ -844,13 +930,16 @@ if(dist<1.2&&canBite(e)&&attackLine()){wound('Mordida');return}
 }
 function parts(e){
  const s=breeds[e.type].size,angle=e.heading??Math.atan2(cam.x-e.x,cam.z-e.z),w=Math.sin(e.phase)*.10;
- const floor=floorHeight(e.x,e.z);
- const p=(a,y,b)=>[e.x+(a*Math.cos(angle)+b*Math.sin(angle))*s,floor+y*s+(e.lift||0),e.z+(-a*Math.sin(angle)+b*Math.cos(angle))*s];
- const spine=t=>p(w*(1-t)+Math.sin(e.phase-t*6.7)*(.12+.55*t),.26+.72*Math.exp(-t*12),.22-3.25*t);
- return {s,p,h:p(w,1.19+.055*Math.sin(e.phase),.38),spine,w};
+ const floor=e.y??floorHeight(e.x,e.z),slope=e.slope||0,climb=Math.max(0,slope);
+ // Falling: body curls up and the tail trails above. Landing: a short squash.
+ const fall=e.fall?Math.min(1,e.fall*5):0,squash=1-(e.land||0)*1.05;
+ const p=(a,y,b)=>[e.x+(a*Math.cos(angle)+b*Math.sin(angle))*s,floor+(y*squash+b*slope+fall*(-b*.42+Math.abs(b)*.12))*s+(e.lift||0),e.z+(-a*Math.sin(angle)+b*Math.cos(angle))*s];
+ const spine=t=>p((w*(1-t)+Math.sin(e.phase-t*6.7)*(.12+.55*t))*(1+climb*.6)*(1+(e.land||0)*1.4),.26+(.72+climb*.35)*Math.exp(-t*12),(.22-3.25*t)*(1-fall*.28));
+ const headY=1.19+.055*Math.sin(e.phase)+climb*.3;
+ return {s,p,h:p(w,headY,.38),spine,w,headY};
 }
 function snake(e){
- const {s,p,h,spine,w}=parts(e),b=breeds[e.type],rings=[];
+ const {s,p,h,spine,w,headY}=parts(e),b=breeds[e.type],rings=[];
  for(let j=0;j<=13;j++){
    let t=j/13,center=spine(t),next=spine(t+.012),dx=next[0]-center[0],dz=next[2]-center[2],len=Math.hypot(dx,dz)||1;
    let r=(.34*(1-t**1.8)+.014)*s,ring=[];
@@ -859,7 +948,7 @@ function snake(e){
    if(j)for(let i=0;i<8;i++){let k=(i+1)%8;face([rings[j-1][i],rings[j-1][k],ring[k],ring[i]],i>4?b.belly:e.type===4&&(j+i)%4===0?'263a2b':b.body,(j%4===2?.9:1)*(.90+.16*Math.sin((i+.5)*TAU/8)))}
  }
  if(armor(e)){for(let k=-1;k<=1;k++)blob(...p(k*.31,1.38,.15),.19*s,.17*s,.32*s,'80915a',7,4)}
- blob(...h,.6*s,.45*s,.55*s,(e.windup>0||e.fuse>0)&&Math.sin(clock*25)>0?'fff6b9':b.body,12,6);let y=h[1]/s;
+ blob(...h,.6*s,.45*s,.55*s,(e.windup>0||e.fuse>0)&&Math.sin(clock*25)>0?'fff6b9':b.body,12,6);let y=headY;
  const detail=(a,yy,z,rx,ry,rz,c)=>blob(...p(a+w,yy,z+.38),rx*s,ry*s,rz*s,c,8,4);
  for(let side of [-1,1]){detail(side*.30,y+.07,.42,.11,.14,.1,'2e2531');detail(side*.30-.025,y+.12,.50,.037,.04,.03,'fff9ef');detail(side*.43,y-.08,.34,.10,.06,.075,'f4a0aa')}
  detail(0,y-.10,.55,.086,.022,.025,'755464');detail(.02,y-.17,.58,.028,.062,.040,'ed839a');
@@ -1756,6 +1845,7 @@ function showNearbyOffer(){
  near=null;
  for(const site of shops){
    if(site.fixture==='turret'&&Math.abs(jumpHeight-site.level)>.58)continue;
+   if(!site.fixture&&Math.abs(jumpHeight-floorHeight(site.x,site.z))>1.2)continue;
    const range=site.fixture==='door'?Math.hypot(Math.max(0,Math.abs(site.x-cam.x)-site.w/2),Math.max(0,Math.abs(site.z-cam.z)-site.d/2))+.9:Math.hypot(site.x-cam.x,site.z-cam.z);
    if(range>=closest)continue;
    if(site.fixture==='trap'||site.fixture==='turret'){
@@ -1813,25 +1903,27 @@ function details(){layer=map;
  ground(-28.8,-23.7,32.4,30.6,'3b3833',.004);ground(-34,-4,22.2,8.6,'3b3833',.004);
  for(const [x,z,w,d] of [[-35,-13.5,12,7]]){ground(x,z,w,d,'5a4030',.01);ground(x,z,w-.4,.08,'cfc2a0',.02);ground(x,z,.08,d-.4,'cfc2a0',.02)}
  bigBuilding(-30,-25,12,12,6.4,'5b4a40','3a3432','ESCOLA');
+ lookout(-1);
  facingNorth(-18.45,()=>shop(-26,-18.45,6,'7cb8da','REVIVE • 1100'));
- facingNorth(-38.55,()=>shop(-39,-38.55,grenadeId,'91c3dc','GRANADAS DE PULSO • 850'));
+ elevate(3.2,()=>shop(-42,-10.2,grenadeId,'91c3dc','GRANADAS DE PULSO • 850'));
  bus(-21,-37.55);
- for(const z of [-31,-20,-9])tree(-44.55,z,1.25);
- lamp(-45.4,-28,5,-1);lamp(-45.4,-12,5,-1);lamp(-12.6,-31,5,1);
- for(const [x,z] of [[-43.2,-37.2],[-43.2,-9.5],[-14.4,-37.6],[-30,-37.6],[-43.2,-1.2],[-24.8,-1.4]])manhole(x,z,'sw');
+ tree(-44.55,-31,1.25);tree(-30,-38.55,1.2);
+ lamp(-45.4,-28,5,-1);lamp(-12.6,-31,5,1);
+ for(const [x,z] of [[-43.2,-37.2],[-38.5,-5],[-14.4,-37.6],[-27.5,-37],[-43.2,-1.2],[-24.8,-1.4]])manhole(x,z,'sw');
 
  // Posto (sudeste)
  ground(28.8,-23.7,32.4,30.6,'2c3036',.004);ground(34,-4,22.2,8.6,'2c3036',.004);
  bigBuilding(30,-25,12,12,6,'464b52','2b2e33','OFICINA DO POSTO','garage');
  facingNorth(-18.45,()=>shop(34,-18.45,vestId,'87a9dc','COLETE • 1000'));
- facingNorth(-38.55,()=>shop(39,-38.55,7,'77c8bc','STAMINA+ • 800'));
+ elevate(3.2,()=>shop(42,-10.2,7,'77c8bc','STAMINA+ • 800'));
+ lookout(1);
  box(19,0,-13.5,4.4,.9,1.4,'5b5e64');box(19,.9,-13.5,1,1.6,.6,'b84a3a');hitbox(19,-13.5,4.4,1.4,2.5);
  box(19,4.6,-13.5,8,.35,6,'d8d2c4');box(19,0,-13.5,.5,4.6,.5,'7a7d82');
  addLight(19,4,-13.5,'eaf4ff',7.5,.8);
- car(36.5,-11.5,true,'3d5a4f');car(17.6,-31,false,'59494f');
- for(const z of [-31,-20,-9])tree(44.55,z,1.25);
- lamp(45.4,-28,5,1);lamp(45.4,-12,5,1);lamp(12.6,-31,5,-1);
- for(const [x,z] of [[43.2,-37.2],[43.2,-9.5],[14.4,-37.6],[30,-37.6],[43.2,-1.2],[24.8,-1.4]])manhole(x,z,'se');
+ car(28,-12.6,true,'3d5a4f');car(17.6,-31,false,'59494f');
+ tree(44.55,-31,1.25);tree(30,-38.55,1.2);
+ lamp(45.4,-28,5,1);lamp(12.6,-31,5,-1);
+ for(const [x,z] of [[43.2,-37.2],[38.5,-5],[14.4,-37.6],[22,-37.6],[43.2,-1.2],[24.8,-1.4]])manhole(x,z,'se');
 
  // Portões compráveis
  addDoor('Escola',-12.3,-16.5,.6,6,750,['start','sw']);
@@ -2303,11 +2395,11 @@ function handleDevKey(event){
  }
  return true;
 }
-window.onkeydown=e=>{if(handleDevKey(e))return;if(!e.repeat){if(e.code==='KeyP'||e.code==='Escape'){if(!$('help').hidden)$('close').click();else if(e.code==='KeyP'||mode==='live')pause()}if(e.code==='Space'&&mode==='live')jump();if(e.code==='KeyB')boot();if(e.code==='KeyV')knife();if(e.code==='KeyC')slide();if(e.code==='KeyX')dash();if(e.code==='KeyR')reload();if(e.code==='KeyG')toss();if(e.code==='KeyE')buy();if(e.code==='Digit1')equipSlot(0);if(e.code==='Digit2')equipSlot(1);if(e.code==='Digit3'&&slotLimit()===3)equipSlot(2)}keys[e.code]=true;if(mode==='live'&&(e.code==='Space'||e.code.startsWith('Arrow')))e.preventDefault()};window.onkeyup=e=>keys[e.code]=false;window.onblur=()=>{if(mode==='live')setMode('paused')};
+window.onkeydown=e=>{if(handleDevKey(e))return;if(!e.repeat){if(e.code==='KeyP'||e.code==='Escape'){if(!$('help').hidden)$('close').click();else if(e.code==='KeyP'||mode==='live')pause()}if(e.code==='Space'&&mode==='live')jump();if(e.code==='KeyB')boot();if(e.code==='KeyV')knife();if(e.code==='KeyC')slide();if(e.code==='KeyX')dash();if(e.code==='KeyR')reload();if(e.code==='KeyG')toss();if(e.code==='KeyE')buy();if(e.code==='KeyF')toggleFlashlight();if(e.code==='Digit1')equipSlot(0);if(e.code==='Digit2')equipSlot(1);if(e.code==='Digit3'&&slotLimit()===3)equipSlot(2)}keys[e.code]=true;if(mode==='live'&&(e.code==='Space'||e.code.startsWith('Arrow')))e.preventDefault()};window.onkeyup=e=>keys[e.code]=false;window.onblur=()=>{if(mode==='live')setMode('paused')};
 canvas.oncontextmenu=e=>e.preventDefault();$('menu').onclick=pause;$('instructions').onclick=()=>$('guide').click();$('slot0').onclick=()=>equipSlot(0);$('slot1').onclick=()=>equipSlot(1);$('slot2').onclick=()=>equipSlot(2);$('go').onclick=start;$('pause').onclick=pause;$('use').onclick=buy;$('guide').onclick=()=>{if(mode==='live')setMode('paused');$('help').hidden=false};$('close').onclick=()=>$('help').hidden=true;$('sound').onclick=()=>{muted=!muted;$('sound').textContent=muted?'♩':'♪';$('sound').setAttribute('aria-pressed',String(muted));if(muted)stopReloadSound();else sound(640,.12)};$('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{tell('Tela cheia indisponível')}};
 $('blood-effect').onclick=toggleBlood;updateBloodSetting();
 let stickId=null;function joystick(e){let r=$('stick').getBoundingClientRect();stick.x=clamp((e.clientX-r.left-r.width/2)/(r.width*.4),-1,1);stick.z=clamp(-(e.clientY-r.top-r.height/2)/(r.height*.4),-1,1)}
 $('stick').onpointerdown=e=>{stickId=e.pointerId;e.target.setPointerCapture(e.pointerId);joystick(e)};$('stick').onpointermove=e=>{if(stickId===e.pointerId)joystick(e)};$('stick').onlostpointercapture=()=>{stickId=null;stick={x:0,z:0}};
-for(let b of document.querySelectorAll('[data-act]')){b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);switch(b.dataset.act){case'aim':aimed=!aimed;b.setAttribute('aria-pressed',String(aimed));break;case'run':runTouch=!runTouch;b.style.color=runTouch?'#bdff72':'';break;case'fire':touchFire=true;fire();break;case'boot':boot();break;case'knife':knife();break;case'dash':dash();break;case'slide':slide();break;case'jump':jumpTouch=true;jump();break;case'grenade':toss();break;case'reload':reload()}};b.onlostpointercapture=()=>{if(b.dataset.act==='fire')touchFire=false;if(b.dataset.act==='jump')jumpTouch=false}}
+for(let b of document.querySelectorAll('[data-act]')){b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);switch(b.dataset.act){case'aim':aimed=!aimed;b.setAttribute('aria-pressed',String(aimed));break;case'run':runTouch=!runTouch;b.style.color=runTouch?'#bdff72':'';break;case'fire':touchFire=true;fire();break;case'boot':boot();break;case'knife':knife();break;case'dash':dash();break;case'slide':slide();break;case'jump':jumpTouch=true;jump();break;case'grenade':toss();break;case'light':toggleFlashlight();break;case'reload':reload()}};b.onlostpointercapture=()=>{if(b.dataset.act==='fire')touchFire=false;if(b.dataset.act==='jump')jumpTouch=false}}
 let lg=$('logo').getContext('2d');['    xxxxxxx','  xxxxxxxxxxx','  xx  xxx  xx','  xxxxxxxxxxx','    xxxxxxx',' xxx    xxx','xxxx    xxx',' xxxxxxxxx','   xxxxx'].forEach((r,j)=>[...r].forEach((v,i)=>{if(v==='x'){lg.fillStyle='#baff69';lg.fillRect(i*2,j*3,2,3)}}));
 city();details();new ResizeObserver(resize).observe(canvas);resize();hud();let previous=0;function loop(now){let dt=Math.min(.08,(now-previous)/1000);previous=now;update(dt);if(mode==='intro')for(let e of mascots)e.phase+=dt*.92;render();requestAnimationFrame(loop)}requestAnimationFrame(loop);
