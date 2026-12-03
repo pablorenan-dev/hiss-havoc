@@ -9,6 +9,20 @@ O jogo segue [versionamento semântico](https://semver.org/lang/pt-BR/): `MAIOR.
 
 A versão aparece no menu inicial e fica em `GAME_VERSION`, no topo do `dist/game.js`.
 
+## [1.8.0] - 2026-12-03
+
+### O Conde ficou mais difícil
+- **Investida nova:** ele abaixa, brilha vermelho por meio segundo e dispara em linha reta até uns 13 m, causando 38 de dano e te empurrando. Dá pra desviar de lado ou com o dash (X). A recarga é de 6,5 s, caindo para 4,2 s na fase 3.
+- **Mais vida:** 1,25x a vida base de chefe (antes 0,9x).
+- **Mais rápido:** anda a 3 / 3,5 / 4,2 nas fases 1, 2 e 3 (antes 2,5 / 2,9 / 3,5).
+- **Acorda com duas vampiras.**
+- **Regenera mais no escuro:** 1,2%/s, ou 2%/s na fase 3 (antes 1%/s). A mordida cura 5% (antes 3%).
+- **Fase 2:** fica menos tempo no caixão (7 s, ou 5,5 s na fase 3) e, escondido, solta morcegos de um caixão qualquer a cada 2,6 s. Esses morcegos não mostram qual é o caixão certo.
+- **Fase 3:** a chuva de sangue vem a cada 4,5 s (antes 6 s) e com 9 gotas (antes 6).
+
+### Adaga do Drácula
+- Alcance de 4,7 m para 5,6 m.
+
 ## [1.7.0] - 2026-12-03
 
 ### Agachar
