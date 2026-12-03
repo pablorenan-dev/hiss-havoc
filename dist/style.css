@@ -383,3 +383,16 @@ body:not([data-state=live]) #fpsMeter{display:none}
 @media(max-width:620px){#startbox h2{font-size:70px}#startbox #go{font-size:20px}#startbox #summary{font-size:10px;line-height:1.6}#startbox #storyBtn,#startbox #settingsBtn,#startbox #instructions,#startbox #quitBtn{font-size:10px;min-width:200px;margin:8px 4px}#menuCaption b{font-size:20px}.cfg-row label{font-size:10px}.cfg-ctl input[type=range]{width:120px}}
 @media(max-height:510px){#startbox h2{font-size:50px;margin:6px 0}#startbox #summary{display:none}#startbox #go{font-size:20px;margin-bottom:8px}#startbox #storyBtn,#startbox #settingsBtn,#startbox #instructions,#startbox #quitBtn{font-size:10px;margin:6px 4px}#startbox #demo{margin-top:6px}}
 body[data-state=intro] #world{filter:brightness(1.3) saturate(1.1)}
+
+/* ---- Vigília do castelo: relíquias e objetivo da sala (vigil.js) ---- */
+#vigil{position:absolute;top:58px;right:14px;max-width:min(300px,46vw);padding:7px 10px 8px;background:var(--hud-bg);border-right:3px solid #c0203c;color:var(--hud-ink);pointer-events:none;text-shadow:1px 1px 0 #000;z-index:2}
+#vigil,#vigil *{font-family:"Vibora Pixel",monospace!important;-webkit-font-smoothing:none;font-weight:400!important;font-style:normal!important}
+#vigil .vg-head{display:flex;align-items:center;justify-content:flex-end;gap:10px}
+#vigil b{font-size:10px;letter-spacing:.12em!important;color:#ff6a7e}
+#vigil span{display:flex;gap:4px}
+#vigil span i{width:10px;height:10px;background:#2a1a22;box-shadow:inset 0 0 0 2px #4a2a34;transform:rotate(45deg)}
+#vigil span i.on{background:var(--c);box-shadow:0 0 6px var(--c)}
+#vigil small{display:block;margin:6px 0 0;font-size:10px;line-height:1.4;color:#e8dfe6;text-align:right}
+#vigil.alert{border-right-color:#ff2a40;animation:vgPulse 1.2s steps(2) infinite}
+@keyframes vgPulse{50%{background:#2a0a12d0}}
+@media(max-width:620px){#vigil{top:50px;right:8px;max-width:58vw;padding:5px 8px}#vigil small{font-size:10px}}

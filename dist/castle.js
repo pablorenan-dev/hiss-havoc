@@ -2,9 +2,10 @@
 // ---- Castelo da Vigília: área extra ao norte da Vila Víbora ----
 // Carregado antes do game.js. Só tem declarações; tudo roda depois que o game.js define o mundo.
 // Progressão: Jardins → Ritual de Sangue (50 almas perto do portão) → Salão Nobre e galerias →
-// portões de ferro para as alas (Biblioteca/Cripta a oeste, Arsenal/Capela a leste) → Portão de Sangue (paga com vida) → Sala do Trono.
+// portões de ferro para as alas (Biblioteca/Cripta a oeste, Arsenal/Capela a leste) → uma prova em cada ala dá uma relíquia →
+// as quatro relíquias abrem o Portão do Conde → Sala do Trono e a luta com o Conde. As provas e o Conde ficam no vigil.js.
 const vampId=6,daggerId=11,chaliceId=12,leverId=13;
-const ritualGoal=50,ritualRadius=12,bloodCost=40,castleEdge=64.8;
+const ritualGoal=50,ritualRadius=12,castleEdge=64.8;
 const ritualCenter=[0,59.8];
 let castleGate=null,bloodGate=null,ritualSouls=0,souls=[],chaliceRound=0,vampHint=false,castleSpot='';
 let castleInterior=[],interiorStart=0,chandelier=null,sigils=[],sigilsDone=false,crestFlash=0;
@@ -186,21 +187,21 @@ function throne(x,z){
  hitbox(x,z,3.4,2.6,3.6);
 }
 
-// Portões do castelo. style: 'ritual' (abre com almas), 'iron' (pontos) ou 'blood' (paga com vida).
+// Portões do castelo. style: 'ritual' (abre com almas), 'iron' (pontos) ou 'count' (abre com as quatro relíquias).
 function castleDoor(name,x,z,w,d,cost,links,style){
  const door={name,x,z,w,d,cost,links,open:0,opening:false,fixture:'door',style,speed:style==='ritual'?.42:.9,bounds:hitbox(x,z,w,d,5)};
  doors.push(door);shops.push(door);
- const text=style==='ritual'?ritualLabel():style==='blood'?'PORTÃO DE SANGUE • '+bloodCost+' DE VIDA':name.toUpperCase()+' • '+cost;
+ const text=style==='ritual'?ritualLabel():style==='count'?'PORTÃO DO CONDE · 0/4 RELÍQUIAS':name.toUpperCase()+' • '+cost;
  labels.push({x,y:style==='ritual'?5.2:4.1,z,text,range:style==='ritual'?22:14});
  door.label=labels[labels.length-1];
  if(style!=='ritual'){
    const along=w>d,length=along?w:d;
    for(const end of [-1,1]){
      const px=along?x+end*(length/2+.3):x,pz=along?z:z+end*(length/2+.3);
-     box(px,0,pz,.7,4.2,.7,'5e586a');box(px,4.2,pz,.84,.24,.84,style==='blood'?'8c1428':'c9a048');
+     box(px,0,pz,.7,4.2,.7,'5e586a');box(px,4.2,pz,.84,.24,.84,style==='count'?'8c1428':'c9a048');
    }
  }
- addLight(x,3.2,z,style==='blood'?'ff2a40':style==='ritual'?'c02040':'ffb070',5.5,style==='ritual'?.6:.8);
+ addLight(x,3.2,z,style==='count'?'ff2a40':style==='ritual'?'c02040':'ffb070',5.5,style==='ritual'?.6:.8);
  return door;
 }
 const ritualLabel=()=>'RITUAL DE SANGUE · '+ritualSouls+'/'+ritualGoal+' ALMAS';
@@ -320,7 +321,7 @@ function buildCastleExpansion(){
  // Cripta: caixões, sarcófagos e luz roxa.
  for(const z of [86,92.5,98.6])coffin(-42.6,z,'castleW');
  coffin(-26,99.4,'castleW',true);
- sarcophagus(-32,88);sarcophagus(-32,96);sarcophagus(-25,88.4,true);
+ sarcophagus(-25,88.4,true);sarcophagus(-39.5,99.2,true);
  for(const [x,z] of [[-36,85],[-22,98]])brazier(x,z,'a060ff',.9);
  castleWindow(-32,100.85,2.4,2,3.8,['24304a','4a2a6a','8060c0']);
 
@@ -337,19 +338,20 @@ function buildCastleExpansion(){
  box(31,0,99.2,3,1,1.2,'5e586a');box(31,1,99.2,3.1,.08,1.3,'8c1428');hitbox(31,99.2,3,1.2,1.2);
  box(31,1.08,99,.1,.35,.1,'c9a048');blob(31,1.5,99,.2,.14,.2,'c9a048',8,3);ground(31,99,.3,.3,'b01030',1.62);
  shops.push({x:31,z:98.2,id:chaliceId});
- labels.push({x:31,y:2.4,z:98.6,text:'CÁLICE DE SANGUE • 1500',range:9});
+ labels.push({x:31,y:2.4,z:98.6,text:'CÁLICE DE SANGUE • 1500',range:6});
  for(const x of [27,35])candelabra(x,99.4,'ff5060',.9);
  castleWindow(31,100.85,2.6,2.4,4.2,['5a1a2a','b02040','ff8090']);
  coffin(42.6,86,'castleE');coffin(42.6,92.5,'castleE');coffin(21.4,99.4,'castleE');
 
- // ---- Sala do Trono: só pelo Portão de Sangue. Beco sem saída com a melhor recompensa. ----
- bloodGate=castleDoor('Sala do Trono',0,88.3,6,.6,0,['castle','throne'],'blood');
+ // ---- Sala do Trono: só com as quatro relíquias. O Conde dorme aqui e guarda a adaga. ----
+ bloodGate=castleDoor('Sala do Trono',0,88.3,6,.6,0,['castle','throne'],'count');
  for(const s of [-1,1])face([[s*13.3,castleH,88.6],[0,9.8,88.6],[0,9.8,101],[s*13.3,castleH,101]],'3a3446',s<0?.92:1.08);
  rug(0,92,3,6.6);
  throne(0,95.8);
  for(const s of [-1,1]){column(s*8,91.6);column(s*8,97.6);candelabra(s*4.6,99.8,'ff3048',.8);coffin(s*11,99.6,'throne',true);banner(s*12.68,94.6,s<0?'x+':'x-')}
  castleWindow(-7,100.85,2.8,1.8,3.6,['5a1a2a','b02040','ff8090']);castleWindow(7,100.85,2.8,1.8,3.6,['5a1a2a','b02040','ff8090']);
  daggerWallBuy(0,100.86);
+ buildVigil();
 
  // Segredo: três morcegos de pedra escondidos. Acertar os três com tiros desperta o Conde.
  sigils=[{x:-43.9,y:4.4,z:66,hit:false},{x:43.9,y:.5,z:96.5,hit:false},{x:-8.8,y:4.9,z:73.3,hit:false}];
@@ -372,7 +374,7 @@ function daggerWallBuy(x,wallZ){
  q([[-1.18,-.05],[-.98,-.05],[-.98,.05],[-1.18,.05]],'3a1a20',1);
  blob(x-1.22,y,zz,.06,.06,.04,'d8a23a',6,3);
  shops.push({x,z:wallZ-.6,id:daggerId});
- labels.push({x,y:3.05,z:wallZ-.4,text:'ADAGA DO DRÁCULA • '+offers[daggerId].cost,range:10});
+ labels.push({x,y:3.05,z:wallZ-.4,text:'ADAGA DO DRÁCULA · O CONDE GUARDA',range:10});daggerLabel=labels[labels.length-1];
  addLight(x,2,wallZ-1,'ff3048',5,1.1);
 }
 function drawSigilStatic(s){
@@ -384,16 +386,18 @@ function drawSigilStatic(s){
 function initCastle(){
  breeds[vampId]={name:'Vampira',body:'2b2238',belly:'a31a33',hp:5,speed:3.15,size:1.08};
  offers[daggerId]={name:'Adaga do Drácula',cost:3000,desc:'Troca a faca (V) por uma adaga longa: quase o dobro do alcance, dano que cresce com as ondas e +5 de vida por acerto. Fere vampiras em dobro.'};
- offers[chaliceId]={name:'Cálice de Sangue',cost:1500,desc:'Oferece pontos ao cálice e ele devolve um power-up na hora. Uma vez por onda.'};
+ offers[chaliceId]={name:'Cálice de Sangue',cost:1500,desc:'Depois da Oferenda de Sangue, o cálice aceita pontos e devolve um power-up na hora. Uma vez por onda.'};
  offers[leverId]={name:'Alavanca do Lustre',cost:750,desc:'Derruba o lustre de ferro em cima da mesa do banquete. Esmaga as cobras embaixo. Volta a subir na próxima onda.'};
  brews[daggerId]={color:'c8102e',deep:'5a0712',icon:'†',tag:'Alcance e dano de faca muito maiores'};
  boxSites.push([31,81.4,0,'castleE']);
+ initVigil();
 }
 function resetCastle(){
  ritualSouls=0;souls=[];chaliceRound=0;vampHint=false;sigilsDone=false;crestFlash=0;
  for(const s of sigils)s.hit=false;
  if(castleGate)castleGate.label.text=ritualLabel();
  if(chandelier){chandelier.drop=0;chandelier.round=0}
+ resetVigil();
  setLocation('');
 }
 
@@ -419,6 +423,7 @@ function setLocation(room){
 const castleDim=()=>inCastle(cam.x,cam.z)?.72:1;
 // Chamado por damage() quando uma cobra morre.
 function castleKill(e){
+ vigilKill(e);
  if(!e.nuked&&inCastle(e.x,e.z)){
    // Mais perigo, mais recompensa: abates no castelo valem 50% a mais.
    points+=Math.round((44+e.type*10)*pointScale()*.5);
@@ -462,6 +467,7 @@ function updateCastle(dt){
  if(chandelier&&chandelier.drop>=1&&chandelier.round!==round)chandelier.drop=0;
  crestFlash=Math.max(0,crestFlash-dt);
  setLocation(castleRoom(cam.x,cam.z));
+ updateVigil(dt);
 }
 function crushUnderChandelier(){
  let count=0;
@@ -478,6 +484,7 @@ function crushUnderChandelier(){
 }
 // Compras do castelo que não são bebidas nem portões. Devolve true se tratou a compra.
 function castleBuy(id){
+ if(vigilBuy(id))return true;
  if(id===chaliceId){
    if(chaliceRound===round){tell('O cálice está seco até a próxima onda');return true}
    const cost=offers[chaliceId].cost;
@@ -501,6 +508,7 @@ function castleBuy(id){
  return false;
 }
 function castleOfferStatus(id){
+ const vigil=vigilStatus(id);if(vigil)return vigil;
  if(id===chaliceId&&chaliceRound===round)return 'Seco até a próxima onda';
  if(id===leverId&&chandelier.drop>0)return 'Volta na próxima onda';
  if(id===daggerId&&perks.has(daggerId))return 'Na tua mão';
@@ -511,18 +519,19 @@ function castleDoorOffer(site){
  if(site.style==='ritual')return {name:'Ritual de Sangue',cost:0,
    desc:'O portão não aceita pontos. Mate '+ritualGoal+' cobras perto do círculo de sangue e as almas delas rompem o selo.',
    status:status||ritualSouls+'/'+ritualGoal+' almas'};
- if(site.style==='blood')return {name:'Portão de Sangue',cost:0,price:bloodCost+' de vida',
-   desc:'Só abre com sangue. Oferece '+bloodCost+' de vida para entrar na Sala do Trono.',
-   status:status||(hp<=bloodCost+5?'Sangue insuficiente':'')};
+ if(site.style==='count')return {name:'Portão do Conde',cost:0,price:'relíquias',
+   desc:site.open>=1?(countSlain?'A Sala do Trono está livre. A adaga espera na parede.':'O portão está aberto. O Conde dorme lá dentro.'):'Coloca as quatro relíquias das alas nos pedestais pra abrir a Sala do Trono. O Conde dorme lá dentro.',
+   status:status||(relics.size<4?'Relíquias '+relics.size+'/4':najaAlive()?'A Naja Rainha está acordada':trial?'Termina a prova primeiro':'')};
  return {name:'Portão de Ferro · '+site.name,cost:site.cost,
    desc:'Abre a ala do castelo. As vampiras saem dos caixões de lá.',status};
 }
 function castleDoorPaid(site){
- if(site.style!=='blood')return;
- hp=Math.max(1,hp-bloodCost);regenDelay=5.5;damageFlash=.6;inv=.4;
- sound(98,.4,'sawtooth');sound(150,.3,'triangle');
- fx.push({x:site.x,y:1.6,z:site.z,t:.6,life:.6,r:1.4,color:'ff2a40'});
- tell('O portão bebeu teu sangue',1.8);
+ if(site.style!=='count')return;
+ sound(70,1.2,'sawtooth');sound(140,.8,'triangle');sound(1046,.5,'sine');
+ for(const key of relicKeys){const [x,z]=relicPedestals[key];fx.push({x,y:1.7,z,t:.8,life:.8,r:1,color:relicInfo[key].color})}
+ fx.push({x:site.x,y:1.6,z:site.z,t:.8,life:.8,r:2,color:'ff2a40'});
+ tell('AS RELÍQUIAS ACENDERAM · o Conde te espera',2.6);
+ site.label.text='SALA DO TRONO';
 }
 // Caixa surpresa: o ponto do Arsenal só entra no sorteio depois que a ala leste abrir.
 function chestSiteOpen(i){const zone=boxSites[i][3];return !zone||openZones().has(zone)}
@@ -599,7 +608,7 @@ function drawMist(e){
 
 // ---------- Desenho dinâmico ----------
 function drawCastleDoor(door){
- const along=door.w>door.d,len=along?door.w:door.d,ritual=door.style==='ritual',blood=door.style==='blood';
+ const along=door.w>door.d,len=along?door.w:door.d,ritual=door.style==='ritual',blood=door.style==='count';
  const H=ritual?4.3:3.8,rise=door.open*(H+.4);
  const at=(t,y,o=0)=>along?[door.x+t,y,door.z+o]:[door.x+o,y,door.z+t];
  const bar=(t,y,w,h,c)=>{const [x,yy,z]=at(t,y);box(x,yy,z,along?w:.14,h,along?.14:w,c)};
@@ -631,6 +640,8 @@ function drawCastleDoor(door){
  }else if(blood){
    const [x,y,z]=at(0,2.2+rise,-.12);
    blob(x,y,z,.36,.46,.1,'b0142c',8,3);
+   // Quatro encaixes no brasão: cada relíquia acende o seu.
+   relicKeys.forEach((key,i)=>{const [sx,sy,sz]=at(-.75+i*.5,3.25+rise,-.14);blob(sx,sy,sz,.11,.11,.06,relics.has(key)?relicInfo[key].color:'2a1418',6,3)});
    for(let i=0;i<5;i++){const t=-len/2+.6+i*(len-1.2)/4,drip=(clock*.6+i*.37)%1;const [dx,dy,dz]=at(t,3.1+rise-drip*1.4,-.1);blob(dx,dy,dz,.04,.08,.04,'d01c34',4,2)}
  }else{
    const [x,y,z]=at(0,1.3+rise,-.12);
@@ -639,6 +650,7 @@ function drawCastleDoor(door){
  }
 }
 function drawCastle(){
+ drawVigil();
  for(const s of souls){
    blob(s.x,s.y,s.z,.16,.2,.16,'ff4d6d',6,3);
    for(let i=1;i<4;i++){const k=Math.max(0,easeMotion(Math.max(0,s.t-i*.05)));blob(mix(s.sx,0,k),mix(s.sy,3.4,k)+Math.sin(Math.max(0,s.t-i*.05)*Math.PI)*2.4,mix(s.sz,64.2,k),.1-i*.02,.1-i*.02,.1-i*.02,'c0203c',4,2)}
@@ -658,6 +670,7 @@ function drawCastle(){
  }
 }
 function castleLights(active){
+ vigilLights(active);
  for(const s of souls)active.push({x:s.x,y:s.y,z:s.z,r2:4,inv:1/4,r:1,g:.2,b:.3});
  if(castleGate&&castleGate.open<1&&Math.hypot(cam.x,cam.z-60)<26){
    const k=.2+ritualSouls/ritualGoal*.8*(.8+.2*Math.sin(clock*4));
@@ -668,9 +681,11 @@ function castleLights(active){
 }
 // Tiros nos morcegos de pedra (segredo). Chamado no começo de fire().
 function shootSigils(origin){
- if(sigilsDone||!inCastle(cam.x,cam.z))return;
+ if(cam.z<castleEdge-8&&!bats.length)return;
  const d=[Math.sin(cam.yaw)*Math.cos(cam.pitch),Math.sin(cam.pitch),Math.cos(cam.yaw)*Math.cos(cam.pitch)];
  const wallAt=rayBlock(origin,d);
+ if(shootVigil(origin,d,wallAt))return;
+ if(sigilsDone||!inCastle(cam.x,cam.z))return;
  for(const s of sigils){
    if(s.hit)continue;
    const t=ellipsoid(origin,d,[s.x,s.y+.02,s.z],[.5,.3,.5]);

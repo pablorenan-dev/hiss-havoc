@@ -9,6 +9,24 @@ O jogo segue [versionamento semântico](https://semver.org/lang/pt-BR/): `MAIOR.
 
 A versão aparece no menu inicial e fica em `GAME_VERSION`, no topo do `dist/game.js`.
 
+## [1.5.0] - 2026-12-03
+
+### Castelo da Vigília: rework completo ("A Noite do Conde")
+- Cada ala agora tem uma prova com objetivo próprio, e cada prova dá uma relíquia. O HUD da Vigília (canto superior direito) mostra as 4 relíquias e o que fazer na sala onde tu está.
+- **Biblioteca · Grimório (puzzle):** o púlpito na entrada mostra três símbolos (lua, morcego, caveira, serpente, cruz). Atira nas placas dos livros na mesma ordem. Errou, o grimório solta morcegos e embaralha a ordem. Dá a Página do Grimório.
+- **Cripta · Velório da Condessa (mini-chefe):** abre o sarcófago no meio da cripta. A Condessa acorda, chama as filhas dos caixões e regenera no escuro: só cai se tu queimar ela com a lanterna. Sair da cripta por 5 s faz ela voltar a dormir. Insta-kill nela vira dano triplo. Dá o Anel da Condessa.
+- **Arsenal · Caçada (precisão):** toca o Sino do Caçador e acerta 10 escudos com o brasão do Conde em 35 s. Os alvos aparecem nas paredes por poucos segundos e somem cada vez mais rápido. Dá a Bala de Prata: +30% de dano em vampiras e no Conde pelo resto da partida.
+- **Capela de Sangue · Oferenda (resistência):** fica no círculo na frente do altar. Ele bebe tua vida (para em 12) e enche o cálice; abates perto do altar enchem mais rápido. Dá o Cálice Cheio, e o cálice de power-ups só funciona depois disso.
+- **Portão do Conde:** as quatro relíquias acendem os pedestais e o brasão do portão do Salão Nobre (no lugar do antigo Portão de Sangue, que cobrava 40 de vida).
+- **Chefe novo, o Conde:** acorda quando tu entra na Sala do Trono. Dá o bote e morde (recupera vida), solta enxames de morcegos que dá pra derrubar no tiro e regenera no escuro se a lanterna não estiver nele. Abaixo de 60% vira névoa e se esconde num dos quatro caixões da sala: o certo treme, brilha vermelho e solta névoa. Atira nele pra arrancar o Conde atordoado (dano em dobro); caixão errado acorda uma vampira, e se tu demorar ele sai sozinho com uma onda de choque. Abaixo de 25% faz chover sangue em volta de ti.
+- Derrotar o Conde dá 6.000 pontos, vida cheia, granadas, Pack-a-Punch grátis na arma da mão, Insta-kill, Pontos em dobro, Munição máxima e libera a Adaga do Drácula de graça na parede do trono (antes custava 3.000 e não pedia nada).
+- Mais dois caixões na Sala do Trono e um sarcófago ornamentado novo no meio da Cripta.
+
+### Menos caos dentro do castelo
+- Ao começar uma prova (e na luta com o Conde) o Sino da Vigília toca: as cobras da vila afundam e voltam pra fila da onda, sem perder nada. Só as cobras da prova atacam até ela terminar.
+- A Naja Rainha espera a prova ou o Conde acabar antes de surgir.
+- Dentro do castelo cabem menos cobras vivas ao mesmo tempo (de 8 a 14, conforme a onda; se o limite geral da onda for menor, usa 65% dele).
+- Se uma prova falhar, ela descansa 15 s e pode ser tentada de novo.
 ## [1.4.0] - 2026-12-03
 
 ### Rebalanceamento do meio e do fim do jogo
