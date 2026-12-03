@@ -1,0 +1,38 @@
+# Hiss Havoc
+
+Hiss Havoc é um FPS 3D de sobrevivência por ondas. A partida acontece na Vila Víbora, um mapa noturno onde tu enfrenta cobras gigantes, abre rotas e gasta pontos em armas e melhorias.
+
+[**Jogar online**](https://hiss-havoc-lobo-arcade.pristinebrass32.chatgpt.site)
+
+## Como funciona
+
+- Sobrevive às ondas e usa os pontos pra abrir portões, comprar melhorias e sortear armas na caixa surpresa.
+- Explora a vila com a lanterna, pega os power-ups que as cobras derrubam e melhora tua arma no Pack-a-Punch, perto da Capela.
+- Enfrenta a Naja Rainha a cada 10 ondas e a Lua de Sangue na onda 12.
+
+## Controles
+
+| Tecla | Ação |
+| --- | --- |
+| WASD e mouse | Mover e olhar |
+| Clique esquerdo / direito | Atirar / mirar |
+| Shift / Espaço | Correr / pular |
+| X / C | Dash / deslizar |
+| R / G | Recarregar / lançar granada |
+| B / V | Chutar / usar a faca |
+| E / F | Interagir / alternar a lanterna |
+| 1, 2, 3 / P | Trocar de arma / pausar |
+
+No celular, usa os controles na tela.
+
+## Rodar localmente
+
+O jogo foi feito em HTML, CSS e JavaScript. Com Python 3 instalado, roda este comando na raiz do repositório:
+
+```bash
+python3 -m http.server 8000 --directory dist
+```
+
+Depois abre [http://localhost:8000](http://localhost:8000) no navegador.
+
+[Créditos de áudio](dist/sounds/credits.txt)
