@@ -15,6 +15,19 @@ const relicInfo={
  arsenal:{name:'Bala de Prata',color:'e8eef8'},
  chapel:{name:'Cálice Cheio',color:'ff3048'}
 };
+// Faixa pixelada de recompensa (a mesma intro das bebidas): cada relíquia ganha um id falso em offers/brews.
+const relicBanner={
+ library:{icon:'ammo',deep:'1a4a7a',tag:'+800 pontos e munição máxima'},
+ crypt:{icon:'skull',deep:'4a1a6a',tag:'+500 pontos e um power-up'},
+ arsenal:{icon:'bullets',deep:'5a6070',tag:'+30% de dano em vampiras e no Conde'},
+ chapel:{icon:'heart',deep:'5a0712',tag:'Vida cheia · cálice vende power-up'}
+};
+function showRelicBanner(key){
+ const id='relic_'+key,info=relicInfo[key],b=relicBanner[key];
+ offers[id]={name:info.name};brews[id]={color:info.color,deep:b.deep,tag:b.tag};
+ if(typeof HUD_PERK_ICON==='object')HUD_PERK_ICON[id]=b.icon;
+ if(typeof showPerkIntro==='function')showPerkIntro(id);
+}
 const glyphKinds=['lua','morcego','caveira','serpente','cruz'];
 // Placas dos livros na Biblioteca: posição, eixo horizontal (u) e normal (n) de cada placa.
 const bookPlaques=[
@@ -26,6 +39,8 @@ const bookPlaques=[
 ];
 const lectern={x:-22.8,z:67.4};
 const cryptTomb={x:-32,z:92},hunterBell={x:22.4,z:79.4},offeringCircle={x:31,z:95.2,r:1.8};
+// Lugares por onde o círculo da oferenda anda durante a prova (corredor e cantos livres da Capela).
+const offeringSpots=[[31,95.2],[31,88.4],[24.6,96.6],[37.4,96.6],[31,85.2]];
 // Alvos da Caçada: paredes do Arsenal, cada um com a normal virada pra dentro da sala.
 const huntTargets=[
  [24,2.2,82.12,0,-1],[28.4,1.4,82.12,0,-1],[35.6,2.6,82.12,0,-1],[41,1.6,82.12,0,-1],
@@ -137,7 +152,7 @@ function initVigil(){
  offers[libraryTrialId]={name:'Grimório do Conde',cost:0,price:'prova',desc:'Abre o grimório. Três símbolos flutuam sobre o púlpito, com 1, 2 e 3 pontinhos embaixo: acha nas estantes os livros com esses símbolos e atira nas placas nessa ordem. Errou? Saem morcegos e os símbolos trocam. 60 s, sem sair da Biblioteca. Dá a Página do Grimório.'};
  offers[cryptTrialId]={name:'Velório da Condessa',cost:0,price:'prova',desc:'Abre o sarcófago. A Condessa acorda e só morre se tu queimar ela com a lanterna, senão regenera. Não sai da cripta. Dá o Anel da Condessa.'};
  offers[arsenalTrialId]={name:'Caçada no Arsenal',cost:0,price:'prova',desc:'Toca o sino. Alvos com o brasão do Conde aparecem nas paredes por poucos segundos: acerta 10 em 35 s. Dá a Bala de Prata (+30% de dano em vampiras e no Conde).'};
- offers[chapelTrialId]={name:'Oferenda de Sangue',cost:0,price:'prova',desc:'Fica dentro do círculo: ele bebe tua vida e enche o cálice. Abates perto do altar também contam. Dá o Cálice Cheio e libera o cálice de power-ups.'};
+ offers[chapelTrialId]={name:'Oferenda de Sangue',cost:0,price:'prova',desc:'Fica dentro do círculo: ele bebe tua vida e enche o cálice. O círculo escorre pra outro canto (segue a marca vermelha), cai chuva de sangue nele e as vampiras bebem a oferenda se entrarem. Dá o Cálice Cheio e libera o cálice de power-ups.'};
  const hudEl=document.createElement('div');hudEl.id='vigil';hudEl.hidden=true;hudEl.setAttribute('aria-live','polite');
  document.getElementById('arena')?.appendChild(hudEl);
  // Ganchos: embrulha funções do game.js (mesmo jeito do ui.js) pra não mexer no código das ondas.
@@ -182,6 +197,7 @@ function initVigil(){
 const castleMobCap=()=>{const base=Math.min(14,8+Math.floor(round/3));return typeof aliveCap==='function'?Math.min(base,Math.ceil(aliveCap(round)*.65)):base};
 function resetVigil(){
  relics=new Set();trial=null;trialRest={};silverRounds=countSlain=countFight=false;countIntro=0;
+ offeringCircle.x=offeringSpots[0][0];offeringCircle.z=offeringSpots[0][1];
  book={seq:shuffleSeq(),step:0,lit:[],wrong:0,shuffle:0};bats=[];bloodRain=[];vigilHudKey='';
  offers[daggerId].cost=3000;if(daggerLabel)daggerLabel.text='ADAGA DO DRÁCULA · O CONDE GUARDA';
  if(bloodGate)bloodGate.label.text=countGateLabel();
@@ -193,7 +209,7 @@ function gainRelic(key){
  relics.add(key);
  if(bloodGate)bloodGate.label.text=countGateLabel();
  const [x,z]=relicPedestals[key];
- tell('RELÍQUIA · '+relicInfo[key].name.toUpperCase()+' · '+relics.size+'/4',3);
+ tell('RELÍQUIA '+relics.size+'/4 · '+relicBanner[key].tag,3.2);showRelicBanner(key);
  sound(523,.3,'triangle');sound(784,.4,'triangle');sound(1046,.6,'sine');
  fx.push({x:cam.x,y:1,z:cam.z,t:.8,life:.8,r:2.4,color:relicInfo[key].color,ring:true});
  fx.push({x,y:1.6,z,t:.6,life:.6,r:1.2,color:relicInfo[key].color});
@@ -222,6 +238,7 @@ function endTrial(won){
    mobs.splice(mobs.indexOf(e),1);fx.push({x:e.x,y:(e.y??0)+.4,z:e.z,t:.4,life:.4,r:1,color:'8a5ab0',ring:true});
  }
  if(kind==='library'&&!won){book.step=0;book.lit=[];book.shuffle=0}
+ if(kind==='chapel'){offeringCircle.x=offeringSpots[0][0];offeringCircle.z=offeringSpots[0][1]}
  if(!won&&kind){
    for(const e of [...mobs])if(e.condessa){mobs.splice(mobs.indexOf(e),1);fx.push({x:e.x,y:1,z:e.z,t:.6,life:.6,r:1.6,color:'c27aff'})}
    trialRest[kind]=clock+15;
@@ -271,8 +288,8 @@ function vigilBuy(id){
    tell('CAÇADA · acerta 10 alvos em 35 s',2.6);
    sound(660,1.2,'sine');sound(990,.9,'sine');sound(330,1.4,'triangle');
  }else{
-   startTrial('chapel',{fill:0,limit:90,call:3});
-   tell('OFERENDA · fica no círculo e aguenta',2.6);
+   startTrial('chapel',{fill:0,limit:90,call:3,spot:0,move:11,next:-1,rain:7,drinkHint:false});
+   tell('OFERENDA · fica no círculo, segue ele e não deixa as vampiras beberem',3);
    sound(110,1,'sawtooth');sound(220,.8,'triangle');
  }
  return true;
@@ -591,20 +608,45 @@ function updateVigil(dt){
        trial.live.push({i,t:0});trial.last=i;trial.next=.45+Math.random()*.5;
        sound(520,.06,'square');
      }
-     if((trial.harass-=dt)<=0){trial.harass=6.5;if(mobs.filter(e=>e.trial).length<3)trialSpawn(roomPoints('castleE').filter(p=>!p.coffin),round>=3&&Math.random()<.4?3:0,{})}
+     if((trial.harass-=dt)<=0){trial.harass=6.5;if(mobs.filter(e=>e.trial).length<3&&trialSpawn(roomPoints('castleE').filter(p=>!p.coffin),round>=3&&Math.random()<.4?3:0,{guard:true})&&!trial.guardHint){trial.guardHint=true;tell('GUARDAS DO ARSENAL · a prova solta algumas cobras pra te atrapalhar',2.4)}}
      if(trial.t>=trial.limit){tell('O tempo acabou · '+trial.hits+'/'+trial.goal+' alvos',2.2);endTrial(false)}
    }else if(trial.kind==='chapel'){
-     const inside=Math.hypot(cam.x-offeringCircle.x,cam.z-offeringCircle.z)<offeringCircle.r&&jumpHeight<.6;
+     const oc=offeringCircle;
+     // O círculo anda: avisa 2,5 s antes com uma marca no chão, depois pula pro lugar novo.
+     trial.move-=dt;
+     if(trial.next<0&&trial.move<=2.5){
+       const options=offeringSpots.map((_,i)=>i).filter(i=>i!==trial.spot);
+       trial.next=options[Math.floor(Math.random()*options.length)];
+       tell('O sangue vai escorrer pra outro lugar',1.4);sound(220,.3,'triangle');
+     }
+     if(trial.move<=0){
+       trial.spot=trial.next;trial.next=-1;trial.move=Math.max(7,11-trial.fill/25);
+       [oc.x,oc.z]=offeringSpots[trial.spot];
+       fx.push({x:oc.x,y:.2,z:oc.z,t:.6,life:.6,r:oc.r+.6,color:'ff3048',ring:true});sound(150,.5,'sawtooth');
+     }
+     // Chuva de sangue em cima do círculo: tem que sair e voltar.
+     if((trial.rain-=dt)<=0){
+       trial.rain=Math.max(5.5,9-trial.fill/30);
+       for(let i=0;i<3;i++){const a=Math.random()*TAU,r=i?.7+Math.random()*.9:Math.random()*.4;bloodRain.push({x:oc.x+Math.sin(a)*r,z:oc.z+Math.cos(a)*r,t:-i*.15,warn:1.2})}
+       sound(330,.4,'triangle');
+     }
+     const inside=Math.hypot(cam.x-oc.x,cam.z-oc.z)<oc.r&&jumpHeight<.6;
      if(inside&&hp<=12&&!trial.dry){trial.dry=true;tell('Sem sangue pra oferecer · sai do círculo e recupera',2)}
      if(inside&&hp>12){
        trial.dry=false;
-       hp=Math.max(12,hp-3.5*dt);regenDelay=Math.max(regenDelay,2.5);trial.fill+=100/16*dt;
+       hp=Math.max(12,hp-3.5*dt);regenDelay=Math.max(regenDelay,2.5);trial.fill+=100/22*dt;
        if(Math.random()<dt*8)fx.push({x:cam.x+Math.random()-.5,y:.3,z:cam.z+Math.random()-.5,t:.4,life:.4,r:.2,color:'ff2a40'});
        updateLifeHud();
-     }else if(!inside)trial.fill=Math.max(0,trial.fill-1.5*dt);
+     }else if(!inside)trial.fill=Math.max(0,trial.fill-2*dt);
+     // Vampira dentro do círculo bebe a oferenda.
+     const drinkers=mobs.filter(e=>e.trial&&e.type===vampId&&Math.hypot(e.x-oc.x,e.z-oc.z)<oc.r+.5).length;
+     if(drinkers){
+       trial.fill=Math.max(0,trial.fill-3.5*Math.min(2,drinkers)*dt);
+       if(!trial.drinkHint){trial.drinkHint=true;tell('AS VAMPIRAS ESTÃO BEBENDO A OFERENDA · mata elas',2.2)}
+     }
      if((trial.call-=dt)<=0){
-       trial.call=2.8;
-       if(mobs.filter(e=>e.trial).length<4)trialSpawn(roomPoints('castleE').filter(p=>p.coffin),Math.random()<.65?vampId:(round>=3?3:0),{});
+       trial.call=2.6;
+       if(mobs.filter(e=>e.trial).length<(trial.fill>50?5:4))trialSpawn(roomPoints('castleE').filter(p=>p.coffin),Math.random()<.7?vampId:(round>=3?3:0),{});
      }
      if(trial.fill>=100){
        endTrial(true);gainRelic('chapel');
@@ -617,7 +659,7 @@ function updateVigil(dt){
 }
 // Abates contam pras provas.
 function vigilKill(e){
- if(trial?.kind==='chapel'&&!e.nuked&&inChapel(e.x,e.z))trial.fill=Math.min(100,trial.fill+8);
+ if(trial?.kind==='chapel'&&!e.nuked&&Math.hypot(e.x-offeringCircle.x,e.z-offeringCircle.z)<5)trial.fill=Math.min(100,trial.fill+5);
  if(e.condessa&&trial?.kind==='crypt'){gainRelic('crypt');trial.queen=null}
 }
 
@@ -628,7 +670,7 @@ function vigilObjective(){
    if(trial.kind==='library')return 'GRIMÓRIO · '+book.step+'/3 livros · '+Math.max(0,Math.ceil(trial.limit-trial.t))+' s';
    if(trial.kind==='crypt'){const q=trial.queen;return 'CONDESSA · '+(q?Math.ceil(q.hp/q.maxHp*100):0)+'% · lanterna nela'}
    if(trial.kind==='arsenal')return 'CAÇADA · '+trial.hits+'/'+trial.goal+' alvos · '+Math.max(0,Math.ceil(trial.limit-trial.t))+' s';
-   return 'OFERENDA · '+Math.floor(trial.fill)+'% · fica no círculo · '+Math.max(0,Math.ceil(trial.limit-trial.t))+' s';
+   return 'OFERENDA · '+Math.floor(trial.fill)+'% · segue o círculo · '+Math.max(0,Math.ceil(trial.limit-trial.t))+' s';
  }
  if(countFight)return 'DERROTA O CONDE · lanterna nele';
  if(countSlain)return room==='SALA DO TRONO'&&!perks.has(daggerId)?'Pega a Adaga do Drácula na parede':'Vigília concluída';
@@ -705,6 +747,10 @@ function drawVigil(){
    for(let i=1;i<star.length;i++){
      const [ax,az]=star[i-1],[bx,bz]=star[i],dx=bx-ax,dz=bz-az,l=Math.hypot(dx,dz),nx=-dz/l*.05,nz=dx/l*.05;
      face([[ax+nx,.08,az+nz],[bx+nx,.08,bz+nz],[bx-nx,.08,bz-nz],[ax-nx,.08,az-nz]],k>=.5?'b0142c':'2e1418',1.2);
+   }
+   if(trial?.kind==='chapel'&&trial.next>=0){
+     const [nx,nz]=offeringSpots[trial.next],pulse=Math.sin(clock*12)>0;
+     for(let i=0;i<16;i++){const a=i*TAU/16,b=(i+.6)*TAU/16,pt=(ang,rr)=>[nx+Math.cos(ang)*rr,.07,nz+Math.sin(ang)*rr];face([pt(a,r),pt(b,r),pt(b,r-.14),pt(a,r-.14)],pulse?'ff6a7a':'8c1428',1.2)}
    }
    if(trial?.kind==='chapel'){const h=.4+k*.9;blob(31,1.25+h*.15,99,.17,.06+h*.06,.17,'d01030',8,3)}
  }

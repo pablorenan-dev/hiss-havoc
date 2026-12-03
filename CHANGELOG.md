@@ -20,6 +20,17 @@ A versão aparece no menu inicial e fica em `GAME_VERSION`, no topo do `dist/gam
 - O puzzle do grimório agora começa no púlpito (E), como as outras provas. Ao começar, as cobras da vila recuam e voltam depois.
 - 60 s pra acertar as três placas, sem sair da Biblioteca por mais de 5 s. Os símbolos ficam embaralhados até abrir o grimório.
 
+### Oferenda da Capela mais difícil
+- O círculo anda: a cada 7 a 11 s ele escorre pra outro canto da Capela. Uma marca vermelha pisca no lugar novo 2,5 s antes.
+- Chuva de sangue cai em cima do círculo de tempos em tempos, então tu precisa sair e voltar.
+- Vampira dentro do círculo bebe a oferenda e o cálice esvazia: mata elas.
+- Enche em 22 s parado no círculo (antes 16 s) e esvazia mais rápido fora dele. Abate perto do círculo vale +5 (antes +8 em qualquer lugar da Capela).
+
+### Relíquias e adaga
+- Cada relíquia mostra a faixa pixelada de recompensa (a mesma das bebidas) dizendo o que tu ganhou.
+- Na Caçada do Arsenal, um aviso explica que as cobras que surgem na sala são guardas da prova.
+- A Adaga do Drácula tem golpe próprio: arma por cima do ombro e varre a tela da direita pra esquerda com rastro carmesim, com a câmera girando junto.
+
 ### Condessa mais dura
 - A vida subiu de 8x para 12x a de uma vampira.
 - No escuro ela só sente 35% do dano, e cada intervalo de 0,3 s tem um teto de dano (2% da vida no escuro, 8% com a lanterna nela). Um tiro de escopeta com Pack-a-Punch não derruba mais ela de uma vez.

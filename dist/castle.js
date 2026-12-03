@@ -391,6 +391,11 @@ function initCastle(){
  offers[leverId]={name:'Alavanca do Portão',cost:750,desc:'Baixa a grade de ferro do portão por '+gateTime+' s. As cobras da vila ficam do lado de fora e nenhuma nova entra: tu luta só com as que já estão no castelo. Puxa de novo pra abrir antes. Uma vez por onda.'};
  gateHooks();
  brews[daggerId]={color:'c8102e',deep:'5a0712',icon:'†',tag:'Alcance e dano de faca muito maiores'};
+ // A adaga tem o próprio golpe: um swing largo da direita pra esquerda, diferente da facada.
+ for(const [name,fn] of [['drawKnife',orig=>function(){return perks.has(daggerId)?drawDaggerSwing():orig.apply(this,arguments)}],
+   ['knifeView',orig=>function(){return perks.has(daggerId)?daggerView():orig.apply(this,arguments)}]]){
+   const orig=window[name];if(typeof orig==='function')window[name]=fn(orig);
+ }
  boxSites.push([31,81.4,0,'castleE']);
  initVigil();
 }
@@ -465,6 +470,70 @@ function updateCastle(dt){
  crestFlash=Math.max(0,crestFlash-dt);
  setLocation(castleRoom(cam.x,cam.z));
  updateVigil(dt);
+}
+// ---------- Swing da Adaga do Drácula ----------
+// Tempo do golpe: armar (0–.09), varrer (.09–.24, o acerto cai no meio), acompanhar e voltar.
+function daggerPose(t){
+ const wind=span(t,0,.09),sweep=span(t,.09,.24),follow=span(t,.24,.31),back=span(t,.31,.44);
+ const rest=[.5,-.62,.62],up=[.78,-.06,.56];
+ let hand=lerp3(rest,up,wind);
+ if(t>.09){
+   hand=[mix(.78,-.8,sweep),mix(-.06,-.6,sweep)-.08*Math.sin(Math.PI*sweep),.56+.42*Math.sin(Math.PI*sweep)];
+   if(t>.24)hand=lerp3(hand,[-.92,-.78,.58],follow);
+   if(t>.31)hand=lerp3(hand,[.5,-.95,.55],back);
+ }
+ // Direção da lâmina: aponta pra direita-trás na armação e gira pro lado esquerdo na varrida.
+ const phi=t<.09?mix(-.55,-1.25,wind):t<=.24?mix(-1.25,1.15,sweep):mix(1.15,1.35,follow)-back*1.6;
+ const lift=t<.09?mix(.25,.75,wind):mix(.75,-.1,sweep)+back*.3;
+ hand=[hand[0]*.85,hand[1],hand[2]+.32];
+ return {hand,dir:norm3([-Math.sin(phi)*.9,lift,Math.cos(phi)]),sweep};
+}
+function bladeAt(pose,L){
+ const {hand,dir}=pose,side=norm3([dir[2],0,-dir[0]]);
+ const base=add3(hand,dir,.09),tip=add3(base,dir,L),mid=add3(base,dir,L*.62);
+ return {base,tip,mid,side};
+}
+function drawDaggerSwing(){
+ const t=knifeDuration-knifeTime,pose=daggerPose(t),L=.58,b=bladeAt(pose,L),w=.036;
+ // Rastro carmesim: posições anteriores da lâmina, sumindo em faixas.
+ if(t>.1&&t<.34){
+   const cols=['ff6a7a','ff3048','d01c34','8c1428','5a0a18'];
+   let prev=b;
+   for(let k=1;k<=5;k++){
+     const q=bladeAt(daggerPose(Math.max(.09,t-k*.016)),L);
+     const fade=1-span(t,.24,.34);
+     if(fade<=.05)break;
+     face([lerp3(prev.base,prev.tip,.6),prev.tip,q.tip,lerp3(q.base,q.tip,.6)],cols[k-1],(1.15-k*.12)*(.5+.5*fade),true);
+     prev=q;
+   }
+ }
+ const sw=b.side;
+ const blade=[add3(b.base,sw,-w),add3(b.mid,sw,-w*.95),b.tip,add3(b.mid,sw,w*.8),add3(b.base,sw,w)];
+ face(blade,'b3122e',1,true);
+ face([add3(b.base,sw,-w*.2),add3(b.mid,sw,-w*.15),b.tip,add3(b.mid,sw,w*.1)],'ff5a6a',1.15,true);
+ face([add3(b.base,sw,w*.55),add3(b.mid,sw,w*.5),b.tip,add3(b.mid,sw,w*.8),add3(b.base,sw,w)],'5a0a18',1,true);
+ if(knifeBloody>0)face([add3(b.mid,sw,-w*.7),b.tip,add3(b.mid,sw,w*.6)],'a3131f',1,true);
+ // Guarda dourada com asas de morcego, cabo e pomo.
+ const g=add3(pose.hand,pose.dir,.085);
+ face([add3(add3(g,sw,-.1),[0,1,0],.02),add3(add3(g,sw,.1),[0,1,0],.02),add3(add3(g,sw,.1),[0,1,0],-.02),add3(add3(g,sw,-.1),[0,1,0],-.02)],'d8a23a',1.1,true);
+ for(const k of [-1,1])face([add3(g,sw,k*.1),add3(add3(g,sw,k*.14),pose.dir,.04),add3(add3(g,sw,k*.07),pose.dir,.02)],'c9a048',1,true);
+ const pommel=add3(pose.hand,pose.dir,-.06);
+ face([add3(g,sw,-.022),add3(g,sw,.022),add3(pommel,sw,.022),add3(pommel,sw,-.022)],'3a1418',1,true);
+ blob(...pommel,.022,.022,.022,'d8a23a',5,3);
+ // Mão e manga seguindo o arco.
+ const [hx,hy,hz]=pose.hand;
+ blob(hx,hy,hz,.055,.048,.065,'b18769',6,3);
+ const elbow=[hx+.32,hy-.36,hz-.28];
+ for(const [r,c] of [[.075,'525c70']]){
+   const side=norm3([elbow[1]-hy,-(elbow[0]-hx),0]);
+   face([add3(pose.hand,side,-r),add3(pose.hand,side,r),add3(elbow,side,r*1.4),add3(elbow,side,-r*1.4)],c,1,true);
+ }
+ projectLayer(layer);
+}
+function daggerView(){
+ const t=knifeDuration-knifeTime;
+ const wind=bump(t,0,.08,.09,.16),cut=bump(t,.09,.17,.24,.42);
+ return {pitch:.03*wind-.045*cut,roll:.09*wind-.14*cut,lunge:.26*cut,fov:.1*cut};
 }
 // ---------- Grade do portão ----------
 const gateTime=40;
