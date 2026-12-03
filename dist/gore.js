@@ -479,3 +479,19 @@ function updateFire(dt){
    }
  }
 }
+
+// ---- Boomstick: estilhaços em área num cone à frente (1.3.0) ----
+function boomSplash(){
+ const R=packed?9:7,fx0=Math.sin(cam.yaw),fz0=Math.cos(cam.yaw),o=[cam.x,cam.y,cam.z];
+ let hits=0;
+ for(const e of [...mobs]){
+   if(spawnProgress(e)<1)continue;
+   const dx=e.x-cam.x,dz=e.z-cam.z,d=Math.hypot(dx,dz);
+   if(d>R||d<.01||(dx*fx0+dz*fz0)/d<.8)continue;
+   const dy=floorHeight(e.x,e.z)+.6-cam.y,l=Math.hypot(dx,dy,dz);
+   if(rayBlock(o,[dx/l,dy/l,dz/l])<l-.4)continue;
+   const amount=3*(packed?2.5:1)*(1-d/R)*healthScale(round);
+   damage(e,amount,false,false,cam,null);hits++;
+ }
+ return hits;
+}

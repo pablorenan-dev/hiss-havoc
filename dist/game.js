@@ -1946,13 +1946,13 @@ if(weapon===5||gun.projectile){
 if(weapon===sniperId){
  fireSniper(o);applyRecoil();if(!ammo)reload();hud();return;
 }
-killStyle=weapon===2?'blast':null;for(let j=0;j<(gun.pellets??(weapon===2?5:1))*(perks.has(4)?2:1);j++){let a=cam.yaw+(j?Math.cos(j*2.4)*(gun.spread??.053):0),p=cam.pitch+(j?Math.sin(j*2.4)*(gun.spread??.053):0),d=[Math.sin(a)*Math.cos(p),Math.sin(p),Math.cos(a)*Math.cos(p)],reach=Math.min(shotSurface(o,d),gun.range??(weapon===2?10:100)),max=reach,target=null,head=false;
+killStyle=weapon===2?'blast':null;for(let j=0;j<(gun.pellets??(weapon===2?5:1))*(perks.has(4)?2:1);j++){let a=cam.yaw+(j?Math.cos(j*2.4)*(gun.spread??.053):0),p=cam.pitch+(j?Math.sin(j*2.4)*(gun.spread??.053):0),d=[Math.sin(a)*Math.cos(p),Math.sin(p),Math.cos(a)*Math.cos(p)],reach=Math.min(shotSurface(o,d),gun.range??(weapon===2?13:100)),max=reach,target=null,head=false;
 for(const e of mobs){
  if(spawnProgress(e)<1)continue;
  const contact=traceSnake(o,d,e,max);
  if(contact){max=contact.distance;target=e;head=contact.head}
 }
-if(target){hit=true;heads||=head;const lethal=insta>0||(weapon===2&&max<=3),amount=gun.damage*.76*(packed?1.65:1)*(head?3:1),dead=damage(target,amount,lethal,false,cam,bloodEnabled?o.map((value,i)=>value+d[i]*max):null);
+if(target){hit=true;heads||=head;const lethal=insta>0||(weapon===2&&max<=4.5),amount=gun.damage*.76*(packed?(weapon===2?2.5:1.65):1)*(head?3:1),dead=damage(target,amount,lethal,false,cam,bloodEnabled?o.map((value,i)=>value+d[i]*max):null);
 if(packed){
  if(weapon===7&&!dead)target.slow=1.65;
  if(weapon===6&&dead)hp=Math.min(maxHP,hp+8);
@@ -1961,7 +1961,8 @@ if(packed){
  if(weapon===2)for(const e of mobs){if(e===target||Math.hypot(e.x-target.x,e.z-target.z)>2.8)continue;const a=Math.atan2(e.x-target.x,e.z-target.z);e.pushX=Math.sin(a);e.pushZ=Math.cos(a);e.shove=1.5}
 }
 // Perfuração: a carabina melhorada atravessa uma cobra; o revólver atravessa até 2 (3 melhorado).
-const extra=weapon===6?(packed?2:1):weapon===3&&packed?1:0;
+// Boomstick de perto (até 5 m) atravessa 2 cobras a mais (3 melhorada).
+const extra=weapon===6?(packed?2:1):weapon===3&&packed?1:weapon===2&&max<=5?(packed?3:2):0;
 for(let k=0,from=max,hitList=new Set([target]);k<extra;k++){
  let next=null,nextT=reach;
  for(const e of mobs){
@@ -1971,10 +1972,10 @@ for(let k=0,from=max,hitList=new Set([target]);k<extra;k++){
  }
  if(!next)break;
  hitList.add(next.enemy);from=next.distance;
- const strength=gun.damage*.76*(packed?1.65:1)*(weapon===6?.85**(k+1):.65)*(next.head?3:1);
- if(damage(next.enemy,strength,insta>0,false,cam,bloodEnabled?o.map((value,i)=>value+d[i]*next.distance):null)){penetrationKills++;if(next.head)points+=8;if(weapon===6&&packed)hp=Math.min(maxHP,hp+8)}
+ const strength=gun.damage*.76*(packed?(weapon===2?2.5:1.65):1)*(weapon===6?.85**(k+1):.65)*(next.head?3:1);
+ if(damage(next.enemy,strength,insta>0||weapon===2&&next.distance<=4.5,false,cam,bloodEnabled?o.map((value,i)=>value+d[i]*next.distance):null)){penetrationKills++;if(next.head)points+=8;if(weapon===6&&packed)hp=Math.min(maxHP,hp+8)}
  heads||=next.head;
-}if(weapon===2&&!dead&&!impulse.has(target)){impulse.add(target);target.pushX=Math.sin(a);target.pushZ=Math.cos(a);target.shove=1.85}if(dead&&head)points+=8*pointScale()}let dist=Math.min(max,22);fx.push({x:o[0]+d[0]*dist,y:o[1]+d[1]*dist,z:o[2]+d[2]*dist,t:.20,life:.20,r:.25,color:head?'ffe284':'ffd096'})}killStyle=null;applyRecoil();if(hit){hitFlash=.19;$('hitmarker').classList.toggle('critical',heads);$('hitmarker').hidden=false}if(penetrationKills)awardPenetration(penetrationKills);else if(heads)tell('HEADSHOT!',.55);else if(hit)tell('ACERTO!',.33);if(!ammo)reload();hud()}
+}if(weapon===2&&!dead&&!impulse.has(target)){impulse.add(target);target.pushX=Math.sin(a);target.pushZ=Math.cos(a);target.shove=1.85}if(dead&&head)points+=8*pointScale()}let dist=Math.min(max,22);fx.push({x:o[0]+d[0]*dist,y:o[1]+d[1]*dist,z:o[2]+d[2]*dist,t:.20,life:.20,r:.25,color:head?'ffe284':'ffd096'})}if(weapon===2)boomSplash();killStyle=null;applyRecoil();if(hit){hitFlash=.19;$('hitmarker').classList.toggle('critical',heads);$('hitmarker').hidden=false}if(penetrationKills)awardPenetration(penetrationKills);else if(heads)tell('HEADSHOT!',.55);else if(hit)tell('ACERTO!',.33);if(!ammo)reload();hud()}
 const bootDuration=.64,knifeDuration=.44;
 let bootTime=0;
 function meleeTargets(range,minimumDot=.64){
