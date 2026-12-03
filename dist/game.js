@@ -1,6 +1,6 @@
 'use strict';
 // Versão do jogo (versionamento semântico). Mudou algo? Atualiza aqui e no CHANGELOG.md.
-const GAME_VERSION='1.3.0';
+const GAME_VERSION='1.3.1';
 const $=id=>document.getElementById(id), canvas=$('world'),ctx=canvas.getContext('2d',{alpha:false}),TAU=2*Math.PI;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t;
 let cam={x:0,y:2.25,z:-15,yaw:.035,pitch:-.035},width,height,focal,pixels,depth,weaponDepth,img,cy,sy,cp,sp;
@@ -567,7 +567,7 @@ const guns=[{name:'Pistola',cap:12,damage:1,delay:.23,load:1.12,color:'b78cce'},
 {name:'Metralhadora leve',cap:48,damage:2.8,delay:.135,load:2.85,color:'7f9973'},
 {name:'Besta',cap:1,damage:7,delay:.52,load:.85,color:'d19063',projectile:'bolt',reservePerLoad:8},
 {name:'Bafo de Dragão',cap:50,damage:.8,delay:.075,load:2.25,color:'f08a3c',flame:true,range:8},
-{name:'Ceifadora',cap:4,damage:5,delay:.62,load:2.1,color:'c9d3d8',projectile:'saw'}];
+{name:'Ceifadora',cap:4,damage:8,delay:.62,load:2.1,color:'c9d3d8',projectile:'saw',reserve:32}];
 const flameId=10,sawId=11;
 function magazineCapacity(){
  const base=guns[weapon].cap;
@@ -1782,6 +1782,7 @@ function sawNormal(p,d,distance){
 }
 function updateSaw(shot,dt){
  shot.spin+=dt*(shot.packed?42:34);
+ sawSeek(shot,dt);
  for(const [enemy,time] of shot.hits)if(time-dt<=0)shot.hits.delete(enemy);else shot.hits.set(enemy,time-dt);
  let budget=Math.min(31*dt,shot.remaining);
  shot.remaining-=budget;
@@ -1794,7 +1795,7 @@ function updateSaw(shot,dt){
    for(const {enemy,distance,head} of struck){
      shot.hits.set(enemy,.4);
      const impact=o.map((value,k)=>value+d[k]*distance);
-     const killed=damage(enemy,guns[sawId].damage*(shot.packed?1.65:1)*(head?1.6:1),insta>0,false,shot.origin,impact);
+     const killed=damage(enemy,guns[sawId].damage*(shot.packed?2.2:1)*(head?1.6:1)*healthScale(round)**.5,insta>0,false,shot.origin,impact);
      fx.push({x:impact[0],y:impact[1],z:impact[2],t:.18,life:.18,r:.3,color:'fff1c4'});
      if(killed){shot.kills++;if(shot.kills>1)awardPenetration(1);if(head)points+=8}
      else{enemy.pushX=d[0];enemy.pushZ=d[2];enemy.shove=.9}
@@ -1929,9 +1930,10 @@ if(reloading){if(weapon===7&&pumpLoad&&press&&ammo>0)cancelPumpReload();else{if(
 if(ammo<=0){if(press)playDryFire();reload();return}let gun=guns[weapon];ammo--;if(!ammo&&!gun.flame)playDryFire(.16);cool=gun.delay*(packed?.75:1);kick=1;playShot();shootSigils([cam.x,cam.y,cam.z]);let o=[cam.x,cam.y,cam.z],heads=false,hit=false,penetrationKills=0,impulse=new Set();
 if(gun.flame){fireFlame(o);applyRecoil();if(!ammo)reload();hud();return}
 if(weapon===5||gun.projectile){
- const count=perks.has(4)?2:1;
+ // Ceifadora melhorada solta 2 serras por tiro (4 com Double Bullets), abertas em leque.
+ const sawPair=weapon===sawId&&packed,count=(perks.has(4)?2:1)*(sawPair?2:1);
  for(let i=0;i<count;i++){
-   const yaw=cam.yaw+i*.035,pitch=cam.pitch;
+   const yaw=cam.yaw+(sawPair?(i-(count-1)/2)*.14:i*.035),pitch=cam.pitch;
    const shot={kind:gun.projectile??'plasma',position:o.slice(),origin:{x:cam.x,z:cam.z},dir:[Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch)],remaining:gun.projectile?52:78,packed};
    if(shot.kind==='saw'){
      // Starts at the launcher mouth so the disc is seen leaving the gun.
