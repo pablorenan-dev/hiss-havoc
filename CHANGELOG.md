@@ -9,6 +9,24 @@ O jogo segue [versionamento semântico](https://semver.org/lang/pt-BR/): `MAIOR.
 
 A versão aparece no menu inicial e fica em `GAME_VERSION`, no topo do `dist/game.js`.
 
+## [1.6.0] - 2026-12-03
+
+### Grade do portão do castelo
+- A Alavanca do Lustre virou a **Alavanca do Portão**, na parede do vestíbulo (750 pontos, uma vez por onda). Ela baixa uma grade de ferro no portão por 40 s.
+- Com a grade baixada, as cobras da vila ficam do lado de fora (não são mais teleportadas pra dentro) e nenhuma cobra nova nasce: tu luta só com as que já estão no castelo. Puxar de novo ergue a grade antes do tempo.
+- O lustre do Salão Nobre ficou só como enfeite e luz.
+
+### Biblioteca vira prova de verdade
+- O puzzle do grimório agora começa no púlpito (E), como as outras provas. Ao começar, as cobras da vila recuam e voltam depois.
+- 60 s pra acertar as três placas, sem sair da Biblioteca por mais de 5 s. Os símbolos ficam embaralhados até abrir o grimório.
+
+### Condessa mais dura
+- A vida subiu de 8x para 12x a de uma vampira.
+- No escuro ela só sente 35% do dano, e cada intervalo de 0,3 s tem um teto de dano (2% da vida no escuro, 8% com a lanterna nela). Um tiro de escopeta com Pack-a-Punch não derruba mais ela de uma vez.
+
+### Balanceamento
+- Pack-a-Punch custa 4500 (antes 3500).
+
 ## [1.5.1] - 2026-12-03
 
 ### Modo demo com pontos infinitos
