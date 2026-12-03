@@ -14,6 +14,7 @@ A versão aparece no menu inicial e fica em `GAME_VERSION`, no topo do `dist/gam
 ### Ceifadora
 - Serras teleguiadas: cada serra curva sozinha atrás da cobra mais fácil de alcançar à frente e, depois de cortar, procura a próxima. Melhorada, ela vira mais rápido e procura mais longe.
 - Mais dano: 5 para 8 por corte, e o dano cresce um pouco a cada onda. Com Pack-a-Punch, 2,2 vezes (antes 1,65).
+- Com Pack-a-Punch solta 2 serras por tiro, em leque (4 com Double Bullets).
 - Mais munição: 32 serras de reserva (antes 12), 64 com Pack-a-Punch.
 
 ## [1.3.0] - 2026-12-03

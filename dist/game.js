@@ -1930,9 +1930,10 @@ if(reloading){if(weapon===7&&pumpLoad&&press&&ammo>0)cancelPumpReload();else{if(
 if(ammo<=0){if(press)playDryFire();reload();return}let gun=guns[weapon];ammo--;if(!ammo&&!gun.flame)playDryFire(.16);cool=gun.delay*(packed?.75:1);kick=1;playShot();shootSigils([cam.x,cam.y,cam.z]);let o=[cam.x,cam.y,cam.z],heads=false,hit=false,penetrationKills=0,impulse=new Set();
 if(gun.flame){fireFlame(o);applyRecoil();if(!ammo)reload();hud();return}
 if(weapon===5||gun.projectile){
- const count=perks.has(4)?2:1;
+ // Ceifadora melhorada solta 2 serras por tiro (4 com Double Bullets), abertas em leque.
+ const sawPair=weapon===sawId&&packed,count=(perks.has(4)?2:1)*(sawPair?2:1);
  for(let i=0;i<count;i++){
-   const yaw=cam.yaw+i*.035,pitch=cam.pitch;
+   const yaw=cam.yaw+(sawPair?(i-(count-1)/2)*.14:i*.035),pitch=cam.pitch;
    const shot={kind:gun.projectile??'plasma',position:o.slice(),origin:{x:cam.x,z:cam.z},dir:[Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch)],remaining:gun.projectile?52:78,packed};
    if(shot.kind==='saw'){
      // Starts at the launcher mouth so the disc is seen leaving the gun.
