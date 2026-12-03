@@ -1,6 +1,6 @@
 'use strict';
 // Versão do jogo (versionamento semântico). Mudou algo? Atualiza aqui e no CHANGELOG.md.
-const GAME_VERSION='1.7.0';
+const GAME_VERSION='1.8.0';
 const $=id=>document.getElementById(id), canvas=$('world'),ctx=canvas.getContext('2d',{alpha:false}),TAU=2*Math.PI;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t;
 let cam={x:0,y:2.25,z:-15,yaw:.035,pitch:-.035},width,height,focal,pixels,depth,weaponDepth,img,cy,sy,cp,sp;
@@ -2031,7 +2031,7 @@ function knife(){
  sound(330,.14,'triangle');
 }
 function knifeImpact(){
- const dagger=perks.has(daggerId),targets=meleeTargets(dagger?4.7:2.85,dagger?.42:.49);
+ const dagger=perks.has(daggerId),targets=meleeTargets(dagger?5.6:2.85,dagger?.42:.49);
  if(!targets.length){addPunch(-.008,.014,.012);playGore('swish');return false}
  if(dagger){hp=Math.min(maxHP,hp+5*targets.length);updateLifeHud()}
  let killedAny=false;
