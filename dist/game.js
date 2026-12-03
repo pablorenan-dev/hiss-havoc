@@ -599,7 +599,7 @@ function reset(){stopReloadSound();resetDistricts();weaponSwap=null;reloadTotal=
 function beginRound(){
  bloodMoon=round===bloodMoonRound;redWave=isRedWave(round)&&!bossRound(round);
  spawnLeft=redWave?Math.round(5+round*.75):Math.round(6+round*3.6+round*round*.08)+(bloodMoon?10:0);
- spawnDelay=redWave?1.5:.3;interlude=0;roundDrops=0;
+ spawnDelay=redWave?1.5:.3;interlude=0;roundDrops=0;nextStragglerCheck=0;
  $('arena').classList.toggle('blood-moon',bloodMoon);
  $('arena').classList.toggle('red-wave',redWave);
  $('moonTag').hidden=!bloodMoon&&!redWave;
@@ -688,9 +688,8 @@ function spawn(){
    let roll=Math.random()*total,pick=pool[0].point;
    for(const entry of pool){roll-=entry.weight;if(roll<=0){pick=entry.point;break}}
    const x=pick.x+Math.random()*1.4-.7,z=pick.z+Math.random()*1.4-.7;
-   if(blocked(x,z,.75)||Math.hypot(x-cam.x,z-cam.z)<12||
-      districts.some(d=>d.open<1&&Math.abs(x-d.x)<d.width/2&&Math.abs(z-d.z)<d.depth/2)||
-      mobs.some(e=>Math.hypot(x-e.x,z-e.z)<1.6))continue;
+   if(Math.hypot(x-cam.x,z-cam.z)<12||mobs.some(e=>Math.hypot(x-e.x,z-e.z)<1.6)||
+      !canSpawnHere(x,z))continue;
    const health=Math.round(snakeHealth(type,round)*(redWave?.8:1)*2)/2;
    mobs.push({x,z,type,hp:health,maxHp:health,
      phase:Math.random()*6,spit:1.5+Math.random(),spawnAt:clock});
@@ -711,6 +710,35 @@ function openZones(){
  }
  for(const district of districts)if(district.open>=1&&district.inner&&reach.has(district.links[0]))reach.add(district.inner);
  return reach;
+}
+function canSpawnHere(x,z){
+ return !blocked(x,z,.75)&&
+   !districts.some(d=>d.open<1&&Math.abs(x-d.x)<d.width/2&&Math.abs(z-d.z)<d.depth/2)&&
+   !!pathStep({x,z},cam.x,cam.z);
+}
+let nextStragglerCheck=0;
+function recoverStragglers(){
+ if(spawnLeft||bossPending||!mobs.length||mobs.some(e=>e.boss)||clock<nextStragglerCheck)return;
+ nextStragglerCheck=clock+.75;
+ const reach=openZones();
+ for(const enemy of mobs){
+   if(spawnProgress(enemy)<1||enemy.fuse>0||pathStep(enemy,cam.x,cam.z)){
+     delete enemy.unreachableSince;
+     continue;
+   }
+   enemy.unreachableSince??=clock;
+   if(clock-enemy.unreachableSince<5)continue;
+   const point=spawnPoints.find(({x,z,zone})=>
+     reach.has(zone)&&Math.hypot(x-cam.x,z-cam.z)>=10&&
+     !mobs.some(e=>Math.hypot(x-e.x,z-e.z)<1.6)&&canSpawnHere(x,z)
+   );
+   if(!point)continue;
+   const {x,z}=point;
+   Object.assign(enemy,{x,z,y:floorHeight(x,z),heading:Math.atan2(cam.x-x,cam.z-z),
+     spawnAt:clock,leap:0,windup:0,lift:0,shove:0,vy:0,fall:0,land:0,slope:0});
+   delete enemy.unreachableSince;
+   tell('Uma cobra voltou por um bueiro',1.5);
+ }
 }
 function spawnProgress(enemy){
  return enemy.spawnAt===undefined?1:clamp((clock-enemy.spawnAt)/(enemy.boss?bossSpawnDuration:spawnDuration),0,1);
@@ -1048,8 +1076,8 @@ function bossParts(e){
 function summonBoss(){
  const reach=openZones(),pool=spawnPoints.filter(point=>reach.has(point.zone)&&Math.hypot(point.x-cam.x,point.z-cam.z)>14);
  pool.sort((a,b)=>Math.abs(Math.hypot(a.x-cam.x,a.z-cam.z)-22)-Math.abs(Math.hypot(b.x-cam.x,b.z-cam.z)-22));
- for(const point of pool.slice(0,6)){
-   if(blocked(point.x,point.z,.75))continue;
+ for(const point of pool){
+   if(!canSpawnHere(point.x,point.z))continue;
    const maxHp=bossMaxHP(round);
    mobs.push({x:point.x,z:point.z,type:0,boss:true,hp:maxHp,maxHp,phase:0,spit:99,spawnAt:clock,
      heading:Math.atan2(cam.x-point.x,cam.z-point.z),act:'move',actT:0,phaseSeen:1,lunge:0,dip:0,sink:0,hurt:0,
@@ -1065,7 +1093,7 @@ function bossRoar(){sound(62,1.1,'sawtooth');sound(93,.9,'sawtooth');sound(140,.
 function summonEscorts(e,count,types){
  for(let i=0;i<count;i++){
    const a=i/count*TAU+Math.random()*.5,r=2.8+Math.random()*1.6,x=e.x+Math.sin(a)*r,z=e.z+Math.cos(a)*r;
-   if(blocked(x,z,.75)||Math.abs(floorHeight(x,z)-floorHeight(e.x,e.z))>.3)continue;
+   if(Math.abs(floorHeight(x,z)-floorHeight(e.x,e.z))>.3||!canSpawnHere(x,z))continue;
    const type=types[i%types.length];
    const health=snakeHealth(type,round);
    mobs.push({x,z,type,hp:health,maxHp:health,phase:Math.random()*6,spit:1.5+Math.random(),spawnAt:clock});
@@ -2246,7 +2274,8 @@ stamina=clamp(stamina+(run?-17:dashTime?0:17)*dt,0,maxStamina());$('energy').sty
 movePlayer(dt,x,z,n,run,speed);recoverHealth(dt);
 cool=Math.max(0,cool-dt);kick=Math.max(0,kick-dt*7);inv=Math.max(0,inv-dt);if(reloading>0){reloading=Math.max(0,reloading-dt);if(!reloading){stopReloadSound();reloadTotal=0;const count=Math.min(magazineCapacity()-ammo,reserve);ammo+=count;reserve-=count;hud()}}if(held||touchFire)fire();
 if(announcement>0&&(announcement-=dt)<=0)tell('',0);updateEmbers(dt);if(spawnLeft){spawnDelay-=dt;if(spawnDelay<=0&&mobs.length<(redWave?6:Math.min(24,13+round)+(bloodMoon?4:0))){if(spawn())spawnLeft--;spawnDelay=redWave?Math.max(.9,1.8-round*.04):Math.max(.26,.96-round*.06)*(bloodMoon?.8:1)}}else if(!mobs.length&&!bossPending){if(!interlude){interlude=3;grenades=Math.min(grenadeLimit(),grenades+1);hp=Math.min(maxHP,hp+15);tell('Onda concluída! +1 granada',2.7);hud()}else if((interlude-=dt)<=0){round++;beginRound()}}
-if(bossPending>0&&(bossPending-=dt)<=0&&!summonBoss())bossPending=.5;
+if(bossPending>0&&(bossPending-=dt)<=0)bossPending=summonBoss()?0:.5;
+recoverStragglers();
 updateBossWaves(dt);updateBossHud();
 if(insta>0||doublePoints>0||freezeTime>0){
  const wasFrozen=freezeTime>0;
