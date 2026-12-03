@@ -6,9 +6,10 @@ let layer=[],map=[],blockers=[],shops=[],labels=[];
 const districts=[],walkways=[];
 const obstacleBuckets=new Map(),mapBlockers=blockers;
 const obstacleBucketSize=4,obstaclePadding=1.65;
+const mapWest=-46,mapEast=46,mapSouth=-40,mapNorth=102;
 const obstacleKey=(column,row)=>column+128*row;
 function tint(hex,k=1){let n=parseInt(hex.replace('#',''),16);return (255<<24)|(clamp((n&255)*k,0,255)<<16)|(clamp((n>>8&255)*k,0,255)<<8)|clamp((n>>16&255)*k,0,255)}
-function face(v,col,k){layer.push({v,col:tint(col,k)})}
+function face(v,col,k,precise=false){layer.push({v,col:tint(col,k),precise})}
 function box(x,y,z,w,h,d,col){let a=x-w/2,b=x+w/2,l=z-d/2,r=z+d/2,t=y+h;
 face([[a,t,l],[b,t,l],[b,t,r],[a,t,r]],col,1.12);face([[a,y,l],[b,y,l],[b,t,l],[a,t,l]],col,1);face([[a,y,r],[b,y,r],[b,t,r],[a,t,r]],col,.82);face([[a,y,l],[a,y,r],[a,t,r],[a,t,l]],col,.82);face([[b,y,l],[b,y,r],[b,t,r],[b,t,l]],col,.9);if(layer!==map||y>.02)face([[a,y,l],[b,y,l],[b,y,r],[a,y,r]],col,.7)}
 function blob(x,y,z,rx,ry,rz,col,n=10,m=5){let rings=[];for(let j=0;j<=m;j++){let lat=(j/m-.5)*Math.PI;let ring=[];for(let i=0;i<n;i++){let a=TAU*i/n;ring.push([x+rx*Math.cos(lat)*Math.cos(a),y+ry*Math.sin(lat),z+rz*Math.cos(lat)*Math.sin(a)])}rings.push(ring)}for(let j=0;j<m;j++)for(let i=0;i<n;i++){let k=(i+1)%n,a=TAU*(i+.5)/n,lat=((j+.5)/m-.5)*Math.PI;face([rings[j][i],rings[j][k],rings[j+1][k],rings[j+1][i]],col,.91+.22*Math.sin(lat)-.1*Math.sin(a)*Math.cos(lat)-.09*Math.cos(a)*Math.cos(lat))}}
@@ -31,16 +32,17 @@ function hitbox(x,z,w,d,h,walkable=false){
  return bounds;
 }
 function coords(v){let dx=v[0]-cam.x,dy=v[1]-cam.y,dz=v[2]-cam.z,zz=dx*sy+dz*cy;return [dx*cy-dz*sy,dy*cp-zz*sp,zz*cp+dy*sp]}
-function screen(v){
+function screen(v,precise=false){
  const x=v[0]*focal/v[2],y=-v[1]*focal/v[2],cos=Math.cos(cameraRoll),sin=Math.sin(cameraRoll);
- return [Math.round((width*.5+x*cos-y*sin)*2)/2,Math.round((height*.5+x*sin+y*cos)*2)/2,1/v[2]];
+ const px=width*.5+x*cos-y*sin,py=height*.5+x*sin+y*cos;
+ return precise?[px,py,1/v[2]]:[Math.round(px*2)/2,Math.round(py*2)/2,1/v[2]];
 }
 function triangle(a,b,c,color){let minX=Math.max(0,Math.ceil(Math.min(a[0],b[0],c[0]))),maxX=Math.min(width-1,Math.floor(Math.max(a[0],b[0],c[0]))),minY=Math.max(0,Math.ceil(Math.min(a[1],b[1],c[1]))),maxY=Math.min(height-1,Math.floor(Math.max(a[1],b[1],c[1])));if(minX>maxX||minY>maxY)return;
 let ax=a[0],ay=a[1],bx=b[0],by=b[1],cx=c[0],yy=c[1],det=(by-yy)*(ax-cx)+(cx-bx)*(ay-yy);if(Math.abs(det)<.00001)return;
 let uX=(by-yy)/det,uY=(cx-bx)/det,vX=(yy-ay)/det,vY=(ax-cx)/det;
 for(let y=minY;y<=maxY;y++){let u=uX*(minX-cx)+uY*(y-yy),v=vX*(minX-cx)+vY*(y-yy),idx=y*width+minX;for(let x=minX;x<=maxX;x++,idx++,u+=uX,v+=vX){if(u<-.00001||v<-.00001||u+v>1.00001)continue;let z=c[2]+u*(a[2]-c[2])+v*(b[2]-c[2]);if(z>=depth[idx]){depth[idx]=z;pixels[idx]=color}}}}
 function drawFace(f){let vs=f.v.map(coords);if(vs.every(p=>p[2]<.12))return;if(vs.some(p=>p[2]<.12)){let out=[];for(let i=0;i<vs.length;i++){let a=vs[i],b=vs[(i+1)%vs.length];if(a[2]>=.12)out.push(a);if((a[2]>=.12)!==(b[2]>=.12)){let t=(.12-a[2])/(b[2]-a[2]);out.push([mix(a[0],b[0],t),mix(a[1],b[1],t),.12])}}vs=out}
-let ps=vs.map(screen);for(let i=2;i<ps.length;i++)triangle(ps[0],ps[i-1],ps[i],f.col)}
+let ps=vs.map(v=>screen(v,f.precise));for(let i=2;i<ps.length;i++)triangle(ps[0],ps[i-1],ps[i],f.col)}
 function sky(){
  for(let y=0;y<height;y++){
    const t=clamp(y/height+cam.pitch*.9,0,1);
@@ -79,7 +81,7 @@ function drawBloodMoon(){
  }
  for(const part of layer)drawFace(part);
 }
-const lightOriginX=-50,lightOriginZ=-44,lightCols=200,lightRows=176,fogTable=new Float32Array(1024);
+const lightOriginX=-50,lightOriginZ=-44,lightCols=200,lightRows=(mapNorth-lightOriginZ+4)*2,fogTable=new Float32Array(1024);
 let lightMap=null,fogDensity=0,flashlight=true;
 function toggleFlashlight(){flashlight=!flashlight;sound(flashlight?1250:900,.04,'square');tell(flashlight?'Lanterna ligada':'Lanterna desligada',.8)}
 // Static lights are baked once into a half-metre grid over the ground.
@@ -167,7 +169,7 @@ function nightPass(){
  }
 }
 function resize(){let r=canvas.getBoundingClientRect();let ratio=Math.min(1,480/r.width,300/r.height);width=canvas.width=Math.max(2,Math.round(r.width*ratio));height=canvas.height=Math.max(2,Math.round(r.height*ratio));focal=height*.83;img=ctx.createImageData(width,height);pixels=new Uint32Array(img.data.buffer);depth=new Float32Array(width*height);weaponDepth=new Float32Array(width*height)}
-function ground(x,z,w,d,c,y=0){face([[x-w/2,y,z-d/2],[x+w/2,y,z-d/2],[x+w/2,y,z+d/2],[x-w/2,y,z+d/2]],c,1)}
+function ground(x,z,w,d,c,y=0,precise=false){face([[x-w/2,y,z-d/2],[x+w/2,y,z-d/2],[x+w/2,y,z+d/2],[x-w/2,y,z+d/2]],c,1,precise)}
 function tree(x,z,s){
  hitbox(x,z,.46*s,.46*s,2.4*s);
  box(x,0,z,.36*s,2.3*s,.36*s,'4a3a2e');blob(x,2.9*s,z,1.35*s,1.55*s,1.2*s,'3f6e4c',7,4);blob(x-.57*s,2.72*s,z-.23*s,.8*s,1*s,.8*s,'9ac989',7,4)}
@@ -406,17 +408,15 @@ function shed(x,z,w,d){
 function city(){layer=map;
  // Ground and outer boundary
  for(const s of [-1,1]){ground(0,s*82,240,84,'1f2a22',-.08);ground(s*90,0,88,80,'1f2a22',-.08)}
- for(const s of [-1,1]){
-   wall(0,s*39.4,91.6,.8,3.2,'3f4147','56585e');
-   wall(s*45.4,0,.8,79.6,3.2,'3f4147','56585e');
- }
+ wall(0,-39.4,91.6,.8,3.2,'3f4147','56585e');
+ for(const s of [-1,1])wall(s*45.4,0,.8,79.6,3.2,'3f4147','56585e');
  for(let i=0;i<28;i++){
    const t=i/28*TAU,ox=Math.sin(t)*55,oz=Math.cos(t)*48;
-   const x=clamp(ox,-49,49)+Math.sin(i*7)*1.4,z=clamp(oz,-43,43)+Math.cos(i*5)*1.4;
+   const x=clamp(ox,-49,49)+Math.sin(i*7)*1.4,z=(oz>0&&Math.abs(ox)<48?mapNorth+5:clamp(oz,-43,43))+Math.cos(i*5)*1.4;
    box(x,0,z,.5,2.6,.5,'231c18');blob(x,4.2,z,2.6,2.8,2.4,i%2?'1b2c20':'213426',6,3);
  }
  for(let side=0;side<4;side++){
-   const a=side*Math.PI/2,outer=side%2?58:52;
+   const a=side*Math.PI/2,outer=side===0?mapNorth+16:side%2?58:52;
    for(let i=-7;i<=7;i++){
      const along=i*7.5,away=outer+Math.cos(i*9)*2.4,x=along*Math.cos(a)+away*Math.sin(a),z=away*Math.cos(a)-along*Math.sin(a);
      const h=7+Math.abs(Math.sin(i*23+side))*9;
@@ -621,7 +621,7 @@ function beginRound(){
 function start(){loadGunSamples();if(mode!=='paused')reset();setMode('live');canvas.focus();if(matchMedia('(pointer:fine)').matches&&canvas.requestPointerLock){try{canvas.requestPointerLock()?.catch(()=>{})}catch{}}}
 function pause(){if(!$('help').hidden)return;if(mode==='live')setMode('paused');else if(mode==='paused')start()}
 function blocked(x,z,r){
- if(Math.abs(x)>46-r||Math.abs(z)>40-r)return true;
+ if(x<mapWest+r||x>mapEast-r||z<mapSouth+r||z>mapNorth-r)return true;
  const column=Math.floor(x/obstacleBucketSize),row=Math.floor(z/obstacleBucketSize);
  const candidates=blockers===mapBlockers&&r<=obstaclePadding?obstacleBuckets.get(obstacleKey(column,row)):blockers;
  return candidates?.some(b=>!b.open&&!b.walkable&&Math.abs(x-b.x)<b.w+r&&Math.abs(z-b.z)<b.d+r)??false;
@@ -744,13 +744,15 @@ function spawnProgress(enemy){
  return enemy.spawnAt===undefined?1:clamp((clock-enemy.spawnAt)/(enemy.boss?bossSpawnDuration:spawnDuration),0,1);
 }
 // Share a reverse search among snakes chasing the same area. Rebuild connections when gates open.
-const navStep=.75,navCols=121,navRows=107,navCount=navCols*navRows;
+const navStep=.75,navWest=Math.ceil(mapWest/navStep),navSouth=Math.ceil(mapSouth/navStep);
+const navCols=Math.floor(mapEast/navStep)-navWest+1,navRows=Math.floor(mapNorth/navStep)-navSouth+1;
+const navCount=navCols*navRows;
 const navDirs=[[0,-1],[0,1],[-1,0],[1,0]];
 let navLinks=null;
 const navFields=new Map();
 function resetNavigation(){navLinks=null;navFields.clear()}
-const navX=id=>(id%navCols-60)*navStep;
-const navZ=id=>(Math.floor(id/navCols)-53)*navStep;
+const navX=id=>(id%navCols+navWest)*navStep;
+const navZ=id=>(Math.floor(id/navCols)+navSouth)*navStep;
 function walkableLine(x,z,tx,tz){
  const steps=Math.max(1,Math.ceil(Math.hypot(tx-x,tz-z)/.28));
  let y=floorHeight(x,z);
@@ -793,7 +795,7 @@ function buildNavigation(){
  return links;
 }
 function nearbyNodes(x,z,radius,visit){
- const column=clamp(Math.round(x/navStep)+60,0,navCols-1),row=clamp(Math.round(z/navStep)+53,0,navRows-1);
+ const column=clamp(Math.round(x/navStep)-navWest,0,navCols-1),row=clamp(Math.round(z/navStep)-navSouth,0,navRows-1);
  for(let j=Math.max(0,row-radius);j<=Math.min(navRows-1,row+radius);j++){
    for(let i=Math.max(0,column-radius);i<=Math.min(navCols-1,column+radius);i++){
      const id=j*navCols+i;
@@ -809,6 +811,8 @@ function navigationField(goal){
  for(let i=0;i<count;i++){
    const node=queue[i];
    for(const [dir,[x,z]] of navDirs.entries()){
+     const column=node%navCols+x;
+     if(column<0||column>=navCols)continue;
      const neighbor=node+x+z*navCols;
      if(!(navLinks[node]&(1<<dir))&&!(neighbor>=0&&neighbor<navCount&&navDrops[neighbor]&(1<<(dir^1))))continue;
      if(next[neighbor]!==-1)continue;
@@ -928,7 +932,7 @@ function creep(e,dt){
  const tz=cam.z+Math.cos(behind&&!seen?rear:orbit)*radius;
  const speed=(seen?1.4:behind&&d<7?1.65:5.4)*(e.slow>0?.48:1)*(bloodMoon?1.14:1);
  const ox=e.x,oz=e.z;
- slither(e,clamp(tx,-44.8,44.8),clamp(tz,-38.8,38.8),speed,dt);
+ slither(e,clamp(tx,mapWest+1.2,mapEast-1.2),clamp(tz,mapSouth+1.2,mapNorth-1.2),speed,dt);
  if(Math.hypot(e.x-ox,e.z-oz)<speed*dt*.18){
    e.side=-side;e.detour=.85;
    const flank=angle+e.side*.9;
@@ -1109,8 +1113,8 @@ function bossEnrage(e,phase){
 function bossGlob(e,i){
  const src=bossParts(e).h,lead=clamp(Math.hypot(cam.x-src[0],cam.z-src[2])/9,.85,1.65);
  const spread=i?2.8:0,a=Math.random()*TAU;
- const x=clamp(cam.x+velocityX*lead*.8+Math.sin(a)*spread*Math.random(),-44.5,44.5);
- const z=clamp(cam.z+velocityZ*lead*.8+Math.cos(a)*spread*Math.random(),-38.5,38.5);
+ const x=clamp(cam.x+velocityX*lead*.8+Math.sin(a)*spread*Math.random(),mapWest+1.5,mapEast-1.5);
+ const z=clamp(cam.z+velocityZ*lead*.8+Math.cos(a)*spread*Math.random(),mapSouth+1.5,mapNorth-1.5);
  venom.push({src,x,z,t:0,duration:clamp(Math.hypot(x-src[0],z-src[2])/9,.85,1.65)});
  sound(330-i*25,.16,'triangle');
 }
@@ -2635,6 +2639,157 @@ function details(){layer=map;
  lamp(-23,23.3,4.6,1);lamp(23,23.3,4.6,-1);lamp(-45.4,34,5,-1);lamp(45.4,34,5,1);
  for(const [x,z] of [[-43.2,37.4],[43.2,37.4],[-43.2,17.6],[43.2,17.6],[-24.6,37.5],[24.6,37.5],[-9.4,37.6],[9.4,37.6],[-12,25.4],[12,25.4]])manhole(x,z,'north');
 }
+function stoneArch(x,z,width,spring,peak,depth,color){
+ const half=width/2,band=.38;
+ const profile=Array.from({length:13},(_,i)=>{
+   const t=1-i/6;
+   return [x+t*half,spring+(peak-spring)*(1-Math.abs(t)**1.85)];
+ });
+ for(let i=1;i<profile.length;i++){
+   const [a,b]=profile[i-1],[c,d]=profile[i];
+   for(const plane of [z-depth/2,z+depth/2]){
+     face([[a,b,plane],[c,d,plane],[c,d+band,plane],[a,b+band,plane]],color,i%2?1:.87);
+   }
+   face([[a,b,z-depth/2],[c,d,z-depth/2],[c,d,z+depth/2],[a,b,z+depth/2]],color,.72);
+ }
+ for(const side of [-1,1]){
+   const px=x+side*(half+.22);
+   wall(px,z,.46,depth,spring+.28,color,'77737a');
+   box(px,0,z,.64,.29,depth+.17,'57525e');
+ }
+}
+function rampart(x,z,width,depth,height){
+ wall(x,z,width,depth,height,'494656','65616d');
+ const along=width>depth,length=along?width:depth;
+ for(let offset=-length/2+.6;offset<length/2;offset+=1.7){
+   box(along?x+offset:x,height+.12,along?z:z+offset,
+     along?.82:width,.69,along?depth:.82,'5d5767');
+ }
+}
+function spire(x,z,height){
+ wall(x,z,5,5,height,'4e495b','61596a');
+ for(const y of [2.6,height-1.25])box(x,y,z,5.26,.19,5.26,'746877');
+ box(x,height,z,5.45,.28,5.45,'71687a');
+ const corners=[[-2.9,-2.9],[2.9,-2.9],[2.9,2.9],[-2.9,2.9]];
+ for(let i=0;i<4;i++){
+   const [a,b]=corners[i],[c,d]=corners[(i+1)%4];
+   face([[x+a,height+.3,z+b],[x+c,height+.3,z+d],[x,height+6,z]],'44374d',i%2?.86:1.14);
+ }
+ box(x,height+5.9,z,.14,1.2,.14,'a3917a');
+}
+function pine(x,z,height){
+ box(x,0,z,.44,2.4,.44,'46382c');
+ hitbox(x,z,.52,.52,2.5);
+ for(let tier=0;tier<3;tier++){
+   const radius=height*(.27-tier*.056),bottom=height*(.24+tier*.19);
+   const tip=[x,bottom+height*.38,z];
+   for(let i=0;i<6;i++){
+     const a=i*TAU/6,b=(i+1)*TAU/6;
+     face([[x+Math.sin(a)*radius,bottom,z+Math.cos(a)*radius],
+       [x+Math.sin(b)*radius,bottom,z+Math.cos(b)*radius],tip],
+       tier%2?'385546':'2d483c',i%2?.88:1.12);
+   }
+ }
+}
+function brazier(x,z,color){
+ box(x,0,z,.57,.26,.57,'5c5962');
+ box(x,.26,z,.21,1.04,.21,'4c4855');
+ box(x,1.26,z,.73,.27,.73,'6c5553');
+ box(x,1.53,z,.47,.12,.47,color);
+ blob(x,1.73,z,.2,.32,.2,color,6,3);
+ addLight(x,2,z,color,9,1.35);
+}
+function castleWindow(x,z,base,w,h,colors){
+ const point=(u,v,offset=0)=>[x+w*u,base+h*v,z-offset];
+ face([point(-.54,0),point(.54,0),point(.54,.66),point(0,1.02),point(-.54,.66)],'b19b9f',1,true);
+ face([point(-.42,.06,.03),point(.42,.06,.03),point(.42,.64,.03),point(0,.91,.03),point(-.42,.64,.03)],colors[0],1,true);
+ for(const s of [-1,1]){
+   face([point(s*.39,.08,.06),point(s*.08,.16,.06),point(s*.08,.70,.06),point(s*.36,.60,.06)],colors[1],1,true);
+ }
+ face([point(0,.16,.08),point(.11,.52,.08),point(0,.76,.08),point(-.11,.52,.08)],colors[2],1,true);
+}
+function buildCastleExpansion(){
+ const stone='5d5968',paving='585660',soil='27382e';
+ // Keep depth stable on the thin layers of paving.
+ const pave=(x,z,w,d,c,y=0)=>ground(x,z,w,d,c,y,true);
+ pave(0,70,90.4,62,soil);
+ for(const side of [-1,1])wall(side*45.4,70.8,.8,63,3.2,'3f4147','56585e');
+ rampart(0,101.4,91.6,1,4);
+ // Openings in the old boundary lead to two routes around the forecourt.
+ for(const [x,width] of [[-39.9,11.8],[0,52], [39.9,11.8]])rampart(x,39.4,width,.8,3.2);
+ for(const [x,name] of [[-30,'Bosque dos Pinheiros'],[30,'Ruínas do Claustro']]){
+   pave(x,43.5,7.8,11,paving,.014);
+   addDoor(name,x,39.4,8,.65,950,['north','gardens']);
+   stoneArch(x,39.4,8,3.35,5.8,.8,stone);
+ }
+ pave(-30,51,8,24,'5a5045',.012);
+ pave(-21,54.7,31,5.6,'595147',.016);
+ for(const [x,z,h] of [[-40,43,6],[-42,49,7],[-39,55,7],[-41,61,7],[-35,58,6],
+   [-24,43,8],[-22,48,6],[-18,43,7],[-14,46,8],[-12,50,6],[-17,60,8],[-10,60,7],[-6,46,6]])pine(x,z,h);
+ for(const [x,z] of [[-35,45],[-25,56],[-11,54]])brazier(x,z,'f2ac64');
+ manhole(-39,58,'gardens');manhole(-19,46,'gardens');
+
+ pave(29,52,30,21,'41464b',.009);
+ pave(29,54.7,31,5.6,'646366',.016);
+ for(const [x,z] of [[17,46],[40,47],[42,59]])rampart(x,z,4.7,.65,2.4);
+ for(const [x,z] of [[18,50],[40,52]])stoneArch(x,z,4.2,2.7,4.6,.62,'77747c');
+ for(const [x,z] of [[20,60],[39,55],[25,47]])brazier(x,z,'9fbbea');
+ pave(31,48.5,5,4.5,'263e52',.021);
+ for(const side of [-1,1])wall(31+side*2.55,48.5,.34,4.8,.5,'666471');
+ manhole(36,59.4,'gardens');manhole(15,48.7,'gardens');
+
+ pave(0,55,22,13,'4e4a4e',.018);
+ pave(0,59.7,6.5,19,'67636a',.022);
+ for(const x of [-7.5,7.5]){brazier(x,60.6,'edb473');planter(x,50,4.2,2.4)}
+ for(const side of [-1,1]){
+   rampart(side*15.2,64.4,22.4,1.35,6.7);
+   wall(side*36.14,64.4,19.9,1.35,3.4,'454651','6e6875');
+   spire(side*11.4,64.4,11.5);
+ }
+ addDoor('Castelo da Vigília',0,64.4,8,.8,1600,['gardens','castle']);
+ stoneArch(0,64.4,8,4.35,8.3,1.5,'827487');
+
+ pave(0,75.7,74,21,paving,.015);
+ pave(0,75.7,6.6,21,'706a72',.019);
+ for(const side of [-1,1]){
+   spire(side*21.8,81.4,13.2);
+   spire(side*22.5,97,12.5);
+   rampart(side*25,89.4,1.2,16.4,4.65);
+   stoneArch(side*14.8,81.4,4.6,3.05,5.4,1.22,'817786');
+   wall(side*8.4,81.4,8.5,1.22,5,'605568','756578');
+   brazier(side*5.4,69.4,'ffc078');brazier(side*9,78,'d88bec');
+   planter(side*13,73.8,4.2,2.2);
+   manhole(side*16,69.4,'castle');
+   manhole(side*33,87,'castle');
+ }
+ stoneArch(0,81.4,8,4.7,9,1.25,'9b879a');
+ pave(0,90.7,42,18,'474450',.017);
+ for(const side of [-1,1]){
+   // Slate roof over the nave, with the lateral galleries open to the sky.
+   face([[side*8.5,6.35,82],[0,11.3,82],[0,11.3,99.72],
+     [side*8.5,6.35,99.72]],'444051',side<0?.92:1.08);
+   for(const z of [86,91.7,96.1]){
+     wall(side*7.1,z,1,1,5.3,'645a70','827789');
+     box(side*7.1,0,z,1.38,.34,1.38,'77707a');
+   }
+   stoneArch(side*12.3,90.9,5.1,3.25,5.35,.65,'777181');
+   brazier(side*5.1,85.4,'f2ae73');
+   brazier(side*5,95.5,'a997ff');
+   castleWindow(side*12.6,99.3,3.25,2.5,5.5,['8656a1','bf75a7','f1c1c7']);
+ }
+ for(let row=0;row<6;row++)for(let col=0;col<5;col++){
+   pave((col-2)*1.25,83.5+row*2.45,1.25,2.45,(row+col)%2?'6f6370':'44404e',.024);
+ }
+ pave(0,92.7,2.6,6.4,'6c3548',.031);
+ rampart(0,99.72,43,1.1,10.7);
+ castleWindow(0,99.15,4.1,4.4,6,['744d99','c578a1','ffd5bc']);
+ addLight(0,4.5,96.2,'e197c0',13,1.5);
+ box(0,0,97.7,4,.22,1.6,'71667a');
+ box(0,.22,97.86,2.6,.28,1.24,'84798a');
+ wall(0,98.12,1.8,.8,2.15,'594757','7e6379');
+ manhole(-17,94,'castle');manhole(17,94,'castle');
+}
+
 const mascots=[{x:-2.7,z:-11.4,heading:-2.40,type:0,phase:.4},{x:4.55,z:-7.6,heading:-2.68,type:2,phase:2},{x:.9,z:1,type:1,phase:3.4}];
 function easeMotion(value){
  const t=clamp(value,0,1);
@@ -3986,4 +4141,4 @@ let stickId=null;function joystick(e){let r=$('stick').getBoundingClientRect();s
 $('stick').onpointerdown=e=>{stickId=e.pointerId;e.target.setPointerCapture(e.pointerId);joystick(e)};$('stick').onpointermove=e=>{if(stickId===e.pointerId)joystick(e)};$('stick').onlostpointercapture=()=>{stickId=null;stick={x:0,z:0}};
 for(let b of document.querySelectorAll('[data-act]')){b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);switch(b.dataset.act){case'aim':aimed=!aimed;b.setAttribute('aria-pressed',String(aimed));break;case'run':runTouch=!runTouch;b.style.color=runTouch?'#bdff72':'';break;case'fire':touchFire=true;fire();break;case'boot':boot();break;case'knife':knife();break;case'dash':dash();break;case'slide':slide();break;case'jump':jumpTouch=true;jump();break;case'grenade':toss();break;case'light':toggleFlashlight();break;case'reload':reload()}};b.onlostpointercapture=()=>{if(b.dataset.act==='fire')touchFire=false;if(b.dataset.act==='jump')jumpTouch=false}}
 let lg=$('logo').getContext('2d');['    xxxxxxx','  xxxxxxxxxxx','  xx  xxx  xx','  xxxxxxxxxxx','    xxxxxxx',' xxx    xxx','xxxx    xxx',' xxxxxxxxx','   xxxxx'].forEach((r,j)=>[...r].forEach((v,i)=>{if(v==='x'){lg.fillStyle='#baff69';lg.fillRect(i*2,j*3,2,3)}}));
-city();details();new ResizeObserver(resize).observe(canvas);resize();hud();let previous=0;function loop(now){let dt=Math.min(.08,(now-previous)/1000);previous=now;update(dt);if(mode==='intro')for(let e of mascots)e.phase+=dt*.92;renderView();requestAnimationFrame(loop)}requestAnimationFrame(loop);
+city();details();buildCastleExpansion();new ResizeObserver(resize).observe(canvas);resize();hud();let previous=0;function loop(now){let dt=Math.min(.08,(now-previous)/1000);previous=now;update(dt);if(mode==='intro')for(let e of mascots)e.phase+=dt*.92;renderView();requestAnimationFrame(loop)}requestAnimationFrame(loop);
