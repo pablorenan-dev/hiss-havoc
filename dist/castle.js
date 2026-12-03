@@ -8,7 +8,7 @@ const vampId=6,daggerId=11,chaliceId=12,leverId=13;
 const ritualGoal=50,ritualRadius=12,castleEdge=64.8;
 const ritualCenter=[0,59.8];
 let castleGate=null,bloodGate=null,ritualSouls=0,souls=[],chaliceRound=0,vampHint=false,castleSpot='';
-let castleInterior=[],interiorStart=0,chandelier=null,sigils=[],sigilsDone=false,crestFlash=0;
+let castleInterior=[],interiorStart=0,chandelier=null,gateShut=0,gateDrop=0,gateRound=0,sigils=[],sigilsDone=false,crestFlash=0;
 
 // ---------- Geometria ----------
 function stoneArch(x,z,width,spring,peak,depth,color){
@@ -288,11 +288,12 @@ function buildCastleExpansion(){
  // Mesa do banquete com velas: cobertura no meio do salão.
  box(0,0,80.5,2,.8,6.4,'4a2f26');box(0,.8,80.5,2.2,.08,6.6,'4a0c18');hitbox(0,80.5,2,6.4,1);
  for(const z of [78.5,80.5,82.5])candelabra(0,z,'ffb36a',.7);
- // Lustre: dá pra derrubar nas cobras com a alavanca.
+ // Lustre de ferro: só enfeite e luz do salão.
  chandelier={x:0,z:80.5,y:5.1,drop:0,round:0};
- shops.push({x:-6.5,z:73.9,id:leverId});
- box(-6.5,1,73.38,.4,.6,.15,'3b3845');box(-6.5,1.3,73.5,.08,.5,.08,'c9a048');blob(-6.5,1.58,73.5,.07,.07,.07,'ff3048',5,3);
- labels.push({x:-6.5,y:2.3,z:73.6,text:'ALAVANCA DO LUSTRE • 750',range:7});
+ // Alavanca do portão, na parede oeste do vestíbulo: baixa a grade de ferro e deixa as cobras da vila do lado de fora.
+ shops.push({x:-3.55,z:69.6,id:leverId});
+ box(-3.93,1,69.6,.15,.6,.4,'3b3845');box(-3.8,1.3,69.6,.08,.5,.08,'c9a048');blob(-3.8,1.58,69.6,.07,.07,.07,'ff3048',5,3);
+ labels.push({x:-3.6,y:2.4,z:69.6,text:'ALAVANCA DO PORTÃO • 750',range:7});
 
  // ---- Galerias: corredores compridos dos dois lados ----
  for(const s of [-1,1]){
@@ -387,8 +388,14 @@ function initCastle(){
  breeds[vampId]={name:'Vampira',body:'2b2238',belly:'a31a33',hp:5,speed:3.15,size:1.08};
  offers[daggerId]={name:'Adaga do Drácula',cost:3000,desc:'Troca a faca (V) por uma adaga longa: quase o dobro do alcance, dano que cresce com as ondas e +5 de vida por acerto. Fere vampiras em dobro.'};
  offers[chaliceId]={name:'Cálice de Sangue',cost:1500,desc:'Depois da Oferenda de Sangue, o cálice aceita pontos e devolve um power-up na hora. Uma vez por onda.'};
- offers[leverId]={name:'Alavanca do Lustre',cost:750,desc:'Derruba o lustre de ferro em cima da mesa do banquete. Esmaga as cobras embaixo. Volta a subir na próxima onda.'};
+ offers[leverId]={name:'Alavanca do Portão',cost:750,desc:'Baixa a grade de ferro do portão por '+gateTime+' s. As cobras da vila ficam do lado de fora e nenhuma nova entra: tu luta só com as que já estão no castelo. Puxa de novo pra abrir antes. Uma vez por onda.'};
+ gateHooks();
  brews[daggerId]={color:'c8102e',deep:'5a0712',icon:'†',tag:'Alcance e dano de faca muito maiores'};
+ // A adaga tem o próprio golpe: um swing largo da direita pra esquerda, diferente da facada.
+ for(const [name,fn] of [['drawKnife',orig=>function(){return perks.has(daggerId)?drawDaggerSwing():orig.apply(this,arguments)}],
+   ['knifeView',orig=>function(){return perks.has(daggerId)?daggerView():orig.apply(this,arguments)}]]){
+   const orig=window[name];if(typeof orig==='function')window[name]=fn(orig);
+ }
  boxSites.push([31,81.4,0,'castleE']);
  initVigil();
 }
@@ -396,7 +403,7 @@ function resetCastle(){
  ritualSouls=0;souls=[];chaliceRound=0;vampHint=false;sigilsDone=false;crestFlash=0;
  for(const s of sigils)s.hit=false;
  if(castleGate)castleGate.label.text=ritualLabel();
- if(chandelier){chandelier.drop=0;chandelier.round=0}
+ gateShut=0;gateDrop=0;gateRound=0;
  resetVigil();
  setLocation('');
 }
@@ -459,28 +466,128 @@ function updateCastle(dt){
    if(u>=1)absorbSoul();
  }
  souls=souls.filter(s=>s.t<1);
- if(chandelier&&chandelier.drop>0&&chandelier.drop<1){
-   const before=chandelier.drop;
-   chandelier.drop=Math.min(1,chandelier.drop+dt*2.6);
-   if(before<.8&&chandelier.drop>=.8)crushUnderChandelier();
- }
- if(chandelier&&chandelier.drop>=1&&chandelier.round!==round)chandelier.drop=0;
+ updateGate(dt);
  crestFlash=Math.max(0,crestFlash-dt);
  setLocation(castleRoom(cam.x,cam.z));
  updateVigil(dt);
 }
-function crushUnderChandelier(){
- let count=0;
- for(const e of [...mobs]){
-   if(spawnProgress(e)<1||e.boss)continue;
-   if(Math.abs(e.x-chandelier.x)<3.2&&Math.abs(e.z-chandelier.z)<4.6){if(damage(e,0,true))count++}
+// ---------- Swing da Adaga do Drácula ----------
+// Tempo do golpe: armar (0–.09), varrer (.09–.24, o acerto cai no meio), acompanhar e voltar.
+function daggerPose(t){
+ const wind=span(t,0,.09),sweep=span(t,.09,.24),follow=span(t,.24,.31),back=span(t,.31,.44);
+ const rest=[.5,-.62,.62],up=[.78,-.06,.56];
+ let hand=lerp3(rest,up,wind);
+ if(t>.09){
+   hand=[mix(.78,-.8,sweep),mix(-.06,-.6,sweep)-.08*Math.sin(Math.PI*sweep),.56+.42*Math.sin(Math.PI*sweep)];
+   if(t>.24)hand=lerp3(hand,[-.92,-.78,.58],follow);
+   if(t>.31)hand=lerp3(hand,[.5,-.95,.55],back);
  }
- fx.push({x:chandelier.x,y:.3,z:chandelier.z,t:.6,life:.6,r:4.5,color:'ffb36a',ring:true});
- fx.push({x:chandelier.x,y:1,z:chandelier.z,t:.4,life:.4,r:1.6,color:'ffd28a'});
- sound(60,.7,'sawtooth');sound(140,.4,'square');
- if(Math.hypot(cam.x-chandelier.x,cam.z-chandelier.z)<3)wound('Esmagado pelo lustre',50);
- tell(count?'LUSTRE · '+count+' cobra'+(count===1?'':'s')+' esmagada'+(count===1?'':'s'):'O lustre caiu no vazio',1.6);
- hud();
+ // Direção da lâmina: aponta pra direita-trás na armação e gira pro lado esquerdo na varrida.
+ const phi=t<.09?mix(-.55,-1.25,wind):t<=.24?mix(-1.25,1.15,sweep):mix(1.15,1.35,follow)-back*1.6;
+ const lift=t<.09?mix(.25,.75,wind):mix(.75,-.1,sweep)+back*.3;
+ hand=[hand[0]*.85,hand[1],hand[2]+.32];
+ return {hand,dir:norm3([-Math.sin(phi)*.9,lift,Math.cos(phi)]),sweep};
+}
+function bladeAt(pose,L){
+ const {hand,dir}=pose,side=norm3([dir[2],0,-dir[0]]);
+ const base=add3(hand,dir,.09),tip=add3(base,dir,L),mid=add3(base,dir,L*.62);
+ return {base,tip,mid,side};
+}
+function drawDaggerSwing(){
+ const t=knifeDuration-knifeTime,pose=daggerPose(t),L=.58,b=bladeAt(pose,L),w=.036;
+ // Rastro carmesim: posições anteriores da lâmina, sumindo em faixas.
+ if(t>.1&&t<.34){
+   const cols=['ff6a7a','ff3048','d01c34','8c1428','5a0a18'];
+   let prev=b;
+   for(let k=1;k<=5;k++){
+     const q=bladeAt(daggerPose(Math.max(.09,t-k*.016)),L);
+     const fade=1-span(t,.24,.34);
+     if(fade<=.05)break;
+     face([lerp3(prev.base,prev.tip,.6),prev.tip,q.tip,lerp3(q.base,q.tip,.6)],cols[k-1],(1.15-k*.12)*(.5+.5*fade),true);
+     prev=q;
+   }
+ }
+ const sw=b.side;
+ const blade=[add3(b.base,sw,-w),add3(b.mid,sw,-w*.95),b.tip,add3(b.mid,sw,w*.8),add3(b.base,sw,w)];
+ face(blade,'b3122e',1,true);
+ face([add3(b.base,sw,-w*.2),add3(b.mid,sw,-w*.15),b.tip,add3(b.mid,sw,w*.1)],'ff5a6a',1.15,true);
+ face([add3(b.base,sw,w*.55),add3(b.mid,sw,w*.5),b.tip,add3(b.mid,sw,w*.8),add3(b.base,sw,w)],'5a0a18',1,true);
+ if(knifeBloody>0)face([add3(b.mid,sw,-w*.7),b.tip,add3(b.mid,sw,w*.6)],'a3131f',1,true);
+ // Guarda dourada com asas de morcego, cabo e pomo.
+ const g=add3(pose.hand,pose.dir,.085);
+ face([add3(add3(g,sw,-.1),[0,1,0],.02),add3(add3(g,sw,.1),[0,1,0],.02),add3(add3(g,sw,.1),[0,1,0],-.02),add3(add3(g,sw,-.1),[0,1,0],-.02)],'d8a23a',1.1,true);
+ for(const k of [-1,1])face([add3(g,sw,k*.1),add3(add3(g,sw,k*.14),pose.dir,.04),add3(add3(g,sw,k*.07),pose.dir,.02)],'c9a048',1,true);
+ const pommel=add3(pose.hand,pose.dir,-.06);
+ face([add3(g,sw,-.022),add3(g,sw,.022),add3(pommel,sw,.022),add3(pommel,sw,-.022)],'3a1418',1,true);
+ blob(...pommel,.022,.022,.022,'d8a23a',5,3);
+ // Mão e manga seguindo o arco.
+ const [hx,hy,hz]=pose.hand;
+ blob(hx,hy,hz,.055,.048,.065,'b18769',6,3);
+ const elbow=[hx+.32,hy-.36,hz-.28];
+ for(const [r,c] of [[.075,'525c70']]){
+   const side=norm3([elbow[1]-hy,-(elbow[0]-hx),0]);
+   face([add3(pose.hand,side,-r),add3(pose.hand,side,r),add3(elbow,side,r*1.4),add3(elbow,side,-r*1.4)],c,1,true);
+ }
+ projectLayer(layer);
+}
+function daggerView(){
+ const t=knifeDuration-knifeTime;
+ const wind=bump(t,0,.08,.09,.16),cut=bump(t,.09,.17,.24,.42);
+ return {pitch:.03*wind-.045*cut,roll:.09*wind-.14*cut,lunge:.26*cut,fov:.1*cut};
+}
+// ---------- Grade do portão ----------
+const gateTime=40;
+// Com a grade baixada o castelo some do mapa de zonas: nenhuma cobra nasce, e as de fora não acham caminho (nem são teleportadas pra dentro).
+function gateHooks(){
+ const orig=window.openZones;if(typeof orig!=='function')return;
+ window.openZones=function(){
+   if(!gateShut||!castleGate)return orig.apply(this,arguments);
+   const was=castleGate.open;castleGate.open=0;
+   try{return orig.apply(this,arguments)}finally{castleGate.open=was}
+ };
+ // As cobras de fora se amontoam na grade em vez de ficar paradas.
+ const slide=window.slither;
+ if(typeof slide==='function')window.slither=function(enemy,tx,tz,speed,dt){
+   if(gateShut>0&&enemy.z<64&&tz>64.4&&!enemy.boss)return slide.call(this,enemy,clamp(enemy.x,-3.4,3.4),62.9,speed,dt);
+   return slide.apply(this,arguments);
+ };
+}
+function shutGate(){
+ gateShut=gateTime;gateRound=round;
+ // Quem estiver embaixo do arco é empurrado pro lado mais perto; o jogador sempre pra dentro.
+ for(const e of mobs){
+   if(Math.abs(e.x)<4.6&&Math.abs(e.z-64.4)<1.3)e.z=e.z<64.4?62.9:65.9;
+ }
+ if(Math.abs(cam.x)<4.6&&Math.abs(cam.z-64.4)<1.1)cam.z=65.9;
+ castleGate.bounds.open=false;resetNavigation();
+ castleGate.label.text='PORTÃO FECHADO';
+ sound(80,.9,'sawtooth');sound(160,.5,'square');sound(1200,.15,'square');addPunch(.04,.03,.02);
+ tell('PORTÃO FECHADO · as cobras da vila ficaram lá fora · '+gateTime+' s',2.6);
+}
+function openGate(early){
+ gateShut=0;
+ if(castleGate){castleGate.bounds.open=true;castleGate.label.text='CASTELO DA VIGÍLIA'}
+ resetNavigation();
+ sound(140,.8,'sawtooth');sound(420,.3,'triangle');
+ tell(early?'Tu ergueu a grade do portão':'A GRADE SUBIU · as cobras da vila voltaram',2);
+}
+function updateGate(dt){
+ if(gateShut>0){
+   const before=gateShut;gateShut-=dt;
+   if(Math.ceil(before)!==Math.ceil(gateShut))castleGate.label.text='PORTÃO FECHADO · '+Math.max(0,Math.ceil(gateShut))+' s';
+   if(before>5&&gateShut<=5)tell('A grade vai subir · 5 s',1.4);
+   if(gateShut<=0)openGate(false);
+ }
+ gateDrop=gateShut>0?Math.min(1,gateDrop+dt*3):Math.max(0,gateDrop-dt*.8);
+}
+function drawGate(){
+ if(gateDrop<=0||Math.abs(cam.x)>48||cam.z<30)return;
+ const top=4.3,bottom=top*(1-easeMotion(gateDrop)),z=64.4,h=top-bottom;
+ for(let x=-3.75;x<=3.76;x+=.5){
+   box(x,bottom,z,.1,h,.1,'2e2c36');
+   blob(x,bottom-.06,z,.06,.12,.06,'4a4654',4,2);
+ }
+ for(const y of [.9,2.1,3.3])if(y>bottom)box(0,y,z,7.9,.1,.12,'3a3744');
 }
 // Compras do castelo que não são bebidas nem portões. Devolve true se tratou a compra.
 function castleBuy(id){
@@ -498,11 +605,12 @@ function castleBuy(id){
    return true;
  }
  if(id===leverId){
-   if(chandelier.drop>0){tell('O lustre já caiu nesta onda');return true}
+   if(gateShut>0){openGate(true);return true}
+   if(!castleGate||castleGate.open<1){tell('O portão ainda está selado pelo ritual');return true}
+   if(gateRound===round){tell('A alavanca volta na próxima onda');return true}
    const cost=offers[leverId].cost;
    if(points<cost){tell('Faltam '+(cost-points)+' pontos');return true}
-   points-=cost;chandelier.drop=.01;chandelier.round=round;
-   sound(900,.12,'square');sound(420,.3,'triangle');tell('A corrente arrebentou!',1);hud();
+   points-=cost;shutGate();hud();
    return true;
  }
  return false;
@@ -510,12 +618,12 @@ function castleBuy(id){
 function castleOfferStatus(id){
  const vigil=vigilStatus(id);if(vigil)return vigil;
  if(id===chaliceId&&chaliceRound===round)return 'Seco até a próxima onda';
- if(id===leverId&&chandelier.drop>0)return 'Volta na próxima onda';
+ if(id===leverId){if(gateShut>0)return 'Fechado · '+Math.ceil(gateShut)+' s · E abre';if(gateRound===round)return 'Volta na próxima onda'}
  if(id===daggerId&&perks.has(daggerId))return 'Na tua mão';
  return '';
 }
 function castleDoorOffer(site){
- const status=site.open>=1?'Aberto':site.opening?'Abrindo…':'';
+ const status=site.style==='ritual'&&gateShut>0?'Grade baixada · '+Math.ceil(gateShut)+' s':site.open>=1?'Aberto':site.opening?'Abrindo…':'';
  if(site.style==='ritual')return {name:'Ritual de Sangue',cost:0,
    desc:'O portão não aceita pontos. Mate '+ritualGoal+' cobras perto do círculo de sangue e as almas delas rompem o selo.',
    status:status||ritualSouls+'/'+ritualGoal+' almas'};
@@ -655,6 +763,7 @@ function drawCastle(){
    blob(s.x,s.y,s.z,.16,.2,.16,'ff4d6d',6,3);
    for(let i=1;i<4;i++){const k=Math.max(0,easeMotion(Math.max(0,s.t-i*.05)));blob(mix(s.sx,0,k),mix(s.sy,3.4,k)+Math.sin(Math.max(0,s.t-i*.05)*Math.PI)*2.4,mix(s.sz,64.2,k),.1-i*.02,.1-i*.02,.1-i*.02,'c0203c',4,2)}
  }
+ drawGate();
  if(chandelier){
    const {x,z}=chandelier,y=chandelier.drop>0?mix(chandelier.y,.15,easeMotion(chandelier.drop/.8)):chandelier.y;
    if(chandelier.drop<=0)box(x,y+.6,z,.05,castleH+4-y,.05,'2b2a33');

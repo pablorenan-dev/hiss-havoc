@@ -1,6 +1,6 @@
 'use strict';
 // Versão do jogo (versionamento semântico). Mudou algo? Atualiza aqui e no CHANGELOG.md.
-const GAME_VERSION='1.5.1';
+const GAME_VERSION='1.6.0';
 const $=id=>document.getElementById(id), canvas=$('world'),ctx=canvas.getContext('2d',{alpha:false}),TAU=2*Math.PI;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t;
 let cam={x:0,y:2.25,z:-15,yaw:.035,pitch:-.035},width,height,focal,pixels,depth,weaponDepth,img,cy,sy,cp,sp;
@@ -524,7 +524,7 @@ const waveSize=r=>r<=lateRound?Math.round(6+r*3.6+r*r*.08):52+(r-lateRound)*3;
 const spawnGap=r=>r<=lateRound?Math.max(.26,.96-r*.06):Math.max(.45,.6-(r-lateRound-1)*.015);
 // Respiro entre ondas: 3 s no começo, 10 s depois da Naja e 40 s de trégua depois de matar um chefe.
 const breather=r=>bossRound(r)?40:r>=lateRound?10:3;
-const packCost=3500,pulseRefillCost=600;
+const packCost=4500,pulseRefillCost=600;
 const sniperId=4,lmgId=8,crossbowId=9;
 const verticalLimit=Math.PI/2;
 let regenDelay=0,weaponSwap=null,reloadTotal=0;
