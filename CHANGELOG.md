@@ -9,6 +9,24 @@ O jogo segue [versionamento semântico](https://semver.org/lang/pt-BR/): `MAIOR.
 
 A versão aparece no menu inicial e fica em `GAME_VERSION`, no topo do `dist/game.js`.
 
+## [1.3.0] - 2026-12-03
+
+### Bafo de Dragão
+- Morte especial pelo fogo: a cobra se contorce pegando fogo, vira carvão do rabo pra cabeça com brasas brilhando nas rachaduras, e depois esfarela num monte de cinza com fumaça.
+- A cobra que morre queimando espalha o fogo pras cobras vizinhas.
+- Mais forte: dano por jato de 0,5 para 0,8, alcance de 6,5 para 8 m (11 m melhorado), cone um pouco mais largo e queimadura mais longa (3,5 s, 5 s melhorado).
+- A queimadura agora escala com a onda em vez de causar sempre 1,6 de dano por segundo, então continua útil nas ondas altas.
+
+### Boomstick
+- Mata na hora até 4,5 m (antes 3 m) e o alcance dos chumbos subiu de 10 para 13 m.
+- Penetração de perto: até 5 m, cada chumbo atravessa mais 2 cobras em linha (3 com Pack-a-Punch).
+- Estilhaços em área: cada disparo também fere as cobras num cone de 7 m à frente (9 m com Pack-a-Punch), mais forte quanto mais perto.
+- Pack-a-Punch dá 2,5 vezes o dano (antes 1,65).
+
+### Cobra pegando fogo
+- Labaredas maiores pelo corpo todo, com miolo amarelo e casca vermelha, faíscas e fumaça subindo.
+- O corpo fica alaranjado piscando enquanto queima, e a cobra ilumina o chão em volta à noite (azul com a arma melhorada).
+
 ## [1.2.0] - 2026-12-03
 
 ### Sangue
