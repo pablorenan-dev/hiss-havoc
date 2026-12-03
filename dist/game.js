@@ -1,6 +1,6 @@
 'use strict';
 // Versão do jogo (versionamento semântico). Mudou algo? Atualiza aqui e no CHANGELOG.md.
-const GAME_VERSION='1.0.0';
+const GAME_VERSION='1.1.0';
 const $=id=>document.getElementById(id), canvas=$('world'),ctx=canvas.getContext('2d',{alpha:false}),TAU=2*Math.PI;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t;
 let cam={x:0,y:2.25,z:-15,yaw:.035,pitch:-.035},width,height,focal,pixels,depth,weaponDepth,img,cy,sy,cp,sp;
@@ -527,7 +527,7 @@ const barrelLengths=[.20,.485,.96,.74,1.06,.36,.64,.82,.84,.59,.62,.42];
 let smoke=[],blood=[],projectiles=[],electricFields=[],shotNoise=null;
 const bloodSettingKey='hiss-havoc:blood';
 let bloodEnabled=false;
-try{bloodEnabled=localStorage.getItem(bloodSettingKey)==='on'}catch{}
+bloodEnabled=true;try{bloodEnabled=localStorage.getItem(bloodSettingKey)!=='off'}catch{}
 function updateBloodSetting(){
  $('blood-effect').setAttribute('aria-pressed',String(bloodEnabled));
  $('blood-effect-state').textContent=bloodEnabled?'Ligado':'Desligado';
@@ -559,7 +559,7 @@ function recoverRecoil(dt){
  move(cam,recoilX*travel,recoilZ*travel,.32);
  recoilX*=decay;recoilZ*=decay;
 }
-const guns=[{name:'Pistola',cap:12,damage:1,delay:.23,load:1.12,color:'b78cce'},{name:'Submetralhadora',cap:24,damage:2,delay:.13,load:1.35,color:'78c9a7'},{name:'Boomstick',cap:4,damage:2,delay:.63,load:1.55,color:'ed939b'},{name:'Carabina',cap:18,damage:4,delay:.19,load:1.26,color:'a587eb'},
+const guns=[{name:'Pistola',cap:12,damage:1,delay:.23,load:1.12,color:'b78cce'},{name:'Submetralhadora',cap:24,damage:2,delay:.13,load:1.35,color:'78c9a7'},{name:'Boomstick',cap:4,damage:2,delay:.63,load:1.55,color:'ed939b',reserve:36},{name:'Carabina',cap:18,damage:4,delay:.19,load:1.26,color:'a587eb'},
 {name:'Sniper',cap:5,damage:8,delay:.92,load:1.8,color:'7cb9c5'},
 {name:'Raygun',cap:10,damage:3,delay:.40,load:1.68,color:'65fdb1'},
 {name:'Revólver',cap:6,damage:5,delay:.38,load:1.45,color:'e4ab6d'},
@@ -601,7 +601,7 @@ function hud(){
  renderPerkHud();
 $('wave').textContent=String(round).padStart(2,'0');$('score').textContent=points.toLocaleString('pt-BR');updateLifeHud();for(let i=0;i<3;i++){$('slot'+i).hidden=i>=slotLimit();$('slot'+i).innerHTML='<kbd>'+(i+1)+'</kbd>'+(i===active?guns[weapon].name:slots[i]?guns[slots[i].weapon].name:'Vazio');$('slot'+i).setAttribute('aria-pressed',String(active===i))}$('weapon').textContent=guns[weapon].name.toUpperCase()+(packed?' ★':'');$('ammo').innerHTML=(reloading&&!pumpLoad?'··':ammo)+'<i>/ '+reserve+'</i>';$('ammo').classList.toggle('empty',(!reloading||pumpLoad)&&ammo===0);$('ammo').classList.toggle('low',!reloading&&ammo>0&&ammo<=magazineCapacity()*.25);$('bombs').innerHTML=hudIcon(perks.has(grenadeId)?'pulse':'grenade')+'<b>×'+grenades+'</b>';$('bombs').title=perks.has(grenadeId)?'Granadas de pulso':'Granadas';renderPowerHud()}
 function setMode(m){mode=m;document.body.dataset.state=m;aimed=false;zoom=0;document.querySelector('[data-act=aim]').setAttribute('aria-pressed','false');$('headline').innerHTML=m==='paused'?'PAUSA':m==='over'?'FIM DE<br><em>JOGO</em>':'HISS<br><em>HAVOC</em>';$('summary').textContent=m==='over'?'Tu chegou à onda '+round+'.':m==='paused'?'Partida pausada na onda '+round+'.':'Sobrevive às ondas de cobras gigantes pelas ruas da vila.';held=touchFire=runTouch=jumpTouch=false;document.querySelector('[data-act=run]').setAttribute('aria-pressed','false');keys={};stick={x:0,z:0};$('go').hidden=m==='live';$('touch').classList.toggle('live',m==='live');$('arena').classList.toggle('livearena',m==='live');$('go').textContent=m==='over'?'↻  JOGAR DE NOVO':m==='paused'?'▶  CONTINUAR':'▶  JOGAR';if(m!=='live'){stopReloadSound();if(document.pointerLockElement)document.exitPointerLock();$('use').style.display='none'}}
-function reset(){stopReloadSound();$('slashes')?.replaceChildren();pumpLoad=null;resetDistricts();weaponSwap=null;reloadTotal=0;dashTime=dashCooldown=dashBlend=dashSpeed=queuedJump=hopGrace=0;onGround=true;regenDelay=0;antiCreeperCharges=0;$('spray-effect').classList.remove('active');$('reviveEffect').classList.remove('active');$('arena').classList.remove('reviving');$('perkIntro').classList.remove('active');drink=null;knifeTime=bootTime=bootFreeze=0;Object.assign(punch,{p:0,vp:0,r:0,vr:0,f:0,vf:0});swayX=swayY=viewFov=0;slideTime=slideCooldown=slideBlend=slideX=slideZ=slideSpeed=0;boxDraw=null;if(chestSite&&boxSiteIndex!==0)moveChest(0);boxRolls=0;boostLanding=false;$('pickup').className='';velocityX=velocityZ=jumpHeight=jumpSpeed=landing=cameraRoll=sprintBlend=turnLean=0;recoilX=recoilZ=sprayIndex=0;lastShot=-Infinity;lastShotWeapon=-1;smoke=[];flames=[];blood=[];projectiles=[];embers=[];roundDrops=dryKills=0;electricFields=[];Object.assign(cam,{x:0,y:1.8,z:-15,yaw:0,pitch:.035});round=1;points=500;reserve=36;packed=false;insta=kills=0;drops=[];doublePoints=freezeTime=nukeFlash=0;lastDropKind='';maxHP=hp=100;damageFlash=hitFlash=0;perks.clear();active=0;slots=[{weapon:0,ammo:12},null];weapon=0;ammo=12;grenades=2;stamina=100;walk=step=inv=cool=reloading=interlude=0;mobs=[];bombs=[];venom=[];fx=[];bossWaves=[];bossPending=0;bossesSlain=0;bossKnock=null;resetCastle();beginRound();hud()}
+function reset(){stopReloadSound();$('slashes')?.replaceChildren();pumpLoad=null;resetDistricts();weaponSwap=null;reloadTotal=0;dashTime=dashCooldown=dashBlend=dashSpeed=queuedJump=hopGrace=0;onGround=true;regenDelay=0;antiCreeperCharges=0;$('spray-effect').classList.remove('active');$('reviveEffect').classList.remove('active');$('arena').classList.remove('reviving');$('perkIntro').classList.remove('active');drink=null;knifeTime=bootTime=bootFreeze=0;Object.assign(punch,{p:0,vp:0,r:0,vr:0,f:0,vf:0});swayX=swayY=viewFov=0;slideTime=slideCooldown=slideBlend=slideX=slideZ=slideSpeed=0;boxDraw=null;if(chestSite&&boxSiteIndex!==0)moveChest(0);boxRolls=0;boostLanding=false;$('pickup').className='';velocityX=velocityZ=jumpHeight=jumpSpeed=landing=cameraRoll=sprintBlend=turnLean=0;recoilX=recoilZ=sprayIndex=0;lastShot=-Infinity;lastShotWeapon=-1;smoke=[];flames=[];blood=[];projectiles=[];embers=[];roundDrops=dryKills=0;electricFields=[];Object.assign(cam,{x:0,y:1.8,z:-15,yaw:0,pitch:.035});round=1;points=500;reserve=36;packed=false;insta=kills=0;drops=[];doublePoints=freezeTime=nukeFlash=0;lastDropKind='';maxHP=hp=100;damageFlash=hitFlash=0;perks.clear();active=0;slots=[{weapon:0,ammo:12},null];weapon=0;ammo=12;grenades=2;stamina=100;walk=step=inv=cool=reloading=interlude=0;mobs=[];bombs=[];venom=[];fx=[];bossWaves=[];bossPending=0;bossesSlain=0;bossKnock=null;resetCastle();resetGore();beginRound();hud()}
 function beginRound(){
  bloodMoon=round===bloodMoonRound;redWave=isRedWave(round)&&!bossRound(round);
  spawnLeft=redWave?Math.round(5+round*.75):Math.round(6+round*3.6+round*round*.08)+(bloodMoon?10:0);
@@ -1093,6 +1093,7 @@ function snake(e){
    for(const side of [-1,1])detail(side*.24,y+.36,.12,.07,.19,.07,'3a0c0c');
    for(let j=1;j<6;j++){const c=spine(j*.13);blob(c[0],c[1]+.27*s*(1-j*.11),c[2],.06*s,.13*s*(1-j*.1),.06*s,e.rage?'ffb347':'5c0f0f',5,3)}
  }
+ drawWounds(e);
 }
 // Naja Rainha: chefe que aparece a cada 10 ondas. Três fases (100-60%, 60-25%, 25-0%).
 const bossEvery=10,bossSize=2.2,bossSpawnDuration=2.4;
@@ -1330,8 +1331,9 @@ function damage(e,qty,instant=false,sniper=false,origin=cam,impact=null){
  if(demoMode)instant=true;
  if(e.boss)return damageBoss(e,qty,instant,impact);
  if(bloodEnabled&&impact)emitBlood(e,impact);
+ if(impact)markWound(e,impact);
  const resistance=armor(e,origin)&&!sniper?.35:1;
- e.hp-=instant?e.hp:qty*resistance*(e.mark>0?1.32:1)*(e.lit>0?1.35:1);if(e.hp<=0){mobs.splice(mobs.indexOf(e),1);if(!e.nuked)points+=(44+e.type*10)*pointScale();castleKill(e);
+ e.hp-=instant?e.hp:qty*resistance*(e.mark>0?1.32:1)*(e.lit>0?1.35:1);if(e.hp<=0){mobs.splice(mobs.indexOf(e),1);addCorpse(e,impact);if(!e.nuked)points+=(44+e.type*10)*pointScale();castleKill(e);
 kills++;dryKills++;
 if(redWave&&!spawnLeft&&!mobs.some(other=>other.type===redId)){drops.push({x:e.x,z:e.z,time:25,kind:'ammo'});grenades=Math.min(grenadeLimit(),grenades+1)}
 else if(!e.nuked)rollDrop(e);sound(180,.16,'triangle');sound(860,.24,'sine');return true}return false}
@@ -1353,10 +1355,13 @@ function rollDrop(e){
  lastDropKind=kind;dryKills=0;roundDrops++;
  sound(1320,.09,'triangle');sound(1760,.12,'sine');
 }
+// Reserva inicial de cada arma. O Pack-a-Punch dobra a reserva (inicial e máxima) de todas.
+const baseReserve=id=>guns[id].reserve??guns[id].reservePerLoad??guns[id].cap*3;
 function fullReserve(entry){
- const gun=guns[entry.weapon];
- if(gun.projectile==='bolt')return entry.packed?20:14;
- return (entry.packed?Math.ceil(gun.cap*1.5):gun.cap)*5;
+ const gun=guns[entry.weapon],k=entry.packed?2:1;
+ if(gun.projectile==='bolt')return 14*k;
+ if(gun.reserve)return gun.reserve*k;
+ return gun.cap*5*k;
 }
 function nuke(drop){
  let count=0;
@@ -1615,13 +1620,13 @@ function emitBlood(enemy,impact){
  if(clock-(enemy.lastBlood??-Infinity)<.065)return;
  enemy.lastBlood=clock;
  const [x,y,z]=impact,angle=Math.atan2(x-enemy.x,z-enemy.z);
- for(let i=0;i<9;i++){
+ for(let i=0;i<14;i++){
    const heading=angle+(Math.random()-.5)*2.25,speed=.55+Math.random()*1.7;
    blood.push({x,y,z,vx:Math.sin(heading)*speed,vy:.30+Math.random()*1.65,
-     vz:Math.cos(heading)*speed,t:0,life:.21+Math.random()*.27,
+     vz:Math.cos(heading)*speed,t:0,life:.26+Math.random()*.36,
      size:.026+Math.random()*.038,color:i%3===0?'f04448':'a52436'});
  }
- if(blood.length>108)blood.splice(0,blood.length-108);
+ if(blood.length>220)blood.splice(0,blood.length-220);
 }
 function drawBlood(){
  for(const drop of blood){
@@ -1679,7 +1684,7 @@ function burstPlasma(position,shot,direct){
  fx.push({x,y,z,r:radius,t:.41,life:.41,color:shot.packed?'bb75ff':'69ffaa',plasma:true});
  fx.push({x,y:Math.max(.07,y-.24),z,r:radius,t:.54,life:.54,color:'b4ffdd',ring:true});
  sound(118,.22,'triangle');
- let hit=false;
+ let hit=false;killStyle='ray';
  const origin=position.map((value,i)=>value-shot.dir[i]*.035);
  for(const enemy of [...mobs]){
    const dx=enemy.x-origin[0],dy=floorHeight(enemy.x,enemy.z)+.72+(enemy.lift||0)-origin[1],dz=enemy.z-origin[2];
@@ -1688,6 +1693,7 @@ function burstPlasma(position,shot,direct){
    const force=(shot.packed?19:12)*(enemy===direct?1:1-.75*distance/radius);
    if(spawnProgress(enemy)===1){damage(enemy,force,insta>0,false,shot.origin,enemy===direct?position:null);hit=true}
  }
+ killStyle=null;
  if(hit){hitFlash=.19;$('hitmarker').classList.toggle('critical',false);$('hitmarker').hidden=false;hud()}
 }
 function showHit(critical=false){
@@ -1887,7 +1893,7 @@ function awardPenetration(kills){
 }
 function fireSniper(origin){
  const cap=packed?5:3,volleys=perks.has(4)?2:1;
- let pierced=0,kills=0,penetrationKills=0,headshot=false;
+ let pierced=0,kills=0,penetrationKills=0,headshot=false;killStyle='hole';
  for(let i=0;i<volleys;i++){
    const yaw=cam.yaw+i*.035,pitch=cam.pitch;
    const direction=[Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch)];
@@ -1907,6 +1913,7 @@ function fireSniper(origin){
      fx.push({x,y,z,t:.24,life:.24,r:.24,color:head?'ffe284':'c3f6ff'});
    }
  }
+ killStyle=null;
  if(pierced)showHit(headshot);
  if(penetrationKills)awardPenetration(penetrationKills);
  else if(pierced>1)tell('PERFURAÇÃO ×'+pierced,.85);
@@ -1937,7 +1944,7 @@ if(weapon===5||gun.projectile){
 if(weapon===sniperId){
  fireSniper(o);applyRecoil();if(!ammo)reload();hud();return;
 }
-for(let j=0;j<(gun.pellets??(weapon===2?5:1))*(perks.has(4)?2:1);j++){let a=cam.yaw+(j?Math.cos(j*2.4)*(gun.spread??.053):0),p=cam.pitch+(j?Math.sin(j*2.4)*(gun.spread??.053):0),d=[Math.sin(a)*Math.cos(p),Math.sin(p),Math.cos(a)*Math.cos(p)],reach=Math.min(shotSurface(o,d),gun.range??(weapon===2?10:100)),max=reach,target=null,head=false;
+killStyle=weapon===2?'blast':null;for(let j=0;j<(gun.pellets??(weapon===2?5:1))*(perks.has(4)?2:1);j++){let a=cam.yaw+(j?Math.cos(j*2.4)*(gun.spread??.053):0),p=cam.pitch+(j?Math.sin(j*2.4)*(gun.spread??.053):0),d=[Math.sin(a)*Math.cos(p),Math.sin(p),Math.cos(a)*Math.cos(p)],reach=Math.min(shotSurface(o,d),gun.range??(weapon===2?10:100)),max=reach,target=null,head=false;
 for(const e of mobs){
  if(spawnProgress(e)<1)continue;
  const contact=traceSnake(o,d,e,max);
@@ -1965,7 +1972,7 @@ for(let k=0,from=max,hitList=new Set([target]);k<extra;k++){
  const strength=gun.damage*.76*(packed?1.65:1)*(weapon===6?.85**(k+1):.65)*(next.head?3:1);
  if(damage(next.enemy,strength,insta>0,false,cam,bloodEnabled?o.map((value,i)=>value+d[i]*next.distance):null)){penetrationKills++;if(next.head)points+=8;if(weapon===6&&packed)hp=Math.min(maxHP,hp+8)}
  heads||=next.head;
-}if(weapon===2&&!dead&&!impulse.has(target)){impulse.add(target);target.pushX=Math.sin(a);target.pushZ=Math.cos(a);target.shove=1.85}if(dead&&head)points+=8*pointScale()}let dist=Math.min(max,22);fx.push({x:o[0]+d[0]*dist,y:o[1]+d[1]*dist,z:o[2]+d[2]*dist,t:.20,life:.20,r:.25,color:head?'ffe284':'ffd096'})}applyRecoil();if(hit){hitFlash=.19;$('hitmarker').classList.toggle('critical',heads);$('hitmarker').hidden=false}if(penetrationKills)awardPenetration(penetrationKills);else if(heads)tell('HEADSHOT!',.55);else if(hit)tell('ACERTO!',.33);if(!ammo)reload();hud()}
+}if(weapon===2&&!dead&&!impulse.has(target)){impulse.add(target);target.pushX=Math.sin(a);target.pushZ=Math.cos(a);target.shove=1.85}if(dead&&head)points+=8*pointScale()}let dist=Math.min(max,22);fx.push({x:o[0]+d[0]*dist,y:o[1]+d[1]*dist,z:o[2]+d[2]*dist,t:.20,life:.20,r:.25,color:head?'ffe284':'ffd096'})}killStyle=null;applyRecoil();if(hit){hitFlash=.19;$('hitmarker').classList.toggle('critical',heads);$('hitmarker').hidden=false}if(penetrationKills)awardPenetration(penetrationKills);else if(heads)tell('HEADSHOT!',.55);else if(hit)tell('ACERTO!',.33);if(!ammo)reload();hud()}
 const bootDuration=.64,knifeDuration=.44;
 let bootTime=0;
 function meleeTargets(range,minimumDot=.64){
@@ -1977,7 +1984,7 @@ function meleeTargets(range,minimumDot=.64){
  });
 }
 function boot(){
- if(mode!=='live'||bootTime>0||knifeTime>0||drink)return;
+ if(mode!=='live'||bootTime>0||knifeTime>0||tossTime>0||drink)return;
  bootTime=bootDuration;cool=Math.max(cool,.52);
  sound(144,.13,'triangle');
 }
@@ -1999,28 +2006,32 @@ function bootImpact(){
  return true;
 }
 function knife(){
- if(mode!=='live'||knifeTime>0||bootTime>0||drink)return;
+ if(mode!=='live'||knifeTime>0||bootTime>0||tossTime>0||drink)return;
  knifeTime=knifeDuration;cool=Math.max(cool,.37);
  sound(330,.14,'triangle');
 }
 function knifeImpact(){
  const dagger=perks.has(daggerId),targets=meleeTargets(dagger?4.7:2.85,dagger?.42:.49);
- if(!targets.length)return;
+ if(!targets.length){addPunch(-.008,.014,.012);playGore('swish');return false}
  if(dagger){hp=Math.min(maxHP,hp+5*targets.length);updateLifeHud()}
+ let killedAny=false;
  for(const enemy of targets){
-   damage(enemy,dagger?(14+round*.8)*healthScale(round)*(enemy.type===vampId?2:1):3.4,insta>0,false,cam,bloodEnabled?parts(enemy).spine(.12):null);
+   knifeHit(enemy,false,dagger);
+   killStyle='knife';
+   const killed=damage(enemy,dagger?(14+round*.8)*healthScale(round)*(enemy.type===vampId?2:1):3.4,insta>0,false,cam,bloodEnabled?parts(enemy).spine(.12):null);
+   killStyle=null;killedAny||=killed;
    fx.push({x:enemy.x,y:floorHeight(enemy.x,enemy.z)+.78,z:enemy.z,t:.16,life:.16,r:dagger?.4:.22,color:dagger?'ff3048':'f4d3bc'});
  }
- showHit();
+ showHit(killedAny);knifeBloody=3.5;
  if(targets.length>1)tell('CORTE ×'+targets.length,.55);
- sound(208,.09,'triangle');hud();
+ playGore('stab');addPunch(.026,-.05,-.055);hud();return true;
 }
 function updateMelee(dt){
  const prevBoot=bootTime,prevKnife=knifeTime;
  if(bootFreeze>0)bootFreeze=Math.max(0,bootFreeze-dt);else bootTime=Math.max(0,bootTime-dt);
- knifeTime=Math.max(0,knifeTime-dt);
+ if(knifeFreeze>0)knifeFreeze=Math.max(0,knifeFreeze-dt);else knifeTime=Math.max(0,knifeTime-dt);
  if(prevBoot>.46&&bootTime<=.46&&bootImpact())bootFreeze=.075;
- if(prevKnife>.29&&knifeTime<=.29)knifeImpact();
+ if(prevKnife>.29&&knifeTime<=.29&&knifeImpact())knifeFreeze=.08;
 }
 // Recarga da pump, cartucho por cartucho: entrada, um ciclo por cartucho e a bombada no fim.
 function reload(){
@@ -2053,13 +2064,7 @@ function pumpPhase(){
  if(e<body)return .12+((e-L.intro)%L.shell)/L.shell*.17;
  return clamp(.80+(e-body)/L.rack*.2,.80,1);
 }
-function toss(){
- if(mode!=='live'||!grenades)return;
- grenades--;
- bombs.push({x:cam.x,y:cam.y,z:cam.z,vx:Math.sin(cam.yaw)*9,vy:4+cam.pitch*5,
-   vz:Math.cos(cam.yaw)*9,t:1.45,upgraded:perks.has(grenadeId)});
- sound(320,.12);hud();
-}
+function toss(){startToss()}
 function equipSlot(index){
  if(mode!=='live'||drink||index===active||weaponSwap?.index===index||!slots[index])return;
  stopReloadSound();reloading=reloadTotal=0;
@@ -2218,7 +2223,7 @@ function buy(){
  if(id===3){
    if(packed){tell('Arma já melhorada');return}
    if(points<packCost){tell('Faltam '+(packCost-points)+' pontos');return}
-   points-=packCost;packed=true;ammo=magazineCapacity();reserve=weapon===crossbowId?12:ammo*3;stopReloadSound();reloading=reloadTotal=0;tell(specials[weapon],2);sound(880,.3);hud();return;
+   points-=packCost;packed=true;ammo=magazineCapacity();reserve=Math.max(reserve,baseReserve(weapon)*2);stopReloadSound();reloading=reloadTotal=0;tell(specials[weapon],2);sound(880,.3);hud();return;
  }
  const {name,cost}=offers[id];
  if(perks.has(id)){tell(id===daggerId?'A adaga já é tua':'Melhoria ativa');return}
@@ -2268,7 +2273,7 @@ const boxBlurb={
 };
 function takeBoxWeapon(){
  const selected=boxDraw.selected,cap=guns[selected].cap;
- const startingReserve=guns[selected].reservePerLoad??cap*3;
+ const startingReserve=baseReserve(selected);
  const empty=Array.from({length:slotLimit()},(_,index)=>index).find(index=>index!==active&&!slots[index]);
  const slot=empty??active;
  boxDraw={phase:'close',t:0,selected,lift:boxDraw.lift};
@@ -2450,7 +2455,7 @@ function retroColors(){
    pixels[i]=(255<<24)|(b<<16)|(g<<8)|r;
  }
 }
-function update(dt){clock+=dt;damageFlash=Math.max(0,damageFlash-dt);hitFlash=Math.max(0,hitFlash-dt);$('hitmarker').hidden=!hitFlash;if(mode!=='live')return;recoverRecoil(dt);updatePunch(dt);animateBox(dt);updateWeaponSwap(dt);updateProjectiles(dt);updateFlames(dt);updateElectricFields(dt);updateMelee(dt);updateDrink(dt);updateDistricts(dt);updateCastle(dt);for(const puff of smoke)puff.t+=dt;smoke=smoke.filter(puff=>puff.t<puff.life);
+function update(dt){clock+=dt;damageFlash=Math.max(0,damageFlash-dt);hitFlash=Math.max(0,hitFlash-dt);$('hitmarker').hidden=!hitFlash;if(mode!=='live')return;recoverRecoil(dt);updatePunch(dt);animateBox(dt);updateWeaponSwap(dt);updateProjectiles(dt);updateFlames(dt);updateElectricFields(dt);updateMelee(dt);updateDrink(dt);updateDistricts(dt);updateCastle(dt);updateGore(dt);updateToss(dt);for(const puff of smoke)puff.t+=dt;smoke=smoke.filter(puff=>puff.t<puff.life);
  for(const drop of blood)drop.t+=dt;
  blood=blood.filter(drop=>drop.t<drop.life);zoom=mix(zoom,aimed&&!drink&&!reloading&&!weaponSwap&&!dashTime&&!slideTime&&!bootTime&&!knifeTime&&!boltCycling()?1:0,Math.min(1,dt*14));let turn=(keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0);cam.yaw+=turn*dt*1.8;const {x,z}=movementInput();let n=Math.hypot(x,z),run=!aimed&&n>.1&&(keys.ShiftLeft||keys.ShiftRight||runTouch)&&stamina>1&&!slideTime&&!dashTime&&onGround;
 stamina=clamp(stamina+(run?-17:dashTime?0:17)*dt,0,maxStamina());$('energy').style.width=(stamina/maxStamina()*100)+'%';let speed=(aimed?2.2:run?6.2:3.45)*(weapon===lmgId?.90:1);
@@ -2757,6 +2762,7 @@ function updateGrenades(dt){
      if(damage(enemy,bomb.upgraded?16:10,false,false,bomb))defeated++;
      else if(bomb.upgraded)enemy.slow=Math.max(enemy.slow||0,2.1);
    }
+   grenadeBlast(bomb,radius);
    fx.push({x:bomb.x,y:bomb.y+.55,z:bomb.z,t:.52,life:.52,r:bomb.upgraded?3.3:2.5,color:bomb.upgraded?'aadcff':'ffc989'});
    if(bomb.upgraded)fx.push({x:bomb.x,y:floorHeight(bomb.x,bomb.z)+.10,z:bomb.z,t:.5,life:.5,r:radius,color:'b8eaff',ring:true});
    sound(bomb.upgraded?86:115,.36,'sawtooth');
@@ -2842,8 +2848,13 @@ function drawKnife(){
  face([blade[0],blade[1],blade[2],edge[2],edge[1],edge[0]],dagger?'ff5a6a':'edf6fa',1);
  if(dagger){face([point(-.12,.15),point(.12,.15),point(.12,.18),point(-.12,.18)],'d8a23a',1.1);blob(...point(0,.11),.025,.025,.025,'d8a23a',5,3)}
  if(slash>.05&&slash<.94){
-   const trail=point(-.18*L,.16+.18*L);
-   face([blade[1],trail,point(-.20*L,.16+.34*L),blade[2]],dagger?'c0203c':'c2d4d4',.84);
+   // Rastro largo do golpe em três faixas que vão sumindo.
+   for(let k=1;k<=3;k++){const lag=angle+.32*k,ls=Math.sin(lag),lc=Math.cos(lag),back=(a,b)=>[x+.13*k+a*lc-b*ls,y-.04*k+b*.55,z+a*ls+b*lc];
+     face([blade[1],blade[2],back(0,.16+.38*L),back(-.046,.16+.24*L)],dagger?['ff4a5e','c0203c','7a1020'][k-1]:['f2fbff','c2d4d4','8fa1a6'][k-1],1.1-k*.12)}
+ }
+ if(knifeBloody>0){
+   const tip=[point(-.044,.16+.2*L),point(-.03,.16+.34*L),point(0,.16+.38*L),point(.036,.16+.2*L)];
+   face(tip.map(([px,py,pz])=>[px,py+.002,pz-.004]),'a3131f',1);face([point(-.02,.16+.12*L),point(.01,.16+.12*L),point(.02,.16+.22*L),point(-.025,.16+.25*L)].map(([px,py,pz])=>[px,py+.002,pz-.004]),'6e0b16',1);
  }
  box(x,y-.035,z+.035,.13,.069,.19,'343a40');
  gunFrame(x+.013,y-.054,z-.05,.171,.115,.23,'b18769');
@@ -3044,6 +3055,7 @@ function sniperScoped(){
 function drawWeapon(){
  const geom=[];layer=geom;
  if(knifeTime>0){drawKnife();return}
+ if(tossTime>0){drawThrow();return}
  const age=lastShotWeapon===weapon?clock-lastShot:Infinity;
  const reloadPhase=reloading&&reloadTotal?(weapon===7&&pumpLoad?pumpPhase():clamp(1-reloading/reloadTotal,0,1)):0;
  const reloadHandling=reloading?easeMotion(reloadPhase/.23)*(1-easeMotion((reloadPhase-.73)/.27)):0;
@@ -3104,7 +3116,7 @@ function drawLeg(){
  }
 }
 function kickView(){
- if(bootTime<=0)return {pitch:0,roll:0,lunge:0,fov:0};
+ if(bootTime<=0)return knifeTime>0?knifeView():tossTime>0?throwView():{pitch:0,roll:0,lunge:0,fov:0};
  const t=bootDuration-bootTime,chamber=bump(t,0,.11,.30,.58),strike=bump(t,.11,.18,.27,.52);
  return {pitch:-.075*chamber-.05*strike,roll:.05*bump(t,0,.10,.13,.30)-.04*strike,lunge:.22*strike,fov:.08*strike};
 }
@@ -4122,10 +4134,10 @@ for(let shot of venom){const u=clamp(shot.t/shot.duration,0,1),x=mix(shot.src[0]
 }drawDistricts();drawCastle();drawBossWaves();
 for(const drop of drops)drawDrop(drop);
 for(const field of electricFields)drawElectricField(field);
-drawBlood();
+drawBlood();drawGore();
 for(const shot of projectiles)drawProjectile(shot);
 for(const f of flames)drawFlame(f);
-for(const b of bombs)blob(b.x,b.y,b.z,.20,.21,.20,b.upgraded?'8be1fb':'acdf89',8,4);for(let f of fx){let s=f.r*(.2+.8*(1-f.t/f.life));if(f.ring){for(let i=0;i<28;i++){
+for(const b of bombs)drawBomb(b);for(let f of fx){let s=f.r*(.2+.8*(1-f.t/f.life));if(f.ring){for(let i=0;i<28;i++){
  const a=i*TAU/28,b=(i+1)*TAU/28,at=(ang,r)=>[f.x+Math.cos(ang)*r,f.y,f.z+Math.sin(ang)*r];
  face([at(a,s),at(b,s),at(b,s-.24),at(a,s-.24)],f.color,1);
  }}else if(f.plasma){for(let i=0;i<9;i++){const a=i*TAU/9;blob(f.x+Math.cos(a)*s*.70,f.y+Math.sin(a*2)*s*.23,f.z+Math.sin(a)*s*.70,s*.19,s*.19,s*.19,f.color,6,3)}}else blob(f.x,f.y,f.z,s,s,s,f.color,8,4)}for(let f of layer)drawFace(f);nightPass();drawBloodMoon();const showWeapon=mode!=='intro'&&!sniperScoped();
