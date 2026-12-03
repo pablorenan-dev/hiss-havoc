@@ -576,9 +576,12 @@ let mobs=[],bombs=[],fx=[];function sound(f,d,w='sine'){if(muted)return;try{audi
 function tell(s,t=1.6){$('notice').textContent=s;announcement=t}
 function updateLifeHud(){
  const shown=Math.ceil(hp);
- $('life').value=shown;
- $('life').max=maxHP;
- $('lifeText').textContent=shown+' / '+maxHP;
+ $('lifeFill').style.width=(hp/maxHP*100)+'%';
+ $('lifeText').textContent=shown;
+ if(!$('lifeIcon').firstChild)$('lifeIcon').innerHTML=hudIcon('heart');
+ // A barra cresce com a Vitalidade e pisca em vermelho com pouca vida.
+ $('arena').style.setProperty('--hp-max',maxHP/100);
+ $('arena').classList.toggle('low-hp',hp>0&&hp<=maxHP*.3);
 }
 function recoverHealth(dt){
  const elapsed=Math.max(0,dt-regenDelay);
@@ -589,11 +592,8 @@ function recoverHealth(dt){
  if(Math.ceil(hp)!==before)updateLifeHud();
 }
 function hud(){
- const activePerks=[...perks].map(id=>id===antiCreeperId?offers[id].name+" ×"+antiCreeperCharges:offers[id].name);
- $('perkHud').replaceChildren(...activePerks.map(name=>{
-   const badge=document.createElement('span');badge.textContent=name;return badge;
- }));
-$('wave').textContent=String(round).padStart(2,'0');$('score').textContent=String(points).padStart(6,'0');updateLifeHud();for(let i=0;i<3;i++){$('slot'+i).hidden=i>=slotLimit();$('slot'+i).textContent=(i+1)+' '+(i===active?guns[weapon].name:slots[i]?guns[slots[i].weapon].name:'Vazio');$('slot'+i).setAttribute('aria-pressed',String(active===i))}$('weapon').textContent=guns[weapon].name.toUpperCase()+(packed?' ★':'');$('ammo').innerHTML=(reloading?'··':ammo)+' <i>/ '+reserve+'</i>';$('bombs').textContent=perks.has(grenadeId)?'◆ '+grenades+' PULSO':'◆ '+grenades+' GRANADA'+(grenades===1?'':'S');$('power').textContent=powerText()}
+ renderPerkHud();
+$('wave').textContent=String(round).padStart(2,'0');$('score').textContent=points.toLocaleString('pt-BR');updateLifeHud();for(let i=0;i<3;i++){$('slot'+i).hidden=i>=slotLimit();$('slot'+i).innerHTML='<kbd>'+(i+1)+'</kbd>'+(i===active?guns[weapon].name:slots[i]?guns[slots[i].weapon].name:'Vazio');$('slot'+i).setAttribute('aria-pressed',String(active===i))}$('weapon').textContent=guns[weapon].name.toUpperCase()+(packed?' ★':'');$('ammo').innerHTML=(reloading?'··':ammo)+'<i>/ '+reserve+'</i>';$('ammo').classList.toggle('empty',!reloading&&ammo===0);$('ammo').classList.toggle('low',!reloading&&ammo>0&&ammo<=magazineCapacity()*.25);$('bombs').innerHTML=hudIcon(perks.has(grenadeId)?'pulse':'grenade')+'<b>×'+grenades+'</b>';$('bombs').title=perks.has(grenadeId)?'Granadas de pulso':'Granadas';renderPowerHud()}
 function setMode(m){mode=m;document.body.dataset.state=m;aimed=false;zoom=0;document.querySelector('[data-act=aim]').setAttribute('aria-pressed','false');$('headline').innerHTML=m==='paused'?'PAUSA':m==='over'?'FIM DE<br><em>JOGO</em>':'HISS<br><em>HAVOC</em>';$('summary').textContent=m==='over'?'Tu chegou à onda '+round+'.':m==='paused'?'Partida pausada na onda '+round+'.':'Sobrevive às ondas de cobras gigantes pelas ruas da vila.';held=touchFire=runTouch=jumpTouch=false;keys={};stick={x:0,z:0};$('go').hidden=m==='live';$('touch').classList.toggle('live',m==='live');$('arena').classList.toggle('livearena',m==='live');$('go').textContent=m==='over'?'↻  JOGAR DE NOVO':m==='paused'?'▶  CONTINUAR':'▶  JOGAR';if(m!=='live'){stopReloadSound();if(document.pointerLockElement)document.exitPointerLock();$('use').style.display='none'}}
 function reset(){stopReloadSound();resetDistricts();weaponSwap=null;reloadTotal=0;dashTime=dashCooldown=dashBlend=dashSpeed=queuedJump=hopGrace=0;onGround=true;regenDelay=0;antiCreeperCharges=0;$('spray-effect').classList.remove('active');$('reviveEffect').classList.remove('active');$('arena').classList.remove('reviving');$('perkIntro').classList.remove('active');drink=null;knifeTime=bootTime=bootFreeze=0;Object.assign(punch,{p:0,vp:0,r:0,vr:0,f:0,vf:0});swayX=swayY=viewFov=0;slideTime=slideCooldown=slideBlend=slideX=slideZ=slideSpeed=0;boxDraw=null;if(chestSite&&boxSiteIndex!==0)moveChest(0);boxRolls=0;boostLanding=false;$('pickup').className='';velocityX=velocityZ=jumpHeight=jumpSpeed=landing=cameraRoll=sprintBlend=turnLean=0;recoilX=recoilZ=sprayIndex=0;lastShot=-Infinity;lastShotWeapon=-1;smoke=[];flames=[];blood=[];projectiles=[];embers=[];roundDrops=dryKills=0;electricFields=[];Object.assign(cam,{x:0,y:1.8,z:-15,yaw:0,pitch:.035});round=1;points=500;reserve=36;packed=false;insta=kills=0;drops=[];doublePoints=freezeTime=nukeFlash=0;lastDropKind='';maxHP=hp=100;damageFlash=hitFlash=0;perks.clear();active=0;slots=[{weapon:0,ammo:12},null];weapon=0;ammo=12;grenades=2;stamina=100;walk=step=inv=cool=reloading=interlude=0;mobs=[];bombs=[];venom=[];fx=[];bossWaves=[];bossPending=0;bossesSlain=0;bossKnock=null;beginRound();hud()}
 function beginRound(){
@@ -1298,15 +1298,8 @@ function collectDrop(drop){
    message='Munição e granadas cheias';
  }
  const pickup=$('pickup');pickup.className='';void pickup.offsetWidth;
- pickup.textContent=dropKinds[kind].label;pickup.className='drop-'+kind;
+ pickup.innerHTML=hudIcon(kind)+'<span>'+dropKinds[kind].label.replace(/^\S+\s/,'')+'</span>';pickup.className='drop-'+kind;
  tell(message,1.8);sound(740,.2);drop.time=0;hud();
-}
-function powerText(){
- const parts=[];
- if(insta>0)parts.push('INSTA-KILL '+Math.ceil(insta)+'s');
- if(doublePoints>0)parts.push('×2 PONTOS '+Math.ceil(doublePoints)+'s');
- if(freezeTime>0)parts.push('❄ CONGELADAS '+Math.ceil(freezeTime)+'s');
- return parts.join(' · ');
 }
 
 // A short crack over a filtered noise tail and a low body layer.
@@ -2259,7 +2252,7 @@ if(insta>0||doublePoints>0||freezeTime>0){
  const wasFrozen=freezeTime>0;
  insta=Math.max(0,insta-dt);doublePoints=Math.max(0,doublePoints-dt);freezeTime=Math.max(0,freezeTime-dt);
  if(wasFrozen&&!freezeTime){tell('As cobras descongelaram',1.2);sound(330,.2,'triangle')}
- $('power').textContent=powerText();
+ renderPowerHud();
 }
 nukeFlash=Math.max(0,nukeFlash-dt);
 for(const drop of drops){
