@@ -17,9 +17,11 @@ const store={get(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
 // ================= CONFIGURAÇÕES =================
-const DEFAULTS={volume:80,sens:1,invertY:false,fov:'normal',res:'normal',fps:false,story:'first',protectKeys:true};
+const DEFAULTS={volume:80,sens:1,invertY:false,fov:100,res:'normal',fps:false,story:'first',protectKeys:true};
 let cfg={...DEFAULTS,...store.get('hissSettings',{})};
-const FOV={estreito:.88,normal:1,amplo:1.16};
+const LEGACY_FOV={estreito:88,normal:100,amplo:116};
+if(typeof cfg.fov==='string')cfg.fov=LEGACY_FOV[cfg.fov]||DEFAULTS.fov;
+cfg.fov=Number.isFinite(Number(cfg.fov))?clampN(Number(cfg.fov),80,150):DEFAULTS.fov;
 const RES={leve:[360,225],normal:[480,300],nitida:[640,400]};
 function saveCfg(){store.set('hissSettings',cfg);applyCfg()}
 function applyCfg(){
@@ -97,8 +99,8 @@ function installHooks(){
  wrap('look',o=>function(dx,dy){return o.call(this,dx*cfg.sens,dy*cfg.sens*(cfg.invertY?-1:1))});
  // Arma some da mão durante a queda.
  wrap('sniperScoped',o=>function(){return mode==='over'||o.call(this)});
- // Campo de visão: o render lê (1+viewFov), então ajusta só durante o desenho.
- wrap('renderView',o=>function(){const v=viewFov;viewFov=(1+v)/(FOV[cfg.fov]||1)-1;try{return o.call(this)}finally{viewFov=v}});
+ // renderView atualiza viewFov antes de renderizar, então ajusta no render.
+ wrap('render',o=>function(){const v=viewFov;viewFov=(1+v)/(cfg.fov/100)-1;try{return o.call(this)}finally{viewFov=v}});
  // Resolução interna configurável (o original é fixo em 480×300).
  window.resize=function(){const [mw,mh]=RES[cfg.res]||RES.normal;const r=canvas.getBoundingClientRect();const ratio=Math.min(1,mw/r.width,mh/r.height);width=canvas.width=Math.max(2,Math.round(r.width*ratio));height=canvas.height=Math.max(2,Math.round(r.height*ratio));focal=height*.83;img=ctx.createImageData(width,height);pixels=new Uint32Array(img.data.buffer);depth=new Float32Array(width*height);weaponDepth=new Float32Array(width*height)};
  window.showPerkIntro=showPerkIntro;
@@ -550,7 +552,7 @@ function renderSettings(){
   ['Volume geral','<input type="range" min="0" max="100" step="5" data-range="volume" value="'+cfg.volume+'" aria-label="Volume geral"><output>'+cfg.volume+'%</output>'],
   ['Sensibilidade do mouse','<input type="range" min="0.3" max="2.5" step="0.1" data-range="sens" value="'+cfg.sens+'" aria-label="Sensibilidade"><output>'+Number(cfg.sens).toFixed(1).replace('.',',')+'×</output>'],
   ['Inverter eixo Y',tog('invertY',cfg.invertY)],
-  ['Campo de visão',seg('fov',[['estreito','Estreito'],['normal','Normal'],['amplo','Amplo']])],
+  ['Campo de visão','<input type="range" min="80" max="150" step="1" data-range="fov" value="'+cfg.fov+'" aria-label="Campo de visão"><output>'+cfg.fov+'%</output>'],
   ['Resolução',seg('res',[['leve','Leve'],['normal','Normal'],['nitida','Nítida']])],
   ['Sangue nos acertos',tog('blood',bloodEnabled)],
   ['Modo demo',tog('demo',demoMode)],
@@ -571,7 +573,7 @@ function settingsInput(e){
  const r=e.target.dataset.range;if(!r)return;
  cfg[r]=Number(e.target.value);store.set('hissSettings',cfg);
  if(r==='volume')masterGains.forEach(g=>{try{g.gain.value=volumeGain()}catch{}});
- e.target.nextElementSibling.textContent=r==='volume'?cfg.volume+'%':cfg.sens.toFixed(1).replace('.',',')+'×';
+ e.target.nextElementSibling.textContent=r==='volume'||r==='fov'?cfg[r]+'%':cfg.sens.toFixed(1).replace('.',',')+'×';
 }
 
 // ================= MONTAGEM =================

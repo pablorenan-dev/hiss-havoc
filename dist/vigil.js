@@ -418,10 +418,12 @@ function summonCount(){
  if(countFight||countSlain||najaAlive())return false;
  banishHorde();
  countFight=true;countIntro=1.4;
- const maxHp=Math.round(bossMaxHP(Math.max(round,10))*.9);
+ const maxHp=Math.round(bossMaxHP(Math.max(round,10))*1.25);
  mobs.push({x:0,z:93.3,type:vampId,boss:true,count:true,hp:maxHp,maxHp,phase:0,spit:99,spawnAt:clock,
    heading:Math.atan2(cam.x,cam.z-93.3),act:'move',actT:0,phaseSeen:1,lunge:0,dip:0,sink:0,hurt:0,wing:0,
-   cdStrike:2.5,cdBats:3.5,cdMist:2,cdRain:3,spent:new Set()});
+   cdStrike:2.5,cdBats:3.5,cdMist:2,cdRain:3,cdDash:4,spent:new Set()});
+ // Duas filhas acordam com ele.
+ for(let i=0;i<2;i++)trialSpawn(countCoffins,vampId,{});
  fx.push({x:0,y:.1,z:93.3,t:1.4,life:1.4,r:7,color:'ff2a40',ring:true});
  tell('O CONDE DESPERTOU',3.2);
  sound(48,1.6,'sawtooth');sound(72,1.2,'sawtooth');sound(1600,.6,'sine');addPunch(.06,.04,.03);
@@ -467,12 +469,14 @@ function countThink(e,dt){
  const dx=cam.x-e.x,dz=cam.z-e.z,dist=Math.hypot(dx,dz)||.01,phase=bossPhase(e),pace=phase===3?.65:phase===2?.82:1;
  if(e.hidden){
    e.actT-=dt;
+   // Escondido, ele manda morcegos de um caixão qualquer (não entrega qual é o certo).
+   if((e.batT=(e.batT??1.4)-dt)<=0){e.batT=phase===3?2:2.6;const c=countCoffins[Math.floor(Math.random()*4)];spawnBats(c.x,1.3,c.z,2)}
    if(e.actT<=0)countBurst(e,false);
    return;
  }
  if(e.act==='mistGo'){
    const c=countCoffins[e.coffin],tx=c.x-e.x,tz=c.z-e.z,gap=Math.hypot(tx,tz);
-   if(gap<.4){e.hidden=true;e.actT=phase===3?7:9;e.x=c.x;e.z=c.z;sound(150,.5,'triangle');return}
+   if(gap<.4){e.hidden=true;e.actT=phase===3?5.5:7;e.batT=1.4;e.x=c.x;e.z=c.z;sound(150,.5,'triangle');return}
    const step=Math.min(gap,dt*11)/gap;e.x+=tx*step;e.z+=tz*step;e.phase+=dt*8;
    return;
  }
@@ -490,9 +494,9 @@ function countThink(e,dt){
  }else{
    e.lit=Math.max(0,(e.lit||0)-dt);
    const cap=e.maxHp*(phase===1?1:phase===2?.6:.25);
-   if(e.hp<cap)e.hp=Math.min(cap,e.hp+e.maxHp*.01*dt);
+   if(e.hp<cap)e.hp=Math.min(cap,e.hp+e.maxHp*(phase===3?.02:.012)*dt);
  }
- for(const k of ['cdStrike','cdBats','cdMist','cdRain'])e[k]=Math.max(0,e[k]-dt);
+ for(const k of ['cdStrike','cdBats','cdMist','cdRain','cdDash'])e[k]=Math.max(0,e[k]-dt);
  e.actT-=dt;
  const face=k=>{e.heading=turnTo(e.heading??0,Math.atan2(dx,dz),dt*k)};
  const settleHead=k=>{e.lunge=mix(e.lunge,0,Math.min(1,dt*k));e.dip=mix(e.dip,0,Math.min(1,dt*k))};
@@ -508,18 +512,34 @@ function countThink(e,dt){
      const head=countParts(e).h;
      if(!e.hitDone&&u>.5&&Math.hypot(cam.x-head[0],cam.z-head[2])<1.5&&jumpHeight<1.5){
        e.hitDone=true;const before=hp;wound('Mordida do Conde',44);
-       if(hp<before)e.hp=Math.min(e.maxHp,e.hp+e.maxHp*.03);
+       if(hp<before)e.hp=Math.min(e.maxHp,e.hp+e.maxHp*.05);
      }
      if(e.actT<=0){e.act='recover';e.actT=.6*pace+.15}
      return;
    }
    case 'recover':settleHead(4);if(e.actT<=0)e.act='move';return;
+   // Investida: abaixa, brilha vermelho e dispara em linha reta. Dá pra desviar de lado ou com o dash.
+   case 'dashWind':face(6);e.lunge=mix(e.lunge,-.7,Math.min(1,dt*6));e.dip=mix(e.dip,.35,Math.min(1,dt*6));e.phase+=dt*10;
+     if(Math.random()<dt*20)fx.push({x:e.x+Math.random()*1.6-.8,y:.4+Math.random()*1.8,z:e.z+Math.random()*1.6-.8,t:.3,life:.3,r:.25,color:'ff2a40'});
+     if(e.actT<=0){e.act='dash';e.dashX=dx/dist;e.dashZ=dz/dist;e.dashLeft=Math.min(13,dist+3.5);e.hitDone=false;sound(120,.5,'sawtooth');sound(60,.6,'square')}
+     return;
+   case 'dash':{
+     const want=Math.min(e.dashLeft,dt*20),ox=e.x,oz=e.z;
+     move(e,e.dashX*want,e.dashZ*want,.9);
+     const moved=Math.hypot(e.x-ox,e.z-oz);e.dashLeft-=want;e.lunge=mix(e.lunge,.9,Math.min(1,dt*10));e.dip=mix(e.dip,.6,Math.min(1,dt*10));e.phase+=dt*16;
+     fx.push({x:ox,y:1.2,z:oz,t:.25,life:.25,r:.9,color:'8a1428'});
+     if(!e.hitDone&&Math.hypot(cam.x-e.x,cam.z-e.z)<1.7&&jumpHeight<1.4){
+       e.hitDone=true;wound('Investida do Conde',38);bossKnock={x:e.dashX,z:e.dashZ,t:.3};addPunch(.06,.05,.04);
+     }
+     if(e.dashLeft<=0||moved<want*.4){e.act='recover';e.actT=.75;e.lunge=0}
+     return;
+   }
    case 'cast':face(3);e.dip=mix(e.dip,-.45,Math.min(1,dt*6));e.phase+=dt*4;
      if(e.actT<=0){const h=countParts(e).h;spawnBats(h[0],h[1]+.3,h[2],[4,5,6][phase-1]);e.act='recover';e.actT=.4}return;
    case 'rainCall':face(2);e.dip=mix(e.dip,-.6,Math.min(1,dt*5));e.phase+=dt*5;
      if(e.actT<=0){
-       for(let i=0;i<6;i++){
-         const a=Math.random()*TAU,r=i===0?0:1.6+Math.random()*3.6;
+       for(let i=0;i<9;i++){
+         const a=Math.random()*TAU,r=i===0?0:1.4+Math.random()*4.2;
          const x=clamp(cam.x+velocityX*.5+Math.sin(a)*r,-12.4,12.4),z=clamp(cam.z+velocityZ*.5+Math.cos(a)*r,89,100.8);
          bloodRain.push({x,z,t:-i*.12,warn:1.15});
        }
@@ -535,11 +555,16 @@ function countThink(e,dt){
    sound(520,.4,'sine');sound(180,.5,'triangle');
    return;
  }
- if(phase===3&&!e.cdRain){e.act='rainCall';e.actT=.8;e.cdRain=6;tell('Chuva de sangue!',1);return}
+ if(!e.cdDash&&dist>4.5&&dist<15&&sight()){
+   e.act='dashWind';e.actT=phase===3?.5:.65;e.cdDash=[6.5,5.5,4.2][phase-1];e.lunge=0;
+   if(!e.dashHint){e.dashHint=true;tell('O CONDE VAI AVANÇAR · sai da frente (X)',1.6)}
+   sound(70,.6,'sawtooth');return;
+ }
+ if(phase===3&&!e.cdRain){e.act='rainCall';e.actT=.8;e.cdRain=4.5;tell('Chuva de sangue!',1);return}
  if(!e.cdBats&&dist>3.5&&sight()){e.act='cast';e.actT=.75;e.cdBats=(phase===1?7:8.5)*pace;sound(900,.3,'square');return}
  if(!e.cdStrike&&dist<7&&sight()){e.act='windStrike';e.actT=phase===3?.5:.68;e.cdStrike=2.2*pace;sound(440,.2,'triangle');return}
  settleHead(3);
- if(dist>4.6)slither(e,cam.x,cam.z,[2.5,2.9,3.5][phase-1]*(e.slow>0?.75:1)*(silverRounds?.95:1),dt);
+ if(dist>4.6)slither(e,cam.x,cam.z,[3,3.5,4.2][phase-1]*(e.slow>0?.75:1)*(silverRounds?.95:1),dt);
  else{face(3);e.phase+=dt*3}
  if(dist<2.4&&jumpHeight<1.4){if(!bossKnock)bossKnock={x:dx/dist,z:dz/dist,t:.22};if(dist<1.9)wound('Esmagado pelo Conde',28)}
 }
