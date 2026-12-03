@@ -9,6 +9,21 @@ O jogo segue [versionamento semântico](https://semver.org/lang/pt-BR/): `MAIOR.
 
 A versão aparece no menu inicial e fica em `GAME_VERSION`, no topo do `dist/game.js`.
 
+## [1.4.0] - 2026-12-03
+
+### Rebalanceamento do meio e do fim do jogo
+- Até a Naja Rainha (onda 10) nada muda: mesma quantidade, velocidade e vida das cobras.
+- Menos cobras ao mesmo tempo depois da Naja: no máximo 16 vivas na onda 11, subindo 1 a cada 3 ondas até 22 (antes eram sempre 24), e elas saem dos bueiros com mais calma (0,6 s a 0,45 s entre cada uma, antes 0,26 s).
+- Ondas mais curtas no fim: a quantidade por onda cresce em linha reta depois da 10 (onda 20: 82 cobras, antes 110; onda 30: 112, antes 186).
+- Velocidade com teto: depois da Naja as cobras quase não aceleram mais e param em 1,78x (antes 2,26x). A Jiboia fica abaixo da tua corrida e a Cuspidora no máximo empata.
+- Vida cresce 5% por onda depois da 10 (antes 8%). Onda 20: Jiboia com 31 de vida (antes 41); onda 30: 74 (antes 129).
+- Armas de bala ganham 5% de dano por onda depois da Naja (pistola, SMG, carabina, sniper, revólver, pump, metralhadora e besta), pra continuarem viáveis no fim. Boomstick, Raygun e Bafo de Dragão ficam como estão.
+- O dano que tu recebe para de crescer na onda 20.
+
+### Respiro entre ondas
+- Depois de matar um chefe, 40 segundos de trégua antes da próxima onda, pra explorar o castelo e comprar coisas.
+- Depois da onda 10, 10 segundos entre as ondas (antes 3), com contagem regressiva na tela.
+
 ## [1.3.1] - 2026-12-03
 
 ### Ceifadora

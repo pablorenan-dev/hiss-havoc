@@ -1,6 +1,6 @@
 'use strict';
 // Versão do jogo (versionamento semântico). Mudou algo? Atualiza aqui e no CHANGELOG.md.
-const GAME_VERSION='1.3.1';
+const GAME_VERSION='1.4.0';
 const $=id=>document.getElementById(id), canvas=$('world'),ctx=canvas.getContext('2d',{alpha:false}),TAU=2*Math.PI;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t;
 let cam={x:0,y:2.25,z:-15,yaw:.035,pitch:-.035},width,height,focal,pixels,depth,weaponDepth,img,cy,sy,cp,sp;
@@ -507,10 +507,23 @@ let bloodMoon=false;
 const redId=5,redRage=.55,redWaveEvery=8;
 let redWave=false,embers=[],roundDrops=0,dryKills=0;
 const isRedWave=r=>r>=redWaveEvery&&r%redWaveEvery===0&&r!==bloodMoonRound;
-const healthScale=r=>Math.pow(1.08,Math.max(0,r-8));
+// Até a Naja (onda 10) a curva é a mesma de antes. Depois dela tudo cresce bem mais devagar:
+// vida composta 5% por onda (era 8%), velocidade sobe pouco e para em 1,78x (abaixo da corrida),
+// e o dano recebido para de subir na onda 20.
+const lateRound=10;
+const healthScale=r=>r<=lateRound?Math.pow(1.08,Math.max(0,r-8)):1.08**2*1.05**(r-lateRound);
 const snakeHealth=(type,r)=>type===4?breeds[4].hp+(r-1)*.35:(breeds[type].hp+(r-1)*.75)*healthScale(r);
-const snakePace=r=>1+Math.min(r-1,18)*.07;
-const woundScale=r=>1+Math.max(0,r-5)*.03;
+const snakePace=r=>r<=lateRound?1+(r-1)*.07:1.63+Math.min(r-lateRound,12)*.0125;
+const woundScale=r=>1+Math.max(0,Math.min(r,20)-5)*.03;
+// Armas "de bala" ganham 5% de dano por onda depois da Naja, pra não ficarem pra trás.
+// Boomstick, Raygun e Bafo de Dragão ficam de fora (já escalam com mata-na-hora, explosão e queimadura).
+const gunScale=(w,r=round)=>w===2||w===5||w===flameId?1:1+Math.max(0,r-lateRound)*.05;
+// Quantas cobras vivas ao mesmo tempo, quantas na onda e o intervalo entre cada uma.
+const aliveCap=r=>r<=lateRound?Math.min(24,13+r):Math.min(22,16+Math.floor((r-lateRound-1)/3));
+const waveSize=r=>r<=lateRound?Math.round(6+r*3.6+r*r*.08):52+(r-lateRound)*3;
+const spawnGap=r=>r<=lateRound?Math.max(.26,.96-r*.06):Math.max(.45,.6-(r-lateRound-1)*.015);
+// Respiro entre ondas: 3 s no começo, 10 s depois da Naja e 40 s de trégua depois de matar um chefe.
+const breather=r=>bossRound(r)?40:r>=lateRound?10:3;
 const packCost=3500,pulseRefillCost=600;
 const sniperId=4,lmgId=8,crossbowId=9;
 const verticalLimit=Math.PI/2;
@@ -604,7 +617,7 @@ function setMode(m){mode=m;document.body.dataset.state=m;aimed=false;zoom=0;docu
 function reset(){stopReloadSound();$('slashes')?.replaceChildren();pumpLoad=null;resetDistricts();weaponSwap=null;reloadTotal=0;dashTime=dashCooldown=dashBlend=dashSpeed=queuedJump=hopGrace=0;onGround=true;regenDelay=0;antiCreeperCharges=0;$('spray-effect').classList.remove('active');$('reviveEffect').classList.remove('active');$('arena').classList.remove('reviving');$('perkIntro').classList.remove('active');drink=null;knifeTime=bootTime=bootFreeze=0;Object.assign(punch,{p:0,vp:0,r:0,vr:0,f:0,vf:0});swayX=swayY=viewFov=0;slideTime=slideCooldown=slideBlend=slideX=slideZ=slideSpeed=0;boxDraw=null;if(chestSite&&boxSiteIndex!==0)moveChest(0);boxRolls=0;boostLanding=false;$('pickup').className='';velocityX=velocityZ=jumpHeight=jumpSpeed=landing=cameraRoll=sprintBlend=turnLean=0;recoilX=recoilZ=sprayIndex=0;lastShot=-Infinity;lastShotWeapon=-1;smoke=[];flames=[];blood=[];projectiles=[];embers=[];roundDrops=dryKills=0;electricFields=[];Object.assign(cam,{x:0,y:1.8,z:-15,yaw:0,pitch:.035});round=1;points=500;reserve=36;packed=false;insta=kills=0;drops=[];doublePoints=freezeTime=nukeFlash=0;lastDropKind='';maxHP=hp=100;damageFlash=hitFlash=0;perks.clear();active=0;slots=[{weapon:0,ammo:12},null];weapon=0;ammo=12;grenades=2;stamina=100;walk=step=inv=cool=reloading=interlude=0;mobs=[];bombs=[];venom=[];fx=[];bossWaves=[];bossPending=0;bossesSlain=0;bossKnock=null;resetCastle();resetGore();beginRound();hud()}
 function beginRound(){
  bloodMoon=round===bloodMoonRound;redWave=isRedWave(round)&&!bossRound(round);
- spawnLeft=redWave?Math.round(5+round*.75):Math.round(6+round*3.6+round*round*.08)+(bloodMoon?10:0);
+ spawnLeft=redWave?Math.round(5+round*.75):waveSize(round)+(bloodMoon?10:0);
  spawnDelay=redWave?1.5:.3;interlude=0;roundDrops=0;nextStragglerCheck=0;
  $('arena').classList.toggle('blood-moon',bloodMoon);
  $('arena').classList.toggle('red-wave',redWave);
@@ -1710,7 +1723,7 @@ function landBolt(shot,enemy,head){
  });
  fx.push({x,y,z,t:.24,life:.24,r:.32,color:shot.packed?'c9adff':'9dedff'});
  if(!enemy)return;
- const killed=damage(enemy,guns[crossbowId].damage*(head?2:1)*(shot.packed?1.65:1),insta>0,false,shot.origin,shot.position);
+ const killed=damage(enemy,guns[crossbowId].damage*(head?2:1)*(shot.packed?1.65:1)*gunScale(crossbowId),insta>0,false,shot.origin,shot.position);
  if(!killed)enemy.slow=Math.max(enemy.slow||0,.85);
  if(head&&killed)points+=8;
  showHit(head);
@@ -1906,7 +1919,7 @@ function fireSniper(origin){
      .sort((a,b)=>a.distance-b.distance).slice(0,cap);
    pierced=Math.max(pierced,hits.length);
    for(const [index,{enemy,distance,head}] of hits.entries()){
-     const strength=guns[sniperId].damage*.76*(packed?1.65:1)*(head?3:1)*.86**index;
+     const strength=guns[sniperId].damage*.76*(packed?1.65:1)*(head?3:1)*.86**index*gunScale(sniperId);
      const impact=origin.map((value,axis)=>value+direction[axis]*distance);
      const killed=damage(enemy,strength,insta>0,true,cam,impact);
      if(killed){kills++;if(index>0)penetrationKills++;if(head)points+=8}
@@ -1954,7 +1967,7 @@ for(const e of mobs){
  const contact=traceSnake(o,d,e,max);
  if(contact){max=contact.distance;target=e;head=contact.head}
 }
-if(target){hit=true;heads||=head;const lethal=insta>0||(weapon===2&&max<=4.5),amount=gun.damage*.76*(packed?(weapon===2?2.5:1.65):1)*(head?3:1),dead=damage(target,amount,lethal,false,cam,bloodEnabled?o.map((value,i)=>value+d[i]*max):null);
+if(target){hit=true;heads||=head;const lethal=insta>0||(weapon===2&&max<=4.5),amount=gun.damage*.76*(packed?(weapon===2?2.5:1.65):1)*(head?3:1)*gunScale(weapon),dead=damage(target,amount,lethal,false,cam,bloodEnabled?o.map((value,i)=>value+d[i]*max):null);
 if(packed){
  if(weapon===7&&!dead)target.slow=1.65;
  if(weapon===6&&dead)hp=Math.min(maxHP,hp+8);
@@ -1974,7 +1987,7 @@ for(let k=0,from=max,hitList=new Set([target]);k<extra;k++){
  }
  if(!next)break;
  hitList.add(next.enemy);from=next.distance;
- const strength=gun.damage*.76*(packed?(weapon===2?2.5:1.65):1)*(weapon===6?.85**(k+1):.65)*(next.head?3:1);
+ const strength=gun.damage*.76*(packed?(weapon===2?2.5:1.65):1)*(weapon===6?.85**(k+1):.65)*(next.head?3:1)*gunScale(weapon);
  if(damage(next.enemy,strength,insta>0||weapon===2&&next.distance<=4.5,false,cam,bloodEnabled?o.map((value,i)=>value+d[i]*next.distance):null)){penetrationKills++;if(next.head)points+=8;if(weapon===6&&packed)hp=Math.min(maxHP,hp+8)}
  heads||=next.head;
 }if(weapon===2&&!dead&&!impulse.has(target)){impulse.add(target);target.pushX=Math.sin(a);target.pushZ=Math.cos(a);target.shove=1.85}if(dead&&head)points+=8*pointScale()}let dist=Math.min(max,22);fx.push({x:o[0]+d[0]*dist,y:o[1]+d[1]*dist,z:o[2]+d[2]*dist,t:.20,life:.20,r:.25,color:head?'ffe284':'ffd096'})}if(weapon===2)boomSplash();killStyle=null;applyRecoil();if(hit){hitFlash=.19;$('hitmarker').classList.toggle('critical',heads);$('hitmarker').hidden=false}if(penetrationKills)awardPenetration(penetrationKills);else if(heads)tell('HEADSHOT!',.55);else if(hit)tell('ACERTO!',.33);if(!ammo)reload();hud()}
@@ -2466,7 +2479,7 @@ function update(dt){clock+=dt;damageFlash=Math.max(0,damageFlash-dt);hitFlash=Ma
 stamina=clamp(stamina+(run?-17:dashTime?0:17)*dt,0,maxStamina());$('energy').style.width=(stamina/maxStamina()*100)+'%';let speed=(aimed?2.2:run?6.2:3.45)*(weapon===lmgId?.90:1);
 movePlayer(dt,x,z,n,run,speed);recoverHealth(dt);
 cool=Math.max(0,cool-dt);kick=Math.max(0,kick-dt*7);inv=Math.max(0,inv-dt);if(reloading>0){reloading=Math.max(0,reloading-dt);if(pumpLoad&&weapon===7)updatePumpLoad();if(!reloading){stopReloadSound();reloadTotal=0;if(pumpLoad)pumpLoad=null;else{const count=Math.min(magazineCapacity()-ammo,reserve);ammo+=count;reserve-=count}hud()}}if(held||touchFire)fire();
-if(announcement>0&&(announcement-=dt)<=0)tell('',0);updateEmbers(dt);if(spawnLeft){spawnDelay-=dt;if(spawnDelay<=0&&mobs.length<(redWave?6:Math.min(24,13+round)+(bloodMoon?4:0))){if(spawn())spawnLeft--;spawnDelay=redWave?Math.max(.9,1.8-round*.04):Math.max(.26,.96-round*.06)*(bloodMoon?.8:1)}}else if(!mobs.length&&!bossPending){if(!interlude){interlude=3;grenades=Math.min(grenadeLimit(),grenades+1);hp=Math.min(maxHP,hp+15);tell('Onda concluída! +1 granada',2.7);hud()}else if((interlude-=dt)<=0){round++;beginRound()}}
+if(announcement>0&&(announcement-=dt)<=0)tell('',0);updateEmbers(dt);if(spawnLeft){spawnDelay-=dt;if(spawnDelay<=0&&mobs.length<(redWave?6:aliveCap(round)+(bloodMoon?4:0))){if(spawn())spawnLeft--;spawnDelay=redWave?Math.max(.9,1.8-round*.04):spawnGap(round)*(bloodMoon?.8:1)}}else if(!mobs.length&&!bossPending){if(!interlude){interlude=breather(round);grenades=Math.min(grenadeLimit(),grenades+1);hp=Math.min(maxHP,hp+15);tell(interlude>3?(bossRound(round)?'TRÉGUA! ':'Onda concluída! ')+'+1 granada · próxima em '+Math.ceil(interlude)+' s':'Onda concluída! +1 granada',2.7);hud()}else{const before=Math.ceil(interlude);if((interlude-=dt)<=0){round++;beginRound()}else if(before<=10&&before>3&&Math.ceil(interlude)<before&&announcement<=0)tell('Próxima onda em '+Math.ceil(interlude)+' s',.9)}}
 if(bossPending>0&&(bossPending-=dt)<=0)bossPending=summonBoss()?0:.5;
 recoverStragglers();
 updateBossWaves(dt);updateBossHud();
