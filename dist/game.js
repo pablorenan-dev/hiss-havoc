@@ -182,26 +182,7 @@ function bus(x,z){let y=.55;hitbox(x,z,8.7,2.75,3.4);box(x,y,z,8.7,2.75,2.75,'ed
 function shop(x,z,id,color,label){
  shops.push({x,z,id});
  if(id===2){
-   // Old wooden chest with iron corners, feet and a glowing snake carved into the front.
-   const fz=z-.43;
-   for(const sx of [-1,1])for(const sz of [-1,1])box(x+sx*.6,0,z+sz*.36,.14,.08,.14,'2a2622');
-   box(x,.08,z,1.32,.64,.84,'5b3a26');
-   for(let i=0;i<4;i++){box(x,.14+i*.15,fz-.005,1.26,.012,.02,'3a2418');box(x,.14+i*.15,z+.425,1.26,.012,.02,'3a2418')}
-   for(const sx of [-1,1]){
-     box(x+sx*.665,.14,z,.02,.5,.8,'4e3120');
-     for(const sz of [-1,1])box(x+sx*.64,.08,z+sz*.4,.08,.64,.08,'7d838b');
-     box(x+sx*.42,.08,fz-.01,.07,.64,.03,'6b7178');
-     box(x+sx*.42,.08,z+.43,.07,.64,.03,'6b7178');
-     for(const sy of [.18,.62])box(x+sx*.42,sy,fz-.03,.03,.03,.02,'b9bec4');
-   }
-   box(x,.08,z,1.34,.05,.86,'6b7178');box(x,.67,z,1.34,.05,.86,'6b7178');
-   // Glowing green snake slithering across a dark plaque.
-   box(x,.24,fz-.012,.48,.34,.012,'2e1d14');
-   for(let i=0;i<9;i++){const k=i/8;box(x-.19+i*.04,.37+.06*Math.sin(i*1.15),fz-.022,.05,.045-.012*(1-k),.012,'9dff8a')}
-   box(x+.18,.385,fz-.022,.075,.06,.012,'9dff8a');
-   box(x+.195,.425,fz-.03,.014,.014,.01,'1a1a1a');
-   box(x+.235,.395,fz-.026,.04,.01,.01,'ff5d5d');
-   hitbox(x,z,1.32,.86,.82);
+   chestSite=shops[shops.length-1];chestSite.bounds=hitbox(x,z,1.32,.86,.82);
  }else{
    box(x,0,z,1.12,2.43,.82,'373e4b');
    box(x,.12,z-.42,1.02,2.17,.12,color);
@@ -222,6 +203,7 @@ function shop(x,z,id,color,label){
  }
  labels.push({x,y:id===2?1.32:2.66,z,text:label,range:id===2?7:10,box:id===2});
  addLight(x,1.5,z,color,id===2?3.6:4.4,id===2?.75:.85);
+ if(id===2){chestSite.label=labels[labels.length-1];chestSite.light=lights[lights.length-1]}
 }
 function lamp(x,z,height=5,dir=1){
  hitbox(x,z,.24,.24,height);
@@ -507,7 +489,7 @@ const offers=[
  {name:'Colete balístico',cost:2000,desc:'Reduz em 25% o dano das cobras pelo resto da partida.'},
  {name:'Granadas de pulso',cost:1500,desc:'Mais dano em área, desacelera as cobras e aumenta a capacidade para cinco.'}
 ];
-let boxDraw=null,boostLanding=false;
+let boxDraw=null,boostLanding=false,chestSite=null;
 const specials=['Queima por dois segundos','Ralentiza a cobra atingida','Onda de choque empurra cobras próximas','Perfura uma segunda cobra','Perfura até cinco cobras e marca as sobreviventes','Explosão de plasma ampliada','Restaura 8 de vida em eliminações','Chumbo pesado desacelera os alvos','Estabiliza o recuo em 35%','Campo elétrico maior, com um pulso a mais','Chama azul com mais alcance e queimadura mais longa','Serras maiores que ricocheteiam cinco vezes'];
 let reserve=36,packed=false,insta=0,drops=[],kills=0;
 // Power-ups das cobras: timers globais e o último tipo sorteado.
@@ -613,7 +595,7 @@ function hud(){
  }));
 $('wave').textContent=String(round).padStart(2,'0');$('score').textContent=String(points).padStart(6,'0');updateLifeHud();for(let i=0;i<3;i++){$('slot'+i).hidden=i>=slotLimit();$('slot'+i).textContent=(i+1)+' '+(i===active?guns[weapon].name:slots[i]?guns[slots[i].weapon].name:'Vazio');$('slot'+i).setAttribute('aria-pressed',String(active===i))}$('weapon').textContent=guns[weapon].name.toUpperCase()+(packed?' ★':'');$('ammo').innerHTML=(reloading?'··':ammo)+' <i>/ '+reserve+'</i>';$('bombs').textContent=perks.has(grenadeId)?'◆ '+grenades+' PULSO':'◆ '+grenades+' GRANADA'+(grenades===1?'':'S');$('power').textContent=powerText()}
 function setMode(m){mode=m;document.body.dataset.state=m;aimed=false;zoom=0;document.querySelector('[data-act=aim]').setAttribute('aria-pressed','false');$('headline').innerHTML=m==='paused'?'PAUSA':m==='over'?'FIM DE<br><em>JOGO</em>':'HISS<br><em>HAVOC</em>';$('summary').textContent=m==='over'?'Tu chegou à onda '+round+'.':m==='paused'?'Partida pausada na onda '+round+'.':'Sobrevive às ondas de cobras gigantes pelas ruas da vila.';held=touchFire=runTouch=jumpTouch=false;keys={};stick={x:0,z:0};$('go').hidden=m==='live';$('touch').classList.toggle('live',m==='live');$('arena').classList.toggle('livearena',m==='live');$('go').textContent=m==='over'?'↻  JOGAR DE NOVO':m==='paused'?'▶  CONTINUAR':'▶  JOGAR';if(m!=='live'){stopReloadSound();if(document.pointerLockElement)document.exitPointerLock();$('use').style.display='none'}}
-function reset(){stopReloadSound();resetDistricts();weaponSwap=null;reloadTotal=0;dashTime=dashCooldown=dashBlend=dashSpeed=queuedJump=hopGrace=0;onGround=true;regenDelay=0;antiCreeperCharges=0;$('spray-effect').classList.remove('active');$('reviveEffect').classList.remove('active');$('arena').classList.remove('reviving');$('perkIntro').classList.remove('active');drink=null;knifeTime=bootTime=bootFreeze=0;Object.assign(punch,{p:0,vp:0,r:0,vr:0,f:0,vf:0});swayX=swayY=viewFov=0;slideTime=slideCooldown=slideBlend=slideX=slideZ=slideSpeed=0;boxDraw=null;boostLanding=false;$('pickup').className='';velocityX=velocityZ=jumpHeight=jumpSpeed=landing=cameraRoll=sprintBlend=turnLean=0;recoilX=recoilZ=sprayIndex=0;lastShot=-Infinity;lastShotWeapon=-1;smoke=[];flames=[];blood=[];projectiles=[];embers=[];roundDrops=dryKills=0;electricFields=[];Object.assign(cam,{x:0,y:1.8,z:-15,yaw:0,pitch:.035});round=1;points=500;reserve=36;packed=false;insta=kills=0;drops=[];doublePoints=freezeTime=nukeFlash=0;lastDropKind='';maxHP=hp=100;damageFlash=hitFlash=0;perks.clear();active=0;slots=[{weapon:0,ammo:12},null];weapon=0;ammo=12;grenades=2;stamina=100;walk=step=inv=cool=reloading=interlude=0;mobs=[];bombs=[];venom=[];fx=[];bossWaves=[];bossPending=0;bossesSlain=0;bossKnock=null;beginRound();hud()}
+function reset(){stopReloadSound();resetDistricts();weaponSwap=null;reloadTotal=0;dashTime=dashCooldown=dashBlend=dashSpeed=queuedJump=hopGrace=0;onGround=true;regenDelay=0;antiCreeperCharges=0;$('spray-effect').classList.remove('active');$('reviveEffect').classList.remove('active');$('arena').classList.remove('reviving');$('perkIntro').classList.remove('active');drink=null;knifeTime=bootTime=bootFreeze=0;Object.assign(punch,{p:0,vp:0,r:0,vr:0,f:0,vf:0});swayX=swayY=viewFov=0;slideTime=slideCooldown=slideBlend=slideX=slideZ=slideSpeed=0;boxDraw=null;if(chestSite&&boxSiteIndex!==0)moveChest(0);boxRolls=0;boostLanding=false;$('pickup').className='';velocityX=velocityZ=jumpHeight=jumpSpeed=landing=cameraRoll=sprintBlend=turnLean=0;recoilX=recoilZ=sprayIndex=0;lastShot=-Infinity;lastShotWeapon=-1;smoke=[];flames=[];blood=[];projectiles=[];embers=[];roundDrops=dryKills=0;electricFields=[];Object.assign(cam,{x:0,y:1.8,z:-15,yaw:0,pitch:.035});round=1;points=500;reserve=36;packed=false;insta=kills=0;drops=[];doublePoints=freezeTime=nukeFlash=0;lastDropKind='';maxHP=hp=100;damageFlash=hitFlash=0;perks.clear();active=0;slots=[{weapon:0,ammo:12},null];weapon=0;ammo=12;grenades=2;stamina=100;walk=step=inv=cool=reloading=interlude=0;mobs=[];bombs=[];venom=[];fx=[];bossWaves=[];bossPending=0;bossesSlain=0;bossKnock=null;beginRound();hud()}
 function beginRound(){
  bloodMoon=round===bloodMoonRound;redWave=isRedWave(round)&&!bossRound(round);
  spawnLeft=redWave?Math.round(5+round*.75):Math.round(6+round*3.6+round*round*.08)+(bloodMoon?10:0);
@@ -2028,7 +2010,7 @@ function buy(){
  }
  if(drink)return;
  if(id===3&&weaponSwap)return;
- if(id===2&&boxDraw){if(boxDraw.phase==='ready')takeBoxWeapon();else if(boxDraw.phase==='spin')tell('A caixa está girando');return}
+ if(id===2&&boxDraw){if(boxDraw.phase==='ready')takeBoxWeapon();else if(boxDraw.phase==='spin')tell('A caixa está girando');else if(boxDraw.phase!=='close')tell('A caixa está mudando de lugar');return}
  if(id===3){
    if(packed){tell('Arma já melhorada');return}
    if(points<packCost){tell('Faltam '+(packCost-points)+' pontos');return}
@@ -2042,7 +2024,9 @@ function buy(){
    const owned=new Set([weapon,...slots.flatMap((slot,index)=>slot&&index!==active?[slot.weapon]:[])]);
    const choices=boxPool.filter(value=>!owned.has(value));
    const selected=!owned.has(5)&&Math.random()<.045?5:choices[Math.floor(Math.random()*choices.length)];
-   boxDraw={phase:'spin',t:0,selected,shown:boxPool[Math.floor(Math.random()*boxPool.length)],nextFlip:0};
+   boxRolls++;
+   const joker=boxRolls>=3&&Math.random()<.3;
+   boxDraw={phase:'spin',t:0,selected,shown:boxPool[Math.floor(Math.random()*boxPool.length)],nextFlip:0,joker,paid:cost};
    tell('Caixa girando…',1.45);
  }else{
    if(drinkable(id))startDrink(id);
@@ -2053,7 +2037,26 @@ function buy(){
 // ---- Caixa surpresa: the lid opens, weapons flicker as they rise out of the chest and slow down
 // until one stays floating. The player has a few seconds to grab it before it sinks back. ----
 const boxPool=[1,2,3,4,6,7,8,9,flameId,sawId];
-const boxSpin=3.1,boxOffer=7.5,boxClose=.45;
+const boxSpin=3.1,boxOffer=7.5,boxClose=.45,jokerSink=4.6,jokerRise=1.4;
+// Places the chest can teleport to after a golden snake: the start square, the inner ring road,
+// behind the School and the Station, and the north corners near the Chapel.
+const boxSites=[[0,-9.72,0],[-20,-6,Math.PI],[-30,-35,0],[30,-35,0],[-40,30,0],[40,30,0],[20,-6,Math.PI]];
+let boxRolls=0,boxSiteIndex=0;
+function moveChest(index){
+ if(index===undefined){
+   const options=boxSites.map((_,i)=>i).filter(i=>i!==boxSiteIndex);
+   index=options[Math.floor(Math.random()*options.length)];
+ }
+ const [x,z,yaw]=boxSites[index];
+ chestSite.yaw=yaw;
+ boxSiteIndex=index;boxRolls=0;
+ chestSite.bounds.open=true;
+ chestSite.x=x;chestSite.z=z;
+ const saved=blockers;blockers=mapBlockers;chestSite.bounds=hitbox(x,z,1.32,.86,.82);blockers=saved;
+ Object.assign(chestSite.label,{x,z});
+ Object.assign(chestSite.light,{x,z});lightMap=null;
+ resetNavigation();
+}
 const boxBlurb={
  [flameId]:'Lança-chamas de curto alcance. Queima todas as cobras no cone e deixa elas pegando fogo.',
  [sawId]:'Dispara serras que cortam todas as cobras em linha e ricocheteiam nas paredes.',
@@ -2091,7 +2094,12 @@ function animateBox(dt){
      boxDraw.nextFlip=boxDraw.t+mix(.06,.32,u*u);
      sound(520+Math.random()*260,.035,'square');
    }
-   if(boxDraw.t>=boxSpin){
+   if(boxDraw.t>=boxSpin&&boxDraw.joker){
+     points+=boxDraw.paid;hud();
+     boxDraw={phase:'joker',t:0,lift:boxDraw.lift};
+     tell('COBRA DOURADA! A caixa vai mudar de lugar · pontos devolvidos',3);
+     sound(180,.5,'sawtooth');sound(92,.7,'square');
+   }else if(boxDraw.t>=boxSpin){
      Object.assign(boxDraw,{phase:'ready',t:0,shown:boxDraw.selected});
      tell(guns[boxDraw.selected].name+' · E para pegar',2);sound(1010,.25);sound(1520,.18,'triangle');
    }
@@ -2100,8 +2108,15 @@ function animateBox(dt){
      boxDraw={phase:'close',t:0,selected:boxDraw.selected,lift:boxLift(),lost:true};
      tell('A caixa levou a arma de volta',1.4);sound(220,.3,'sawtooth');
    }
+ }else if(boxDraw.phase==='joker'){
+   const t=boxDraw.t,before=t-dt;
+   if(Math.floor(before*2.6)!==Math.floor(t*2.6)&&t<2.2)sound(2400+Math.random()*900,.09,'sawtooth');
+   if(before<2.7&&t>=2.7)sound(70,1.6,'sawtooth');
+   if(t>=jokerSink){moveChest();boxDraw={phase:'rise',t:0};sound(330,.3,'triangle');sound(660,.5,'triangle')}
+ }else if(boxDraw.phase==='rise'){
+   if(boxDraw.t>=jokerRise)boxDraw=null;
  }else if(boxDraw.t>=boxClose){boxDraw=null;sound(140,.12,'triangle')}
- if(boxDraw&&boxDraw.phase!=='close')boxDraw.lift=boxLift();
+ if(boxDraw&&boxDraw.phase!=='close'&&boxDraw.phase!=='joker'&&boxDraw.phase!=='rise')boxDraw.lift=boxLift();
 }
 function landingWave(){
  boostLanding=false;
@@ -2503,7 +2518,7 @@ function showNearbyOffer(){
  }else if(near.id===2&&boxDraw){
    const ready=boxDraw.phase==='ready';
    offer={name:ready?'Pegar '+guns[boxDraw.selected].name:'Caixa surpresa',cost:0,desc:ready?(boxBlurb[boxDraw.selected]??'Toca E antes que ela afunde de volta na caixa.'):'Esperando a caixa…'};
-   status=ready?'E':boxDraw.phase==='spin'?'Girando…':'Fechando';
+   status=ready?'E':boxDraw.phase==='spin'?'Girando…':boxDraw.phase==='close'?'Fechando':'Mudando de lugar';
  }else if(near.id===grenadeId&&perks.has(grenadeId)){
    offer={name:'Repor granadas de pulso',cost:pulseRefillCost,desc:'Enche as cinco granadas.'};
    if(grenades>=grenadeLimit())status='Cheias';
@@ -3594,11 +3609,34 @@ function drawBurning(e){
    blob(p[0]+Math.sin(clock*9+i)*.06*s,p[1]+.18*s+k*.45*s,p[2],.13*s*(1-k),.2*s*(1-k),.13*s*(1-k),k<.35?'ffd25e':k<.7?'ff7a26':'c8402a',6,3);
  }
 }
+function drawChestBase(x,z,sink){
+   // Old wooden chest with iron corners, feet and a glowing snake carved into the front.
+   const fz=z-.43,y0=sink;
+   for(const sx of [-1,1])for(const sz of [-1,1])box(x+sx*.6,y0+(0),z+sz*.36,.14,.08,.14,'2a2622');
+   box(x,y0+.08,z,1.32,.64,.84,'5b3a26');
+   for(let i=0;i<4;i++){box(x,y0+.14+i*.15,fz-.005,1.26,.012,.02,'3a2418');box(x,y0+.14+i*.15,z+.425,1.26,.012,.02,'3a2418')}
+   for(const sx of [-1,1]){
+     box(x+sx*.665,y0+(.14),z,.02,.5,.8,'4e3120');
+     for(const sz of [-1,1])box(x+sx*.64,y0+(.08),z+sz*.4,.08,.64,.08,'7d838b');
+     box(x+sx*.42,y0+(.08),fz-.01,.07,.64,.03,'6b7178');
+     box(x+sx*.42,y0+(.08),z+.43,.07,.64,.03,'6b7178');
+     for(const sy of [.18,.62])box(x+sx*.42,y0+(sy),fz-.03,.03,.03,.02,'b9bec4');
+   }
+   box(x,y0+.08,z,1.34,.05,.86,'6b7178');box(x,y0+.67,z,1.34,.05,.86,'6b7178');
+   // Glowing green snake slithering across a dark plaque.
+   box(x,y0+.24,fz-.012,.48,.34,.012,'2e1d14');
+   for(let i=0;i<9;i++){const k=i/8;box(x-.19+i*.04,y0+(.37+.06*Math.sin(i*1.15)),fz-.022,.05,.045-.012*(1-k),.012,'9dff8a')}
+   box(x+.18,y0+(.385),fz-.022,.075,.06,.012,'9dff8a');
+   box(x+.195,y0+(.425),fz-.03,.014,.014,.01,'1a1a1a');
+   box(x+.235,y0+(.395),fz-.026,.04,.01,.01,'ff5d5d');
+}
 function boxLidAngle(){
  if(!boxDraw)return 0;
  const {phase,t}=boxDraw;
  if(phase==='spin')return 1.9*easeMotion(t/.4);
  if(phase==='ready')return 1.9;
+ if(phase==='joker')return 1.9*(1-easeMotion((t-2.2)/.35));
+ if(phase==='rise')return 0;
  return 1.9*(1-easeMotion((t-.15)/.3));
 }
 // World copy of a first-person model, without the hands, laid on its side above the chest.
@@ -3617,9 +3655,61 @@ function drawBoxWeapon(id,center,heading,size){
    })});
  }
 }
+function chestSink(){
+ if(!boxDraw)return 0;
+ if(boxDraw.phase==='joker')return -1.05*easeMotion((boxDraw.t-2.75)/(jokerSink-2.95));
+ if(boxDraw.phase==='rise')return -1.05*(1-easeMotion(boxDraw.t/(jokerRise*.8)));
+ return 0;
+}
+function drawGoldenSnake(x,y,z,t){
+ // Golden snake: a flat coil in the chest, then the neck rears up and the head sways and hisses.
+ const rear=easeMotion(t/1.1),spin=t*1.6,coil=22;
+ for(let i=0;i<coil;i++){
+   const k=i/(coil-1),a=spin+k*TAU*1.6,r=.34-.2*k,w=.095-.02*k;
+   blob(x+Math.cos(a)*r,y+.04+k*.1,z+Math.sin(a)*r*.75,w,w*.8,w,i%3?'ffd54a':'e9a82a',6,3);
+ }
+ const sway=Math.sin(t*3.2)*.12*rear;
+ let px=x,py=y+.16,pz=z;
+ for(let i=1;i<=7;i++){
+   const k=i/7;
+   px=x+sway*k*k;py=y+.16+k*.62*rear;pz=z-.06*k;
+   blob(px,py,pz,.08-.012*k,.07,.08-.012*k,i%2?'ffd54a':'e9a82a',6,3);
+ }
+ const hy=py+.07,hz=pz-.07;
+ blob(px,hy,hz,.12,.08,.14,'ffe27a',8,4);
+ for(const side of [-1,1]){blob(px+side*.065,hy+.04,hz-.06,.025,.025,.025,'1b1408',5,3);blob(px+side*.065,hy+.045,hz-.075,.008,.008,.008,'ff3b3b',4,2)}
+ if(Math.sin(t*12)>-.2){const tz=hz-.15;face([[px,hy-.02,hz-.12],[px-.03,hy-.03,tz-.07],[px,hy-.025,tz-.03],[px+.03,hy-.03,tz-.07]],'ff4d4d',1)}
+}
+function drawBeaconOverlay(){
+ // Glowing golden column drawn over the scene, so the chest can be found through houses and fog.
+ if(mode!=='live'||!chestSite)return;
+ const sink=chestSink();if(sink<-1)return;
+ const {x,z}=chestSite,d=Math.hypot(cam.x-x,cam.z-z);
+ if(d<5)return;
+ const a=coords([x,1.1+sink,z]),b=coords([x,30,z]);
+ if(a[2]<.2&&b[2]<.2)return;
+ const clip=(p,q)=>{if(p[2]>=.2)return p;const t=(.2-p[2])/(q[2]-p[2]);return [p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t,.2]};
+ const [x0,y0]=screen(clip(a,b)),[x1,y1]=screen(clip(b,a));
+ const fade=clamp((d-5)/6,0,1),pulse=.75+.25*Math.sin(clock*3);
+ ctx.save();ctx.lineCap='round';
+ for(const [w,alpha] of [[7,.10],[3.5,.22],[1.4,.75]]){
+   const g=ctx.createLinearGradient(x0,y0,x1,y1);
+   g.addColorStop(0,'rgba(255,226,140,'+alpha*fade*pulse+')');g.addColorStop(1,'rgba(255,226,140,0)');
+   ctx.strokeStyle=g;ctx.lineWidth=Math.max(1,w*height/300);
+   ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1,y1);ctx.stroke();
+ }
+ ctx.restore();
+}
 function drawMysteryBox(){
- const chest=shops.find(s=>s.id===2);if(!chest)return;
- const {x,z}=chest,tilt=boxLidAngle(),start=layer.length;
+ const chest=chestSite;if(!chest)return;
+ const {x,z}=chest,sink=chestSink(),tilt=boxLidAngle(),first=layer.length;
+ try{drawChestParts(chest,x,z,sink,tilt)}finally{if(chest.yaw)xform(first,[x,0,z],0,chest.yaw,0)}
+}
+function drawChestParts(chest,x,z,sink,tilt){
+ let jx=0;
+ if(boxDraw?.phase==='joker'&&boxDraw.t>2.5)jx=Math.sin(clock*55)*.035;
+ drawChestBase(x+jx,z,sink);
+ const start=layer.length;
  // Lid built closed, then swung open around the hinge at the back.
  box(x,.72,z,1.36,.13,.88,'6b4630');
  box(x,.85,z,1.2,.04,.72,'5b3a26');
@@ -3627,8 +3717,21 @@ function drawMysteryBox(){
  box(x,.73,z-.445,.16,.1,.03,'c9a24a');
  box(x,.70,z-.455,.06,.06,.02,'2a2622');
  if(tilt>.001)xform(start,[x,.72,z+.44],-tilt,0,0);
- if(!boxDraw){
-   for(let i=0;i<2;i++){const a=clock*1.2+i*Math.PI;blob(x+Math.cos(a)*.5,1.0+.08*Math.sin(clock*2+i),z+Math.sin(a)*.3,.025,.025,.025,'b7ffa6',5,3)}
+ if(sink||jx)xform(start,[x,0,z],0,0,0,[jx,sink,0]);
+ if(!boxDraw||boxDraw.phase==='rise'){
+   for(let i=0;i<2;i++){const a=clock*1.2+i*Math.PI;blob(x+Math.cos(a)*.5,1.0+sink+.08*Math.sin(clock*2+i),z+Math.sin(a)*.3,.025,.025,.025,'b7ffa6',5,3)}
+   if(boxDraw)for(let i=0;i<8;i++){const a=i*TAU/8+clock;blob(x+Math.cos(a)*.9,.1+boxDraw.t*.8,z+Math.sin(a)*.7,.04,.04,.04,'ffe27a',5,3)}
+   return;
+ }
+ if(boxDraw.phase==='joker'){
+   const t=boxDraw.t;
+   if(t<2.6){
+     face([[x-.6,.70,z-.36],[x+.6,.70,z-.36],[x+.6,.70,z+.36],[x-.6,.70,z+.36]],'ffd04a',1.1);
+     drawGoldenSnake(x,.72-.6*easeMotion((t-2.0)/.5),z,t);
+   }else{
+     // Dust kicked up while the chest sinks into the street.
+     for(let i=0;i<10;i++){const a=i*TAU/10+i,k=((t-2.6)*1.3+i*.13)%1;blob(x+Math.cos(a)*(.8+k*.5),.05+k*.5,z+Math.sin(a)*(.6+k*.4),.09*(1-k)+.02,.07*(1-k)+.02,.09*(1-k)+.02,'7a7166',5,3)}
+   }
    return;
  }
  const open=clamp(tilt/1.9,0,1);
@@ -3816,7 +3919,7 @@ for(const b of bombs)blob(b.x,b.y,b.z,.20,.21,.20,b.upgraded?'8be1fb':'acdf89',8
  face([at(a,s),at(b,s),at(b,s-.24),at(a,s-.24)],f.color,1);
  }}else if(f.plasma){for(let i=0;i<9;i++){const a=i*TAU/9;blob(f.x+Math.cos(a)*s*.70,f.y+Math.sin(a*2)*s*.23,f.z+Math.sin(a)*s*.70,s*.19,s*.19,s*.19,f.color,6,3)}}else blob(f.x,f.y,f.z,s,s,s,f.color,8,4)}for(let f of layer)drawFace(f);nightPass();drawBloodMoon();const showWeapon=mode!=='intro'&&!sniperScoped();
 if(showWeapon)drawFirstPerson();
-retroColors();ctx.putImageData(img,0,0);drawSmoke(showWeapon);drawSlideWind();
+retroColors();ctx.putImageData(img,0,0);drawBeaconOverlay();drawSmoke(showWeapon);drawSlideWind();
 $('reticle').style.opacity=String(weapon===5?1:1-clamp((zoom-.36)*3,0,1));
 if(mode==='live'&&sniperScoped()){
  const radius=height*.43;ctx.fillStyle='#0a0e13';ctx.beginPath();ctx.rect(0,0,width,height);ctx.arc(width/2,height/2,radius,0,TAU);ctx.fill('evenodd');
