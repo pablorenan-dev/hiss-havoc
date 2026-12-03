@@ -9,7 +9,7 @@ O jogo segue [versionamento semântico](https://semver.org/lang/pt-BR/): `MAIOR.
 
 A versão aparece no menu inicial e fica em `GAME_VERSION`, no topo do `dist/game.js`.
 
-## [1.6.0] - 2026-12-03
+## [1.7.0] - 2026-12-03
 
 ### Agachar
 - Segura Ctrl pra agachar, ou aperta C sem estar correndo pra alternar (correndo, o C continua dando slide).
@@ -24,6 +24,35 @@ A versão aparece no menu inicial e fica em `GAME_VERSION`, no topo do `dist/gam
 - Nos últimos 0,09 s é PARRY PERFEITO: a explosão é quase o dobro mais forte.
 - Errar o tempo deixa o parry 0,6 s sem uso, então não dá pra ficar apertando sem parar. Cada cuspe rebatido dá +15 pontos.
 - Os cuspes da Naja Rainha não dá pra rebater.
+
+## [1.6.0] - 2026-12-03
+
+### Grade do portão do castelo
+- A Alavanca do Lustre virou a **Alavanca do Portão**, na parede do vestíbulo (750 pontos, uma vez por onda). Ela baixa uma grade de ferro no portão por 40 s.
+- Com a grade baixada, as cobras da vila ficam do lado de fora (não são mais teleportadas pra dentro) e nenhuma cobra nova nasce: tu luta só com as que já estão no castelo. Puxar de novo ergue a grade antes do tempo.
+- O lustre do Salão Nobre ficou só como enfeite e luz.
+
+### Biblioteca vira prova de verdade
+- O puzzle do grimório agora começa no púlpito (E), como as outras provas. Ao começar, as cobras da vila recuam e voltam depois.
+- 60 s pra acertar as três placas, sem sair da Biblioteca por mais de 5 s. Os símbolos ficam embaralhados até abrir o grimório.
+
+### Oferenda da Capela mais difícil
+- O círculo anda: a cada 7 a 11 s ele escorre pra outro canto da Capela. Uma marca vermelha pisca no lugar novo 2,5 s antes.
+- Chuva de sangue cai em cima do círculo de tempos em tempos, então tu precisa sair e voltar.
+- Vampira dentro do círculo bebe a oferenda e o cálice esvazia: mata elas.
+- Enche em 22 s parado no círculo (antes 16 s) e esvazia mais rápido fora dele. Abate perto do círculo vale +5 (antes +8 em qualquer lugar da Capela).
+
+### Relíquias e adaga
+- Cada relíquia mostra a faixa pixelada de recompensa (a mesma das bebidas) dizendo o que tu ganhou.
+- Na Caçada do Arsenal, um aviso explica que as cobras que surgem na sala são guardas da prova.
+- A Adaga do Drácula tem golpe próprio: arma por cima do ombro e varre a tela da direita pra esquerda com rastro carmesim, com a câmera girando junto.
+
+### Condessa mais dura
+- A vida subiu de 8x para 12x a de uma vampira.
+- No escuro ela só sente 35% do dano, e cada intervalo de 0,3 s tem um teto de dano (2% da vida no escuro, 8% com a lanterna nela). Um tiro de escopeta com Pack-a-Punch não derruba mais ela de uma vez.
+
+### Balanceamento
+- Pack-a-Punch custa 4500 (antes 3500).
 
 ## [1.5.1] - 2026-12-03
 
