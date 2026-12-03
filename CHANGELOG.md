@@ -9,6 +9,12 @@ O jogo segue [versionamento semântico](https://semver.org/lang/pt-BR/): `MAIOR.
 
 A versão aparece no menu inicial e fica em `GAME_VERSION`, no topo do `dist/game.js`.
 
+## [1.5.1] - 2026-12-03
+
+### Modo demo com pontos infinitos
+- Com o modo demo ligado, os pontos não acabam: o placar mostra ∞ e toda compra (portões, caixa, bebidas, Pack-a-Punch, castelo) sai de graça, porque o saldo volta ao máximo logo depois.
+- Desligar o demo no meio da partida volta os pontos para 500.
+
 ## [1.5.0] - 2026-12-03
 
 ### Castelo da Vigília: rework completo ("A Noite do Conde")
