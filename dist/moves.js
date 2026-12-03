@@ -23,10 +23,17 @@ function crouchKey(){
  if(sprintHeld||dashTime>0){slide();return}
  if(mode==='live'&&onGround)setCrouchToggle(!crouchToggle);
 }
-// Fora da tela cheia o navegador reserva Ctrl+W (fecha a aba). Na tela cheia dá pra travar o teclado.
+// Ctrl+W: o navegador fecha a aba antes do jogo ver a tecla. Durante a partida ele pergunta antes
+// de fechar (rede de segurança, todos os navegadores). Se o jogador entrar em tela cheia por conta
+// própria, o teclado fica travado (Chrome/Edge) e aí Ctrl+W nem chega a fechar.
+const keyProtectOn=()=>{try{return HissUI.cfg().protectKeys!==false}catch{return true}};
 function lockGameKeys(){
- try{if(document.fullscreenElement&&navigator.keyboard?.lock)navigator.keyboard.lock(['KeyW','KeyA','KeyS','KeyD','KeyQ','ControlLeft','ControlRight','Escape']).catch(()=>{})}catch{}
+ try{if(document.fullscreenElement&&navigator.keyboard?.lock)navigator.keyboard.lock().catch(()=>{})}catch{}
 }
+window.addEventListener('beforeunload',e=>{
+ if(!keyProtectOn()||(mode!=='live'&&mode!=='paused'))return;
+ e.preventDefault();e.returnValue='';
+});
 
 // ---------- Parry ----------
 // Q rebate os cuspes da Cuspidora. Só funciona no fim do voo do cuspe (últimos 0,22 s, já perto de ti);
