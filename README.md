@@ -9,6 +9,7 @@ Hiss Havoc é um FPS 3D de sobrevivência por ondas. A partida acontece na Vila 
 - Sobrevive às ondas e usa os pontos pra abrir portões, comprar melhorias e sortear armas na caixa surpresa.
 - Explora a vila com a lanterna, pega os power-ups que as cobras derrubam e melhora tua arma no Pack-a-Punch, perto da Capela.
 - Enfrenta a Naja Rainha a cada 10 ondas e a Lua de Sangue na onda 12.
+- Desbloqueia o Castelo da Vigília com um ritual de 50 almas: corredores, alas fechadas, cobras vampiras, a Adaga do Drácula e segredos.
 
 ## Controles
 

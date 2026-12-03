@@ -15,10 +15,11 @@ const HUD_ICONS={
  double:['.........','.........','X..X.XXX.','.XX.....X','..X...XX.','.XX..X...','X..X.XXXX','.........','.........'],
  freeze:['....X....','.X..X..X.','..X.X.X..','...XXX...','XXXXwXXXX','...XXX...','..X.X.X..','.X..X..X.','....X....'],
  ammo:['.X..X..X.','XwXXwXXwX','XXXXXXXXX','XXXXXXXXX','ddXddXddX','XX.XX.XX.','XX.XX.XX.','XX.XX.XX.','XX.XX.XX.'],
+ dagger:['.......wX','......XwX','.....XwX.','....XwX..','.d.XwX...','..dXX....','..XdX....','.X..d....','X........'],
  nuke:['..XX.XX..','.XXX.XXX.','XXXX.XXXX','XXX...XXX','....X....','.........','...XXX...','..XXXXX..','...XXX...']
 };
 // Ícone de cada melhoria (mesmos ids de offers/brews).
-const HUD_PERK_ICON={0:'heart',1:'reload',4:'bullets',5:'bull',6:'revive',7:'stamina',8:'spray',9:'shield',10:'pulse'};
+const HUD_PERK_ICON={0:'heart',1:'reload',4:'bullets',5:'bull',6:'revive',7:'stamina',8:'spray',9:'shield',10:'pulse',11:'dagger'};
 const HUD_POWERS=[
  {key:'insta',icon:'skull',name:'Insta-kill',full:15,color:'#ffd36b'},
  {key:'double',icon:'double',name:'Pontos em dobro',full:30,color:'#ffe066'},
