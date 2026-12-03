@@ -596,6 +596,7 @@ function updateLifeHud(){
  const shown=Math.ceil(hp);
  $('lifeFill').style.width=(hp/maxHP*100)+'%';
  $('lifeText').textContent=shown;
+ if(!$('lifeIcon').firstChild)$('lifeIcon').innerHTML=hudIcon('heart');
  // A barra cresce com a Vitalidade e pisca em vermelho com pouca vida.
  $('arena').style.setProperty('--hp-max',maxHP/100);
  $('arena').classList.toggle('low-hp',hp>0&&hp<=maxHP*.3);
