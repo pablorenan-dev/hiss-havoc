@@ -1,6 +1,6 @@
 'use strict';
 // Versão do jogo (versionamento semântico). Mudou algo? Atualiza aqui e no CHANGELOG.md.
-const GAME_VERSION='1.2.0';
+const GAME_VERSION='1.3.0';
 const $=id=>document.getElementById(id), canvas=$('world'),ctx=canvas.getContext('2d',{alpha:false}),TAU=2*Math.PI;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t;
 let cam={x:0,y:2.25,z:-15,yaw:.035,pitch:-.035},width,height,focal,pixels,depth,weaponDepth,img,cy,sy,cp,sp;
@@ -128,7 +128,7 @@ function nightPass(){
    const n=parseInt(f.color,16),k=f.t/f.life*1.6,radius=f.r*2.8;
    active.push({x:f.x,y:f.y,z:f.z,r2:radius*radius,inv:1/(radius*radius),r:(n>>16&255)/255*k,g:(n>>8&255)/255*k,b:(n&255)/255*k});
  }
- castleLights(active);
+ castleLights(active);goreLights(active);
  const roll=Math.cos(cameraRoll),tilt=Math.sin(cameraRoll),inv=1/focal,hw=width*.5,hh=height*.5,dim=castleDim();
  const ambR=(bloodMoon?.50:.30)*dim,ambG=(bloodMoon?.30:.33)*dim,ambB=(bloodMoon?.32:.44)*dim;
  const fogR=bloodMoon?62:27,fogG=bloodMoon?18:31,fogB=bloodMoon?26:49,density=bloodMoon?.034:.04;
@@ -566,7 +566,7 @@ const guns=[{name:'Pistola',cap:12,damage:1,delay:.23,load:1.12,color:'b78cce'},
 {name:'Pump Shotgun',cap:6,damage:1.24,delay:.66,load:1.8,color:'bf9973',range:21,pellets:5,spread:.029},
 {name:'Metralhadora leve',cap:48,damage:2.8,delay:.135,load:2.85,color:'7f9973'},
 {name:'Besta',cap:1,damage:7,delay:.52,load:.85,color:'d19063',projectile:'bolt',reservePerLoad:8},
-{name:'Bafo de Dragão',cap:50,damage:.5,delay:.075,load:2.25,color:'f08a3c',flame:true,range:6.5},
+{name:'Bafo de Dragão',cap:50,damage:.8,delay:.075,load:2.25,color:'f08a3c',flame:true,range:8},
 {name:'Ceifadora',cap:4,damage:5,delay:.62,load:2.1,color:'c9d3d8',projectile:'saw'}];
 const flameId=10,sawId=11;
 function magazineCapacity(){
@@ -1019,7 +1019,7 @@ function chase(e,dt){
  settle(e,dt);
  if(spawnProgress(e)<1)return;
  e.slow=(e.slow||0)-dt;e.mark=(e.mark||0)-dt;
- if(e.burn>0){e.burn-=dt;if(damage(e,dt*1.6))return}
+ if(e.burn>0){e.burn-=dt;killStyle='fire';const dead=damage(e,dt*(e.burnDps||1.6));killStyle=null;if(dead)return}
  if(freezeTime>0&&!e.boss)return;
  if(e.boss){bossThink(e,dt);return}
 
@@ -1073,7 +1073,7 @@ function parts(e){
 function snake(e){
  if(e.boss){drawBoss(e);return}
  if(e.mist>0){drawMist(e);return}
- const {s,p,h,spine,w,headY}=parts(e),frozen=freezeTime>0&&!e.boss&&(freezeTime>1.4||Math.sin(clock*22)>0),b=frozen?{...breeds[e.type],body:'9fdcf5',belly:'e6f7ff'}:breeds[e.type],rings=[];
+ const {s,p,h,spine,w,headY}=parts(e),frozen=freezeTime>0&&!e.boss&&(freezeTime>1.4||Math.sin(clock*22)>0),b=frozen?{...breeds[e.type],body:'9fdcf5',belly:'e6f7ff'}:e.burn>0?burningLook(e,breeds[e.type]):breeds[e.type],rings=[];
  for(let j=0;j<=13;j++){
    let t=j/13,center=spine(t),next=spine(t+.012),dx=next[0]-center[0],dz=next[2]-center[2],len=Math.hypot(dx,dz)||1;
    let r=(.34*(1-t**1.8)+.014)*s,ring=[];
@@ -1830,7 +1830,7 @@ function flameMuzzle(){
  return {forward,origin:[cam.x+forward[0]*1.05+right[0]*side,cam.y+forward[1]*1.05+lift,cam.z+forward[2]*1.05+right[2]*side]};
 }
 function fireFlame(o){
- const range=packed?9:6.5,cone=packed?.93:.945;
+ const range=packed?11:8,cone=packed?.915:.93;
  const {forward,origin}=flameMuzzle();
  for(let i=0;i<3;i++){
    const jitter=[(Math.random()-.5)*.16,(Math.random()-.5)*.12,(Math.random()-.5)*.16];
@@ -1853,8 +1853,10 @@ function fireFlame(o){
    if(!best)continue;
    burned++;
    const amount=guns[flameId].damage*(packed?1.6:1)*(perks.has(4)?1.5:1);
-   if(damage(enemy,amount,insta>0,false,cam,null))killed++;
-   else enemy.burn=Math.max(enemy.burn||0,packed?3.6:2.4);
+   enemy.burnDps=Math.max(enemy.burnDps||0,(1.2+.25*round)*healthScale(round)*(packed?1.6:1));enemy.burnBlue=packed;
+   killStyle='fire';const dead=damage(enemy,amount,insta>0,false,cam,null);killStyle=null;
+   if(dead)killed++;
+   else enemy.burn=Math.max(enemy.burn||0,packed?5:3.5);
  }
  if(burned){hitFlash=Math.max(hitFlash,.08);$('hitmarker').classList.toggle('critical',false);$('hitmarker').hidden=false}
 }
@@ -2455,7 +2457,7 @@ function retroColors(){
    pixels[i]=(255<<24)|(b<<16)|(g<<8)|r;
  }
 }
-function update(dt){clock+=dt;damageFlash=Math.max(0,damageFlash-dt);hitFlash=Math.max(0,hitFlash-dt);$('hitmarker').hidden=!hitFlash;if(mode!=='live')return;recoverRecoil(dt);updatePunch(dt);animateBox(dt);updateWeaponSwap(dt);updateProjectiles(dt);updateFlames(dt);updateElectricFields(dt);updateMelee(dt);updateDrink(dt);updateDistricts(dt);updateCastle(dt);updateGore(dt);updateToss(dt);for(const puff of smoke)puff.t+=dt;smoke=smoke.filter(puff=>puff.t<puff.life);
+function update(dt){clock+=dt;damageFlash=Math.max(0,damageFlash-dt);hitFlash=Math.max(0,hitFlash-dt);$('hitmarker').hidden=!hitFlash;if(mode!=='live')return;recoverRecoil(dt);updatePunch(dt);animateBox(dt);updateWeaponSwap(dt);updateProjectiles(dt);updateFlames(dt);updateElectricFields(dt);updateMelee(dt);updateDrink(dt);updateDistricts(dt);updateCastle(dt);updateGore(dt);updateToss(dt);updateFire(dt);for(const puff of smoke)puff.t+=dt;smoke=smoke.filter(puff=>puff.t<puff.life);
  for(const drop of blood)drop.t+=dt;
  blood=blood.filter(drop=>drop.t<drop.life);zoom=mix(zoom,aimed&&!drink&&!reloading&&!weaponSwap&&!dashTime&&!slideTime&&!bootTime&&!knifeTime&&!boltCycling()?1:0,Math.min(1,dt*14));let turn=(keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0);cam.yaw+=turn*dt*1.8;const {x,z}=movementInput();let n=Math.hypot(x,z),run=!aimed&&n>.1&&(keys.ShiftLeft||keys.ShiftRight||runTouch)&&stamina>1&&!slideTime&&!dashTime&&onGround;
 stamina=clamp(stamina+(run?-17:dashTime?0:17)*dt,0,maxStamina());$('energy').style.width=(stamina/maxStamina()*100)+'%';let speed=(aimed?2.2:run?6.2:3.45)*(weapon===lmgId?.90:1);
@@ -3827,10 +3829,7 @@ function drawSlideWind(){
 function drawBurning(e){
  const v=parts(e),s=v.s;
  if(coords(v.h)[2]<1.2)return;
- for(let i=0;i<4;i++){
-   const p=i?v.spine(.18+i*.2):v.h,k=(clock*2.6+i*.37+e.phase)%1;
-   blob(p[0]+Math.sin(clock*9+i)*.06*s,p[1]+.18*s+k*.45*s,p[2],.13*s*(1-k),.2*s*(1-k),.13*s*(1-k),k<.35?'ffd25e':k<.7?'ff7a26':'c8402a',6,3);
- }
+ goreBurn(e);
 }
 function drawChestBase(x,z,sink){
    // Old wooden chest with iron corners, feet and a glowing snake carved into the front.

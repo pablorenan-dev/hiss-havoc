@@ -5,7 +5,7 @@
 let corpses=[],gibs=[],motes=[],pools=[],slashMarks=[],killStyle=null,lastGeneric='';
 let knifeFreeze=0,knifeBloody=0;
 const genericDeaths=['flip','thrash','rear'];
-const deathLife={flip:2.3,thrash:2.5,rear:2.7,knife:2.8,ray:1.75,blast:3.6,hole:3.4};
+const deathLife={fire:2.9,flip:2.3,thrash:2.5,rear:2.7,knife:2.8,ray:1.75,blast:3.6,hole:3.4};
 const corpseLimit=10,poolLimit=44;
 const goreRand=(seed,k)=>{const x=Math.sin(seed*127.1+k*311.7)*43758.5453;return x-Math.floor(x)};
 const sub3=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]];
@@ -104,7 +104,7 @@ function addCorpse(e,impact){
    heading:e.heading??view,ph:e.phase||0,wounds:style==='ray'?[]:(e.wounds||[]),style,t:0,life:deathLife[style],s,seed:Math.random(),
    side:Math.random()<.5?-1:1,dirX:dx/d,dirZ:dz/d,vx:0,vz:0};
  c.targetHeading=style==='hole'?view+Math.PI/2*c.side:c.heading;
- const shove={blast:5.5,hole:2.6,knife:1.2,ray:0}[style]??1.4;c.vx=c.dirX*shove;c.vz=c.dirZ*shove;
+ const shove={blast:5.5,hole:2.6,knife:1.2,ray:0,fire:.4}[style]??1.4;c.vx=c.dirX*shove;c.vz=c.dirZ*shove;
  corpses.push(c);if(corpses.length>corpseLimit)corpses.shift();
  const {h,spine}=parts(e),col=breeds[e.type];
  if(style==='knife'){
@@ -127,6 +127,9 @@ function addCorpse(e,impact){
    addPool(c.x+c.dirX*1.8,c.z+c.dirZ*1.8,.7*s,.3);addPool(c.x,c.z,.95*s,.6);
  }else if(style==='ray'){
    playGore('ray');addPool(c.x,c.z,.85*s,1.2,14,'1c2620');
+ }else if(style==='fire'){
+   c.blue=!!e.burnBlue||packed&&weapon===flameId;c.burnDps=e.burnDps||1.6;igniteNeighbors(c);addPool(c.x,c.z,1*s,1.6,16,'1a1412');
+   sound(150,.5,'sawtooth');if(!muted)try{audio??=new AudioContext();noiseBurst(audio.currentTime,.7,'bandpass',1200,300,.16,.5)}catch{}
  }else addPool(c.x,c.z,(style==='thrash'?1.1:.9)*s,style==='rear'?1.2:.5);
 }
 function playGore(kind){
@@ -143,7 +146,7 @@ function playGore(kind){
 }
 const phaseSpeed=c=>{const t=c.t;switch(c.style){
  case 'flip':return t<.5?7:15;case 'thrash':return 27*(1-.82*easeMotion((t-.2)/1.5));case 'rear':return 4;
- case 'knife':return 22*(1-.75*easeMotion(t/1.9));case 'blast':return 24*(1-.55*easeMotion(t/3.2));case 'hole':return 11*(1-easeMotion(t/1.3));default:return 0}};
+ case 'fire':return 20*(1-.8*easeMotion(t/1.8));case 'knife':return 22*(1-.75*easeMotion(t/1.9));case 'blast':return 24*(1-.55*easeMotion(t/3.2));case 'hole':return 11*(1-easeMotion(t/1.3));default:return 0}};
 function corpsePose(c){
  const t=c.t,L=c.life,P={A:0,ph:c.ph,rise:0,rear:0,headB:0,headDrop:0,roll:0,lift:0,from:0,headless:false,shrink:null,glow:null,glow2:null,holeJ:0,headScale:1,sink:easeMotion((t-(L-.6))/.6)*.95};
  switch(c.style){
@@ -158,6 +161,10 @@ function corpsePose(c){
      const up=easeMotion(t/.45),fall=easeMotion((t-.85)/.28);
      P.rear=.85*up*(1-fall);P.rise=1-fall;P.headB=.8*fall;P.headDrop=-.1*fall;
      P.A=.35*(1-fall)+(t>1.13?.45*Math.exp(-(t-1.13)*2)*Math.abs(Math.sin(t*8)):0);break}
+   case 'fire':{ // se contorce pegando fogo, vira carvão do rabo pra cabeça e esfarela em cinza
+     const crumble=easeMotion((t-2.0)/.55);
+     P.rise=.8*(1-easeMotion(t/.9));P.A=1.9*(1-easeMotion(t/1.6))+.08;P.headDrop=-.2*Math.abs(Math.sin(t*10))*(1-easeMotion(t/1.4));
+     P.char=easeMotion(t/1.7);P.sink=0;P.shrink=crumble>0?()=>1-crumble:null;P.headScale=1-crumble;break}
    case 'knife':
      P.headless=true;P.rise=.9*(1-easeMotion(t/.6));P.A=1.8*(1-easeMotion(t/1.9))+.1;break;
    case 'ray':{ // brilha, flutua e se desfaz do rabo pra cabeça
@@ -175,6 +182,7 @@ function corpsePose(c){
 function ringColor(c,P,i,j){
  const look=breeds[c.type];
  if(P.glow)return i>4?P.glow2:P.glow;
+ if(P.char){const ch=clamp(P.char*1.7-(1-j/13)*.7,0,1);if(ch>.55&&(i*3+j+((clock*7+c.seed*9)|0))%6===0)return c.blue?'7fd8ff':'ff7a2a';return mixHex(i>4?look.belly:look.body,charHex,ch)}
  if(i>4)return look.belly;
  if(c.type===4&&(j+i)%4===0)return '263a2b';
  if(c.type===vampId&&(j+i)%4===0)return '4a1630';
@@ -224,10 +232,11 @@ function drawCorpse(c){
    const at=(a,y,b)=>{const y2=y*pc-b*ps,b2=y*ps+b*pc;return [hd.x+(a*yc+b2*ys)*s,hy+y2*s,hd.z+(-a*ys+b2*yc)*s]};
    drawDeadHead(c,P,at,1,true);
  }
- if(!P.glow&&c.wounds.length)paintWounds(c.wounds,s,spine,headAt,P.roll,P.from,P.shrink,false);
+ if(c.style==='fire'&&c.t<1.9){const pts=[];for(let i=0;i<6;i++)pts.push(spine(i*.17));if(headAt)pts.push(headAt(0,0,0));fireTongues(pts,s,1.35*(1-easeMotion((c.t-1.2)/.7)),c.seed*5,c.blue)}
+ if(!P.glow&&!P.char&&c.wounds.length)paintWounds(c.wounds,s,spine,headAt,P.roll,P.from,P.shrink,false);
 }
 function drawDeadHead(c,P,at,k,severed=false){
- const s=c.s,look=breeds[c.type],col=P.glow??look.body,C=at(0,0,0);
+ const s=c.s,look=breeds[c.type],col=P.glow??(P.char?mixHex(look.body,charHex,clamp(P.char*1.7-.7,0,1)):look.body),C=at(0,0,0);
  blob(...C,.6*s*k,.45*s*k,.55*s*k,col,12,6);
  const feat=(a,y,b,rx,ry,rz,color)=>blob(...at(a,y,b),rx*s*k,ry*s*k,rz*s*k,color,8,4);
  for(const side of [-1,1]){
@@ -417,4 +426,56 @@ function grenadeBlast(b,radius){
  fx.push({x:b.x,y:y+.08,z:b.z,t:.35,life:.35,r:radius*.7,color:'e7c9a1',ring:true});
  const d=Math.hypot(b.x-cam.x,b.z-cam.z);if(d<14)addPunch(.05*(1-d/14),(Math.random()-.5)*.05,.04*(1-d/14));
  if(!muted)try{audio??=new AudioContext();const t=audio.currentTime;thump(t,90,30,.55,.5);noiseBurst(t,.6,'lowpass',1800,90,.4,.7)}catch{}
+}
+
+// ---- Fogo: cobra pegando fogo mais visível e morte especial do Bafo de Dragão (1.3.0) ----
+const charHex='231b18';
+function mixHex(a,b,t){
+ const x=parseInt(a,16),y=parseInt(b,16),m=(s)=>Math.round(((x>>s)&255)+(((y>>s)&255)-((x>>s)&255))*t);
+ return ((m(16)<<16)|(m(8)<<8)|m(0)).toString(16).padStart(6,'0');
+}
+const flameShades=[['fff3b0','ffd25e','ff9a2e','e8541e','8a2a16'],['f0fdff','a8ecff','5fb4ff','3d63e8','2a3270']];
+// Línguas de fogo subindo de cada ponto: casca vermelha alta, miolo amarelo e uma faísca.
+function fireTongues(points,s,power,seed,blue=false){
+ const pal=flameShades[blue?1:0];
+ for(const [i,p] of points.entries()){
+   for(let layer=0;layer<2;layer++){
+     const k=(clock*(2.6+layer*.9)+i*.37+layer*.5+seed)%1,fade=1-k,w=(layer?.15:.25)*s*power*(.35+.65*fade),h=(layer?.34:.52)*s*power*(.55+.45*fade);
+     const sway=Math.sin(clock*11+i*1.9+layer)*.07*s;
+     blob(p[0]+sway,p[1]+.2*s+k*.85*s*power,p[2]+Math.cos(clock*9+i)*.04*s,w,h,w,layer?pal[k<.45?0:1]:pal[Math.min(4,1+Math.floor(k*4))],6,3);
+   }
+ }
+}
+function goreBurn(e){
+ const v=parts(e),s=v.s;
+ if(coords(v.h)[2]<1.2)return;
+ fireTongues([v.h,v.spine(.08),v.spine(.22),v.spine(.38),v.spine(.55),v.spine(.72),v.spine(.88)],s,1.15,e.phase,e.burnBlue);
+}
+function burningLook(e,b){return {...b,body:mixHex(b.body,'d4561e',.38+.18*Math.sin(clock*13+e.phase)),belly:mixHex(b.belly,'ffb347',.3)}}
+function igniteNeighbors(c){
+ for(const e of mobs){if(e.boss||spawnProgress(e)<1)continue;if(Math.hypot(e.x-c.x,e.z-c.z)<2.4){e.burn=Math.max(e.burn||0,2);e.burnDps=Math.max(e.burnDps||0,c.burnDps||1.6);e.burnBlue||=c.blue}}
+}
+function goreLights(active){
+ let n=0;
+ for(const e of mobs){if(!(e.burn>0)||n>=6)continue;n++;const k=.75+.3*Math.sin(clock*17+e.phase*3);active.push({x:e.x,y:(e.y??floorHeight(e.x,e.z))+.8,z:e.z,r2:9,inv:1/9,r:(e.burnBlue?.35:1.15)*k,g:(e.burnBlue?.6:.5)*k,b:(e.burnBlue?1.1:.12)*k})}
+ for(const c of corpses){if(c.style!=='fire'||c.t>2.1||n>=9)continue;n++;const k=(1-c.t/2.1)*(.9+.3*Math.sin(clock*19+c.seed*7));active.push({x:c.x,y:c.y+.7,z:c.z,r2:11,inv:1/11,r:(c.blue?.35:1.3)*k,g:(c.blue?.6:.55)*k,b:(c.blue?1.2:.14)*k})}
+}
+function updateFire(dt){
+ for(const e of mobs){
+   if(!(e.burn>0)||Math.random()>.5)continue;
+   const v=parts(e),p=v.spine(Math.random()*.8);
+   motes.push({x:p[0],y:p[1]+.4*v.s,z:p[2],vx:(Math.random()-.5)*.4,vy:.8+Math.random(),vz:(Math.random()-.5)*.4,t:0,life:.5+Math.random()*.4,size:.04,color:Math.random()<.5?'ffb347':'ffe08a',grav:-.5});
+   if(Math.random()<.25)motes.push({x:p[0],y:p[1]+1.1*v.s,z:p[2],vx:0,vy:.6,vz:0,t:0,life:.9,size:.07+Math.random()*.05,color:'6a6464',grav:-.25});
+ }
+ for(const c of corpses){
+   if(c.style!=='fire')continue;
+   if(c.t<1.9&&Math.random()<.7){const a=Math.random(),q=[c.x+Math.sin(c.heading)*(.22-3.25*a)*c.s,c.y+.4,c.z+Math.cos(c.heading)*(.22-3.25*a)*c.s];
+     motes.push({x:q[0],y:q[1]+.7,z:q[2],vx:(Math.random()-.5)*.3,vy:.7,vz:(Math.random()-.5)*.3,t:0,life:1.1,size:.08+Math.random()*.06,color:Math.random()<.5?'5a5454':'726c6c',grav:-.2})}
+   if(!c.crumbled&&c.t>=2.0){
+     c.crumbled=true;
+     for(let i=0;i<9;i++){const a=Math.random(),d=(.22-3.25*a)*c.s;addGib(c.x+Math.sin(c.heading)*d+(Math.random()-.5)*.3,c.y+.25,c.z+Math.cos(c.heading)*d+(Math.random()-.5)*.3,(Math.random()-.5)*1.2,.8+Math.random(),(Math.random()-.5)*1.2,(.07+Math.random()*.07)*c.s,i%3?'2a2220':'443a35')}
+     for(let i=0;i<8;i++)motes.push({x:c.x+(Math.random()-.5)*2,y:c.y+.3,z:c.z+(Math.random()-.5)*2,vx:0,vy:.5+Math.random()*.5,vz:0,t:0,life:1.4,size:.1+Math.random()*.08,color:'7a7474',grav:-.15});
+     if(!muted)try{audio??=new AudioContext();noiseBurst(audio.currentTime,.4,'lowpass',900,150,.18,.6)}catch{}
+   }
+ }
 }
