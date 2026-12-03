@@ -1,4 +1,6 @@
 'use strict';
+// Versão do jogo (versionamento semântico). Mudou algo? Atualiza aqui e no CHANGELOG.md.
+const GAME_VERSION='1.0.0';
 const $=id=>document.getElementById(id), canvas=$('world'),ctx=canvas.getContext('2d',{alpha:false}),TAU=2*Math.PI;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t;
 let cam={x:0,y:2.25,z:-15,yaw:.035,pitch:-.035},width,height,focal,pixels,depth,weaponDepth,img,cy,sy,cp,sp;
@@ -491,7 +493,7 @@ const offers=[
  {name:'Granadas de pulso',cost:1500,desc:'Mais dano em área, desacelera as cobras e aumenta a capacidade para cinco.'}
 ];
 let boxDraw=null,boostLanding=false,chestSite=null;
-const specials=['Queima por dois segundos','Ralentiza a cobra atingida','Onda de choque empurra cobras próximas','Perfura uma segunda cobra','Perfura até cinco cobras e marca as sobreviventes','Explosão de plasma ampliada','Restaura 8 de vida em eliminações','Chumbo pesado desacelera os alvos','Estabiliza o recuo em 35%','Campo elétrico maior, com um pulso a mais','Chama azul com mais alcance e queimadura mais longa','Serras maiores que ricocheteiam cinco vezes'];
+const specials=['Queima por dois segundos','Ralentiza a cobra atingida','Onda de choque empurra cobras próximas','Perfura uma segunda cobra','Perfura até cinco cobras e marca as sobreviventes','Explosão de plasma ampliada','Atravessa até três cobras e restaura 8 de vida em eliminações','Chumbo pesado desacelera os alvos','Estabiliza o recuo em 35%','Campo elétrico maior, com um pulso a mais','Chama azul com mais alcance e queimadura mais longa','Serras maiores que ricocheteiam cinco vezes'];
 let reserve=36,packed=false,insta=0,drops=[],kills=0;
 // Power-ups das cobras: timers globais e o último tipo sorteado.
 let doublePoints=0,freezeTime=0,nukeFlash=0,lastDropKind='';
@@ -560,7 +562,7 @@ function recoverRecoil(dt){
 const guns=[{name:'Pistola',cap:12,damage:1,delay:.23,load:1.12,color:'b78cce'},{name:'Submetralhadora',cap:24,damage:2,delay:.13,load:1.35,color:'78c9a7'},{name:'Boomstick',cap:4,damage:2,delay:.63,load:1.55,color:'ed939b'},{name:'Carabina',cap:18,damage:4,delay:.19,load:1.26,color:'a587eb'},
 {name:'Sniper',cap:5,damage:8,delay:.92,load:1.8,color:'7cb9c5'},
 {name:'Raygun',cap:10,damage:3,delay:.40,load:1.68,color:'65fdb1'},
-{name:'Revólver',cap:6,damage:3.5,delay:.41,load:1.55,color:'e4ab6d'},
+{name:'Revólver',cap:6,damage:5,delay:.38,load:1.45,color:'e4ab6d'},
 {name:'Pump Shotgun',cap:6,damage:1.24,delay:.66,load:1.8,color:'bf9973',range:21,pellets:5,spread:.029},
 {name:'Metralhadora leve',cap:48,damage:2.8,delay:.135,load:2.85,color:'7f9973'},
 {name:'Besta',cap:1,damage:7,delay:.52,load:.85,color:'d19063',projectile:'bolt',reservePerLoad:8},
@@ -571,7 +573,7 @@ function magazineCapacity(){
  const base=guns[weapon].cap;
  return packed?Math.ceil(base*1.5):base;
 }
-let mode='intro',round=1,points=500,hp=100,stamina=100,weapon=0,ammo=12,grenades=2,clock=0,walk=0,step=0,inv=0,kick=0,cool=0,reloading=0,announcement=0,interlude=0,held=false,muted=false,audio,near=null,keys={},stick={x:0,z:0},runTouch=false,drag=null,touchFire=false,spawnLeft=0,spawnDelay=0;
+let mode='intro',round=1,points=500,hp=100,stamina=100,weapon=0,ammo=12,grenades=2,clock=0,walk=0,step=0,inv=0,kick=0,cool=0,reloading=0,pumpLoad=null,announcement=0,interlude=0,held=false,muted=false,audio,near=null,keys={},stick={x:0,z:0},runTouch=false,drag=null,touchFire=false,spawnLeft=0,spawnDelay=0;
 let aimed=false,zoom=0,venom=[];
 let mobs=[],bombs=[],fx=[];function sound(f,d,w='sine'){if(muted)return;try{audio??=new AudioContext();let o=audio.createOscillator(),g=audio.createGain();o.type=w;o.frequency.setValueAtTime(f,audio.currentTime);o.frequency.exponentialRampToValueAtTime(f*.45,audio.currentTime+d);g.gain.setValueAtTime(.055,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+d);o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+d)}catch{}}
 function tell(s,t=1.6){$('notice').textContent=s;announcement=t}
@@ -597,9 +599,9 @@ function recoverHealth(dt){
 }
 function hud(){
  renderPerkHud();
-$('wave').textContent=String(round).padStart(2,'0');$('score').textContent=points.toLocaleString('pt-BR');updateLifeHud();for(let i=0;i<3;i++){$('slot'+i).hidden=i>=slotLimit();$('slot'+i).innerHTML='<kbd>'+(i+1)+'</kbd>'+(i===active?guns[weapon].name:slots[i]?guns[slots[i].weapon].name:'Vazio');$('slot'+i).setAttribute('aria-pressed',String(active===i))}$('weapon').textContent=guns[weapon].name.toUpperCase()+(packed?' ★':'');$('ammo').innerHTML=(reloading?'··':ammo)+'<i>/ '+reserve+'</i>';$('ammo').classList.toggle('empty',!reloading&&ammo===0);$('ammo').classList.toggle('low',!reloading&&ammo>0&&ammo<=magazineCapacity()*.25);$('bombs').innerHTML=hudIcon(perks.has(grenadeId)?'pulse':'grenade')+'<b>×'+grenades+'</b>';$('bombs').title=perks.has(grenadeId)?'Granadas de pulso':'Granadas';renderPowerHud()}
+$('wave').textContent=String(round).padStart(2,'0');$('score').textContent=points.toLocaleString('pt-BR');updateLifeHud();for(let i=0;i<3;i++){$('slot'+i).hidden=i>=slotLimit();$('slot'+i).innerHTML='<kbd>'+(i+1)+'</kbd>'+(i===active?guns[weapon].name:slots[i]?guns[slots[i].weapon].name:'Vazio');$('slot'+i).setAttribute('aria-pressed',String(active===i))}$('weapon').textContent=guns[weapon].name.toUpperCase()+(packed?' ★':'');$('ammo').innerHTML=(reloading&&!pumpLoad?'··':ammo)+'<i>/ '+reserve+'</i>';$('ammo').classList.toggle('empty',(!reloading||pumpLoad)&&ammo===0);$('ammo').classList.toggle('low',!reloading&&ammo>0&&ammo<=magazineCapacity()*.25);$('bombs').innerHTML=hudIcon(perks.has(grenadeId)?'pulse':'grenade')+'<b>×'+grenades+'</b>';$('bombs').title=perks.has(grenadeId)?'Granadas de pulso':'Granadas';renderPowerHud()}
 function setMode(m){mode=m;document.body.dataset.state=m;aimed=false;zoom=0;document.querySelector('[data-act=aim]').setAttribute('aria-pressed','false');$('headline').innerHTML=m==='paused'?'PAUSA':m==='over'?'FIM DE<br><em>JOGO</em>':'HISS<br><em>HAVOC</em>';$('summary').textContent=m==='over'?'Tu chegou à onda '+round+'.':m==='paused'?'Partida pausada na onda '+round+'.':'Sobrevive às ondas de cobras gigantes pelas ruas da vila.';held=touchFire=runTouch=jumpTouch=false;document.querySelector('[data-act=run]').setAttribute('aria-pressed','false');keys={};stick={x:0,z:0};$('go').hidden=m==='live';$('touch').classList.toggle('live',m==='live');$('arena').classList.toggle('livearena',m==='live');$('go').textContent=m==='over'?'↻  JOGAR DE NOVO':m==='paused'?'▶  CONTINUAR':'▶  JOGAR';if(m!=='live'){stopReloadSound();if(document.pointerLockElement)document.exitPointerLock();$('use').style.display='none'}}
-function reset(){stopReloadSound();resetDistricts();weaponSwap=null;reloadTotal=0;dashTime=dashCooldown=dashBlend=dashSpeed=queuedJump=hopGrace=0;onGround=true;regenDelay=0;antiCreeperCharges=0;$('spray-effect').classList.remove('active');$('reviveEffect').classList.remove('active');$('arena').classList.remove('reviving');$('perkIntro').classList.remove('active');drink=null;knifeTime=bootTime=bootFreeze=0;Object.assign(punch,{p:0,vp:0,r:0,vr:0,f:0,vf:0});swayX=swayY=viewFov=0;slideTime=slideCooldown=slideBlend=slideX=slideZ=slideSpeed=0;boxDraw=null;if(chestSite&&boxSiteIndex!==0)moveChest(0);boxRolls=0;boostLanding=false;$('pickup').className='';velocityX=velocityZ=jumpHeight=jumpSpeed=landing=cameraRoll=sprintBlend=turnLean=0;recoilX=recoilZ=sprayIndex=0;lastShot=-Infinity;lastShotWeapon=-1;smoke=[];flames=[];blood=[];projectiles=[];embers=[];roundDrops=dryKills=0;electricFields=[];Object.assign(cam,{x:0,y:1.8,z:-15,yaw:0,pitch:.035});round=1;points=500;reserve=36;packed=false;insta=kills=0;drops=[];doublePoints=freezeTime=nukeFlash=0;lastDropKind='';maxHP=hp=100;damageFlash=hitFlash=0;perks.clear();active=0;slots=[{weapon:0,ammo:12},null];weapon=0;ammo=12;grenades=2;stamina=100;walk=step=inv=cool=reloading=interlude=0;mobs=[];bombs=[];venom=[];fx=[];bossWaves=[];bossPending=0;bossesSlain=0;bossKnock=null;resetCastle();beginRound();hud()}
+function reset(){stopReloadSound();$('slashes')?.replaceChildren();pumpLoad=null;resetDistricts();weaponSwap=null;reloadTotal=0;dashTime=dashCooldown=dashBlend=dashSpeed=queuedJump=hopGrace=0;onGround=true;regenDelay=0;antiCreeperCharges=0;$('spray-effect').classList.remove('active');$('reviveEffect').classList.remove('active');$('arena').classList.remove('reviving');$('perkIntro').classList.remove('active');drink=null;knifeTime=bootTime=bootFreeze=0;Object.assign(punch,{p:0,vp:0,r:0,vr:0,f:0,vf:0});swayX=swayY=viewFov=0;slideTime=slideCooldown=slideBlend=slideX=slideZ=slideSpeed=0;boxDraw=null;if(chestSite&&boxSiteIndex!==0)moveChest(0);boxRolls=0;boostLanding=false;$('pickup').className='';velocityX=velocityZ=jumpHeight=jumpSpeed=landing=cameraRoll=sprintBlend=turnLean=0;recoilX=recoilZ=sprayIndex=0;lastShot=-Infinity;lastShotWeapon=-1;smoke=[];flames=[];blood=[];projectiles=[];embers=[];roundDrops=dryKills=0;electricFields=[];Object.assign(cam,{x:0,y:1.8,z:-15,yaw:0,pitch:.035});round=1;points=500;reserve=36;packed=false;insta=kills=0;drops=[];doublePoints=freezeTime=nukeFlash=0;lastDropKind='';maxHP=hp=100;damageFlash=hitFlash=0;perks.clear();active=0;slots=[{weapon:0,ammo:12},null];weapon=0;ammo=12;grenades=2;stamina=100;walk=step=inv=cool=reloading=interlude=0;mobs=[];bombs=[];venom=[];fx=[];bossWaves=[];bossPending=0;bossesSlain=0;bossKnock=null;resetCastle();beginRound();hud()}
 function beginRound(){
  bloodMoon=round===bloodMoonRound;redWave=isRedWave(round)&&!bossRound(round);
  spawnLeft=redWave?Math.round(5+round*.75):Math.round(6+round*3.6+round*round*.08)+(bloodMoon?10:0);
@@ -872,7 +874,30 @@ function slither(enemy,tx,tz,speed,dt){
  move(enemy,dx*advance*(1-effort*.45),dz*advance*(1-effort*.45),.40);
  enemy.phase+=dt*speed*3.4*(1+effort*.9);
 }
-function wound(message,amount=32){if(inv>0||mode!=='live')return;if(demoMode){damageFlash=.15;inv=.75;sound(98,.1,'triangle');return}regenDelay=5.5;hp=Math.max(0,hp-amount*woundScale(round)*(perks.has(vestId)?.75:1));damageFlash=.46;inv=.75;sound(98,.19,'triangle');hud();tell(message,.8);if(!hp&&perks.delete(6)){hp=Math.ceil(maxHP*.65);inv=3;hud();tell('REVIVE · DE VOLTA',2);
+// Rasgos de garra na tela a cada dano: 3 ou 4 cortes irregulares que aparecem num golpe e somem.
+function addSlash(amount=32){
+ const box=$('slashes');if(!box)return;
+ while(box.children.length>3)box.firstChild.remove();
+ const claws=amount>=45?4:3,r=(a,b)=>a+Math.random()*(b-a);let body='';
+ for(let c=0;c<claws;c++){
+   const y0=12+c*(36/(claws-1))+r(-3,3),bend=r(-6,6),W=r(5.5,8.5),top=[],bot=[],inner=[];
+   for(let i=0;i<=14;i++){
+     const t=i/14,x=4+t*92+r(-.6,.6),y=y0+bend*Math.sin(Math.PI*t)+(t-.5)*r(4,8),w=W*Math.sin(Math.PI*Math.min(1,t*1.15))**.7*(.75+Math.random()*.4)+.15;
+     top.push([x,y-w/2]);bot.unshift([x,y+w/2]);inner.push([x,y-w*.12],[x,y+w*.12]);
+   }
+   const pts=a=>a.map(([x,y])=>x.toFixed(1)+','+y.toFixed(1)).join(' ');
+   body+='<polygon points="'+pts([...top,...bot])+'" fill="#4a0007" opacity=".92"/>';
+   body+='<polygon points="'+pts([...top.map(([x,y])=>[x,y+.7]),...bot.map(([x,y])=>[x,y-.7])])+'" fill="#b3121f"/>';
+   body+='<polyline points="'+pts(top.map(([x,y],i)=>[x,(y+bot[bot.length-1-i][1])/2]))+'" fill="none" stroke="#ff6b5e" stroke-width=".7" opacity=".8"/>';
+   for(let d=0;d<2;d++){const x=r(25,80),y=y0+bend*Math.sin(Math.PI*(x-4)/92)+2,l=r(3,9);body+='<path d="M'+x.toFixed(1)+' '+y.toFixed(1)+'q.9 '+(l*.6).toFixed(1)+' 0 '+l.toFixed(1)+'" stroke="#8d0b16" stroke-width="1.1" fill="none" stroke-linecap="round"/>'}
+ }
+ const el=document.createElementNS('http://www.w3.org/2000/svg','svg');
+ el.setAttribute('viewBox','0 0 100 60');el.setAttribute('aria-hidden','true');el.innerHTML=body;
+ el.style.left=r(22,78)+'%';el.style.top=r(25,72)+'%';el.style.setProperty('--rot',r(-50,50).toFixed(0)+'deg');
+ el.addEventListener('animationend',()=>el.remove());
+ box.appendChild(el);
+}
+function wound(message,amount=32){if(inv>0||mode!=='live')return;if(demoMode){damageFlash=.15;inv=.75;sound(98,.1,'triangle');addSlash(amount);return}regenDelay=5.5;hp=Math.max(0,hp-amount*woundScale(round)*(perks.has(vestId)?.75:1));damageFlash=.46;inv=.75;sound(98,.19,'triangle');addSlash(amount);hud();tell(message,.8);if(!hp&&perks.delete(6)){hp=Math.ceil(maxHP*.65);inv=3;hud();tell('REVIVE · DE VOLTA',2);
  playRevive();return}if(!hp){setMode('over');tell('Fim de jogo · Onda '+round,999)}}
 // Ground hazards reach only as high as their radius, using the closest point on the player.
 function hazardDistance(x,y,z){
@@ -1094,7 +1119,7 @@ function summonBoss(){
    const maxHp=bossMaxHP(round);
    mobs.push({x:point.x,z:point.z,type:0,boss:true,hp:maxHp,maxHp,phase:0,spit:99,spawnAt:clock,
      heading:Math.atan2(cam.x-point.x,cam.z-point.z),act:'move',actT:0,phaseSeen:1,lunge:0,dip:0,sink:0,hurt:0,
-     cdStrike:1.5,cdSlam:3,cdSpit:3,cdBurrow:9});
+     cdStrike:1.5,cdSlam:3,cdSpit:3,cdBurrow:9,ammoCd:8});
    fx.push({x:point.x,y:floorHeight(point.x,point.z)+.08,z:point.z,t:1.2,life:1.2,r:6,color:'d8b46a',ring:true});
    tell('A NAJA RAINHA DESPERTOU',3.2);
    bossRoar();
@@ -1127,11 +1152,32 @@ function bossGlob(e,i){
  venom.push({src,x,z,t:0,duration:clamp(Math.hypot(x-src[0],z-src[2])/9,.85,1.65)});
  sound(330-i*25,.16,'triangle');
 }
+// Munição arriscada: com pouca bala, a Rainha derruba uma caixa de munição colada no corpo dela.
+function bossAmmo(e,dt){
+ if(e.act==='under'||e.act==='sink'||drops.some(d=>d.bossAmmo))return;
+ const left=ammo+reserve,low=left<magazineCapacity()*2.5;
+ if(!low)return;
+ if(left===0)e.ammoCd=Math.min(e.ammoCd,3);
+ if((e.ammoCd-=dt)>0)return;
+ const y=floorHeight(e.x,e.z),start=Math.atan2(cam.x-e.x,cam.z-e.z)+Math.PI*.5;
+ for(let i=0;i<10;i++){
+   const a=start+i*TAU/10,r=3.4+Math.random(),x=e.x+Math.sin(a)*r,z=e.z+Math.cos(a)*r;
+   if(blocked(x,z,.5)||Math.abs(floorHeight(x,z)-y)>.3)continue;
+   drops.push({x,z,time:14,kind:'ammo',bossAmmo:true});
+   e.ammoCd=20;
+   fx.push({x,y:y+.1,z,t:.7,life:.7,r:1.6,color:'89efa1',ring:true});
+   tell('A RAINHA DERRUBOU MUNIÇÃO · PEGA SE TIVER CORAGEM',2.6);
+   sound(1320,.09,'triangle');sound(660,.25,'triangle');
+   return;
+ }
+ e.ammoCd=1;
+}
 function bossThink(e,dt){
  e.shove=0;e.hurt=Math.max(0,e.hurt-dt);
  const dx=cam.x-e.x,dz=cam.z-e.z,dist=Math.hypot(dx,dz)||.01,phase=bossPhase(e),pace=phase===3?.62:phase===2?.8:1;
  if(phase>e.phaseSeen&&e.act!=='under'&&e.act!=='sink'){e.phaseSeen=phase;bossEnrage(e,phase);return}
  for(const k of ['cdStrike','cdSlam','cdSpit','cdBurrow'])e[k]=Math.max(0,e[k]-dt);
+ bossAmmo(e,dt);
  e.actT-=dt;
  const face=k=>{e.heading=turnTo(e.heading??0,Math.atan2(dx,dz),dt*k)};
  const settleHead=k=>{e.lunge=mix(e.lunge,0,Math.min(1,dt*k));e.dip=mix(e.dip,0,Math.min(1,dt*k))};
@@ -1193,9 +1239,9 @@ function damageBoss(e,qty,instant,impact){
  e.hp-=demoMode?e.hp:qty*.65*(instant?2.5:1)*(e.mark>0?1.32:1);e.hurt=.1;
  if(e.hp>0)return false;
  mobs.splice(mobs.indexOf(e),1);bossesSlain++;kills++;
- const reward=(2000+800*(bossesSlain-1))*pointScale();points+=reward;
+ const reward=(5000+2500*(bossesSlain-1))*pointScale();points+=reward;
  hp=maxHP;grenades=grenadeLimit();
- drops.push({x:e.x+1.2,z:e.z,time:30,kind:'insta'},{x:e.x-1.2,z:e.z,time:30,kind:'ammo'});
+ drops.push({x:e.x+1.2,z:e.z,time:30,kind:'insta'},{x:e.x-1.2,z:e.z,time:30,kind:'ammo'},{x:e.x,z:e.z+1.2,time:30,kind:'double'});
  const y=floorHeight(e.x,e.z);
  for(let i=0;i<5;i++)fx.push({x:e.x+Math.sin(i*1.3)*1.4,y:y+1+i*.7,z:e.z+Math.cos(i*1.3)*1.4,t:.5+i*.12,life:.5+i*.12,r:1.6,color:i%2?'f6c85a':'ff8b5c',plasma:true});
  fx.push({x:e.x,y:y+.1,z:e.z,t:1,life:1,r:9,color:'f6c85a',ring:true});
@@ -1347,7 +1393,7 @@ function collectDrop(drop){
 // A short crack over a filtered noise tail and a low body layer.
 const gunSampleNames=['pistol','smg','boomstick','carbine','sniper',null,'revolver','pump'];
 const gunSamples=Array.from({length:gunSampleNames.length},()=>[]);
-const sampleGainByWeapon=[.58,.47,.81,.63,.76,.46,.80,.70,.71];
+const sampleGainByWeapon=[.58,.47,.81,.63,.80,.46,.92,.70,.71];
 let sampleLoadStarted=false,shotBus,pumpSample,reloadVoice;
 const reloadSamples={};
 function loadGunSamples(){
@@ -1430,18 +1476,107 @@ function playShot(){
  if(!sampleLoadStarted)loadGunSamples();
  if(weapon===sawId){sound(1650,.12,'sawtooth');sound(820,.2,'triangle')}
  const takes=gunSamples[weapon===lmgId?3:weapon]??[];
- if(!takes.length){playSynthesizedShot();return}
+ if(!takes.length){playSynthesizedShot();if(weapon===6)playMagnum();if(weapon===sniperId)playCannon();return}
  if(audio.state==='suspended')audio.resume().catch(()=>{});
  const player=audio.createBufferSource(),gain=audio.createGain();
  player.buffer=takes[sprayIndex%takes.length];
- player.playbackRate.value=(weapon===lmgId?.86:1)*(packed?.95:1)*(.97+Math.random()*.06);
+ player.playbackRate.value=(weapon===lmgId||weapon===sniperId?.86:weapon===6?.92:1)*(packed?.95:1)*(.97+Math.random()*.06);
  gain.gain.value=sampleGainByWeapon[weapon];
  player.connect(gain);gain.connect(shotBus);player.start();
+ if(weapon===6)playMagnum();
+ if(weapon===sniperId)playCannon();
  if(weapon===7&&pumpSample){
    const action=audio.createBufferSource(),actionGain=audio.createGain();
    action.buffer=pumpSample;actionGain.gain.value=.30;
    action.connect(actionGain);actionGain.connect(shotBus);action.start(audio.currentTime+.095);
  }
+}
+// ---- Camadas procedurais: estrondo do revólver, trovão da sniper, clique seco e cartuchos da pump ----
+let heavyNoise=null;
+function noiseBuffer(){
+ if(!heavyNoise){
+   heavyNoise=audio.createBuffer(1,Math.ceil(audio.sampleRate*3),audio.sampleRate);
+   const data=heavyNoise.getChannelData(0);
+   for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;
+ }
+ return heavyNoise;
+}
+function noiseBurst(t,length,type,freq,endFreq,volume,q=.8,attack=.002,out=audio.destination){
+ const src=audio.createBufferSource(),filter=audio.createBiquadFilter(),gain=audio.createGain();
+ src.buffer=noiseBuffer();filter.type=type;filter.Q.value=q;
+ filter.frequency.setValueAtTime(freq,t);filter.frequency.exponentialRampToValueAtTime(endFreq,t+length);
+ gain.gain.setValueAtTime(.0001,t);gain.gain.exponentialRampToValueAtTime(volume,t+attack);gain.gain.exponentialRampToValueAtTime(.0001,t+length);
+ src.connect(filter);filter.connect(gain);gain.connect(out);
+ src.start(t,Math.random()*1.5);src.stop(t+length+.02);
+ return gain;
+}
+function thump(t,from,to,length,volume,type='sine',out=audio.destination){
+ const osc=audio.createOscillator(),gain=audio.createGain();
+ osc.type=type;osc.frequency.setValueAtTime(from,t);osc.frequency.exponentialRampToValueAtTime(to,t+length);
+ gain.gain.setValueAtTime(.0001,t);gain.gain.exponentialRampToValueAtTime(volume,t+.004);gain.gain.exponentialRampToValueAtTime(.0001,t+length);
+ osc.connect(gain);gain.connect(out);osc.start(t);osc.stop(t+length+.02);
+}
+// Revólver: estalo seco e um soco grave por baixo do sample.
+function playMagnum(){
+ try{
+   const t=audio.currentTime,k=packed?1.12:1;
+   noiseBurst(t,.09,'highpass',2600,900,.34*k,.7);
+   noiseBurst(t,.42,'lowpass',2400,180,.42*k,.6,.003);
+   thump(t,150,42,.34,.52*k);
+   thump(t,82,30,.5,.32*k,'triangle');
+ }catch{}
+}
+// Sniper: estouro de canhão e um trovão que rola por mais de um segundo.
+function playCannon(){
+ try{
+   const t=audio.currentTime,k=packed?1.12:1;
+   noiseBurst(t,.12,'highpass',3200,1100,.42*k,.6);
+   noiseBurst(t,.55,'lowpass',3000,160,.55*k,.5,.002);
+   thump(t,120,26,.75,.66*k);
+   thump(t,60,22,1.1,.42*k,'triangle');
+   // Rolagem do trovão: ruído grave com o volume ondulando.
+   const roll=noiseBurst(t+.05,2.2,'lowpass',520,70,.30*k,.4,.18);
+   const lfo=audio.createOscillator(),depth=audio.createGain();
+   lfo.frequency.value=5+Math.random()*3;depth.gain.value=.13*k;
+   lfo.connect(depth);depth.connect(roll.gain);lfo.start(t);lfo.stop(t+2.3);
+   noiseBurst(t+.32,1.4,'bandpass',260,90,.16*k,1.2,.12);
+ }catch{}
+}
+// Clique-clique do gatilho sem bala.
+let lastDryFire=-Infinity;
+function playDryFire(delay=0){
+ if(muted||clock-lastDryFire<.28)return;
+ lastDryFire=clock+delay;
+ try{
+   audio??=new AudioContext();
+   if(audio.state==='suspended')audio.resume().catch(()=>{});
+   const t=audio.currentTime+delay;
+   for(const [d,pitch] of [[0,1],[.12,.86]]){
+     noiseBurst(t+d,.035,'bandpass',3800*pitch,2600*pitch,.22,4,.001);
+     thump(t+d,1400*pitch,700*pitch,.025,.09,'square');
+   }
+ }catch{}
+}
+// Cartucho entrando no tubo da pump.
+function playShellIn(){
+ if(muted)return;
+ try{
+   audio??=new AudioContext();
+   const t=audio.currentTime;
+   noiseBurst(t,.05,'bandpass',2100,1500,.20,3,.001);
+   thump(t+.01,240,120,.08,.16,'triangle');
+   noiseBurst(t+.05,.04,'bandpass',3200,2400,.08,4,.001);
+ }catch{}
+}
+function playPumpRack(){
+ if(muted)return;
+ try{
+   audio??=new AudioContext();
+   if(pumpSample){
+     const action=audio.createBufferSource(),gain=audio.createGain();
+     action.buffer=pumpSample;gain.gain.value=.42;action.connect(gain);gain.connect(shotBus||audio.destination);action.start();
+   }else{const t=audio.currentTime;noiseBurst(t,.06,'bandpass',1800,1200,.2,3);noiseBurst(t+.16,.07,'bandpass',1500,1000,.22,3)}
+ }catch{}
 }
 const shotAudio=[
  [.14,145,1650,.24],[.10,170,2200,.20],[.52,81,1250,.45],
@@ -1779,7 +1914,10 @@ function fireSniper(origin){
  else if(pierced)tell('ACERTO!',.33);
  if(kills>=2&&reserve<magazineCapacity()*5)reserve++;
 }
-function fire(){if(mode!=='live'||cool>0||reloading||weaponSwap||drink)return;if(ammo<=0){reload();return}let gun=guns[weapon];ammo--;cool=gun.delay*(packed?.75:1);kick=1;playShot();shootSigils([cam.x,cam.y,cam.z]);let o=[cam.x,cam.y,cam.z],heads=false,hit=false,penetrationKills=0,impulse=new Set();
+function fire(press=false){if(mode!=='live'||cool>0||weaponSwap||drink)return;
+// Pump: um clique no gatilho com bala no tubo cancela a recarga e atira.
+if(reloading){if(weapon===7&&pumpLoad&&press&&ammo>0)cancelPumpReload();else{if(press&&ammo<=0)playDryFire();return}}
+if(ammo<=0){if(press)playDryFire();reload();return}let gun=guns[weapon];ammo--;if(!ammo&&!gun.flame)playDryFire(.16);cool=gun.delay*(packed?.75:1);kick=1;playShot();shootSigils([cam.x,cam.y,cam.z]);let o=[cam.x,cam.y,cam.z],heads=false,hit=false,penetrationKills=0,impulse=new Set();
 if(gun.flame){fireFlame(o);applyRecoil();if(!ammo)reload();hud();return}
 if(weapon===5||gun.projectile){
  const count=perks.has(4)?2:1;
@@ -1812,19 +1950,21 @@ if(packed){
  if(weapon===0&&!dead)target.burn=2;
  if(weapon===1&&!dead)target.slow=2.4;
  if(weapon===2)for(const e of mobs){if(e===target||Math.hypot(e.x-target.x,e.z-target.z)>2.8)continue;const a=Math.atan2(e.x-target.x,e.z-target.z);e.pushX=Math.sin(a);e.pushZ=Math.cos(a);e.shove=1.5}
- if(weapon===3){
-   let next=null,nextT=reach;
-   for(const e of mobs){
-     if(e===target||spawnProgress(e)<1)continue;
-     const contact=traceSnake(o,d,e,nextT);
-     if(contact&&contact.distance>max){next=contact;nextT=contact.distance}
-   }
-   if(next){
-     const strength=gun.damage*.76*1.65*.65*(next.head?3:1);
-     if(damage(next.enemy,strength,insta>0,false,cam,bloodEnabled?o.map((value,i)=>value+d[i]*next.distance):null)){penetrationKills++;if(next.head)points+=8}
-     heads||=next.head;
-   }
+}
+// Perfuração: a carabina melhorada atravessa uma cobra; o revólver atravessa até 2 (3 melhorado).
+const extra=weapon===6?(packed?2:1):weapon===3&&packed?1:0;
+for(let k=0,from=max,hitList=new Set([target]);k<extra;k++){
+ let next=null,nextT=reach;
+ for(const e of mobs){
+   if(hitList.has(e)||spawnProgress(e)<1)continue;
+   const contact=traceSnake(o,d,e,nextT);
+   if(contact&&contact.distance>from){next=contact;nextT=contact.distance}
  }
+ if(!next)break;
+ hitList.add(next.enemy);from=next.distance;
+ const strength=gun.damage*.76*(packed?1.65:1)*(weapon===6?.85**(k+1):.65)*(next.head?3:1);
+ if(damage(next.enemy,strength,insta>0,false,cam,bloodEnabled?o.map((value,i)=>value+d[i]*next.distance):null)){penetrationKills++;if(next.head)points+=8;if(weapon===6&&packed)hp=Math.min(maxHP,hp+8)}
+ heads||=next.head;
 }if(weapon===2&&!dead&&!impulse.has(target)){impulse.add(target);target.pushX=Math.sin(a);target.pushZ=Math.cos(a);target.shove=1.85}if(dead&&head)points+=8*pointScale()}let dist=Math.min(max,22);fx.push({x:o[0]+d[0]*dist,y:o[1]+d[1]*dist,z:o[2]+d[2]*dist,t:.20,life:.20,r:.25,color:head?'ffe284':'ffd096'})}applyRecoil();if(hit){hitFlash=.19;$('hitmarker').classList.toggle('critical',heads);$('hitmarker').hidden=false}if(penetrationKills)awardPenetration(penetrationKills);else if(heads)tell('HEADSHOT!',.55);else if(hit)tell('ACERTO!',.33);if(!ammo)reload();hud()}
 const bootDuration=.64,knifeDuration=.44;
 let bootTime=0;
@@ -1841,16 +1981,20 @@ function boot(){
  bootTime=bootDuration;cool=Math.max(cool,.52);
  sound(144,.13,'triangle');
 }
+// O chute pega todas as cobras no cone à frente, não só a mais próxima.
 function bootImpact(){
- const enemy=meleeTargets(4).sort((a,b)=>Math.hypot(a.x-cam.x,a.z-cam.z)-Math.hypot(b.x-cam.x,b.z-cam.z))[0];
- if(!enemy){addPunch(-.012,.01,.015);return false}
- const dx=enemy.x-cam.x,dz=enemy.z-cam.z,length=Math.hypot(dx,dz);
- enemy.pushX=length>.01?dx/length:Math.sin(cam.yaw);
- enemy.pushZ=length>.01?dz/length:Math.cos(cam.yaw);
- enemy.shove=8;enemy.leap=0;enemy.lift=0;
+ const targets=meleeTargets(4,.5);
+ if(!targets.length){addPunch(-.012,.01,.015);return false}
+ for(const enemy of targets){
+   const dx=enemy.x-cam.x,dz=enemy.z-cam.z,length=Math.hypot(dx,dz);
+   enemy.pushX=length>.01?dx/length:Math.sin(cam.yaw);
+   enemy.pushZ=length>.01?dz/length:Math.cos(cam.yaw);
+   enemy.shove=enemy.boss?0:8;enemy.leap=0;enemy.lift=0;
+   fx.push({x:enemy.x,y:floorHeight(enemy.x,enemy.z)+.25,z:enemy.z,r:.78,t:.22,life:.22,color:'e2c3a2',ring:true});
+ }
  hitFlash=.18;$('hitmarker').classList.toggle('critical',false);
  sound(82,.19,'triangle');
- fx.push({x:enemy.x,y:floorHeight(enemy.x,enemy.z)+.25,z:enemy.z,r:.78,t:.22,life:.22,color:'e2c3a2',ring:true});
+ if(targets.length>1)tell('CHUTE ×'+targets.length,.55);
  addPunch(.03,(Math.random()<.5?-1:1)*.035,-.06);
  return true;
 }
@@ -1878,12 +2022,36 @@ function updateMelee(dt){
  if(prevBoot>.46&&bootTime<=.46&&bootImpact())bootFreeze=.075;
  if(prevKnife>.29&&knifeTime<=.29)knifeImpact();
 }
+// Recarga da pump, cartucho por cartucho: entrada, um ciclo por cartucho e a bombada no fim.
 function reload(){
  if(mode!=='live'||weaponSwap||drink||reloading||ammo>=magazineCapacity())return;
- if(!reserve){tell('Sem munição na reserva');return}
+ if(!reserve){tell('Sem munição na reserva');playDryFire();return}
+ pumpLoad=null;
+ if(weapon===7){
+   const speed=perks.has(1)?.55:1,shells=Math.min(magazineCapacity()-ammo,reserve);
+   pumpLoad={shells,loaded:0,intro:.24*speed,shell:.34*speed,rack:.40*speed,racked:false};
+   reloadTotal=reloading=pumpLoad.intro+shells*pumpLoad.shell+pumpLoad.rack;
+   hud();return;
+ }
  reloadTotal=guns[weapon].load*(perks.has(1)?.55:1);
  reloading=reloadTotal;
  playReloadSound(reloadTotal);hud();
+}
+function cancelPumpReload(){
+ stopReloadSound();reloading=reloadTotal=0;pumpLoad=null;hud();
+}
+function updatePumpLoad(){
+ const L=pumpLoad,e=reloadTotal-reloading;
+ const due=clamp(Math.floor((e-L.intro-.65*L.shell)/L.shell)+1,0,L.shells);
+ while(L.loaded<due&&reserve>0&&ammo<magazineCapacity()){ammo++;reserve--;L.loaded++;playShellIn();hud()}
+ if(!L.racked&&e>=L.intro+L.shells*L.shell+L.rack*.4){L.racked=true;playPumpRack()}
+}
+// Fase da animação da pump: cada cartucho repete o mesmo ciclo do braço.
+function pumpPhase(){
+ const L=pumpLoad,e=reloadTotal-reloading,body=L.intro+L.shells*L.shell;
+ if(e<L.intro)return .12*e/L.intro;
+ if(e<body)return .12+((e-L.intro)%L.shell)/L.shell*.17;
+ return clamp(.80+(e-body)/L.rack*.2,.80,1);
 }
 function toss(){
  if(mode!=='live'||!grenades)return;
@@ -1953,8 +2121,9 @@ function drinkLowered(){
  return span(drink.t,0,.26)*(1-span(drink.t,1.58,1.98));
 }
 // Bottle path: [time, base position, axis from the base to the neck]. The neck swings towards the mouth to drink.
-const bottleKeys=[[.16,[.36,-1.0,.56],[-.25,1,.05]],[.44,[.21,-.43,.55],[-.06,1,0]],[.64,[.19,-.41,.53],[-.03,1,-.04]],
- [.92,[.21,.15,.60],[-.50,-.66,-.56]],[1.40,[.20,.16,.60],[-.48,-.70,-.53]],[1.68,[.48,-.85,.55],[.4,.6,-.4]]];
+// No gole o gargalo aponta pra boca (logo abaixo e à frente da câmera) e o fundo da garrafa sobe na frente da vista.
+const bottleKeys=[[.16,[.36,-1.0,.56],[-.25,1,.05]],[.44,[.21,-.37,.55],[-.06,1,0]],[.64,[.19,-.35,.53],[-.03,1,-.04]],
+ [.92,[.15,.15,.52],[-.24,-.64,-.73]],[1.40,[.14,.17,.50],[-.22,-.68,-.70]],[1.68,[.48,-.85,.55],[.4,.6,-.4]]];
 function bottlePose(t){
  const k=bottleKeys;let base=k[0][1],axis=k[0][2];
  if(t>k[k.length-1][0]){base=k[k.length-1][1];axis=k[k.length-1][2]}
@@ -1996,13 +2165,15 @@ function drawBottle(){
  if(t<.56)limb(at(top),at(top+.022),neckR*1.4,neckR*1.3,b.cap,10);
  // Glass highlight streak.
  face([[-r*.55,h*.12,-r*.86],[-r*.35,h*.12,-r*.95],[-r*.35,h*.9,-r*.95],[-r*.55,h*.9,-r*.86]],'ffffff',1.15);
- // Gloved hand wraps the lower body, on the side the arm comes from.
- glove([r+.02,h*.28,-.005],up,1.15);
+ // Mão de bolinha com luva (igual às das armas) segurando o corpo da garrafa.
+ blob(r+.045,h*.30,-.005,.068,.074,.066,'33363c',9,5);
+ blob(r+.03,h*.30+.03,-.035,.04,.032,.04,'4a4f58',7,4);
+ limb(at(h*.30-.075).map((v,i)=>v+[r+.06,0,-.005][i]),at(h*.30-.11).map((v,i)=>v+[r+.07,0,-.005][i]),.058,.056,'1d1f23',8);
  const R=[1,-.6,.2],side=norm3(add3(R,axis,-(R[0]*axis[0]+R[1]*axis[1]+R[2]*axis[2])));
  const depthAxis=[side[1]*axis[2]-side[2]*axis[1],side[2]*axis[0]-side[0]*axis[2],side[0]*axis[1]-side[1]*axis[0]];
  const place=v=>[base[0]+side[0]*v[0]+axis[0]*v[1]+depthAxis[0]*v[2],base[1]+side[1]*v[0]+axis[1]*v[1]+depthAxis[1]*v[2],base[2]+side[2]*v[0]+axis[2]*v[1]+depthAxis[2]*v[2]];
  for(const part of geom)part.v=part.v.map(place);
- const cuff=place([r+.02,h*.28-.11,-.005]);
+ const cuff=place([r+.07,h*.30-.11,-.005]);
  const elbow=[cuff[0]+.34,cuff[1]-.55,Math.max(.32,cuff[2]-.12)];
  limb(elbow,cuff,.074,.06,'46546b',8);
  // The cap pops off with a flick and spins away.
@@ -2011,18 +2182,14 @@ function drawBottle(){
    const c=[neck[0]+.55*k,neck[1]+1.5*k-4.9*k*k,neck[2]+.25*k],s=.024;
    blob(c[0],c[1],c[2],s,s*.6,s,b.cap,6,3);
  }
- // Drops spill at the lip while gulping.
- if(t>.95&&t<1.38){
-   const lip=place(at(top+.01));
-   for(let i=0;i<3;i++){const f=((t*5+i/3)%1);blob(lip[0]+.01*i,lip[1]-.06*f,lip[2]-.01,.007,.011,.007,b.color,5,3)}
- }
  projectLayer(geom);
 }
 function showPerkIntro(id){
  const el=$('perkIntro'),b=brews[id];
  if(!el||!b)return;
  el.style.setProperty('--perk','#'+b.color);el.style.setProperty('--perk-deep','#'+b.deep);
- el.querySelector('i').textContent=b.icon;
+ const icon=HUD_PERK_ICON[id];
+ el.querySelector('i').innerHTML=icon?hudIcon(icon):b.icon;
  el.querySelector('strong').textContent=offers[id].name.toUpperCase();
  el.querySelector('em').textContent=b.tag;
  el.classList.remove('active');void el.offsetWidth;el.classList.add('active');
@@ -2288,7 +2455,7 @@ function update(dt){clock+=dt;damageFlash=Math.max(0,damageFlash-dt);hitFlash=Ma
  blood=blood.filter(drop=>drop.t<drop.life);zoom=mix(zoom,aimed&&!drink&&!reloading&&!weaponSwap&&!dashTime&&!slideTime&&!bootTime&&!knifeTime&&!boltCycling()?1:0,Math.min(1,dt*14));let turn=(keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0);cam.yaw+=turn*dt*1.8;const {x,z}=movementInput();let n=Math.hypot(x,z),run=!aimed&&n>.1&&(keys.ShiftLeft||keys.ShiftRight||runTouch)&&stamina>1&&!slideTime&&!dashTime&&onGround;
 stamina=clamp(stamina+(run?-17:dashTime?0:17)*dt,0,maxStamina());$('energy').style.width=(stamina/maxStamina()*100)+'%';let speed=(aimed?2.2:run?6.2:3.45)*(weapon===lmgId?.90:1);
 movePlayer(dt,x,z,n,run,speed);recoverHealth(dt);
-cool=Math.max(0,cool-dt);kick=Math.max(0,kick-dt*7);inv=Math.max(0,inv-dt);if(reloading>0){reloading=Math.max(0,reloading-dt);if(!reloading){stopReloadSound();reloadTotal=0;const count=Math.min(magazineCapacity()-ammo,reserve);ammo+=count;reserve-=count;hud()}}if(held||touchFire)fire();
+cool=Math.max(0,cool-dt);kick=Math.max(0,kick-dt*7);inv=Math.max(0,inv-dt);if(reloading>0){reloading=Math.max(0,reloading-dt);if(pumpLoad&&weapon===7)updatePumpLoad();if(!reloading){stopReloadSound();reloadTotal=0;if(pumpLoad)pumpLoad=null;else{const count=Math.min(magazineCapacity()-ammo,reserve);ammo+=count;reserve-=count}hud()}}if(held||touchFire)fire();
 if(announcement>0&&(announcement-=dt)<=0)tell('',0);updateEmbers(dt);if(spawnLeft){spawnDelay-=dt;if(spawnDelay<=0&&mobs.length<(redWave?6:Math.min(24,13+round)+(bloodMoon?4:0))){if(spawn())spawnLeft--;spawnDelay=redWave?Math.max(.9,1.8-round*.04):Math.max(.26,.96-round*.06)*(bloodMoon?.8:1)}}else if(!mobs.length&&!bossPending){if(!interlude){interlude=3;grenades=Math.min(grenadeLimit(),grenades+1);hp=Math.min(maxHP,hp+15);tell('Onda concluída! +1 granada',2.7);hud()}else if((interlude-=dt)<=0){round++;beginRound()}}
 if(bossPending>0&&(bossPending-=dt)<=0)bossPending=summonBoss()?0:.5;
 recoverStragglers();
@@ -2878,7 +3045,7 @@ function drawWeapon(){
  const geom=[];layer=geom;
  if(knifeTime>0){drawKnife();return}
  const age=lastShotWeapon===weapon?clock-lastShot:Infinity;
- const reloadPhase=reloading&&reloadTotal?clamp(1-reloading/reloadTotal,0,1):0;
+ const reloadPhase=reloading&&reloadTotal?(weapon===7&&pumpLoad?pumpPhase():clamp(1-reloading/reloadTotal,0,1)):0;
  const reloadHandling=reloading?easeMotion(reloadPhase/.23)*(1-easeMotion((reloadPhase-.73)/.27)):0;
  makeWeaponModel(age,reloadPhase,reloadHandling);
  drawMuzzleFlash(age);
@@ -3974,7 +4141,7 @@ if(nukeFlash>0){ctx.fillStyle='rgba(255,236,206,'+Math.min(1,nukeFlash*1.25)+')'
 if(freezeTime>0){ctx.fillStyle='rgba(140,210,255,'+(.10+.04*Math.sin(clock*3))+')';ctx.fillRect(0,0,width,height)}
 if(damageFlash>0){ctx.fillStyle='rgba(220,18,39,'+(damageFlash*1.12)+')';ctx.fillRect(0,0,width,height)}}
 function look(dx,dy){let gain=.003*(1-.42*zoom);cam.yaw+=dx*gain;turnLean=clamp(turnLean+dx*.00075,-.065,.065);swayX=clamp(swayX+dx*.00045,-.07,.07);swayY=clamp(swayY+dy*.00045,-.05,.05);cam.pitch=clamp(cam.pitch-dy*gain,-verticalLimit,verticalLimit)}
-canvas.onpointerdown=e=>{if(mode!=='live')return;if(e.pointerType==='touch'){canvas.setPointerCapture(e.pointerId);drag={id:e.pointerId,x:e.clientX,y:e.clientY};return}};canvas.onmousedown=e=>{if(mode!=='live'||e.sourceCapabilities?.firesTouchEvents)return;if(e.button===2){aimed=true;return}if(e.button!==0)return;held=true;fire();if(!document.pointerLockElement){try{canvas.requestPointerLock?.()?.catch(()=>{})}catch{}}};
+canvas.onpointerdown=e=>{if(mode!=='live')return;if(e.pointerType==='touch'){canvas.setPointerCapture(e.pointerId);drag={id:e.pointerId,x:e.clientX,y:e.clientY};return}};canvas.onmousedown=e=>{if(mode!=='live'||e.sourceCapabilities?.firesTouchEvents)return;if(e.button===2){aimed=true;return}if(e.button!==0)return;held=true;fire(true);if(!document.pointerLockElement){try{canvas.requestPointerLock?.()?.catch(()=>{})}catch{}}};
 document.onpointermove=e=>{if(mode!=='live')return;if(e.pointerType==='touch'){if(drag&&drag.id===e.pointerId){look(e.clientX-drag.x,e.clientY-drag.y);drag.x=e.clientX;drag.y=e.clientY}}else if(document.pointerLockElement===canvas||e.target===canvas)look(e.movementX||0,e.movementY||0)};
 window.onpointerup=e=>{if(!drag||drag.id===e.pointerId)drag=null;};window.onmouseup=e=>{if(e.button===2)aimed=false;else if(e.button===0)held=false};document.onpointerlockchange=()=>{if(!document.pointerLockElement&&mode==='live'&&matchMedia('(pointer:fine)').matches)setMode('paused')};
 let devEnabled=false,devSequence='';
@@ -4009,6 +4176,6 @@ $('demo').onclick=()=>{setDemo(!demoMode);sound(demoMode?640:320,.1)};setDemo(de
 let stickId=null;function joystick(e){let r=$('stick').getBoundingClientRect();stick.x=clamp((e.clientX-r.left-r.width/2)/(r.width*.4),-1,1);stick.z=clamp(-(e.clientY-r.top-r.height/2)/(r.height*.4),-1,1);moveKnob()}
 function moveKnob(){const k=$('stick').firstElementChild;if(k)k.style.transform=`translate(calc(-50% + ${stick.x*32}px),calc(-50% + ${-stick.z*32}px))`}
 $('stick').onpointerdown=e=>{stickId=e.pointerId;e.target.setPointerCapture(e.pointerId);joystick(e)};$('stick').onpointermove=e=>{if(stickId===e.pointerId)joystick(e)};$('stick').onlostpointercapture=()=>{stickId=null;stick={x:0,z:0};moveKnob()};
-for(let b of document.querySelectorAll('[data-act]')){b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);switch(b.dataset.act){case'aim':aimed=!aimed;b.setAttribute('aria-pressed',String(aimed));break;case'run':runTouch=!runTouch;b.setAttribute('aria-pressed',String(runTouch));break;case'fire':touchFire=true;drag={id:e.pointerId,x:e.clientX,y:e.clientY};fire();break;case'boot':boot();break;case'knife':knife();break;case'dash':dash();break;case'slide':slide();break;case'jump':jumpTouch=true;jump();break;case'grenade':toss();break;case'light':toggleFlashlight();break;case'reload':reload()}};b.onlostpointercapture=()=>{if(b.dataset.act==='fire')touchFire=false;if(b.dataset.act==='jump')jumpTouch=false}}
+for(let b of document.querySelectorAll('[data-act]')){b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);switch(b.dataset.act){case'aim':aimed=!aimed;b.setAttribute('aria-pressed',String(aimed));break;case'run':runTouch=!runTouch;b.setAttribute('aria-pressed',String(runTouch));break;case'fire':touchFire=true;drag={id:e.pointerId,x:e.clientX,y:e.clientY};fire(true);break;case'boot':boot();break;case'knife':knife();break;case'dash':dash();break;case'slide':slide();break;case'jump':jumpTouch=true;jump();break;case'grenade':toss();break;case'light':toggleFlashlight();break;case'reload':reload()}};b.onlostpointercapture=()=>{if(b.dataset.act==='fire')touchFire=false;if(b.dataset.act==='jump')jumpTouch=false}}
 let lg=$('logo').getContext('2d');['    xxxxxxx','  xxxxxxxxxxx','  xx  xxx  xx','  xxxxxxxxxxx','    xxxxxxx',' xxx    xxx','xxxx    xxx',' xxxxxxxxx','   xxxxx'].forEach((r,j)=>[...r].forEach((v,i)=>{if(v==='x'){lg.fillStyle='#baff69';lg.fillRect(i*2,j*3,2,3)}}));
-initCastle();city();details();buildCastleExpansion();new ResizeObserver(resize).observe(canvas);resize();hud();let previous=0;function loop(now){let dt=Math.min(.08,(now-previous)/1000);previous=now;update(dt);if(mode==='intro')for(let e of mascots)e.phase+=dt*.92;renderView();requestAnimationFrame(loop)}requestAnimationFrame(loop);
+$('version').textContent='v'+GAME_VERSION;initCastle();city();details();buildCastleExpansion();new ResizeObserver(resize).observe(canvas);resize();hud();let previous=0;function loop(now){let dt=Math.min(.08,(now-previous)/1000);previous=now;update(dt);if(mode==='intro')for(let e of mascots)e.phase+=dt*.92;renderView();requestAnimationFrame(loop)}requestAnimationFrame(loop);
