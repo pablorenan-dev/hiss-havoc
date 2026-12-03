@@ -9,6 +9,13 @@ O jogo segue [versionamento semântico](https://semver.org/lang/pt-BR/): `MAIOR.
 
 A versão aparece no menu inicial e fica em `GAME_VERSION`, no topo do `dist/game.js`.
 
+## [1.8.1] - 2026-12-03
+
+### Ctrl+W no meio da partida
+- Se Ctrl+W (agachar + andar) tentar fechar a aba durante a partida ou na pausa, o navegador pergunta antes se tu quer sair. É só cancelar e continuar jogando.
+- Se tu entrar em tela cheia pelo botão do jogo, no Chrome e no Edge o teclado fica travado e Ctrl+W nem tenta fechar. O jogo não entra em tela cheia sozinho.
+- Dá pra desligar o aviso em Configurações, em "Avisar antes de fechar a aba (Ctrl+W)".
+
 ## [1.8.0] - 2026-12-03
 
 ### O Conde ficou mais difícil

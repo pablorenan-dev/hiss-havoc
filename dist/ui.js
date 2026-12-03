@@ -17,7 +17,7 @@ const store={get(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
 // ================= CONFIGURAÇÕES =================
-const DEFAULTS={volume:80,sens:1,invertY:false,fov:100,res:'normal',fps:false,story:'first'};
+const DEFAULTS={volume:80,sens:1,invertY:false,fov:100,res:'normal',fps:false,story:'first',protectKeys:true};
 let cfg={...DEFAULTS,...store.get('hissSettings',{})};
 const LEGACY_FOV={estreito:88,normal:100,amplo:116};
 if(typeof cfg.fov==='string')cfg.fov=LEGACY_FOV[cfg.fov]||DEFAULTS.fov;
@@ -557,6 +557,7 @@ function renderSettings(){
   ['Sangue nos acertos',tog('blood',bloodEnabled)],
   ['Modo demo',tog('demo',demoMode)],
   ['Mostrar FPS',tog('fps',cfg.fps)],
+  ['Avisar antes de fechar a aba (Ctrl+W)',tog('protectKeys',cfg.protectKeys)],
   ['História ao jogar',seg('story',[['always','Sempre'],['first','1ª vez'],['never','Nunca']])]
  ];
  $('cfgRows').innerHTML=rows.map(([l,c])=>'<div class="cfg-row"><label>'+l+'</label><div class="cfg-ctl">'+c+'</div></div>').join('');
