@@ -9,6 +9,22 @@ O jogo segue [versionamento semântico](https://semver.org/lang/pt-BR/): `MAIOR.
 
 A versão aparece no menu inicial e fica em `GAME_VERSION`, no topo do `dist/game.js`.
 
+## [1.7.0] - 2026-12-03
+
+### Agachar
+- Segura Ctrl pra agachar, ou aperta C sem estar correndo pra alternar (correndo, o C continua dando slide).
+- Agachado tu fica 0,62 m mais baixo, anda a 55% da velocidade, não corre e o recuo das armas cai 30%.
+- No celular tem o botão Agachar ao lado de Correr e Luz.
+- Fora da tela cheia o navegador não deixa o jogo segurar Ctrl+W (fecha a aba). Na tela cheia o jogo trava essas teclas, ou usa o C.
+
+### Parry nos cuspes da Cuspidora
+- Q dá parry (no celular, o botão Parry no arco). Só funciona no fim do voo do cuspe, nos últimos 0,22 s antes de cair em ti.
+- O cuspe rebatido volta perseguindo a Cuspidora que cuspiu e explode nela, ferindo as cobras em volta. Tu não leva dano.
+- Todos os cuspes que estiverem na janela voltam juntos (PARRY ×3!).
+- Nos últimos 0,09 s é PARRY PERFEITO: a explosão é quase o dobro mais forte.
+- Errar o tempo deixa o parry 0,6 s sem uso, então não dá pra ficar apertando sem parar. Cada cuspe rebatido dá +15 pontos.
+- Os cuspes da Naja Rainha não dá pra rebater.
+
 ## [1.6.0] - 2026-12-03
 
 ### Grade do portão do castelo

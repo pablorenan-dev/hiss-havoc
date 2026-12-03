@@ -201,6 +201,7 @@ body.demo .hp-bar span{font-size:14px}
  .main [data-act=grenade]{right:131px;bottom:131px;font-size:9px}
  .main [data-act=dash]{right:80px;bottom:165px}
  .main [data-act=slide]{right:19px;bottom:177px}
+ .main [data-act=parry]{right:214px;bottom:124px;background:#16324ab3;box-shadow:inset 0 0 0 2px #7be8ff80,0 2px 0 #0007}
  /* Correr e Luz acima do direcional, ao alcance do polegar esquerdo */
  .buttons.side{left:var(--gl);bottom:calc(var(--gb) + 132px);display:flex;gap:8px}
  .side button{position:static;width:auto;height:34px;padding:0 14px;border-radius:17px}
