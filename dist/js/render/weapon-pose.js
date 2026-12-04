@@ -9,7 +9,7 @@ const fireMotion=[
  {pitch:.085,rise:.02,decay:24,freq:0,back:.05,roll:.03,up:0,shake:.03},
  {pitch:1.05,rise:.055,decay:6.2,freq:10.5,back:.22,roll:-.2,up:.08,shake:0},
  {pitch:.13,rise:.024,decay:18,freq:0,back:.08,roll:.035,up:0,shake:.016},
- {pitch:.46,rise:.04,decay:8.5,freq:7,back:.20,roll:.08,up:.025,shake:0},
+ {pitch:.64,rise:.07,decay:4.2,freq:4.5,back:.26,roll:.10,up:.045,shake:0},
  {pitch:.17,rise:.03,decay:11,freq:16,back:.06,roll:.09,up:.01,shake:.01},
  {pitch:.68,rise:.045,decay:7.5,freq:8,back:.13,roll:.14,up:.03,shake:0},
  {pitch:.36,rise:.04,decay:10,freq:7,back:.17,roll:.08,up:.02,shake:0},
@@ -18,7 +18,7 @@ const fireMotion=[
  {pitch:.012,rise:.02,decay:20,freq:0,back:.012,roll:.008,up:0,shake:.012},
  {pitch:.30,rise:.04,decay:9,freq:9,back:.12,roll:-.06,up:.02,shake:0}];
 // Camera punch per shot (pitch, roll, field of view), layered over the permanent recoil.
-const shotPunch=[[.012,.006,.006],[.006,.004,0],[.07,.03,.05],[.012,.005,.004],[.035,.012,.022],[.014,.01,.01],[.05,.02,.03],[.045,.016,.03],[.009,.006,0],[.01,.004,0],[.002,.002,0],[.03,.01,.015]];
+const shotPunch=[[.012,.006,.006],[.006,.004,0],[.07,.03,.05],[.012,.005,.004],[.06,.02,.035],[.014,.01,.01],[.05,.02,.03],[.045,.016,.03],[.009,.006,0],[.01,.004,0],[.002,.002,0],[.03,.01,.015]];
 const punch={p:0,vp:0,r:0,vr:0,f:0,vf:0};
 let swayX=0,swayY=0,bootFreeze=0,viewFov=0;
 function addPunch(pitch,roll=0,fov=0){punch.vp+=pitch*34;punch.vr+=roll*34;punch.vf+=fov*34}
