@@ -113,7 +113,7 @@ function splatterScreen(distance,style){
  const overlay=document.getElementById('screenGore');if(!overlay)return;
  overlay.style.setProperty('--blood-opacity',screenBlood.toFixed(3));
  const stain=document.createElement('i');
- const size=10+Math.random()*25;
+ const size=5+Math.random()*12;
  stain.className='gore-splat';
  stain.style.left=(8+Math.random()*84)+'%';stain.style.top=(8+Math.random()*84)+'%';
  stain.style.width=size+'%';stain.style.height=(size*.7)+'%';
@@ -130,7 +130,7 @@ function addCorpse(e,impact){
  const c={type:e.type,elite:e.elite,x:e.x,z:e.z,y:floorHeight(e.x,e.z),air:Math.max(0,(e.y??0)+(e.lift||0)-floorHeight(e.x,e.z)),airV:0,
    heading:e.heading??view,ph:e.phase||0,wounds:style==='ray'?[]:(e.wounds||[]),style,t:0,life:deathLife[style],s,seed:Math.random(),
    side:Math.random()<.5?-1:1,dirX:dx/d,dirZ:dz/d,vx:0,vz:0};
- c.targetHeading=style==='hole'?view+Math.PI/2*c.side:c.heading;
+ c.targetHeading=style==='hole'||style==='sniper'?view+Math.PI/2*c.side:c.heading;
  const shove={blast:6.5,sniper:3.2,hole:2.6,reaper:3.8,dagger:2.2,knife:1.2,ray:0,fire:.4}[style]??1.4;c.vx=c.dirX*shove;c.vz=c.dirZ*shove;
  corpses.push(c);if(corpses.length>corpseLimit)corpses.shift();
  const {h,spine}=parts(e),col=breeds[e.type];
@@ -212,7 +212,7 @@ function corpsePose(c){
      P.glow=d>.85?'1d4a35':flick?'2fc879':'1f9a5a';P.glow2=flick?'8af5b8':'49d48c';break}
    case 'blast':
      P.from=.55;P.A=2.6*Math.exp(-t*.45)*(.55+.45*Math.sin(t*5));break;
-   case 'hole':
+   case 'hole':case 'sniper':
      P.holeJ=5;P.rise=1-easeMotion(t/.45);P.A=t<.4?.6:.5*Math.exp(-(t-.4)*1.5)*Math.abs(Math.sin(t*7));break;
  }
  return P;

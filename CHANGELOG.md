@@ -9,6 +9,11 @@ O jogo segue [versionamento semântico](https://semver.org/lang/pt-BR/): `MAIOR.
 
 A versão aparece no menu inicial e fica em `GAME_VERSION`, no topo do `dist/game.js`.
 
+## [1.9.1] - 2026-12-04
+
+### Animação da sniper
+- A morte personalizada da sniper voltou a abrir um buraco na barriga da cobra e a tombá-la de lado. O novo gore continua junto desse efeito.
+
 ## [1.9.0] - 2026-12-04
 
 ### Bloody Gore
