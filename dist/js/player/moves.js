@@ -1,5 +1,5 @@
 'use strict';
-// Agachar e parry. Carregado antes do game.js: só declarações, o game.js chama os ganchos.
+// Agachar e parry. Carregado antes dos módulos do jogo: só declarações, o jogo chama os ganchos.
 
 // ---------- Agachar ----------
 // Segura Ctrl (ou C parado/andando, que alterna) pra agachar: câmera 0,62 m mais baixa,

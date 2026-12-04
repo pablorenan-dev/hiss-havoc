@@ -1,6 +1,6 @@
 'use strict';
 // ---- Castelo da Vigília: área extra ao norte da Vila Víbora ----
-// Carregado antes do game.js. Só tem declarações; tudo roda depois que o game.js define o mundo.
+// Carregado antes dos módulos do jogo. Só tem declarações; tudo roda depois que o jogo define o mundo.
 // Progressão: Jardins → Ritual de Sangue (50 almas perto do portão) → Salão Nobre e galerias →
 // portões de ferro para as alas (Biblioteca/Cripta a oeste, Arsenal/Capela a leste) → uma prova em cada ala dá uma relíquia →
 // as quatro relíquias abrem o Portão do Conde → Sala do Trono e a luta com o Conde. As provas e o Conde ficam no vigil.js.

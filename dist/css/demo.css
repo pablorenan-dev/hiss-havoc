@@ -1,0 +1,24 @@
+/* Modo demo: chave no menu e selo no HUD. */
+/* ---- Modo demo: chave no menu inicial e selo no HUD ---- */
+#demo{display:flex;align-items:center;gap:12px;margin-top:18px;padding:9px 12px 9px 10px;width:100%;max-width:360px;background:#0a1016a6;border:1px solid #ffffff2e;border-radius:4px;color:#f5f4ea;text-align:left;font:14px system-ui}
+#demo:hover{border-color:#ffffff66}
+.demo-sw{flex:none;position:relative;width:38px;height:20px;background:#35434b;box-shadow:inset 0 0 0 2px #050608}
+.demo-sw i{position:absolute;top:3px;left:3px;width:14px;height:14px;background:#a9b3b8;transition:left .15s steps(3)}
+.demo-txt{display:grid;gap:2px;flex:1}
+.demo-txt b{font:700 14px system-ui}
+.demo-txt small{margin:0;font:11px/1.3 system-ui;letter-spacing:0;color:#a9b3b8}
+#demo-state{font:800 10px monospace;letter-spacing:.14em;text-transform:uppercase;color:#a9b3b8}
+#demo[aria-pressed=true]{border-color:#ffc94a99;background:#2a210ab8}
+#demo[aria-pressed=true] .demo-sw{background:#ffc94a}
+#demo[aria-pressed=true] .demo-sw i{left:21px;background:#2a1a00}
+#demo[aria-pressed=true] #demo-state{color:#ffc94a}
+#demoTag{display:none}
+body.demo #demoTag{display:block;padding:0 0 0 10px;margin-left:2px;border-left:2px solid #ffc94a66}
+body.demo .stats #demoTag small{color:#ffc94a}
+body.demo .stats #demoTag b{font:italic 900 22px/1 system-ui;color:#ffc94a;letter-spacing:.02em;animation:demo-glow 1.6s steps(2) infinite}
+body.demo .hp-bar i{background:repeating-linear-gradient(90deg,transparent 0 6px,#00000059 6px 8px),linear-gradient(#ffe7a8 0 3px,#ffc94a 3px 8px,#b9821c 8px)}
+body.demo .hp-icon{color:#ffc94a}
+body.demo .hp-bar span{font-size:14px}
+@keyframes demo-glow{50%{text-shadow:0 0 10px #ffc94a99}}
+@media(max-height:510px){#demo{margin-top:10px;padding:6px 10px}.demo-txt small{display:none}}
+@media(prefers-reduced-motion:reduce){body.demo .stats #demoTag b{animation:none}}

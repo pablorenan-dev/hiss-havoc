@@ -7,7 +7,17 @@ O jogo segue [versionamento semântico](https://semver.org/lang/pt-BR/): `MAIOR.
 - **MENOR** (1.1.0): conteúdo novo (arma, mapa, chefe, mecânica).
 - **CORREÇÃO** (1.0.1): ajuste de balanceamento, bug ou detalhe visual.
 
-A versão aparece no menu inicial e fica em `GAME_VERSION`, no topo do `dist/game.js`.
+A versão aparece no menu inicial e fica em `GAME_VERSION`, no `dist/js/core/base.js` (até a 1.9.3 ficava no topo do `dist/game.js`).
+
+## [1.9.4] - 2026-12-04
+
+### Código organizado em arquivos menores (o jogo não muda nada)
+- O `dist/game.js` (4.200 linhas, 237 KB) virou 36 módulos em `dist/js/`, separados por assunto: motor 3D, mapa, regras, cobras, chefe, armas, loja, jogador, desenho e controles. Ver `docs/ARQUITETURA.md` pra saber onde fica cada coisa.
+- Os arquivos que já existiam foram pra pastas: `js/ui/hud.js`, `js/ui/interface.js` (era `ui.js`), `js/dlc/castle.js`, `js/dlc/vigil.js`, `js/fx/gore.js`, `js/player/moves.js`.
+- O `style.css` virou 11 arquivos em `dist/css/`, um por parte da tela, na mesma ordem.
+- O `index.html`, que era uma linha só de 15 KB, agora é indentado e lista os scripts na ordem de carregamento.
+- Continua sem build: é só servir a pasta `dist/` (GitHub Pages ou `python3 -m http.server`).
+- Conferido com uma comparação lado a lado da versão antiga e da nova, com o mesmo aleatório e os mesmos comandos: ondas, armas (com e sem Pack-a-Punch), Naja Rainha, ondas altas (Lua de Sangue, onda vermelha, 20+), todas as bancas e provas do castelo, menu, ajuda e celular deram estado e pixels idênticos.
 
 ## [1.9.3] - 2026-12-04
 

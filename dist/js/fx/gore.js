@@ -1,5 +1,5 @@
-// Sangue e mortes das cobras (1.1.0). Carregado antes do game.js, só declarações.
-// Ganchos no game.js: markWound/addCorpse em damage(), drawWounds no fim de snake(),
+// Sangue e mortes das cobras (1.1.0). Carregado antes dos módulos do jogo, só declarações.
+// Ganchos no jogo (js/): markWound/addCorpse em damage(), drawWounds no fim de snake(),
 // updateGore em update(), drawGore no render(), resetGore em reset(),
 // killStyle nas armas (faca, raygun, boomstick, sniper) e knifeView/knifeFreeze na facada.
 let corpses=[],gibs=[],motes=[],pools=[],slashMarks=[],killStyle=null,lastGeneric='';
