@@ -2,14 +2,14 @@
 // Pose da arma: recuo, ciclo da ação, coreografia da recarga, balanço e mira.
 // ---- Weapon pose: recoil, action cycling, reload choreography, sway and aiming ----
 // Height of each front sight above the bore line, so aiming lines the sights up with the reticle.
-const adsRise=[.144,.14,.153,.138,.119,.055,.14,.158,.13,.144,.085,.075];
+const adsRise=[.144,.14,.153,.138,.142,.055,.14,.158,.13,.144,.085,.075];
 // Per-weapon recoil spring: peak pitch, rise time, decay, wobble frequency, push-back, roll, lift and shake.
 const fireMotion=[
  {pitch:.26,rise:.028,decay:13,freq:10,back:.075,roll:.07,up:.01,shake:0},
  {pitch:.085,rise:.02,decay:24,freq:0,back:.05,roll:.03,up:0,shake:.03},
  {pitch:1.05,rise:.055,decay:6.2,freq:10.5,back:.22,roll:-.2,up:.08,shake:0},
  {pitch:.13,rise:.024,decay:18,freq:0,back:.08,roll:.035,up:0,shake:.016},
- {pitch:.40,rise:.04,decay:9,freq:7,back:.16,roll:.07,up:.02,shake:0},
+ {pitch:.64,rise:.07,decay:4.2,freq:4.5,back:.26,roll:.10,up:.045,shake:0},
  {pitch:.17,rise:.03,decay:11,freq:16,back:.06,roll:.09,up:.01,shake:.01},
  {pitch:.68,rise:.045,decay:7.5,freq:8,back:.13,roll:.14,up:.03,shake:0},
  {pitch:.36,rise:.04,decay:10,freq:7,back:.17,roll:.08,up:.02,shake:0},
@@ -18,9 +18,16 @@ const fireMotion=[
  {pitch:.012,rise:.02,decay:20,freq:0,back:.012,roll:.008,up:0,shake:.012},
  {pitch:.30,rise:.04,decay:9,freq:9,back:.12,roll:-.06,up:.02,shake:0}];
 // Camera punch per shot (pitch, roll, field of view), layered over the permanent recoil.
-const shotPunch=[[.012,.006,.006],[.006,.004,0],[.07,.03,.05],[.012,.005,.004],[.035,.012,.022],[.014,.01,.01],[.05,.02,.03],[.045,.016,.03],[.009,.006,0],[.01,.004,0],[.002,.002,0],[.03,.01,.015]];
+const shotPunch=[[.012,.006,.006],[.006,.004,0],[.07,.03,.05],[.012,.005,.004],[.06,.02,.035],[.014,.01,.01],[.05,.02,.03],[.045,.016,.03],[.009,.006,0],[.01,.004,0],[.002,.002,0],[.03,.01,.015]];
 const punch={p:0,vp:0,r:0,vr:0,f:0,vf:0};
 let swayX=0,swayY=0,bootFreeze=0,viewFov=0;
+// Screen shake after a heavy shot: a fast, fading jolt of the whole view (render only, the aim does not move).
+function fireShake(){
+ if(weapon!==sniperId||lastShotWeapon!==weapon)return {pitch:0,yaw:0,roll:0};
+ const age=clock-lastShot;if(!(age>=0&&age<.5))return {pitch:0,yaw:0,roll:0};
+ const a=.03*(1-age/.5)**2;
+ return {pitch:a*Math.sin(age*62),yaw:a*.7*Math.sin(age*47+1.7),roll:a*1.4*Math.sin(age*39+.6)};
+}
 function addPunch(pitch,roll=0,fov=0){punch.vp+=pitch*34;punch.vr+=roll*34;punch.vf+=fov*34}
 function updatePunch(dt){
  const steps=Math.max(1,Math.ceil(dt/.008)),h=dt/steps;
@@ -47,8 +54,9 @@ function reloadPose(p){
    o.pitch=-.12*open+.22*pulse(p,.17,.27)+.42*pulse(p,.74,.89);o.yaw=-.62*open;o.roll=.55*open;o.dx=-.08*open;o.dy=.02*open;o.dz=.16*open;
  }else if(weapon===3){o.pitch=.06*R+.06*pulse(p,.54,.62)+.06*pulse(p,.72,.79);o.roll=.45*R;o.dx=-.09*R;o.dy=.13*R}
  else if(weapon===sniperId){
-   o.pitch=.12*R;o.roll=.30*R;o.dx=-.06*R;o.dy=.05*R;
-   for(let k=0;k<3;k++)o.pitch-=.025*pulse(p,.30+k*.11,.37+k*.11);
+   // Tilted for the mag swap, a slap when the new mag seats, then rolled back towards the bolt.
+   const bolt=bump(p,.58,.64,.82,.88);
+   o.pitch=.10*R+.06*pulse(p,.52,.60)-.03*bolt;o.roll=.30*R-.12*bolt;o.dx=-.06*R;o.dy=.05*R;o.dz=-.02*pulse(p,.68,.78);
  }else if(weapon===5){o.pitch=.22*R+.05*Math.sin(p*60)*bump(p,.62,.66,.82,.86);o.roll=.32*R;o.dx=-.04*R;o.dy=.05*R}
  else if(weapon===6){
    const out=bump(p,0,.12,.86,1),up=bump(p,.14,.22,.32,.40),down=bump(p,.36,.44,.66,.74);

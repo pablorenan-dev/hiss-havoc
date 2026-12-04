@@ -54,11 +54,11 @@ function kickView(){
  return {pitch:-.075*chamber-.05*strike,roll:.05*bump(t,0,.10,.13,.30)-.04*strike,lunge:.22*strike,fov:.08*strike};
 }
 function renderView(){
- const kick=kickView(),saved=[cam.x,cam.z,cam.pitch,cameraRoll];
- cam.pitch+=punch.p+kick.pitch;cameraRoll+=punch.r+kick.roll;
+ const kick=kickView(),shake=fireShake(),saved=[cam.x,cam.z,cam.pitch,cameraRoll,cam.yaw];
+ cam.pitch+=punch.p+kick.pitch+shake.pitch;cameraRoll+=punch.r+kick.roll+shake.roll;cam.yaw+=shake.yaw;
  cam.x+=Math.sin(cam.yaw)*kick.lunge;cam.z+=Math.cos(cam.yaw)*kick.lunge;
  viewFov=punch.f+kick.fov;
- try{render()}finally{[cam.x,cam.z,cam.pitch,cameraRoll]=saved}
+ try{render()}finally{[cam.x,cam.z,cam.pitch,cameraRoll,cam.yaw]=saved}
 }
 function drawFirstPerson(){
  const sceneDepth=depth;
