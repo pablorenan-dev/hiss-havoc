@@ -102,6 +102,9 @@ function chase(e,dt){
  if(spawnProgress(e)<1)return;
  e.slow=(e.slow||0)-dt;e.mark=(e.mark||0)-dt;
  if(e.burn>0){e.burn-=dt;killStyle='fire';const dead=damage(e,dt*(e.burnDps||1.6));killStyle=null;if(dead)return}
+ if(e.glory)return;
+ if(e.flight){gloryFlight(e,dt);return}
+ if(e.staggered>0){staggerThink(e,dt);return}
  if(freezeTime>0&&!e.boss)return;
  if(e.boss){bossThink(e,dt);return}
 
@@ -146,16 +149,16 @@ function parts(e){
  const s=breeds[e.type].size*(e.elite?1.3:1),angle=e.heading??Math.atan2(cam.x-e.x,cam.z-e.z),w=Math.sin(e.phase)*.10;
  const floor=e.y??floorHeight(e.x,e.z),slope=e.slope||0,climb=Math.max(0,slope);
  // Falling: body curls up and the tail trails above. Landing: a short squash.
- const fall=e.fall?Math.min(1,e.fall*5):0,squash=1-(e.land||0)*1.05;
+ const fall=e.fall?Math.min(1,e.fall*5):0,squash=1-(e.land||0)*1.05,droop=e.droop||0;
  const p=(a,y,b)=>[e.x+(a*Math.cos(angle)+b*Math.sin(angle))*s,floor+(y*squash+b*slope+fall*(-b*.42+Math.abs(b)*.12))*s+(e.lift||0),e.z+(-a*Math.sin(angle)+b*Math.cos(angle))*s];
- const spine=t=>p((w*(1-t)+Math.sin(e.phase-t*6.7)*(.12+.55*t))*(1+climb*.6)*(1+(e.land||0)*1.4),.26+(.72+climb*.35)*Math.exp(-t*12),(.22-3.25*t)*(1-fall*.28));
- const headY=1.19+.055*Math.sin(e.phase)+climb*.3;
+ const spine=t=>p((w*(1-t)+Math.sin(e.phase-t*6.7)*(.12+.55*t))*(1+climb*.6)*(1+(e.land||0)*1.4),.26+(.72+climb*.35)*Math.exp(-t*12)*(1-droop*.75),(.22-3.25*t)*(1-fall*.28));
+ const headY=(1.19+.055*Math.sin(e.phase)+climb*.3)*(1-droop*.62);
  return {s,p,h:p(w,headY,.38),spine,w,headY};
 }
 function snake(e){
  if(e.boss){drawBoss(e);return}
  if(e.mist>0){drawMist(e);return}
- const {s,p,h,spine,w,headY}=parts(e),frozen=freezeTime>0&&!e.boss&&(freezeTime>1.4||Math.sin(clock*22)>0),b=frozen?{...breeds[e.type],body:'9fdcf5',belly:'e6f7ff'}:e.burn>0?burningLook(e,breeds[e.type]):breeds[e.type],rings=[];
+ const {s,p,h,spine,w,headY}=parts(e),frozen=freezeTime>0&&!e.boss&&(freezeTime>1.4||Math.sin(clock*22)>0),b=frozen?{...breeds[e.type],body:'9fdcf5',belly:'e6f7ff'}:e.burn>0?burningLook(e,breeds[e.type]):e.staggered>0?staggerLook(e,breeds[e.type]):breeds[e.type],rings=[];
  for(let j=0;j<=13;j++){
    let t=j/13,center=spine(t),next=spine(t+.012),dx=next[0]-center[0],dz=next[2]-center[2],len=Math.hypot(dx,dz)||1;
    let r=(.34*(1-t**1.8)+.014)*s,ring=[];
@@ -175,5 +178,6 @@ function snake(e){
    for(const side of [-1,1])detail(side*.24,y+.36,.12,.07,.19,.07,'3a0c0c');
    for(let j=1;j<6;j++){const c=spine(j*.13);blob(c[0],c[1]+.27*s*(1-j*.11),c[2],.06*s,.13*s*(1-j*.1),.06*s,e.rage?'ffb347':'5c0f0f',5,3)}
  }
+ if(e.staggered>0)drawStaggerMark(e,h,s);
  drawWounds(e);
 }
