@@ -3,15 +3,15 @@
 // updateGore em update(), drawGore no render(), resetGore em reset(),
 // killStyle nas armas (faca, raygun, boomstick, sniper) e knifeView/knifeFreeze na facada.
 let corpses=[],gibs=[],motes=[],pools=[],slashMarks=[],killStyle=null,lastGeneric='';
-let knifeFreeze=0,knifeBloody=0;
+let knifeFreeze=0,knifeBloody=0,screenBlood=0,goreStreak=0,goreStreakTimer=0;
 const genericDeaths=['flip','thrash','rear'];
-const deathLife={fire:2.9,flip:2.3,thrash:2.5,rear:2.7,knife:2.8,ray:1.75,blast:3.6,hole:3.4};
+const deathLife={fire:2.9,flip:2.3,thrash:2.5,rear:2.7,knife:2.8,dagger:3.4,reaper:3.1,sniper:3.2,ray:1.75,blast:3.9,hole:3.4};
 const corpseLimit=10,poolLimit=44;
 const goreRand=(seed,k)=>{const x=Math.sin(seed*127.1+k*311.7)*43758.5453;return x-Math.floor(x)};
 const sub3=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]];
 const cross3=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 
-function resetGore(){tossTime=0;tossPin=null;corpses=[];gibs=[];motes=[];pools=[];slashMarks=[];killStyle=null;knifeFreeze=knifeBloody=0}
+function resetGore(){tossTime=0;tossPin=null;corpses=[];gibs=[];motes=[];pools=[];slashMarks=[];killStyle=null;knifeFreeze=knifeBloody=0;screenBlood=goreStreak=goreStreakTimer=0;const overlay=document.getElementById('screenGore');if(overlay)overlay.replaceChildren()}
 
 // ---- Marcas de sangue no corpo, presas ao ponto da espinha (ou da cabeça) onde o tiro entrou ----
 function spineFrame(spine,t){
@@ -96,32 +96,70 @@ function pickGeneric(){
  const options=genericDeaths.filter(style=>style!==lastGeneric);
  return lastGeneric=options[Math.floor(Math.random()*options.length)];
 }
+function organBurst(e,c,spine,s,intensity=1){
+ if(!bloodEnabled)return;
+ const count=Math.round(12*intensity);
+ const organColors=['7e1525','a52b3b','5d1422','c34b55','d8c7b2'];
+ for(let i=0;i<count;i++){
+   const q=spine(.25+Math.random()*.48),a=Math.random()*TAU,sp=1.5+Math.random()*3.2;
+   addGib(q[0],q[1]+.08,q[2],Math.sin(a)*sp+c.dirX*2.4,1.2+Math.random()*3.2,Math.cos(a)*sp+c.dirZ*2.4,(.07+Math.random()*.075)*s,organColors[i%organColors.length]);
+ }
+}
+function splatterScreen(distance,style){
+ if(!bloodEnabled||distance>8)return;
+ goreStreak=goreStreakTimer>0?Math.min(12,goreStreak+1):1;goreStreakTimer=5;
+ const heavy=['blast','dagger','sniper','reaper'].includes(style);
+ screenBlood=Math.min(.24,screenBlood+(heavy?.018:.009)+Math.min(goreStreak,8)*.002);
+ const overlay=document.getElementById('screenGore');if(!overlay)return;
+ overlay.style.setProperty('--blood-opacity',screenBlood.toFixed(3));
+ const stain=document.createElement('i');
+ const size=10+Math.random()*25;
+ stain.className='gore-splat';
+ stain.style.left=(8+Math.random()*84)+'%';stain.style.top=(8+Math.random()*84)+'%';
+ stain.style.width=size+'%';stain.style.height=(size*.7)+'%';
+ stain.style.transform='rotate('+(Math.random()*360|0)+'deg)';
+ stain.style.opacity=String(.35+Math.random()*.35);
+ overlay.appendChild(stain);
+ while(overlay.childElementCount>16)overlay.firstElementChild.remove();
+}
 function addCorpse(e,impact){
  if(e.boss)return;
  const style=killStyle??pickGeneric(),s=breeds[e.type].size*(e.elite?1.3:1);
  const dx=e.x-cam.x,dz=e.z-cam.z,d=Math.hypot(dx,dz)||1,view=Math.atan2(-dx,-dz);
+ splatterScreen(d,style);
  const c={type:e.type,elite:e.elite,x:e.x,z:e.z,y:floorHeight(e.x,e.z),air:Math.max(0,(e.y??0)+(e.lift||0)-floorHeight(e.x,e.z)),airV:0,
    heading:e.heading??view,ph:e.phase||0,wounds:style==='ray'?[]:(e.wounds||[]),style,t:0,life:deathLife[style],s,seed:Math.random(),
    side:Math.random()<.5?-1:1,dirX:dx/d,dirZ:dz/d,vx:0,vz:0};
  c.targetHeading=style==='hole'?view+Math.PI/2*c.side:c.heading;
- const shove={blast:5.5,hole:2.6,knife:1.2,ray:0,fire:.4}[style]??1.4;c.vx=c.dirX*shove;c.vz=c.dirZ*shove;
+ const shove={blast:6.5,sniper:3.2,hole:2.6,reaper:3.8,dagger:2.2,knife:1.2,ray:0,fire:.4}[style]??1.4;c.vx=c.dirX*shove;c.vz=c.dirZ*shove;
  corpses.push(c);if(corpses.length>corpseLimit)corpses.shift();
  const {h,spine}=parts(e),col=breeds[e.type];
- if(style==='knife'){
+ if(style==='knife'||style==='dagger'){
    c.head={x:h[0],y:h[1],z:h[2],vx:c.dirX*1.6-c.dirZ*c.side*1.4,vy:3.6,vz:c.dirZ*1.6+c.dirX*c.side*1.4,yaw:c.heading,pitch:0,vyaw:c.side*7,vpitch:-9,rest:false};
-   bloodBurst(h[0],h[1]-.2*s,h[2],22,-c.dirZ*c.side,c.dirX*c.side,1.6,2.2);
-   addPool(c.x,c.z,1.05*s,.35);playGore('knife');
+   bloodBurst(h[0],h[1]-.2*s,h[2],style==='dagger'?52:22,-c.dirZ*c.side,c.dirX*c.side,style==='dagger'?2.4:1.6,2.5);
+   addPool(c.x,c.z,(style==='dagger'?1.55:1.05)*s,.25);
+   if(style==='dagger')organBurst(e,c,spine,s,1.2);
+   playGore('knife');
  }else if(style==='blast'){
    // A frente da cobra vira pedaço: só o rabo fica.
-   for(let i=0;i<13;i++){
+   for(let i=0;i<26;i++){
      const q=spine(i/13*.5),a=Math.random()*TAU,sp=1.5+Math.random()*3.4;
      addGib(q[0],q[1]+.1,q[2],Math.sin(a)*sp+c.dirX*3.5,2+Math.random()*3.6,Math.cos(a)*sp+c.dirZ*3.5,(.07+Math.random()*.09)*s,
        i%4===0&&bloodEnabled?'8f1424':i%3===0?col.belly:col.body);
    }
    if(e.type===2||e.type===redId)addGib(h[0],h[1],h[2],c.dirX*4,4.2,c.dirZ*4,.22*s,col.body);
-   bloodBurst(h[0],h[1]-.3,h[2],38,c.dirX,c.dirZ,3.2,2.6);
-   addPool(c.x+c.dirX*.6,c.z+c.dirZ*.6,1.55*s,.15);addPool(c.x+c.dirX*2,c.z+c.dirZ*2,.8*s,.45);
+   bloodBurst(h[0],h[1]-.3,h[2],76,c.dirX,c.dirZ,3.8,3.2);
+   organBurst(e,c,spine,s,1.5);
+   addPool(c.x+c.dirX*.6,c.z+c.dirZ*.6,1.85*s,.1);addPool(c.x+c.dirX*2,c.z+c.dirZ*2,1.05*s,.35);
    playGore('blast');
+ }else if(style==='sniper'){
+   const q=spine(.38);bloodBurst(q[0],q[1]+.12,q[2],50,c.dirX,c.dirZ,4.8,2.1);
+   organBurst(e,c,spine,s,1.25);addPool(c.x+c.dirX*1.5,c.z+c.dirZ*1.5,1.25*s,.2);addPool(c.x,c.z,1.05*s,.4);
+ }else if(style==='reaper'){
+   const q=spine(.46);bloodBurst(q[0],q[1]+.1,q[2],64,c.dirX,c.dirZ,4,2.4);
+   organBurst(e,c,spine,s,1.45);
+   for(let i=0;i<10;i++){const p=spine(.15+i*.07),a=Math.random()*TAU;addGib(p[0],p[1],p[2],Math.sin(a)*2+c.dirX*2,1+Math.random()*2,Math.cos(a)*2+c.dirZ*2,.055+Math.random()*.045,i%3?'8f1728':'d8c7b2')}
+   addPool(c.x+c.dirX*.8,c.z+c.dirZ*.8,1.75*s,.12);
  }else if(style==='hole'){
    const q=spine(.42);bloodBurst(q[0],q[1]+.15,q[2],26,c.dirX,c.dirZ,4.2,.9);
    addPool(c.x+c.dirX*1.8,c.z+c.dirZ*1.8,.7*s,.3);addPool(c.x,c.z,.95*s,.6);
@@ -146,7 +184,7 @@ function playGore(kind){
 }
 const phaseSpeed=c=>{const t=c.t;switch(c.style){
  case 'flip':return t<.5?7:15;case 'thrash':return 27*(1-.82*easeMotion((t-.2)/1.5));case 'rear':return 4;
- case 'fire':return 20*(1-.8*easeMotion(t/1.8));case 'knife':return 22*(1-.75*easeMotion(t/1.9));case 'blast':return 24*(1-.55*easeMotion(t/3.2));case 'hole':return 11*(1-easeMotion(t/1.3));default:return 0}};
+ case 'fire':return 20*(1-.8*easeMotion(t/1.8));case 'knife':case 'dagger':return 22*(1-.75*easeMotion(t/1.9));case 'blast':return 24*(1-.55*easeMotion(t/3.2));case 'sniper':case 'reaper':return 18*(1-.8*easeMotion(t/2.2));case 'hole':return 11*(1-easeMotion(t/1.3));default:return 0}};
 function corpsePose(c){
  const t=c.t,L=c.life,P={A:0,ph:c.ph,rise:0,rear:0,headB:0,headDrop:0,roll:0,lift:0,from:0,headless:false,shrink:null,glow:null,glow2:null,holeJ:0,headScale:1,sink:easeMotion((t-(L-.6))/.6)*.95};
  switch(c.style){
@@ -255,6 +293,8 @@ function drawDeadHead(c,P,at,k,severed=false){
 // ---- Atualização ----
 function updateGore(dt){
  knifeBloody=Math.max(0,knifeBloody-dt);
+ goreStreakTimer=Math.max(0,goreStreakTimer-dt);if(!goreStreakTimer)goreStreak=0;
+ screenBlood=Math.max(0,screenBlood-dt*.0025);const overlay=document.getElementById('screenGore');if(overlay)overlay.style.setProperty('--blood-opacity',screenBlood.toFixed(3));
  for(const c of corpses){
    const prev=c.t;c.t+=dt;c.ph+=dt*phaseSpeed(c);
    if(c.vx||c.vz){
@@ -265,7 +305,7 @@ function updateGore(dt){
    if(c.air>0){c.airV-=9.8*dt;c.air=Math.max(0,c.air+c.airV*dt)}
    c.heading=turnTo(c.heading,c.targetHeading,dt*7);
    const hx=c.x+Math.sin(c.heading)*.5*c.s,hz=c.z+Math.cos(c.heading)*.5*c.s;
-   if(c.style==='knife'){
+   if(c.style==='knife'||c.style==='dagger'){
      const hd=c.head;
      if(!hd.rest){
        hd.vy-=9.8*dt;hd.x+=hd.vx*dt;hd.y+=hd.vy*dt;hd.z+=hd.vz*dt;hd.yaw+=hd.vyaw*dt;hd.pitch+=hd.vpitch*dt;

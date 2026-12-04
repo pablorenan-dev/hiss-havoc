@@ -586,6 +586,7 @@ function settingsInput(e){
 // ================= MONTAGEM =================
 function inject(){
  const arena=$('arena');
+ arena.insertAdjacentHTML('beforeend','<div id="screenGore" aria-hidden="true"></div>');
  $('perkIntro').innerHTML='<canvas class="pi-canvas"></canvas>';
  const go=$('go');
  go.insertAdjacentHTML('afterend','<button id="storyBtn" type="button">História</button><button id="settingsBtn" type="button">Configurações</button>');

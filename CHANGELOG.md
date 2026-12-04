@@ -9,6 +9,14 @@ O jogo segue [versionamento semântico](https://semver.org/lang/pt-BR/): `MAIOR.
 
 A versão aparece no menu inicial e fica em `GAME_VERSION`, no topo do `dist/game.js`.
 
+## [1.9.0] - 2026-12-04
+
+### Bloody Gore
+- Mortes com boomstick, Adaga do Drácula, ceifadora e sniper agora soltam mais sangue, órgãos e fragmentos, com efeitos próprios por arma.
+- Abates próximos sujam levemente as bordas da tela; sequências aumentam a sujeira, que desaparece aos poucos.
+- A relíquia da Biblioteca acelera em 55% a recuperação de stamina.
+- A partir da rodada 20, cobras ganham vida e velocidade, as ondas crescem e os intervalos de spawn diminuem.
+
 ## [1.8.2] - 2026-12-04
 
 ### Controles e Adaga do Drácula

@@ -9,6 +9,7 @@
 // Durante uma prova (e na luta com o Conde) as cobras da vila recuam e voltam depois: só a prova te ataca.
 const cryptTrialId=14,arsenalTrialId=15,chapelTrialId=16,libraryTrialId=17;
 const relicKeys=['library','crypt','arsenal','chapel'];
+function staminaRecoveryMultiplier(){return relics.has('library')?1.55:1}
 const relicInfo={
  library:{name:'Página do Grimório',color:'7ad0ff'},
  crypt:{name:'Anel da Condessa',color:'c27aff'},
@@ -17,7 +18,7 @@ const relicInfo={
 };
 // Faixa pixelada de recompensa (a mesma intro das bebidas): cada relíquia ganha um id falso em offers/brews.
 const relicBanner={
- library:{icon:'ammo',deep:'1a4a7a',tag:'+800 pontos e munição máxima'},
+ library:{icon:'ammo',deep:'1a4a7a',tag:'+800 pontos, munição máxima e +55% de recuperação de stamina'},
  crypt:{icon:'skull',deep:'4a1a6a',tag:'+500 pontos e um power-up'},
  arsenal:{icon:'bullets',deep:'5a6070',tag:'+30% de dano em vampiras e no Conde'},
  chapel:{icon:'heart',deep:'5a0712',tag:'Vida cheia · cálice vende power-up'}

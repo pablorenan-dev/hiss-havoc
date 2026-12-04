@@ -1,6 +1,6 @@
 'use strict';
 // Versão do jogo (versionamento semântico). Mudou algo? Atualiza aqui e no CHANGELOG.md.
-const GAME_VERSION='1.8.2';
+const GAME_VERSION='1.9.0';
 const $=id=>document.getElementById(id), canvas=$('world'),ctx=canvas.getContext('2d',{alpha:false}),TAU=2*Math.PI;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t;
 let cam={x:0,y:2.25,z:-15,yaw:.035,pitch:-.035},width,height,focal,pixels,depth,weaponDepth,img,cy,sy,cp,sp;
@@ -511,17 +511,17 @@ const isRedWave=r=>r>=redWaveEvery&&r%redWaveEvery===0&&r!==bloodMoonRound;
 // vida composta 5% por onda (era 8%), velocidade sobe pouco e para em 1,78x (abaixo da corrida),
 // e o dano recebido para de subir na onda 20.
 const lateRound=10;
-const healthScale=r=>r<=lateRound?Math.pow(1.08,Math.max(0,r-8)):1.08**2*1.05**(r-lateRound);
+const healthScale=r=>(r<=lateRound?Math.pow(1.08,Math.max(0,r-8)):1.08**2*1.05**(r-lateRound))*(r>20?1.035**(r-20):1);
 const snakeHealth=(type,r)=>type===4?breeds[4].hp+(r-1)*.35:(breeds[type].hp+(r-1)*.75)*healthScale(r);
-const snakePace=r=>r<=lateRound?1+(r-1)*.07:1.63+Math.min(r-lateRound,12)*.0125;
-const woundScale=r=>1+Math.max(0,Math.min(r,20)-5)*.03;
+const snakePace=r=>(r<=lateRound?1+(r-1)*.07:1.63+Math.min(r-lateRound,12)*.0125)*(r>20?1+Math.min(.32,(r-20)*.018):1);
+const woundScale=r=>1+Math.max(0,Math.min(r,20)-5)*.03+Math.max(0,r-20)*.018;
 // Armas "de bala" ganham 5% de dano por onda depois da Naja, pra não ficarem pra trás.
 // Boomstick, Raygun e Bafo de Dragão ficam de fora (já escalam com mata-na-hora, explosão e queimadura).
 const gunScale=(w,r=round)=>w===2||w===5||w===flameId?1:1+Math.max(0,r-lateRound)*.05;
 // Quantas cobras vivas ao mesmo tempo, quantas na onda e o intervalo entre cada uma.
-const aliveCap=r=>r<=lateRound?Math.min(24,13+r):Math.min(22,16+Math.floor((r-lateRound-1)/3));
-const waveSize=r=>r<=lateRound?Math.round(6+r*3.6+r*r*.08):52+(r-lateRound)*3;
-const spawnGap=r=>r<=lateRound?Math.max(.26,.96-r*.06):Math.max(.45,.6-(r-lateRound-1)*.015);
+const aliveCap=r=>r<=lateRound?Math.min(24,13+r):Math.min(26,16+Math.floor((r-lateRound-1)/3)+Math.floor(Math.max(0,r-20)/3));
+const waveSize=r=>r<=lateRound?Math.round(6+r*3.6+r*r*.08):52+(r-lateRound)*3+Math.max(0,r-20);
+const spawnGap=r=>r<=lateRound?Math.max(.26,.96-r*.06):Math.max(.28,.6-(r-lateRound-1)*.015-Math.max(0,r-20)*.008);
 // Respiro entre ondas: 3 s no começo, 10 s depois da Naja e 40 s de trégua depois de matar um chefe.
 const breather=r=>bossRound(r)?40:r>=lateRound?10:3;
 const packCost=4500,pulseRefillCost=600;
@@ -1810,7 +1810,7 @@ function updateSaw(shot,dt){
    for(const {enemy,distance,head} of struck){
      shot.hits.set(enemy,.4);
      const impact=o.map((value,k)=>value+d[k]*distance);
-     const killed=damage(enemy,guns[sawId].damage*(shot.packed?2.2:1)*(head?1.6:1)*healthScale(round)**.5,insta>0,false,shot.origin,impact);
+     killStyle='reaper';const killed=damage(enemy,guns[sawId].damage*(shot.packed?2.2:1)*(head?1.6:1)*healthScale(round)**.5,insta>0,false,shot.origin,impact);killStyle=null;
      fx.push({x:impact[0],y:impact[1],z:impact[2],t:.18,life:.18,r:.3,color:'fff1c4'});
      if(killed){shot.kills++;if(shot.kills>1)awardPenetration(1);if(head)points+=8}
      else{enemy.pushX=d[0];enemy.pushZ=d[2];enemy.shove=.9}
@@ -1911,7 +1911,7 @@ function awardPenetration(kills){
 }
 function fireSniper(origin){
  const cap=packed?5:3,volleys=perks.has(4)?2:1;
- let pierced=0,kills=0,penetrationKills=0,headshot=false;killStyle='hole';
+ let pierced=0,kills=0,penetrationKills=0,headshot=false;killStyle='sniper';
  for(let i=0;i<volleys;i++){
    const yaw=cam.yaw+i*.035,pitch=cam.pitch;
    const direction=[Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch)];
@@ -2036,7 +2036,7 @@ function knifeImpact(){
  let killedAny=false;
  for(const enemy of targets){
    knifeHit(enemy,false,dagger);
-   killStyle='knife';
+   killStyle=dagger?'dagger':'knife';
    const killed=damage(enemy,dagger?(14+round*.8)*healthScale(round)*(enemy.type===vampId?2:1):3.4,insta>0,false,cam,bloodEnabled?parts(enemy).spine(.12):null);
    killStyle=null;if(killed&&dagger){hp=Math.min(maxHP,hp+2);updateLifeHud()}killedAny||=killed;
    fx.push({x:enemy.x,y:floorHeight(enemy.x,enemy.z)+.78,z:enemy.z,t:.16,life:.16,r:dagger?.4:.22,color:dagger?'ff3048':'f4d3bc'});
@@ -2479,7 +2479,7 @@ function retroColors(){
 function update(dt){clock+=dt;damageFlash=Math.max(0,damageFlash-dt);hitFlash=Math.max(0,hitFlash-dt);$('hitmarker').hidden=!hitFlash;if(mode!=='live')return;recoverRecoil(dt);updatePunch(dt);animateBox(dt);updateWeaponSwap(dt);updateProjectiles(dt);updateFlames(dt);updateElectricFields(dt);updateMelee(dt);updateCrouch(dt);updateParry(dt);updateDrink(dt);updateDistricts(dt);updateCastle(dt);updateGore(dt);updateToss(dt);updateFire(dt);for(const puff of smoke)puff.t+=dt;smoke=smoke.filter(puff=>puff.t<puff.life);
  for(const drop of blood)drop.t+=dt;
  blood=blood.filter(drop=>drop.t<drop.life);zoom=mix(zoom,aimed&&!drink&&!reloading&&!weaponSwap&&!dashTime&&!slideTime&&!bootTime&&!knifeTime&&!boltCycling()?1:0,Math.min(1,dt*14));let turn=(bindDown('lookRight')?1:0)-(bindDown('lookLeft')?1:0);cam.yaw+=turn*dt*1.8;const {x,z}=movementInput();let n=Math.hypot(x,z),run=!aimed&&n>.1&&(bindDown('run')||runTouch)&&stamina>1&&!slideTime&&!dashTime&&onGround&&!crouchHeld;
-stamina=clamp(stamina+(run?-17:dashTime?0:17)*dt,0,maxStamina());$('energy').style.width=(stamina/maxStamina()*100)+'%';let speed=(aimed?2.2:run?6.2:3.45)*(weapon===lmgId?.90:1)*(crouching()?crouchSpeed:1);
+stamina=clamp(stamina+(run?-17:dashTime?0:17*(typeof staminaRecoveryMultiplier==='function'?staminaRecoveryMultiplier():1))*dt,0,maxStamina());$('energy').style.width=(stamina/maxStamina()*100)+'%';let speed=(aimed?2.2:run?6.2:3.45)*(weapon===lmgId?.90:1)*(crouching()?crouchSpeed:1);
 movePlayer(dt,x,z,n,run,speed);recoverHealth(dt);
 cool=Math.max(0,cool-dt);kick=Math.max(0,kick-dt*7);inv=Math.max(0,inv-dt);if(reloading>0){reloading=Math.max(0,reloading-dt);if(pumpLoad&&weapon===7)updatePumpLoad();if(!reloading){stopReloadSound();reloadTotal=0;if(pumpLoad)pumpLoad=null;else{const count=Math.min(magazineCapacity()-ammo,reserve);ammo+=count;reserve-=count}hud()}}if(held||touchFire)fire();
 if(announcement>0&&(announcement-=dt)<=0)tell('',0);updateEmbers(dt);if(spawnLeft){spawnDelay-=dt;if(spawnDelay<=0&&mobs.length<(redWave?6:aliveCap(round)+(bloodMoon?4:0))){if(spawn())spawnLeft--;spawnDelay=redWave?Math.max(.9,1.8-round*.04):spawnGap(round)*(bloodMoon?.8:1)}}else if(!mobs.length&&!bossPending){if(!interlude){interlude=breather(round);grenades=Math.min(grenadeLimit(),grenades+1);hp=Math.min(maxHP,hp+15);tell(interlude>3?(bossRound(round)?'TRÉGUA! ':'Onda concluída! ')+'+1 granada · próxima em '+Math.ceil(interlude)+' s':'Onda concluída! +1 granada',2.7);hud()}else{const before=Math.ceil(interlude);if((interlude-=dt)<=0){round++;beginRound()}else if(before<=10&&before>3&&Math.ceil(interlude)<before&&announcement<=0)tell('Próxima onda em '+Math.ceil(interlude)+' s',.9)}}
