@@ -1,6 +1,6 @@
 'use strict';
 // ---- A Vigília: as provas das alas, as relíquias e o Conde ----
-// Carregado depois do castle.js e antes do game.js. Só declarações: tudo roda depois que o game.js define o mundo.
+// Carregado depois do castle.js e antes dos módulos do jogo. Só declarações: tudo roda depois que o jogo define o mundo.
 // Cada ala tem uma prova que dá uma relíquia. Com as quatro nos pedestais, o Portão do Conde abre a Sala do Trono.
 //   Biblioteca · Grimório: acertar os livros na ordem dos símbolos do púlpito (puzzle).
 //   Cripta · Velório: a Condessa sai do sarcófago e só morre com a lanterna (mini-chefe).
@@ -157,7 +157,7 @@ function initVigil(){
  offers[chapelTrialId]={name:'Oferenda de Sangue',cost:0,price:'prova',desc:'Fica dentro do círculo: ele bebe tua vida e enche o cálice. O círculo escorre pra outro canto (segue a marca vermelha), cai chuva de sangue nele e as vampiras bebem a oferenda se entrarem. Dá o Cálice Cheio e libera o cálice de power-ups.'};
  const hudEl=document.createElement('div');hudEl.id='vigil';hudEl.hidden=true;hudEl.setAttribute('aria-live','polite');
  document.getElementById('arena')?.appendChild(hudEl);
- // Ganchos: embrulha funções do game.js (mesmo jeito do ui.js) pra não mexer no código das ondas.
+ // Ganchos: embrulha funções do jogo (mesmo jeito do interface.js) pra não mexer no código das ondas.
  const wrap=(name,fn)=>{const orig=window[name];if(typeof orig==='function')window[name]=fn(orig)};
  wrap('spawn',orig=>function(){
    if(trial?.horde||countFight)return false;

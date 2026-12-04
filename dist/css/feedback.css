@@ -1,0 +1,10 @@
+/* Ícone da bebida, rasgos de garra e versão no menu. */
+/* Ícone pixelado na abertura da bebida */
+.pi-badge i{display:grid;place-items:center;width:62%;height:62%}.pi-badge i svg{width:100%;height:100%;display:block;filter:drop-shadow(0 2px 0 var(--perk-deep))}
+/* Rasgos de garra ao tomar dano */
+#slashes{position:absolute;inset:0;z-index:3;pointer-events:none;overflow:hidden}
+#slashes svg{position:absolute;width:clamp(200px,46vmin,460px);transform:translate(-50%,-50%) rotate(var(--rot,0deg));filter:drop-shadow(0 0 6px #ff1e2e88);animation:slash-rip 1.7s cubic-bezier(.2,.7,.3,1) forwards}
+@keyframes slash-rip{0%{clip-path:inset(0 100% 0 0);opacity:1}9%{clip-path:inset(0 0 0 0);opacity:1}60%{opacity:.85}100%{clip-path:inset(0 0 0 0);opacity:0}}
+@media(prefers-reduced-motion:reduce){#slashes svg{animation-duration:1s}}
+/* Versão no menu */
+#version{display:block;margin-top:10px;font:700 11px monospace;letter-spacing:.18em;color:#fff4dc;opacity:.55}body[data-state=live] #version{display:none}

@@ -1,4 +1,4 @@
-// ---- HUD: ícones em SVG e os blocos de melhorias e power-ups. Carregado antes do game.js; as funções só rodam depois que o jogo define perks, brews, offers etc. ----
+// ---- HUD: ícones em SVG e os blocos de melhorias e power-ups. Carregado antes dos módulos do jogo; as funções só rodam depois que o jogo define perks, brews, offers etc. ----
 // Ícones em pixel art 9×9: X = cor do ícone, w = brilho, d = sombra, . = vazio.
 const HUD_ICONS={
  heart:['.XX...XX.','XwXX.XXXX','XwXXXXXXX','XXXXXXXXX','XXXXXXXXd','.XXXXXXd.','..XXXXd..','...XXd...','....d....'],

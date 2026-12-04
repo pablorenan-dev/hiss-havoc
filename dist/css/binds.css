@@ -1,0 +1,13 @@
+/* Atalhos remapeáveis nas configurações. */
+/* Atalhos remapeáveis nas configurações: bloco de largura total embaixo das outras opções */
+.cfg-row.cfg-binds{display:block}
+.cfg-binds>label{display:block;margin-bottom:8px}
+.cfg-binds .cfg-ctl{display:block}
+.bind-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#settings .bind-key{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;margin:0;padding:8px 10px 9px;font-size:10px;line-height:1;text-align:left;box-shadow:0 -2px 0 0 #2d2a3c,0 2px 0 0 #07060b}
+#settings .bind-key span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#settings .bind-key b{flex:none;min-width:22px;padding:3px 5px 4px;background:#2a2735;color:var(--lime);font-size:10px;text-align:center}
+#settings .bind-key.listening{background:#27301e}
+#settings .bind-key.listening b{background:var(--lime);color:#11200a}
+.bind-note{display:block;margin-top:10px;color:#a9a4ad;font-size:10px;line-height:1.4}
+@media(max-width:560px){.bind-grid{grid-template-columns:1fr}}

@@ -36,4 +36,8 @@ python3 -m http.server 8000 --directory dist
 
 Depois abre [http://localhost:8000](http://localhost:8000) no navegador.
 
+## Organização do código
+
+Sem build: o que está em `dist/` vai direto pro ar. O jogo fica dividido por assunto em `dist/js/` (motor 3D, mapa, cobras, chefe, armas, loja, jogador, desenho, controles, castelo) e os estilos em `dist/css/`. O mapa de onde fica cada coisa está em [docs/ARQUITETURA.md](docs/ARQUITETURA.md).
+
 [Créditos de áudio](dist/sounds/credits.txt)

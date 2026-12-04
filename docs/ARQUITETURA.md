@@ -1,0 +1,78 @@
+# Arquitetura do Hiss Havoc
+
+O jogo é HTML, CSS e JavaScript puro, sem build. Tudo que vai pro ar fica em `dist/`:
+
+```
+dist/
+  index.html      a página: HUD, menus, ajuda e a lista de scripts na ordem de carregamento
+  css/            estilos, um arquivo por parte da tela (a ordem dos <link> importa)
+  js/             o jogo, um arquivo por assunto (a ordem dos <script> importa)
+  fonts/ sounds/  fonte pixelada e sons
+```
+
+## Como os scripts conversam
+
+Os arquivos de `js/` são scripts comuns (não são módulos ES). Tudo o que um arquivo declara no nível de cima (`function`, `const`, `let`) fica visível pros outros, como se fosse um arquivo só. Por isso:
+
+- **A ordem no `index.html` importa.** Código que roda na hora que o arquivo carrega só pode usar o que já foi carregado antes. Funções podem chamar funções de arquivos que vêm depois, desde que só sejam chamadas depois que tudo carregou.
+- **`js/main.js` é sempre o último.** Ele chama os `init` (interface, castelo), monta o mapa (`city()`, `details()`) e começa o laço do jogo.
+- **Extensões** (`ui/`, `dlc/`, `fx/gore.js`, `player/moves.js`) carregam antes do jogo e só declaram funções. Elas se ligam ao jogo embrulhando funções globais (por exemplo `damage`, `spawn`, `update`) quando o `main.js` chama os `init`.
+- **Não dá pra repetir nome** de função ou variável de nível de cima em dois arquivos.
+
+## Onde fica cada coisa
+
+| Pasta / arquivo | O que tem |
+| --- | --- |
+| `core/base.js` | `GAME_VERSION`, `$`, `clamp`, `mix`, canvas, câmera (`cam`) e listas do mapa |
+| `engine/raster.js` | rasterizador 3D próprio: `face`, `box`, `blob`, projeção, triângulos, `resize` |
+| `engine/lighting.js` | céu, Lua de Sangue, luzes assadas no chão, lanterna, `nightPass` |
+| `world/props.js` | peças do cenário e colisão (`hitbox`, `house`, `addDoor`, `manhole`, `addLight`, `lookout`...) |
+| `world/city.js` | `city()`: monta a Vila Víbora |
+| `world/collision.js` | `blocked`, `floorHeight`, `move` |
+| `world/districts.js` | Oficina e Subestação (torres, grade elétrica, torreta), `showNearbyOffer`, granadas |
+| `world/details.js` | `details()`: enfeites do mapa e cobras-mascote do menu |
+| `game/rules.js` | `offers` (preços), power-ups, curva de dificuldade (`snakeHealth`, `aliveCap`, `waveSize`, `breather`, `gunScale`...), `breeds` |
+| `game/state.js` | estado da partida (`mode`, `round`, `points`, `hp`), `sound`, `tell`, modo demo, `hud`, `reset`, `beginRound`, `start`, `pause` |
+| `game/update.js` | `update(dt)`: o que acontece a cada quadro |
+| `enemies/spawn.js` | `spawn`, `openZones`, cobras perdidas |
+| `enemies/navigation.js` | caminhos das cobras (`pathStep`, `slither`) |
+| `enemies/snakes.js` | comportamento e desenho das cobras (`chase`, Creeper, cobra vermelha, `snake`) |
+| `enemies/boss-naja.js` | Naja Rainha (`summonBoss`, `bossThink`, `damageBoss`, `drawBoss`) |
+| `combat/damage.js` | `rayBlock`, `damage`, power-ups derrubados (`rollDrop`, `collectDrop`), `baseReserve` |
+| `player/damage.js` | dano no jogador (`wound`), rasgos de garra |
+| `player/movement.js` | atalhos (`bindCode`), dash, slide, pulo, `movePlayer` |
+| `player/moves.js` | agachar e parry |
+| `weapons/guns.js` | tabela `guns`, recuo, configuração de sangue |
+| `weapons/fire.js` | `fire()` e a sniper |
+| `weapons/projectiles.js` | raygun, besta e campo elétrico |
+| `weapons/saw-flame.js` | Ceifadora e Bafo de Dragão |
+| `weapons/melee.js` | chute (`boot`) e faca (`knife`) |
+| `weapons/reload.js` | `reload` (pump cartucho por cartucho), granada, troca de arma |
+| `shop/perks.js` | bebidas, Revive e `buy()` |
+| `shop/mystery-box.js` | caixa surpresa e cobra dourada |
+| `audio/gun-audio.js` | sons das armas (samples e camadas procedurais) |
+| `fx/particles.js` | sangue dos acertos e fumaça |
+| `fx/gore.js` | feridas, cadáveres, fogo, mortes animadas |
+| `render/view-helpers.js` | faca na vista, curvas de animação, membros e luvas |
+| `render/weapon-pose.js` | pose da arma (recuo, recarga, mira) |
+| `render/view.js` | chute na vista e `renderView()` |
+| `render/weapon-models.js` | modelos 3D das armas (`makeWeaponModel`) |
+| `render/world-draw.js` | caixa surpresa, power-ups, projéteis e efeitos no mundo |
+| `render/frame.js` | `render()`: monta o quadro inteiro |
+| `input/controls.js` | mouse, teclado, código dev (9818, F3, F4) e toque |
+| `ui/hud.js` | ícones e blocos de melhorias/power-ups do HUD |
+| `ui/interface.js` | menu, história, morte, configurações e fonte pixelada (`HissUI`) |
+| `dlc/castle.js` | Castelo da Vigília: mapa, ritual, vampiras, portões, adaga |
+| `dlc/vigil.js` | as quatro provas, relíquias e o Conde |
+| `main.js` | início do jogo (sempre o último) |
+
+## Arquivo novo
+
+1. Cria o arquivo na pasta do assunto, começando com `'use strict';` e um comentário dizendo o que tem nele.
+2. Adiciona o `<script>` no `index.html` no lugar certo da ordem (antes de quem usa ele no carregamento).
+3. CSS novo: cria em `css/` e adiciona o `<link>`. Caminhos de `url()` são relativos à pasta `css/` (ex.: `../fonts/`).
+
+## Ferramentas de conferência (`tools/`)
+
+- `tools/check-order.js` procura código que roda no carregamento e usa algo de um script que vem depois. Precisa de `npm i acorn`. Uso: `node tools/check-order.js dist` (lê a ordem dos scripts no `index.html`). Os avisos de `moves.js` e `interface.js` são falsos: estão dentro de funções de evento, que só rodam depois.
+- `tools/compare-versions.js` roda duas versões do jogo lado a lado (mesmo aleatório, mesmos comandos) e compara estado e pixels: serve pra provar que uma refatoração não mudou nada. Precisa de Playwright. Uso: servir a versão antiga e a nova em duas portas e rodar `node tools/compare-versions.js http://localhost:8001/ http://localhost:8002/`.

@@ -1,7 +1,7 @@
 // ---- Interface 1.1: fonte pixelada, menu com câmera pelo mapa, história, tela de morte com resumo,
-// configurações, intro pixelada das bebidas e rasgos pixelados. Carregado antes do game.js; tudo fica
-// dentro do HissUI e só roda quando o game.js chama initUI() no fim do carregamento. As ligações com o
-// jogo são feitas embrulhando funções globais do game.js (damage, wound, setMode...), assim o game.js
+// configurações, intro pixelada das bebidas e rasgos pixelados. Carregado antes dos módulos do jogo; tudo fica
+// dentro do HissUI e só roda quando o js/main.js chama initUI() no fim do carregamento. As ligações com o
+// jogo são feitas embrulhando funções globais do jogo (damage, wound, setMode...), assim o jogo
 // quase não precisa mudar. ----
 const HissUI=(()=>{
 const $=id=>document.getElementById(id);
