@@ -1,9 +1,21 @@
 'use strict';
 // Controles: mouse, teclado, código dev, modo demo e controles de toque.
+// Mouse travado (Pointer Lock) sem flick falso (1.14.1).
+// Chrome/Edge no Windows às vezes mandam um movementX/Y gigante e falso num único evento
+// (pior com mouse de 1000 Hz+, aceleração do Windows ligada, alt+tab ou logo após travar o mouse).
+// 1) Pede o movimento cru do mouse (unadjustedMovement), com volta pro modo normal se o navegador não suportar.
+// 2) Um salto grande que aparece do nada fica segurando por 1 evento: se o próximo continuar no mesmo
+//    sentido, era um flick de verdade e entra inteiro; se não vier nada parecido, é descartado.
+// 3) Ignora os primeiros eventos logo depois de travar o mouse, voltar pra janela ou trocar de aba.
+const MOUSE_SPIKE=200,mouseFix={skip:0,avg:0,last:0,pend:null,timer:0};
+function resetMouseFix(skip){mouseFix.skip=skip||0;mouseFix.avg=0;mouseFix.pend=null;clearTimeout(mouseFix.timer)}
+function lockPointer(){if(!canvas.requestPointerLock||document.pointerLockElement===canvas)return;let plain=()=>{try{canvas.requestPointerLock()?.catch?.(()=>{})}catch{}};try{let p=canvas.requestPointerLock({unadjustedMovement:true});if(p&&p.catch)p.catch(err=>{if(err&&err.name==='NotSupportedError')plain()})}catch{plain()}}
+function mouseLook(e){if('pointerLockElement' in document&&document.pointerLockElement!==canvas)return;let dx=e.movementX||0,dy=e.movementY||0;if(!dx&&!dy)return;if(mouseFix.skip>0){mouseFix.skip--;return}let now=e.timeStamp||performance.now(),m=Math.hypot(dx,dy),p=mouseFix.pend;if(now-mouseFix.last>80)mouseFix.avg=0;mouseFix.last=now;if(p){mouseFix.pend=null;clearTimeout(mouseFix.timer);if(m>=p.m*.2&&dx*p.dx+dy*p.dy>0){look(p.dx,p.dy);mouseFix.avg=p.m}}if(m>MOUSE_SPIKE&&m>Math.max(mouseFix.avg,15)*8){mouseFix.pend={dx,dy,m};mouseFix.timer=setTimeout(()=>{mouseFix.pend=null},45);return}mouseFix.avg=mouseFix.avg*.6+m*.4;look(dx,dy)}
 function look(dx,dy){if(glory)return;let gain=.003*(1-.42*zoom);cam.yaw+=dx*gain;turnLean=clamp(turnLean+dx*.00075,-.065,.065);swayX=clamp(swayX+dx*.00045,-.07,.07);swayY=clamp(swayY+dy*.00045,-.05,.05);cam.pitch=clamp(cam.pitch-dy*gain,-verticalLimit,verticalLimit)}
-canvas.onpointerdown=e=>{if(mode!=='live')return;if(e.pointerType==='touch'){canvas.setPointerCapture(e.pointerId);drag={id:e.pointerId,x:e.clientX,y:e.clientY};return}};canvas.onmousedown=e=>{if(mode!=='live'||e.sourceCapabilities?.firesTouchEvents)return;if(e.button===2){aimed=true;return}if(e.button===3){e.preventDefault();knife();return}if(e.button!==0)return;held=true;fire(true);if(!document.pointerLockElement){try{canvas.requestPointerLock?.()?.catch(()=>{})}catch{}}};
-document.onpointermove=e=>{if(mode!=='live')return;if(e.pointerType==='touch'){if(drag&&drag.id===e.pointerId){look(e.clientX-drag.x,e.clientY-drag.y);drag.x=e.clientX;drag.y=e.clientY}}else if(document.pointerLockElement===canvas||e.target===canvas)look(e.movementX||0,e.movementY||0)};
-window.onpointerup=e=>{if(!drag||drag.id===e.pointerId)drag=null;};window.onmouseup=e=>{if(e.button===2)aimed=false;else if(e.button===0)held=false};document.onpointerlockchange=()=>{if(!document.pointerLockElement&&mode==='live'&&matchMedia('(pointer:fine)').matches)setMode('paused')};
+canvas.onpointerdown=e=>{if(mode!=='live')return;if(e.pointerType==='touch'){canvas.setPointerCapture(e.pointerId);drag={id:e.pointerId,x:e.clientX,y:e.clientY};return}};canvas.onmousedown=e=>{if(mode!=='live'||e.sourceCapabilities?.firesTouchEvents)return;if(e.button===2){aimed=true;return}if(e.button===3){e.preventDefault();knife();return}if(e.button!==0)return;held=true;fire(true);if(!document.pointerLockElement)lockPointer()};
+document.onpointermove=e=>{if(mode!=='live')return;if(e.pointerType==='touch'){if(drag&&drag.id===e.pointerId){look(e.clientX-drag.x,e.clientY-drag.y);drag.x=e.clientX;drag.y=e.clientY}}else mouseLook(e)};
+window.onpointerup=e=>{if(!drag||drag.id===e.pointerId)drag=null;};window.onmouseup=e=>{if(e.button===2)aimed=false;else if(e.button===0)held=false};document.onpointerlockchange=()=>{resetMouseFix(2);if(!document.pointerLockElement&&mode==='live'&&matchMedia('(pointer:fine)').matches)setMode('paused')};
+window.addEventListener('focus',()=>resetMouseFix(2));document.addEventListener('visibilitychange',()=>resetMouseFix(2));
 let devEnabled=false,devSequence='';
 function handleDevKey(event){
  if(event.altKey||event.ctrlKey||event.metaKey)return false;
