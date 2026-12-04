@@ -1,20 +1,57 @@
 Hiss Havoc — créditos de áudio
 
-Disparos de pistola, SMG, Boomstick, carabina, sniper e Pump Shotgun
+== Disparos (Freesound) ==
+
+SMG — "An automatic rifle being shot once // punchy sounding", por serøutōnin--deprivəd
+https://freesound.org/s/855654/
+CC0 1.0 — https://creativecommons.org/publicdomain/zero/1.0/
+
+Boomstick — "freemakersmanual_shotgun_firing_1_(reuploaded)", por Artninja
+https://freesound.org/s/883601/
+CC BY 4.0 — https://creativecommons.org/licenses/by/4.0/
+
+Sniper — "50 BMG AM.mp3", por ngphil22
+https://freesound.org/s/233323/
+CC BY 3.0 — https://creativecommons.org/licenses/by/3.0/
+
+Revólver — "layeredgunshot.wav", por steveygos93
+https://freesound.org/s/91572/
+CC BY 3.0 — https://creativecommons.org/licenses/by/3.0/
+
+Metralhadora leve — "Machinegun-ish.wav", por tcpp
+https://freesound.org/s/77340/
+CC BY 4.0 — https://creativecommons.org/licenses/by/4.0/
+
+Alterações nos sons do Freesound: corte do início e da cauda, mixagem em mono,
+ajuste de volume, uma segunda versão 4% mais grave e conversão para Opus.
+
+== Disparos (OpenGameArt) ==
+
+Pistola, carabina e Pump Shotgun
 Gunshot Sounds — Vincent Sevedge (Tabasco), 2009
 https://opengameart.org/content/gunshot-sounds
 CC BY 3.0 — https://creativecommons.org/licenses/by/3.0/
 Trechos isolados, filtrados, mixados e ajustados em velocidade.
 
+Besta — "Crossbow Lever Trigger", do pacote Medieval Sound Effects: Weapon Textures
+https://opengameart.org/content/medieval-sound-effects-weapon-textures
+CC0 1.0 — https://creativecommons.org/publicdomain/zero/1.0/
+
 Disparo da Raygun — síntese original com Web Audio.
 
-Disparos do revólver
-Gunshots — kurt
-https://opengameart.org/content/gunshots
-CC0 1.0 — https://creativecommons.org/publicdomain/zero/1.0/
-Trechos de 22 Magnum.wav combinados com gravações de CZ-52 da coleção de Vincent Sevedge e uma camada de graves.
+== Recargas e ação ==
 
-Ação da Pump Shotgun e recargas
+Recarga de pente (pistola, SMG, revólver) — "reload.wav"
+Handgun Reload Sound Effect
+https://opengameart.org/content/handgun-reload-sound-effect
+CC0 1.0 — https://creativecommons.org/publicdomain/zero/1.0/
+
+Bombeada da Pump Shotgun — "Rack.mp3"
+Shotgun Reload Sound Effects
+https://opengameart.org/content/shotgun-reload-sound-effects
+CC0 1.0 — https://creativecommons.org/publicdomain/zero/1.0/
+
+Recarga de fuzil
 Gun reload sounds — SpringySpringo
 https://opengameart.org/content/gun-reload-sounds
 CC0 1.0 — https://creativecommons.org/publicdomain/zero/1.0/
