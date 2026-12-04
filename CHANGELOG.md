@@ -9,6 +9,16 @@ O jogo segue [versionamento semântico](https://semver.org/lang/pt-BR/): `MAIOR.
 
 A versão aparece no menu inicial e fica em `GAME_VERSION`, no topo do `dist/game.js`.
 
+## [1.9.3] - 2026-12-04
+
+### Correções do que quebrou na 1.8.2–1.9.2
+- **Parry na faca (V):** o parry agora é o próprio golpe da faca/adaga (V, M4, botão de toque). Antes, errar um golpe travava o parry por 0,6 s, então o V seguinte cortava mas não rebatia; e faca e parry podiam ficar em teclas diferentes nas configurações. O atalho separado de parry saiu (configurações antigas migram sozinhas).
+- **Morte da Ceifadora:** a 1.9.0 trocou as mortes animadas da Ceifadora por um estilo novo sem animação (a cobra caía dura). Agora ela se contorce e vai parando, com o corte aberto no meio do corpo, mantendo o gore novo.
+- **Aviso da relíquia da Biblioteca:** a faixa usava fonte de 8px, que deixa a fonte pixelada ilegível (o "+800" virava "+888"). Voltou pra 10px, com as duas linhas alinhadas.
+- **Recuperação de stamina da relíquia:** +25% (estava +55%).
+- **Atalhos nas Configurações:** a lista ficava espremida ao lado do título, com nomes e teclas cortados (no celular quase sumia). Agora é um bloco de largura total, com a tecla em destaque.
+- **Ajuda:** o texto ainda dizia "Q dá parry"; agora explica que o V faz os dois.
+
 ## [1.9.2] - 2026-12-04
 
 ### Atalhos e golpes

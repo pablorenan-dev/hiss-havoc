@@ -36,14 +36,15 @@ window.addEventListener('beforeunload',e=>{
 });
 
 // ---------- Parry ----------
-// Q rebate os cuspes da Cuspidora. Só funciona no fim do voo do cuspe (últimos 0,22 s, já perto de ti);
-// todos os cuspes que estiverem na janela voltam juntos. Errar o tempo deixa o parry 0,6 s sem uso.
+// O golpe da faca (V, M4 ou botão de toque) rebate os cuspes da Cuspidora. Só pega no fim do voo do cuspe
+// (últimos 0,32 s, já perto de ti); todos os cuspes que estiverem na janela voltam juntos. Como a própria
+// faca já limita a cadência, errar o tempo não trava o parry.
 const parryWindow=.32,parryPerfect=.14,parryGrace=.15,parryReach=5.2,parryWhiffCooldown=.6;
 let parryActive=0,parryCooldown=0,parryHits=0,parryPerfects=0,parryFlash=0,parryTotal=0;
-function parry(){
- if(mode!=='live'||parryActive>0||parryCooldown>0||drink)return;
- parryActive=parryGrace;parryHits=parryPerfects=0;
- sound(620,.06,'triangle');
+function parry(fromKnife=false){
+ if(mode!=='live'||parryActive>0||drink||(!fromKnife&&parryCooldown>0))return;
+ parryActive=parryGrace;parryHits=parryPerfects=0;parryCooldown=0;
+ if(!fromKnife)sound(620,.06,'triangle');
  parryCheck();
 }
 function parryable(shot){
