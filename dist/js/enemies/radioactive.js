@@ -9,7 +9,9 @@ const radTrailGap=.85,radPoolLife=6.5,radPoolHurt=8;
 const radLook={body:'3dff1a',dark:'1f9e0c',belly:'d6ff74'};
 breeds[radId]={name:'Radioativa',body:radLook.body,belly:radLook.belly,hp:8,speed:2.55,size:1.22};
 breeds[radMeltId]={name:'Fusão',body:radLook.body,belly:radLook.belly,hp:1,speed:0,size:1.22};
-let sludge=[],melts=[],radDrips=[],radFlash=0,radSeen=false,radTick=0;
+let sludge=[],melts=[],radDrips=[],radFlash=0,radTick=0;
+// O aviso aparece só na primeira vez que o jogador vê uma radioativa, e nunca mais (fica salvo no navegador).
+let radSeen=false;try{radSeen=localStorage.getItem('hissRadSeen')==='1'}catch{}
 // Ela sai do bueiro mais devagar que as outras, num gêiser de lodo, girando.
 const radRiseTime=1.7;
 
@@ -35,7 +37,7 @@ function irradiate(e){
  e.hp=e.maxHp=health;e.rx=e.x;e.rz=e.z;e.radTrail=0;
  radHum();radNoise(1.2,'bandpass',1400,300,.18,.9);radNoise(.9,'highpass',6000,2500,.06,.7,.25);
  sludge.push({x:e.x,z:e.z,t:-.4,life:radRiseTime+4,r:1.15,spin:Math.random()*TAU,vent:true});
- if(!radSeen){radSeen=true;tell('☢ Uma cobra radioativa saiu do esgoto! Não pisa no rastro.',2.6)}
+ if(!radSeen){radSeen=true;try{localStorage.setItem('hissRadSeen','1')}catch{}tell('☢ Uma cobra radioativa saiu do esgoto! Não pisa no rastro.',2.6)}
 }
 
 // Lodo tóxico que a cobra deixa por onde passa.
@@ -275,7 +277,7 @@ for(const [name,wrap] of [
  ['spawnProgress',orig=>function(e){return e&&e.type===radId&&!e.boss&&e.spawnAt!==undefined?clamp((clock-e.spawnAt)/radRiseTime,0,1):orig.apply(this,arguments)}],
  ['drawSpawningSnake',orig=>function(e){if(e&&e.type===radId&&!e.boss&&spawnProgress(e)<1)return drawRadSpawn(e,snake);return orig.apply(this,arguments)}],
  ['update',orig=>function(dt){const out=orig.apply(this,arguments);updateRadioactive(dt);return out}],
- ['reset',orig=>function(){sludge=[];melts=[];radDrips=[];radFlash=0;radSeen=false;return orig.apply(this,arguments)}],
+ ['reset',orig=>function(){sludge=[];melts=[];radDrips=[];radFlash=0;return orig.apply(this,arguments)}],
  ['addCorpse',orig=>function(e){const out=orig.apply(this,arguments);if(e&&e.type===radId&&!e.boss){const last=corpses[corpses.length-1];startMeltdown(e,last&&last.x===e.x&&last.z===e.z?last:null)};return out}],
  ['snake',orig=>function(e){const out=orig.apply(this,arguments);if(e&&e.type===radId&&!e.boss&&!(e.mist>0))radioactiveExtras(e);return out}],
  ['goreLights',orig=>function(active){const out=orig.apply(this,arguments);radLights(active);return out}],

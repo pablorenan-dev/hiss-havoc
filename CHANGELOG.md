@@ -13,6 +13,7 @@ A versão aparece no menu inicial e fica em `GAME_VERSION`, no `dist/js/core/bas
 
 ### Cobra radioativa (fim de jogo)
 - **Inimiga nova:** depois da Naja Rainha (a partir da onda 11) algumas cobras comuns nascem **radioativas**: verde neon pulsando, olhos acesos, cristais brilhando nas costas e partículas flutuando em volta. Escorre radiação dos olhos (pupila em fenda, lágrimas verdes pela bochecha) e da boca (baba que estica e pinga); as gotas caem e espirram no chão. Ela ilumina a rua por onde passa e um contador Geiger estala cada vez mais rápido quanto mais perto ela está.
+- **Aviso só uma vez:** a mensagem "Uma cobra radioativa saiu do esgoto!" aparece só na primeira radioativa que o jogador vê, e nunca mais (fica salvo no navegador).
 - **Saída do bueiro própria:** demora mais pra sair (1,7 s): o bueiro chia e jorra um gêiser de lodo verde, gotas voam em volta e ela sobe girando e piscando, deixando uma poça no bueiro.
 - **Rastro tóxico:** por onde ela passa fica uma poça de lodo verde borbulhando por 6,5 s. Pisar tira 8 de vida por toque (pular por cima não machuca). Como ela persegue o jogador, o rastro vai fechando os caminhos atrás de ti.
 - **Fusão ao morrer:** quando morre, o cadáver pisca branco e verde cada vez mais rápido por 3 s, com bipes acelerando e um círculo de perigo no chão (raio 4,4) que vai fechando. Depois explode em radiação: carne, escamas brilhantes e sangue verde pra todo lado, clarão verde na tela, tranco na câmera e uma poça grande de radiação que fica 9 s no lugar.
