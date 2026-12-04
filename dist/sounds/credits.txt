@@ -56,3 +56,70 @@ Gun reload sounds — SpringySpringo
 https://opengameart.org/content/gun-reload-sounds
 CC0 1.0 — https://creativecommons.org/publicdomain/zero/1.0/
 Conversão para Opus e ajuste de nível.
+
+== Glory kills (Freesound, arquivos em sounds/glory/) ==
+
+Osso esmagado (crunch, 3 cortes) e chute (punch) — "Crushing kick_1  x3(17lrs).wav", por newlocknew
+https://freesound.org/s/593909/
+CC BY 4.0 — https://creativecommons.org/licenses/by/4.0/
+
+Osso esmagado (crunch) — "cruch - eggshells medium.aif", por IEDLabs
+https://freesound.org/s/82318/
+CC BY 4.0 — https://creativecommons.org/licenses/by/4.0/
+
+Soco (punch, 3 cortes) — "Pistol_Whip.wav", por taure
+https://freesound.org/s/362782/
+CC0 1.0 — https://creativecommons.org/publicdomain/zero/1.0/
+
+Soco (punch) — "Smashing head on wall", por pfranzen
+https://freesound.org/s/377157/
+CC BY 4.0 — https://creativecommons.org/licenses/by/4.0/
+
+Soco (punch, 4 cortes) — "FGHTImpt_Punch Sounds Strong_G", por posdesigndesom
+https://freesound.org/s/847838/
+CC BY 4.0 — https://creativecommons.org/licenses/by/4.0/
+
+Jorro de sangue (gush) — "Bloody Blade 2.wav", por Kreastricon62
+https://freesound.org/s/323526/
+CC0 1.0 — https://creativecommons.org/publicdomain/zero/1.0/
+
+Jorro de sangue (gush) — "Custom_wet_punch_sound_w_bone_", por Artninja
+https://freesound.org/s/700267/
+CC BY 4.0 — https://creativecommons.org/licenses/by/4.0/
+
+Lâmina na carne (slice) — "Stab_Knife_02.wav", por LittleRobotSoundFactory
+https://freesound.org/s/270478/
+CC BY 4.0 — https://creativecommons.org/licenses/by/4.0/
+
+Lâmina na carne (slice) — "Sword Stab  Body Hit", por -GeorgeDiamond-
+https://freesound.org/s/718259/
+CC BY 4.0 — https://creativecommons.org/licenses/by/4.0/
+
+Carne rasgando (tear) — "rip_tear FLESH!.wav", por aust_paul
+https://freesound.org/s/30931/
+CC0 1.0 — https://creativecommons.org/publicdomain/zero/1.0/
+
+Carne rasgando (tear) e explosão de tripas (burst) — "Gut Rip (Unbladed)", por magnuswaker
+https://freesound.org/s/530919/
+CC0 1.0 — https://creativecommons.org/publicdomain/zero/1.0/
+
+Carne rasgando (tear) — "bonebreaker.mp3", por morgothFLOW
+https://freesound.org/s/124971/
+CC0 1.0 — https://creativecommons.org/publicdomain/zero/1.0/
+
+Carne rasgando (tear) — "Rip 9.aif", por duncanlewismackinnon
+https://freesound.org/s/159094/
+CC BY 3.0 — https://creativecommons.org/licenses/by/3.0/
+
+Pele rasgando (tear) — "Tear/Skin Gore", por Err0rC0de
+https://freesound.org/s/704771/
+CC0 1.0 — https://creativecommons.org/publicdomain/zero/1.0/
+
+Pele rasgando (tear) — "Gore_Physical tear", por gowoto
+https://freesound.org/s/762900/
+CC0 1.0 — https://creativecommons.org/publicdomain/zero/1.0/
+
+Explosão de tripas (burst) — "Explosion with gore distance", por koipoif
+https://freesound.org/s/709007/
+CC0 1.0 — https://creativecommons.org/publicdomain/zero/1.0/
+Cortes, conversão para Opus e ajuste de nível.
