@@ -9,6 +9,17 @@ O jogo segue [versionamento semântico](https://semver.org/lang/pt-BR/): `MAIOR.
 
 A versão aparece no menu inicial e fica em `GAME_VERSION`, no `dist/js/core/base.js` (até a 1.9.3 ficava no topo do `dist/game.js`).
 
+## [1.14.1] - 2026-12-04
+
+### Correção: câmera dando flick do nada
+- **O que acontecia:** de vez em quando, jogando com mouse, a câmera dava um giro gigante sozinha num único quadro, sem tu ter mexido o mouse daquele jeito.
+- **Por quê:** é um bug conhecido do Chrome/Edge no Windows com o mouse travado na tela (Pointer Lock). Às vezes o navegador manda um movimento falso enorme num único evento, principalmente com mouse de 1000 Hz ou mais, com a aceleração do Windows ligada, depois de um alt+tab ou logo depois de travar o mouse. O jogo também aceitava movimento do mouse sem ele estar travado, e aí o cursor entrando na tela virava um salto.
+- **Correção (`input/controls.js`):**
+  - O jogo agora pede o **movimento cru do mouse** (`unadjustedMovement`), sem a aceleração do Windows no meio, que é onde o bug mais aparece. Se o navegador não suportar (Firefox, Safari, Linux), cai no modo normal sozinho.
+  - **Filtro de salto falso:** um movimento enorme que aparece do nada fica segurado por um evento. Se o próximo continuar no mesmo sentido, era um flick de verdade e entra inteiro (atraso de poucos milissegundos, só nesses casos). Se não vier nada parecido, é descartado. Flicks rápidos de verdade continuam funcionando normalmente.
+  - Ignora os 2 primeiros eventos logo depois de travar o mouse, voltar pra janela ou trocar de aba, e só gira a câmera com o mouse travado.
+- **Obs.:** quem jogava com a aceleração do Windows ligada ("Aumentar precisão do ponteiro") pode sentir a mira um pouco diferente, porque agora o movimento é 1:1 com o mouse.
+
 ## [1.14.0] - 2026-12-04
 
 ### Glory kill mais raro e com som de verdade

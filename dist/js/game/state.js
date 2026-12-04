@@ -53,5 +53,5 @@ function beginRound(){
  if(bossRound(round)){spawnLeft=Math.round(spawnLeft*.4);bossPending=4.5;tell('ONDA '+round+' · O CHÃO ESTÁ TREMENDO…',3.2);sound(55,1.4,'sawtooth')}
  hud();
 }
-function start(){loadGunSamples();if(mode!=='paused')reset();setMode('live');canvas.focus();if(matchMedia('(pointer:fine)').matches&&canvas.requestPointerLock){try{canvas.requestPointerLock()?.catch(()=>{})}catch{}}}
+function start(){loadGunSamples();if(mode!=='paused')reset();setMode('live');canvas.focus();if(matchMedia('(pointer:fine)').matches)lockPointer()}
 function pause(){if(!$('help').hidden)return;if(mode==='live')setMode('paused');else if(mode==='paused')start()}
