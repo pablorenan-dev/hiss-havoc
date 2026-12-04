@@ -1,0 +1,222 @@
+'use strict';
+// Cobra radioativa (fim de jogo, depois da Naja): deixa um rastro de lodo tóxico que queima quem pisa
+// e, ao morrer, entra em fusão: o corpo brilha por 3 s e explode em radiação, ferindo o jogador e as
+// cobras em volta (dá pra usar como arma). Carrega perto do fim e se liga ao jogo embrulhando funções
+// globais (spawn, update, reset, addCorpse, snake, goreLights, drawGore, drawSlideWind).
+const radId=7,radMeltId=8;
+const radFirstRound=11,radFuse=3,radBlastRadius=4.4;
+const radTrailGap=.85,radPoolLife=6.5,radPoolHurt=8;
+const radLook={body:'3dff1a',dark:'1f9e0c',belly:'d6ff74'};
+breeds[radId]={name:'Radioativa',body:radLook.body,belly:radLook.belly,hp:8,speed:2.55,size:1.22};
+breeds[radMeltId]={name:'Fusão',body:radLook.body,belly:radLook.belly,hp:1,speed:0,size:1.22};
+let sludge=[],melts=[],radFlash=0,radSeen=false,radTick=0;
+
+// Quantas podem estar vivas e a chance de uma cobra comum nascer radioativa.
+const radCap=r=>r<radFirstRound?0:r<16?1:r<25?2:3;
+const radChance=r=>r<radFirstRound?0:Math.min(.075,.035+(r-radFirstRound)*.004);
+
+function radNoise(length,type,freq,endFreq,volume,q=.8,delay=0){
+ if(muted)return;
+ try{audio??=new AudioContext();noiseBurst(audio.currentTime+delay,length,type,freq,endFreq,volume,q)}catch{}
+}
+function radClick(volume=.06){radNoise(.012,'highpass',5200,3600,volume,1.2)}
+function radHum(){
+ if(muted)return;
+ try{audio??=new AudioContext();const t=audio.currentTime;thump(t,72,48,.9,.16,'sawtooth');thump(t,144,96,.7,.06,'square')}catch{}
+ for(let i=0;i<7;i++)radNoise(.012,'highpass',5200,3600,.07,1.2,i*.045+Math.random()*.04);
+}
+
+// Uma cobra comum que acabou de nascer pode virar radioativa.
+function irradiate(e){
+ e.type=radId;
+ const health=Math.round(snakeHealth(radId,round)*2)/2;
+ e.hp=e.maxHp=health;e.rx=e.x;e.rz=e.z;e.radTrail=0;
+ radHum();
+ if(!radSeen){radSeen=true;tell('☢ Uma cobra radioativa saiu do esgoto! Não pisa no rastro.',2.6)}
+}
+
+// Lodo tóxico que a cobra deixa por onde passa.
+function dropSludge(e,moved){
+ e.radTrail=(e.radTrail||0)+moved;
+ if(e.radTrail<radTrailGap)return;
+ e.radTrail=0;
+ const back=breeds[radId].size*.95,heading=e.heading??0;
+ sludge.push({x:e.x-Math.sin(heading)*back,z:e.z-Math.cos(heading)*back,t:0,life:radPoolLife,r:.62+Math.random()*.18,spin:Math.random()*TAU});
+ if(sludge.length>140)sludge.shift();
+}
+function sludgeHurts(){
+ if(inv>0)return;
+ const floor=floorHeight(cam.x,cam.z);
+ if(jumpHeight-floor>.35)return;
+ for(const pool of sludge){
+   if(pool.t<.3||pool.t>pool.life-.35)continue;
+   const reach=pool.r*(pool.big?1:Math.min(1,pool.t*4))+.12;
+   if(Math.hypot(cam.x-pool.x,cam.z-pool.z)<reach&&Math.abs(floorHeight(pool.x,pool.z)-floor)<.4){
+     wound(pool.big?'Radiação da fusão':'Rastro radioativo',radPoolHurt);radClick(.1);return;
+   }
+ }
+}
+
+// Fusão: começa quando a cobra morre. O cadáver brilha cada vez mais rápido e depois explode.
+function startMeltdown(e,corpse){
+ if(corpse){corpse.type=radMeltId;corpse.life=Math.max(corpse.life,radFuse+1.2)}
+ melts.push({x:e.x,z:e.z,y:floorHeight(e.x,e.z),t:0,corpse,s:breeds[radId].size,nextBeep:0});
+ sound(220,.5,'sawtooth');radNoise(.25,'bandpass',2600,900,.12,2);
+}
+function meltdownBlast(m){
+ const R=radBlastRadius,x=m.x,z=m.z,y=m.y;
+ if(m.corpse){const i=corpses.indexOf(m.corpse);if(i>=0)corpses.splice(i,1)}
+ // Carne, escamas brilhando e osso pra todo lado.
+ const colors=['3dff1a','d6ff74','7e1525','a52b3b','b6ff3a','d8c7b2','5d1422'];
+ for(let i=0;i<30;i++){
+   const a=Math.random()*TAU,sp=2+Math.random()*5;
+   addGib(x+Math.sin(a)*.4,y+.6,z+Math.cos(a)*.4,Math.sin(a)*sp,3+Math.random()*5,Math.cos(a)*sp,(.07+Math.random()*.11)*m.s,colors[i%colors.length]);
+ }
+ bloodBurst(x,y+.8,z,90,0,0,0,4.2);
+ if(bloodEnabled){
+   for(let i=0;i<70;i++){
+     const a=Math.random()*TAU,sp=1+Math.random()*4.5;
+     blood.push({x,y:y+.7,z,vx:Math.sin(a)*sp,vy:1+Math.random()*4,vz:Math.cos(a)*sp,t:0,life:.6+Math.random()*.6,size:.035+Math.random()*.05,color:i%2?'7dff2a':'c8ff4a'});
+   }
+   if(blood.length>320)blood.splice(0,blood.length-320);
+   for(let i=0;i<5;i++){const a=Math.random()*TAU,d=1+Math.random()*2.4;addPool(x+Math.sin(a)*d,z+Math.cos(a)*d,.55+Math.random()*.5,.2+i*.08)}
+ }
+ addPool(x,z,2.5,0,22,'18240f');
+ sludge.push({x,z,t:.3,life:9,r:2.3,spin:Math.random()*TAU,big:true});
+ // Clarão, onda de choque e plasma (o clarão grande também ilumina a rua).
+ fx.push({x,y:y+.9,z,t:.55,life:.55,r:2.6,color:'eaffb0'});
+ fx.push({x,y:y+1.1,z,t:.45,life:.45,r:1.9,color:'7dff2a',plasma:true});
+ fx.push({x,y:y+.12,z,t:.75,life:.75,r:R+.4,color:'b6ff3a',ring:true});
+ fx.push({x,y:y+.2,z,t:1,life:1,r:R*.6,color:'3dff1a',ring:true});
+ // Dano nas cobras em volta: no centro mata quase tudo, na borda tira metade da vida.
+ for(const other of [...mobs]){
+   if(other.boss||spawnProgress(other)<1||!mobs.includes(other))continue;
+   const d=Math.hypot(other.x-x,other.z-z);if(d>=R)continue;
+   killStyle='blast';damage(other,other.maxHp*mix(1.5,.5,d/R),false,true,{x,z});killStyle=null;
+   if(mobs.includes(other)){const k=1-d/R,dx=(other.x-x)/(d||1),dz=(other.z-z)/(d||1);other.shove=1.6*k;other.pushX=dx;other.pushZ=dz}
+ }
+ // Dano no jogador.
+ const d=hazardDistance(x,y+.55,z),near=Math.hypot(cam.x-x,cam.z-z);
+ if(d<R)wound('Fusão radioativa',Math.round(mix(40,15,d/R)));
+ if(near<14){addPunch(.09*(1-near/14),.05*(1-near/14),.06*(1-near/14));radFlash=Math.max(radFlash,.75*(1-near/16))}
+ if(near<8)splatterScreen(near,'blast');
+ // Som: estouro grave, chiado de rádio e o contador Geiger enlouquecendo.
+ if(!muted)try{
+   audio??=new AudioContext();const t=audio.currentTime;
+   thump(t,110,30,.55,.6);thump(t,60,24,.9,.45,'sawtooth');
+   noiseBurst(t,.6,'lowpass',1800,90,.5,.7);noiseBurst(t+.02,.9,'bandpass',3200,500,.2,1.6);
+ }catch{}
+ sound(880,.6,'sawtooth');sound(55,1,'square');
+ for(let i=0;i<14;i++)radNoise(.012,'highpass',5200,3600,.09,1.2,.1+i*.05+Math.random()*.05);
+}
+
+function updateRadioactive(dt){
+ radFlash=Math.max(0,radFlash-dt*1.1);
+ // As cobras e o cadáver pulsam entre neon e escuro; na fusão piscam branco cada vez mais rápido.
+ const pulse=.5+.5*Math.sin(clock*5);
+ breeds[radId].body=pulse>.5?radLook.body:radLook.dark;
+ const hot=melts.reduce((max,m)=>Math.max(max,m.t/radFuse),0),flick=Math.sin(clock*(10+hot*42))>0;
+ breeds[radMeltId].body=flick?(hot>.6?'f4ffd6':'b6ff3a'):radLook.body;breeds[radMeltId].belly=flick?'ffffff':radLook.belly;
+ if(mode!=='live')return;
+ for(const pool of sludge)pool.t+=dt;
+ sludge=sludge.filter(pool=>pool.t<pool.life);
+ let nearest=Infinity;
+ for(const e of mobs){
+   if(e.type!==radId)continue;
+   nearest=Math.min(nearest,Math.hypot(e.x-cam.x,e.z-cam.z));
+   if(spawnProgress(e)<1){e.rx=e.x;e.rz=e.z;continue}
+   const moved=Math.hypot(e.x-(e.rx??e.x),e.z-(e.rz??e.z));e.rx=e.x;e.rz=e.z;
+   if(moved<1.5)dropSludge(e,moved);
+ }
+ sludgeHurts();
+ for(const m of [...melts]){
+   m.t+=dt;if(m.t>=m.nextBeep){m.nextBeep=m.t+mix(.42,.06,m.t/radFuse);sound(mix(900,1900,m.t/radFuse),.06,'square')}
+   if(m.t>=radFuse){melts.splice(melts.indexOf(m),1);meltdownBlast(m)}
+ }
+ // Contador Geiger: estala mais rápido quanto mais perto de uma radioativa.
+ if(nearest<15){radTick-=dt*mix(22,1.5,nearest/15);if(radTick<=0){radTick=.4+Math.random()*.9;radClick(mix(.08,.025,nearest/15))}}
+}
+
+function drawRadioactive(){
+ for(const pool of sludge){
+   if(Math.hypot(pool.x-cam.x,pool.z-cam.z)>34)continue;
+   const fade=1-easeMotion((pool.t-(pool.life-1.2))/1.2),grow=pool.big?1:easeMotion(pool.t/.35),r=pool.r*grow*fade;
+   if(r<.05)continue;
+   const y=floorHeight(pool.x,pool.z)+.05,shine=Math.sin(clock*6+pool.spin*3)>0;
+   const at=(a,rr,lift=0)=>[pool.x+Math.cos(pool.spin+a)*rr,y+lift,pool.z+Math.sin(pool.spin+a)*rr];
+   const outer=[],inner=[];
+   for(let i=0;i<8;i++){const a=i*TAU/8,j=.78+.3*Math.sin(pool.spin*7+i*2.3);outer.push(at(a,r*j));inner.push(at(a+.4,r*j*.55,.008))}
+   face(outer,fade>.4?'27b80f':'14520a',1.35);face(inner,shine?'c8ff4a':'7dff2a',1.5);
+   // Bolhas que sobem e estouram.
+   for(let i=0;i<(pool.big?5:2);i++){
+     const u=(clock*.9+pool.spin+i*.37)%1,a=pool.spin*3+i*2.1,rr=r*.5*((i*.61)%1);
+     const b=.05+.06*Math.sin(u*Math.PI);
+     blob(pool.x+Math.cos(a)*rr,y+.02+u*.12,pool.z+Math.sin(a)*rr,b,b*.8,b,u>.8?'eaffb0':'9dff3a',5,3);
+   }
+ }
+ // Fusão: núcleo brilhando e o círculo de perigo no chão.
+ for(const m of melts){
+   const u=m.t/radFuse,beat=.5+.5*Math.sin(clock*(10+u*40)),r=(.35+u*.55)*(1+beat*.25);
+   blob(m.x,m.y+.6+u*.3,m.z,r,r,r,beat>.5?'f4ffd6':'7dff2a',8,4);
+   const R=radBlastRadius;
+   for(let i=0;i<32;i++){
+     const a=i*TAU/32+clock*.6,b=(i+.55)*TAU/32+clock*.6,ring=(ang,rr)=>[m.x+Math.cos(ang)*rr,m.y+.07,m.z+Math.sin(ang)*rr];
+     face([ring(a,R),ring(b,R),ring(b,R-.18),ring(a,R-.18)],beat>.5?'d8ff3a':'5adf1a',1.4);
+   }
+   const inR=R*(1-u);if(inR>.3)for(let i=0;i<24;i++){
+     const a=i*TAU/24,b=(i+1)*TAU/24,ring=(ang,rr)=>[m.x+Math.cos(ang)*rr,m.y+.06,m.z+Math.sin(ang)*rr];
+     face([ring(a,inR),ring(b,inR),ring(b,inR-.1),ring(a,inR-.1)],'b6ff3a',1.2);
+   }
+ }
+}
+// Detalhes por cima do corpo: olhos acesos, cristais nas costas e partículas flutuando.
+function radioactiveExtras(e){
+ const {s,p,spine,w,headY}=parts(e),glow=Math.sin(clock*5)>0;
+ for(const side of [-1,1])blob(...p(side*.30+w,headY+.07,.81),.125*s,.155*s,.11*s,glow?'f4ffb0':'d8ff3a',8,4);
+ for(let j=1;j<7;j++){const c=spine(j*.12),k=1-j*.11;blob(c[0],c[1]+.3*s*k,c[2],.07*s*k,.19*s*k,.07*s*k,(j+((clock*6)|0))%3===0?'f4ffb0':'9dff3a',5,3)}
+ for(let i=0;i<4;i++){
+   const a=clock*1.7+i*TAU/4+e.phase,u=(clock*.6+i*.25)%1,c=spine(.1+i*.15);
+   blob(c[0]+Math.cos(a)*.55*s,c[1]+.2+u*.9,c[2]+Math.sin(a)*.55*s,.045,.045,.045,u>.7?'eaffb0':'7dff2a',4,2);
+ }
+}
+function radLights(active){
+ for(const e of mobs){
+   if(e.type!==radId||spawnProgress(e)<1)continue;
+   const k=.75+.3*Math.sin(clock*5);
+   active.push({x:e.x,y:(e.y??0)+.8,z:e.z,r2:12,inv:1/12,r:.35*k,g:1.25*k,b:.18*k});
+ }
+ for(const m of melts){
+   const u=m.t/radFuse,k=(.8+u*1.4)*(.6+.4*Math.sin(clock*(10+u*40)));
+   active.push({x:m.x,y:m.y+1,z:m.z,r2:22,inv:1/22,r:.5*k,g:1.4*k,b:.3*k});
+ }
+ for(let i=sludge.length-1,n=0;i>=0&&n<10;i--){
+   const pool=sludge[i],fade=1-pool.t/pool.life;if(fade<.2)continue;n++;
+   const k=fade*(.75+.25*Math.sin(clock*6+pool.spin)),r2=pool.big?16:2.8;
+   active.push({x:pool.x,y:floorHeight(pool.x,pool.z)+.35,z:pool.z,r2,inv:1/r2,r:.25*k,g:.95*k,b:.12*k});
+ }
+}
+function radOverlay(){
+ if(radFlash<=0)return;
+ ctx.save();ctx.globalAlpha=Math.min(.55,radFlash*.6);
+ const g=ctx.createRadialGradient(width/2,height/2,height*.1,width/2,height/2,Math.max(width,height)*.7);
+ g.addColorStop(0,'#eaffb0');g.addColorStop(1,'#3dff1a');
+ ctx.fillStyle=g;ctx.fillRect(0,0,width,height);ctx.restore();
+}
+
+// Ligações com o resto do jogo.
+for(const [name,wrap] of [
+ ['spawn',orig=>function(){
+   const before=mobs.length,ok=orig.apply(this,arguments);
+   if(ok&&!redWave&&mobs.length>before){
+     const e=mobs[mobs.length-1];
+     if(e.type>=0&&e.type<=3&&!e.elite&&mobs.filter(other=>other.type===radId).length<radCap(round)&&Math.random()<radChance(round))irradiate(e);
+   }
+   return ok}],
+ ['update',orig=>function(dt){const out=orig.apply(this,arguments);updateRadioactive(dt);return out}],
+ ['reset',orig=>function(){sludge=[];melts=[];radFlash=0;radSeen=false;return orig.apply(this,arguments)}],
+ ['addCorpse',orig=>function(e){const out=orig.apply(this,arguments);if(e&&e.type===radId&&!e.boss){const last=corpses[corpses.length-1];startMeltdown(e,last&&last.x===e.x&&last.z===e.z?last:null)};return out}],
+ ['snake',orig=>function(e){const out=orig.apply(this,arguments);if(e&&e.type===radId&&!e.boss&&!(e.mist>0))radioactiveExtras(e);return out}],
+ ['goreLights',orig=>function(active){const out=orig.apply(this,arguments);radLights(active);return out}],
+ ['drawGore',orig=>function(){drawRadioactive();return orig.apply(this,arguments)}],
+ ['drawSlideWind',orig=>function(){const out=orig.apply(this,arguments);radOverlay();return out}]
+]){const orig=window[name];if(typeof orig==='function')window[name]=wrap(orig)}

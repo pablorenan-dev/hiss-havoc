@@ -9,6 +9,16 @@ O jogo segue [versionamento semântico](https://semver.org/lang/pt-BR/): `MAIOR.
 
 A versão aparece no menu inicial e fica em `GAME_VERSION`, no `dist/js/core/base.js` (até a 1.9.3 ficava no topo do `dist/game.js`).
 
+## [1.12.0] - 2026-12-04
+
+### Cobra radioativa (fim de jogo)
+- **Inimiga nova:** depois da Naja Rainha (a partir da onda 11) algumas cobras comuns nascem **radioativas**: verde neon pulsando, olhos acesos, cristais brilhando nas costas e partículas flutuando em volta. Ela ilumina a rua por onde passa e um contador Geiger estala cada vez mais rápido quanto mais perto ela está.
+- **Rastro tóxico:** por onde ela passa fica uma poça de lodo verde borbulhando por 6,5 s. Pisar tira 8 de vida por toque (pular por cima não machuca). Como ela persegue o jogador, o rastro vai fechando os caminhos atrás de ti.
+- **Fusão ao morrer:** quando morre, o cadáver pisca branco e verde cada vez mais rápido por 3 s, com bipes acelerando e um círculo de perigo no chão (raio 4,4) que vai fechando. Depois explode em radiação: carne, escamas brilhantes e sangue verde pra todo lado, clarão verde na tela, tranco na câmera e uma poça grande de radiação que fica 9 s no lugar.
+- **Dá pra usar como arma:** a explosão mata quase toda cobra perto do centro e tira metade da vida das que estão na borda (as que sobram são empurradas). Uma radioativa morta perto de outra começa outra fusão, em cadeia. Se pegar o jogador: 40 de dano no centro, 15 na borda. A Naja não leva dano.
+- **Balanceamento:** mais resistente que uma Jiboia (vida base 8, perto da Couraçada) e mais lenta (2,55). Até 1 viva por vez da onda 11 à 15, 2 da 16 à 24 e 3 a partir da 25; chance de 3,5% por cobra na onda 11, subindo até 7,5%. Não aparece na onda vermelha. Vale 114 pontos.
+- Código novo em `dist/js/enemies/radioactive.js`, que se liga ao jogo embrulhando funções (não mexe nos outros arquivos de jogo).
+
 ## [1.11.0] - 2026-12-04
 
 ### Headshot de sniper fura a cabeça
