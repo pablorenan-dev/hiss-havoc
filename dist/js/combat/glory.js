@@ -5,7 +5,7 @@
 // Ganchos no jogo: tryStagger em damage(), staggerThink em chase(), droop em parts(), staggerLook em snake(),
 // tryGlory em knife(), updateGlory em update(), drawGloryView em drawWeapon(), resetGlory em reset().
 const staggerLine=.3,staggerChance=.55,staggerTime=5,gloryRange=7.5,gloryHeal=20,gloryLunge=.2;
-const gloryDurations={rip:1.5,stomp:1.2,jaw:1.65,dagger:1.55,toss:1.25};
+const gloryDurations={rip:1.6,stomp:1.6,split:1.65,skull:1.65,toss:1.55};
 let glory=null,lastGloryKind='',gloryReadyTarget=null;
 
 // ---- Atordoamento ----
@@ -59,8 +59,7 @@ function gloryCandidate(){
 }
 function pickGloryKind(e){
  if(e.type===4)return 'toss';
- if(perks.has(daggerId))return 'dagger';
- const options=e.type===2?['jaw','jaw','stomp']:e.type===redId||e.type===vampId?['jaw','rip','stomp']:['rip','stomp','jaw'];
+ const options=e.type===2?['split','stomp','skull']:e.type===redId||e.type===vampId?['split','rip','skull','stomp']:['rip','stomp','skull','split'];
  const pool=options.filter(k=>k!==lastGloryKind);
  return lastGloryKind=pool[Math.floor(Math.random()*pool.length)];
 }
@@ -68,7 +67,7 @@ function pickGloryKind(e){
 function gloryStand(head,kind,s){
  let dx=cam.x-head[0],dz=cam.z-head[2],d=Math.hypot(dx,dz);
  if(d<.01){dx=-Math.sin(cam.yaw);dz=-Math.cos(cam.yaw);d=1}
- const want=kind==='stomp'?.85:kind==='toss'?.5+.3*s:kind==='jaw'?.75+.7*s:.62+.5*s;
+ const want=kind==='stomp'?.9:kind==='toss'?.55+.3*s:kind==='split'?.75+.6*s:.62+.5*s;
  for(let k=want;k<=Math.max(want,d);k+=.15){
    const x=head[0]+dx/d*k,z=head[2]+dz/d*k;
    if(!blocked(x,z,.3))return [x,z];
@@ -84,10 +83,10 @@ function tryGlory(){
 function startGlory(e){
  const kind=pickGloryKind(e),s=breeds[e.type].size*(e.elite?1.3:1);
  e.heading=Math.atan2(cam.x-e.x,cam.z-e.z);
- e.glory=true;e.staggered=0;e.droop=kind==='stomp'?.45:.15;e.shove=0;e.lift=0;e.leap=0;e.windup=0;
+ e.glory=true;e.staggered=0;e.droop=kind==='stomp'?.3:.15;e.shove=0;e.lift=0;e.leap=0;e.windup=0;
  const head=parts(e).h,stand=gloryStand(head,kind,s);
  glory={e,kind,s,t:0,dur:gloryDurations[kind],fromX:cam.x,fromZ:cam.z,fromYaw:cam.yaw,fromPitch:cam.pitch,stand,
-   headW:head,corpse:null,killed:false,thrown:false,dagger:perks.has(daggerId),bloody:0};
+   headW:head,ex:e.x,ez:e.z,corpse:null,killed:false,thrown:false,dagger:perks.has(daggerId),bloody:0};
  held=false;touchFire=false;aimed=false;knifeTime=bootTime=0;
  inv=Math.max(inv,glory.dur+.9);
  tell('',0);
@@ -132,6 +131,37 @@ function gloryKill(style){
  hitFlash=.2;$('hitmarker').classList.toggle('critical',true);
 }
 
+// Sangue grosso na tela: manchas grandes que escorrem, bem mais fortes que as dos abates normais.
+function gloryScreen(count){
+ if(!bloodEnabled)return;
+ screenBlood=Math.min(.42,screenBlood+.035*count);
+ const overlay=document.getElementById('screenGore');if(!overlay)return;
+ overlay.style.setProperty('--blood-opacity',screenBlood.toFixed(3));
+ for(let i=0;i<count;i++){
+   const stain=document.createElement('i'),size=12+Math.random()*22;
+   stain.className='gore-splat heavy';
+   stain.style.left=(Math.random()*80)+'%';stain.style.top=(Math.random()*70)+'%';
+   stain.style.width=size+'%';stain.style.height=(size*.75)+'%';
+   stain.style.transform='rotate('+(Math.random()*360|0)+'deg)';
+   stain.style.setProperty('--drip',(30+Math.random()*90|0)+'%');
+   overlay.appendChild(stain);
+ }
+ while(overlay.childElementCount>22)overlay.firstElementChild.remove();
+}
+// Poças espalhadas em volta do ponto.
+function gloryPools(x,z,s,count,spread=1.6){
+ if(!bloodEnabled)return;
+ addPool(x,z,1.7*s,0,20);
+ for(let i=0;i<count;i++){const a=i*TAU/count+Math.random()*.6,d=(.5+Math.random())*spread;addPool(x+Math.cos(a)*d,z+Math.sin(a)*d,(.35+Math.random()*.55)*s,.05+i*.06,18)}
+}
+// Pedaços de cabeça: osso, miolo, olho e carne.
+function skullGibs(p,s,count,look,push=3.2){
+ if(!bloodEnabled)return;
+ const colors=['e7a3b0','d8c7b2','8f1424','f4ecd8','c46b7c','6e0b16',look.body];
+ for(let i=0;i<count;i++){const a=Math.random()*TAU,sp=1.4+Math.random()*push;addGib(p[0],p[1],p[2],Math.sin(a)*sp,1+Math.random()*3,Math.cos(a)*sp,(.04+Math.random()*.07)*s,colors[i%colors.length])}
+}
+function gloryRain(p,count){if(bloodEnabled)for(let i=0;i<count;i++)blood.push({x:p[0]+(Math.random()-.5)*.2,y:p[1],z:p[2]+(Math.random()-.5)*.2,vx:(Math.random()-.5)*2.4,vy:.5+Math.random()*2.6,vz:(Math.random()-.5)*2.4,t:0,life:.7,size:.035+Math.random()*.04,color:i%3?'a52436':'f04448'})}
+
 // ---- Câmera e eventos ----
 // De ponto da vista (x direita, y cima, z frente) pro mundo, com a câmera atual.
 function viewToWorld(v){
@@ -160,21 +190,31 @@ function updateGlory(dt){
  if(passed(prev,t,gloryLunge*.5)){jumpHeight=floorHeight(cam.x,cam.z);jumpSpeed=0;onGround=true}
  const head=g.headW,dx=head[0]-cam.x,dz=head[2]-cam.z,flat=Math.max(.2,Math.hypot(dx,dz));
  let rise=0,dip=0;
- if(g.kind==='stomp'){rise=.45*bump(t,.2,.42,.5,.62);dip=.25*bump(t,.58,.64,.8,1.05)}
+ if(g.kind==='stomp'){
+   // Depois do chute, um passo pra frente e o pulo pro pisão.
+   const step=.38*easeMotion((t-.5)/.3),f=[Math.sin(cam.yaw),Math.cos(cam.yaw)];
+   if(t>.5){const nx=g.stand[0]+f[0]*step,nz=g.stand[1]+f[1]*step;if(!blocked(nx,nz,.3)){cam.x=nx;cam.z=nz}}
+   rise=.32*bump(t,.55,.78,.84,.9);dip=.2*bump(t,.86,.9,1.05,1.3);
+ }
  cam.y=1.83+jumpHeight+rise-dip;
- const yaw=Math.atan2(dx,dz),aimHead=g.kind==='stomp'?head[1]-.1:head[1]+.05;
- let pitch=Math.atan2(aimHead-cam.y,flat);
- if(g.kind==='stomp')pitch-=.12*bump(t,.3,.5,.75,1.1);
- if(g.kind==='toss')pitch=mix(pitch,-.06,easeMotion((t-.4)/.3));
+ const yaw=Math.atan2(dx,dz),aimHead=g.kind==='stomp'?head[1]-.05:head[1]+.05;
+ let pitch=Math.atan2(aimHead-cam.y,Math.max(flat,g.kind==='stomp'?1.15:.2));
+ if(g.kind==='toss')pitch=mix(pitch,-.06,easeMotion((t-.55)/.3));
  const turn=easeMotion(t/(gloryLunge*.9)),dyaw=Math.atan2(Math.sin(yaw-g.fromYaw),Math.cos(yaw-g.fromYaw));
  cam.yaw=g.fromYaw+dyaw*turn;cam.pitch=mix(g.fromPitch,pitch,turn);
  // A cobra fica parada de frente pro jogador; na execução de pisão a cabeça desaba no chão.
  if(!g.killed&&mobs.includes(e)){
-   e.heading=Math.atan2(cam.x-e.x,cam.z-e.z);
-   if(g.kind==='stomp')e.droop=mix(.45,1,easeMotion((t-.15)/.3));
-   else e.droop=.15;
+   if(g.kind==='stomp'){
+     // O chute joga a cobra pra trás e ela desaba no chão.
+     const k=easeMotion((t-.33)/.17),ax=Math.sin(g.yaw0??cam.yaw),az=Math.cos(g.yaw0??cam.yaw);
+     if(t<.33)g.yaw0=cam.yaw;
+     e.x=g.ex+ax*.75*k;e.z=g.ez+az*.75*k;
+     e.droop=mix(.3,1,easeMotion((t-.34)/.16));
+     if(passed(prev,t,.5))e.land=.3;
+     e.heading=Math.atan2(cam.x-e.x,cam.z-e.z);
+   }else{e.heading=Math.atan2(cam.x-e.x,cam.z-e.z);e.droop=.15}
    e.phase+=dt*(t<.3?3:1.2);
-   if(g.kind!=='toss'||t<.3)g.headW=parts(e).h;
+   if(g.kind!=='toss'||t<.4)g.headW=parts(e).h;
  }
  if(t<=gloryLunge+.02||!g.hv0)g.hv0=worldToView(g.headW);
  if(passed(prev,t,gloryLunge)){addPunch(.02,0,-.03);playGore('slam')}
@@ -182,66 +222,76 @@ function updateGlory(dt){
  if(t>=g.dur)endGlory();
 }
 function gloryEvents(prev,t){
- const g=glory,e=g.e,s=g.s,h=g.headW;
+ const g=glory,e=g.e,s=g.s,h=g.headW,look=breeds[e.type];
  if(g.kind==='rip'){
    if(passed(prev,t,.34)){addPunch(.015,-.02,.01);playGore('slam')}
    if(passed(prev,t,.56)){
      // Facada atravessando o pescoço e a cabeça sai na mão.
      const neck=lerp3(h,parts(e).spine(.08),.6);
-     bloodBurst(neck[0],neck[1],neck[2],60,-Math.cos(cam.yaw),Math.sin(cam.yaw),2.6,2.4);
+     bloodBurst(neck[0],neck[1],neck[2],120,-Math.cos(cam.yaw),Math.sin(cam.yaw),2.8,2.8);
+     bloodBurst(neck[0],neck[1],neck[2],60,-Math.sin(cam.yaw),-Math.cos(cam.yaw),3.2,1.4);
      playGore('stab');playGore('knife');addPunch(.03,.05,-.04);
-     gloryKill('gloryRip');
+     gloryKill('gloryRip');gloryScreen(5);gloryPools(e.x,e.z,s,7,1.8);
    }
-   if(t>.56&&t<1.12&&bloodEnabled&&g.hv0){const w=viewToWorld(add3(heldHeadView(t),[0,-.35*s,0]));for(let i=0;i<3;i++)blood.push({x:w[0],y:w[1],z:w[2],vx:(Math.random()-.5)*.8,vy:-.2-Math.random(),vz:(Math.random()-.5)*.8,t:0,life:.5,size:.035+Math.random()*.03,color:i?'a52436':'f04448'})}
-   if(passed(prev,t,.8)){playGore('knife');bloodBurst(h[0],h[1]-.3*s,h[2],40,0,0,1.5,3)}
+   if(t>.56&&t<1.12&&bloodEnabled&&g.hv0){const w=viewToWorld(add3(heldHeadView(t),[0,-.35*s,0]));for(let i=0;i<5;i++)blood.push({x:w[0],y:w[1],z:w[2],vx:(Math.random()-.5)*1.2,vy:-.2-Math.random()*1.4,vz:(Math.random()-.5)*1.2,t:0,life:.55,size:.04+Math.random()*.035,color:i%3?'a52436':'f04448'})}
+   if(passed(prev,t,.8)){playGore('knife');bloodBurst(h[0],h[1]-.3*s,h[2],80,0,0,1.8,3.4);gloryScreen(3);if(bloodEnabled)addPool(cam.x+Math.sin(cam.yaw)*.4,cam.z+Math.cos(cam.yaw)*.4,.7,0,18)}
    if(passed(prev,t,1.12)&&g.corpse?.head){
      const hd=g.corpse.head,w=viewToWorld(heldHeadView(t));
      Object.assign(hd,{held:false,x:w[0],y:w[1],z:w[2],vx:-Math.cos(cam.yaw)*5.5+Math.sin(cam.yaw)*1.5,vy:2.6,vz:Math.sin(cam.yaw)*5.5+Math.cos(cam.yaw)*1.5,vyaw:9,vpitch:-11});
      sound(160,.12,'triangle');
    }
  }else if(g.kind==='stomp'){
-   if(passed(prev,t,.62)){
-     bloodBurst(h[0],h[1],h[2],90,0,0,0,2.2);
-     if(bloodEnabled){
-       const look=breeds[e.type];
-       for(let i=0;i<16;i++){const a=i*TAU/16+Math.random()*.3,sp=2+Math.random()*3.5;
-         addGib(h[0],h[1],h[2],Math.sin(a)*sp,1+Math.random()*2.6,Math.cos(a)*sp,(.05+Math.random()*.07)*s,['e7a3b0','d8c7b2','8f1424',look.body,'f4ecd8','c46b7c'][i%6])}
-       addPool(h[0],h[2],1.6*s,0,16);addPool(h[0]+.6,h[2]-.4,.7*s,.1,14);addPool(h[0]-.5,h[2]+.5,.6*s,.15,14);
-     }
-     playGore('blast');playGore('slam');addPunch(.07,.03,.06);
-     gloryKill('gloryStomp');
+   if(passed(prev,t,.33)){addPunch(.03,-.02,-.03);playGore('slam');sound(82,.19,'triangle');bloodBurst(h[0],h[1]-.2*s,h[2],18,Math.sin(cam.yaw),Math.cos(cam.yaw),2,1.2)}
+   if(passed(prev,t,.5)){playGore('slam');fx.push({x:e.x,y:floorHeight(e.x,e.z)+.08,z:e.z,r:1.3*s,t:.3,life:.3,color:'d9c3a0',ring:true})}
+   if(passed(prev,t,.88)){
+     bloodBurst(h[0],h[1],h[2],140,0,0,0,2.6);bloodBurst(h[0],h[1],h[2],60,Math.sin(cam.yaw),Math.cos(cam.yaw),4,1);
+     skullGibs(h,s,24,look);gloryPools(h[0],h[2],s,8,1.5);
+     playGore('blast');playGore('slam');addPunch(.08,.03,.07);
+     gloryKill('gloryStomp');gloryScreen(6);
    }
- }else if(g.kind==='jaw'){
+   if(t>.9&&t<1.25&&Math.random()<.5)gloryRain([h[0],h[1],h[2]],4);
+   if(passed(prev,t,1.05)){playGore('stab');addPunch(.02,.03,0)}
+ }else if(g.kind==='split'){
    if(passed(prev,t,.36)){addPunch(.015,0,.01);playGore('slam')}
-   if(passed(prev,t,.48)){g.split=parts(e).h;gloryKill('gloryJaw');playGore('knife')}
-   if(passed(prev,t,.78)){
-     const p=g.split||h;bloodBurst(p[0],p[1],p[2],110,0,0,0,3.6);playGore('blast');addPunch(.04,-.04,-.05);
-     for(let i=0;i<3;i++)splatterScreen(1,'blast');
+   if(passed(prev,t,.5)){g.split=parts(e).h;gloryKill('glorySplit');playGore('knife');gloryScreen(3)}
+   if(t>.5&&t<1.3)gloryRain(g.split||h,6);
+   if(passed(prev,t,.72)){
+     const p=g.split||h;bloodBurst(p[0],p[1],p[2],160,0,0,0,3.8);skullGibs(p,s,22,look,2.6);playGore('blast');addPunch(.04,-.04,-.05);
+     gloryScreen(6);gloryPools(p[0],p[2],s,8,1.8);
    }
-   if(passed(prev,t,1.3)){
-     const look=breeds[e.type],p=g.split||h,side=[Math.cos(cam.yaw),-Math.sin(cam.yaw)];
-     for(const k of [-1,1])addGib(p[0]+side[0]*k*.3,p[1],p[2]+side[1]*k*.3,side[0]*k*2.4,1.6,side[1]*k*2.4,.3*s,look.body);
-     sound(130,.12,'triangle');
-   }
- }else if(g.kind==='dagger'){
+   if(passed(prev,t,1.3))dropHalves(g.split||h,s,look);
+ }else if(g.kind==='skull'){
    if(passed(prev,t,.32)){addPunch(.015,-.02,.01);playGore('slam')}
-   if(passed(prev,t,.6)){bloodBurst(h[0],h[1]+.3*s,h[2],50,0,0,0,3.4);playGore('stab');addPunch(.05,0,-.03)}
-   if(passed(prev,t,.75)||passed(prev,t,.88)){bloodBurst(h[0],h[1],h[2],22,0,0,1.5,1.6);playGore('knife')}
-   if(passed(prev,t,1.0)){gloryKill('dagger');bloodBurst(h[0],h[1],h[2],70,0,0,0,4.2);addPunch(.04,.05,-.05)}
+   if(passed(prev,t,.6)){bloodBurst(h[0],h[1]+.3*s,h[2],70,0,0,0,3.6);playGore('stab');addPunch(.05,0,-.03);gloryScreen(2)}
+   if(passed(prev,t,.75)||passed(prev,t,.88)){bloodBurst(h[0],h[1],h[2],30,0,0,1.5,1.8);playGore('knife')}
+   if(passed(prev,t,1.0)){g.split=h;gloryKill('glorySplit');bloodBurst(h[0],h[1],h[2],130,0,0,0,4.4);skullGibs(h,s,18,look);addPunch(.04,.05,-.05);playGore('blast');gloryScreen(5);gloryPools(h[0],h[2],s,7,1.6)}
+   if(t>1&&t<1.35)gloryRain(h,6);
+   if(passed(prev,t,1.35))dropHalves(h,s,look);
  }else if(g.kind==='toss'){
-   if(passed(prev,t,.32)){addPunch(.015,0,.01);playGore('slam')}
-   if(t>.3&&t<.72&&mobs.includes(e)){
+   if(passed(prev,t,.33)){
+     // Soco na cara antes de agarrar.
+     addPunch(.05,.04,-.05);playGore('slam');sound(70,.2,'triangle');
+     bloodBurst(h[0],h[1],h[2],30,Math.sin(cam.yaw),Math.cos(cam.yaw),2.4,1.4);gloryScreen(1);e.phase+=1.2;
+   }
+   if(passed(prev,t,.48)){addPunch(.015,0,.01);playGore('slam')}
+   if(t>.46&&t<.88&&mobs.includes(e)){
      // A Creeper sobe presa nas duas mãos e vai pra trás do ombro.
      const target=viewToWorld(tossHands(t).mid),floor=floorHeight(e.x,e.z);
      e.x=target[0]-Math.sin(e.heading)*.38*s;e.z=target[2]-Math.cos(e.heading)*.38*s;
      e.lift=Math.max(0,target[1]-(floor+1.19*s));
    }
-   if(passed(prev,t,.72)&&mobs.includes(e)){
+   if(passed(prev,t,.88)&&mobs.includes(e)){
      const f=[Math.sin(cam.yaw),Math.cos(cam.yaw)];
-     e.glory=false;e.flight={vx:f[0]*15,vy:4.5,vz:f[1]*15,y:floorHeight(e.x,e.z)+e.lift};
+     e.glory=false;e.flight={vx:f[0]*7.5,vy:3.6,vz:f[1]*7.5,y:floorHeight(e.x,e.z)+e.lift};
      glory.killed=true;gloryReward();playGore('swish');sound(110,.2,'sawtooth');addPunch(-.03,0,-.04);
    }
  }
+}
+// As duas metades da cabeça caem no chão como pedaços grandes.
+function dropHalves(p,s,look){
+ const side=[Math.cos(cam.yaw),-Math.sin(cam.yaw)];
+ for(const k of [-1,1]){addGib(p[0]+side[0]*k*.3,p[1],p[2]+side[1]*k*.3,side[0]*k*2.2,1.2,side[1]*k*2.2,.26*s,look.body);addGib(p[0]+side[0]*k*.3,p[1]+.05,p[2]+side[1]*k*.3,side[0]*k*2.3,1.4,side[1]*k*2.3,.16*s,'c4283a')}
+ sound(130,.12,'triangle');playGore('slam');
 }
 function endGlory(){
  const e=glory.e;
@@ -281,7 +331,16 @@ function creeperGloryBlast(e){
    if(dist>radius)continue;
    killStyle='blast';damage(other,other.boss?6:(other.maxHp||10)*1.2,false,true,{x:e.x,z:e.z},null);killStyle=null;
  }
- if(mobs.includes(e)){killStyle='blast';damage(e,0,true);killStyle=null}
+ if(mobs.includes(e)){killStyle='gloryGuts';damage(e,0,true);killStyle=null}
+ // Explode em MUITO sangue: chuva vermelha, órgãos e poças pra todo lado.
+ bloodBurst(e.x,y+.5,e.z,200,0,0,0,4.5);bloodBurst(e.x,y+.3,e.z,90,0,0,0,1.5);
+ if(bloodEnabled){for(let i=0;i<140;i++){const a=Math.random()*TAU,sp=1+Math.random()*5.5;blood.push({x:e.x,y:y+.5,z:e.z,vx:Math.sin(a)*sp,vy:1+Math.random()*5,vz:Math.cos(a)*sp,t:0,life:.8+Math.random()*.5,size:.07+Math.random()*.09,color:i%3?'a52436':i%2?'f04448':'6e0b16'})}if(blood.length>420)blood.splice(0,blood.length-420)}
+ if(bloodEnabled){
+   const organs=['7e1525','a52b3b','5d1422','c34b55','d8c7b2','e7a3b0'];
+   for(let i=0;i<34;i++){const a=Math.random()*TAU,sp=2+Math.random()*6;addGib(e.x,y+.5,e.z,Math.sin(a)*sp,2+Math.random()*5,Math.cos(a)*sp,.06+Math.random()*.1,organs[i%organs.length])}
+ }
+ gloryPools(e.x,e.z,1,12,3.2);
+ if(d<9)gloryScreen(d<5?6:3);
 }
 
 // ---- Aviso na tela ----
@@ -330,40 +389,48 @@ function heldHeadView(t){
 }
 function tossHands(t){
  const g=glory,hv=g.hv0,s=g.s;
- const mid=keyPath(t,[[0,add3(hv,[0,-.15*s,.05])],[.32,add3(hv,[0,-.15*s,0])],[.5,add3(hv,[0,.15,-.2])],[.66,[.1,.42,.45]],[.74,[0,.2,1.1]]]);
+ const mid=keyPath(t,[[0,add3(hv,[0,-.15*s,.05])],[.48,add3(hv,[0,-.15*s,0])],[.64,add3(hv,[0,.15,-.2])],[.8,[.1,.42,.45]],[.9,[0,.2,1.1]]]);
  return {mid,left:add3(mid,[-.13*s-.03,.04,0]),right:add3(mid,[.13*s+.03,.04,0])};
 }
 function drawSeveredHead(at,c){
  const P={glow:null,char:0,headHole:false};
  drawDeadHead(c,P,at,1,true);
 }
-// Meia cabeça (de cima ou de baixo) cortada na boca, com carne, dentes e língua.
-function drawJawHalf(at,top,c){
+// Meia cabeça (esquerda ou direita) partida no meio, de cima a baixo: osso, miolo e carne no corte.
+function drawHeadHalf(at,side,c){
  const look=breeds[c.type],R=[.6,.45,.55],N=10,M=4,rings=[];
  for(let j=0;j<=M;j++){
-   const lat=(j/M)*Math.PI/2*(top?1:-1),ring=[];
-   for(let i=0;i<N;i++){const a=TAU*i/N;ring.push(at(R[0]*Math.cos(lat)*Math.cos(a),R[1]*Math.sin(lat),R[2]*Math.cos(lat)*Math.sin(a)))}
+   const phi=(j/M)*Math.PI/2,ring=[];
+   for(let i=0;i<N;i++){const th=TAU*i/N;ring.push(at(side*R[0]*Math.sin(phi),R[1]*Math.cos(phi)*Math.cos(th),R[2]*Math.cos(phi)*Math.sin(th)))}
    rings.push(ring);
  }
- for(let j=0;j<M;j++)for(let i=0;i<N;i++){const n=(i+1)%N;face([rings[j][i],rings[j][n],rings[j+1][n],rings[j+1][i]],top?look.body:look.belly,.85+.2*(j/M)*(top?1:.3))}
- // Corte: carne viva por dentro, céu da boca e osso no meio.
- const o=at(0,top?-.005:.005,0),lift=top?-.012:.012;
- face(rings[0],'6e0b16',1);face(rings[0].map(v=>lerp3(o,v,.78)),top?'c4283a':'b02236',1);
- // Garganta escura no fundo, nervuras do céu da boca e o osso partido.
- face(rings[0].map(v=>lerp3(at(0,lift,-.25),v,.32)),'2a0408',1);
- for(let k=-1;k<=1;k+=2)face([at(k*.08,lift,.35),at(k*.3,lift,.05),at(k*.26,lift,.0),at(k*.05,lift,.3)],'7a0f1c',1);
- face([at(-.07,lift*1.5,-.5),at(.07,lift*1.5,-.5),at(.05,lift*1.5,-.3),at(-.05,lift*1.5,-.3)],'f1e4cc',1.1);
- for(let i=-3;i<=3;i++){const a=i*.1,b=.47-Math.abs(i)*.035,fang=Math.abs(i)===2&&top,long=fang?.24:.09;face([at(a-.035,0,b),at(a+.035,0,b),at(a,top?-long:long,b-.01)],'fff4e0',1.25);face([at(a+.035,0,b),at(a,0,b-.05),at(a,top?-long:long,b-.01)],'d8c7b2',1)}
+ for(let j=0;j<M;j++)for(let i=0;i<N;i++){const n=(i+1)%N,down=Math.cos(TAU*(i+.5)/N)<-.3;face([rings[j][i],rings[j][n],rings[j+1][n],rings[j+1][i]],down?look.belly:look.body,.84+.22*(j/M))}
+ // Corte: borda de osso, carne, miolo em dobras e o buraco do olho por dentro.
+ const cut=(k,off)=>rings[0].map(v=>{const c0=at(-side*off,0,0);return lerp3(c0,add3(v,sub3(at(-side*off,0,0),at(0,0,0))),k)});
+ face(cut(1,.004),'f1e4cc',1.05);
+ face(cut(.86,.009),'7a0f1c',1);
+ face(cut(.7,.014),'c4283a',1);
+ const brain=(y,b,r,col)=>{const o=at(-side*.02,y,b),pts=[];for(let i=0;i<7;i++){const a=i*TAU/7;pts.push(add3(o,sub3(at(-side*.02,y+Math.sin(a)*r*.75,b+Math.cos(a)*r),at(-side*.02,y,b))))}face(pts,col,1.1)};
+ brain(.16,-.05,.2,'e7a3b0');brain(.18,.16,.13,'d48a99');brain(.05,-.22,.14,'c46b7c');
+ face([at(-side*.022,.1,-.1),at(-side*.022,.24,.05),at(-side*.022,.22,.08),at(-side*.022,.08,-.07)],'9a4a5a',1);
+ brain(-.18,.1,.12,'4a0810');
  const feat=(a,y,b,rx,ry,rz,color)=>blob(...at(a,y,b),rx*c.s,ry*c.s,rz*c.s,color,8,4);
- if(top){
-   for(const side of [-1,1]){feat(side*.30,.12,.42,.11,.12,.1,'f4ecd8');feat(side*.30,.14,.5,.04,.04,.03,'140a10')}
-   if(c.type===2)for(let j=-1;j<=1;j++)feat(j*.23,.40,-.04,.10,.13,.10,'e3c1f2');
-   if(c.type===redId)for(const side of [-1,1])feat(side*.24,.36,.12,.07,.19,.07,'3a0c0c');
- }else feat(.03,-.03,.4,.05,.025,.16,'ed839a');
+ feat(side*.30,.07,.42,.11,.14,.1,'f4ecd8');feat(side*.32,.08,.5,.045,.05,.03,'140a10');feat(side*.43,-.08,.34,.10,.06,.075,'f4a0aa');
+ if(c.type===2)feat(side*.23,.40,-.04,.10,.13,.10,'e3c1f2');
+ if(c.type===redId)feat(side*.24,.36,.12,.07,.19,.07,'3a0c0c');
 }
 function headFrame(center,s,pitch=0,roll=0,yaw=0){
  // Cabeça de frente pra câmera: b (frente da cobra) aponta pra -z da vista.
  return (a,y,b)=>add3(center,rotate3([a*s,y*s,-b*s],[0,0,0],pitch,yaw,roll));
+}
+// Duas metades separadas: open vai de 0 (inteira) a 1 (aberta), pose dá deslocamento e giro de cada uma.
+function drawSplitHead(hv,s,c,open,mode){
+ for(const side of [-1,1]){
+   let center,yaw=0,roll=0;
+   if(mode==='pull'){center=add3(hv,[side*(.02+.55*open),.04*open,.05*open]);yaw=-side*.62*open;roll=side*.3*open}
+   else{center=add3(hv,[side*(.02+.22*open),-.12*open,0]);roll=side*1.1*open;yaw=-side*.35*open}
+   drawHeadHalf(headFrame(center,s,0,roll,yaw),side,c);
+ }
 }
 function drawGloryView(){
  const g=glory,t=g.t,s=g.s;
@@ -380,52 +447,60 @@ function drawGloryView(){
    const neckY=hv[1]-.42*s;
    const right=keyPath(t,[[0,off[1]],[.25,[.42,-.5,.5]],[.44,[.42,neckY+.05,hv[2]-.12]],[.58,[-.2,neckY-.02,hv[2]+.02]],[.8,[-.25,neckY-.1,hv[2]-.1]],[1.2,off[1]]]);
    gloryArm(right,[-.6,.2,.75],1);
-   gloryBlade(add3(right,[-.02,.02,.04]),[-1,.05,.25],[0,1,0],false,t>.56);
+   gloryBlade(add3(right,[-.02,.02,.04]),[-1,.05,.25],[0,1,0],g.dagger,t>.56);
  }else if(g.kind==='stomp'){
    // Braços abertos pro equilíbrio e a bota descendo na cabeça.
-   const l=keyPath(t,[[0,off[0]],[.4,[-.62,-.35,.45]],[.7,[-.66,-.55,.4]],[1.2,off[0]]]),r=keyPath(t,[[0,off[1]],[.4,[.62,-.32,.45]],[.7,[.66,-.5,.42]],[1.2,off[1]]]);
-   if(t>.25&&t<1.05){gloryArm(l,[.3,.2,1],-1);gloryArm(r,[-.3,.2,1],1)}
+   const l=keyPath(t,[[0,off[0]],[.6,[-.62,-.35,.45]],[.9,[-.66,-.55,.4]],[1.4,off[0]]]),r=keyPath(t,[[0,off[1]],[.6,[.62,-.32,.45]],[.9,[.66,-.5,.42]],[1.4,off[1]]]);
+   if(t>.5&&t<1.3){gloryArm(l,[.3,.2,1],-1);gloryArm(r,[-.3,.2,1],1)}
    drawStompLeg(t);
- }else if(g.kind==='jaw'){
-   const open=easeMotion((t-.48)/.32),gone=t>1.3;
-   const top=add3(hv,[-.1*open,.4*s+.45*open,.1*open]),bot=add3(hv,[.1*open,-.32*s-.4*open,.1*open]);
-   const lHand=t<.48?keyPath(t,[[0,off[0]],[.2,add3(off[0],[.1,.4,.1])],[.36,add3(hv,[-.02,.42*s,.02])]]):gone?keyPath(t,[[1.3,add3(top,[0,0,0])],[1.65,off[0]]]):add3(top,[0,.02,.02]);
-   const rHand=t<.48?keyPath(t,[[0,off[1]],[.2,add3(off[1],[-.1,.1,.1])],[.36,add3(hv,[.04,-.34*s,.0])]]):gone?keyPath(t,[[1.3,bot],[1.65,off[1]]]):add3(bot,[0,-.02,.02]);
-   gloryArm(lHand,[.1,-.4,1],-1);gloryArm(rHand,[-.1,.5,1],1);
-   if(t>=.48&&!gone){
-     drawJawHalf(headFrame(add3(top,[0,-.4*s,0]),s,-.6*open,.3*open),true,corpseInfo);
-     drawJawHalf(headFrame(add3(bot,[0,.32*s,0]),s,.5*open,-.25*open),false,corpseInfo);
-     if(open>.1&&open<.98&&bloodEnabled)for(let i=0;i<4;i++){const v=lerp3(top,bot,Math.random());blob(v[0]+(Math.random()-.5)*.2,v[1],v[2],.03,.03,.03,i%2?'a52436':'f04448',5,3)}
+ }else if(g.kind==='split'){
+   // As duas mãos pegam a cabeça pelos lados e partem ela ao meio, uma metade pra cada lado.
+   const open=easeMotion((t-.5)/.32),gone=t>1.3;
+   const grabL=add3(hv,[-.6*s,.02,.05]),grabR=add3(hv,[.6*s,.02,.05]);
+   const pullL=add3(hv,[-.6*s-.55*open,.06*open,.05]),pullR=add3(hv,[.6*s+.55*open,.06*open,.05]);
+   const lHand=t<.5?keyPath(t,[[0,off[0]],[.2,add3(off[0],[.05,.35,.1])],[.36,grabL]]):gone?keyPath(t,[[1.3,pullL],[1.65,off[0]]]):pullL;
+   const rHand=t<.5?keyPath(t,[[0,off[1]],[.2,add3(off[1],[-.05,.35,.1])],[.36,grabR]]):gone?keyPath(t,[[1.3,pullR],[1.65,off[1]]]):pullR;
+   if(t>=.5&&!gone){
+     drawSplitHead(hv,s,corpseInfo,open,'pull');
+     if(open>.05&&bloodEnabled)for(let i=0;i<6;i++){const v=add3(hv,[(Math.random()-.5)*.8*open,(Math.random()-.5)*.5*s,(Math.random()-.3)*.2]);blob(v[0],v[1],v[2],.025+Math.random()*.03,.03+Math.random()*.04,.025,i%2?'a52436':'f04448',5,3)}
    }
- }else if(g.kind==='dagger'){
+   gloryArm(lHand,[1,.1,.35],-1);gloryArm(rHand,[-1,.1,.35],1);
+ }else if(g.kind==='skull'){
+   // Faca ou adaga (a que tu tiver) cravada no topo do crânio, torcida, e a cabeça abre ao meio.
    const neck=add3(hv,[-.18*s,-.32*s,.02]);
    const left=keyPath(t,[[0,off[0]],[.2,add3(off[0],[.1,.3,.1])],[.32,neck],[1.0,neck],[1.4,off[0]]]);
    gloryArm(left,[.4,.1,1],-1);
-   const topY=hv[1]+.45*s;
-   const right=keyPath(t,[[0,off[1]],[.3,[.2,topY+.55,hv[2]-.2]],[.5,[.08,topY+.6,hv[2]-.15]],[.6,[.02,topY+.12,hv[2]-.02]],[.98,[.02,topY+.1,hv[2]-.02]],[1.12,[.08,topY+.75,hv[2]-.2]],[1.55,off[1]]]);
+   const topY=hv[1]+.45*s,L=g.dagger?.55:.4;
+   const right=keyPath(t,[[0,off[1]],[.3,[.2,topY+.55,hv[2]-.2]],[.5,[.08,topY+.6,hv[2]-.15]],[.6,[.02,topY+L*.55,hv[2]-.02]],[.98,[.02,topY+L*.55,hv[2]-.02]],[1.15,[.08,topY+.8,hv[2]-.2]],[1.6,off[1]]]);
    const twist=easeMotion((t-.68)/.25)*1.6;
    gloryArm(right,[0,-.15,1],1);
-   gloryBlade(add3(right,[0,-.03,.03]),[0,-1,.12],[Math.cos(twist),0,Math.sin(twist)],true,t>.6);
+   gloryBlade(add3(right,[0,-.03,.03]),[0,-1,.12],[Math.cos(twist),0,Math.sin(twist)],g.dagger,t>.6);
+   if(t>=1&&t<1.35){
+     drawSplitHead(hv,s,corpseInfo,easeMotion((t-1)/.25),'fall');
+     if(bloodEnabled)for(let i=0;i<5;i++){const v=add3(hv,[(Math.random()-.5)*.4,(Math.random()-.2)*.5*s,0]);blob(v[0],v[1],v[2],.03,.04,.03,i%2?'a52436':'f04448',5,3)}
+   }
  }else if(g.kind==='toss'){
-   const {left,right}=tossHands(t);
-   const l=t<.32?keyPath(t,[[0,off[0]],[.32,left]]):t>.74?keyPath(t,[[.74,left],[1.25,off[0]]]):left;
-   const r=t<.32?keyPath(t,[[0,off[1]],[.32,right]]):t>.74?keyPath(t,[[.74,right],[1.25,off[1]]]):right;
-   gloryArm(l,[.5,0,1],-1);gloryArm(r,[-.5,0,1],1);
+   // Soco com a direita, depois as duas mãos agarram e arremessam.
+   const {left,right}=tossHands(t),face0=add3(hv,[.02,0,-.25*s]);
+   const r=t<.48?keyPath(t,[[0,off[1]],[.22,[.35,-.45,.35]],[.33,face0],[.4,add3(face0,[.1,-.05,-.12])],[.48,right]]):t>.9?keyPath(t,[[.9,right],[1.4,off[1]]]):right;
+   const l=t<.48?keyPath(t,[[0,off[0]],[.3,add3(off[0],[.1,.25,.1])],[.48,left]]):t>.9?keyPath(t,[[.9,left],[1.4,off[0]]]):left;
+   gloryArm(l,[.5,0,1],-1);gloryArm(r,t<.45?[0,.05,1]:[-.5,0,1],1);
  }
  projectLayer(layer);
 }
-// Bota de cima pra baixo: pisão na cabeça, com a perna montada em coordenadas do mundo e passada pra vista.
+// Bota em coordenadas do mundo passada pra vista: chute que derruba e o pisão na cabeça.
 function drawStompLeg(t){
- if(t<.22||t>1.05)return;
+ if(t<.22||t>1.45)return;
  const g=glory,yaw=cam.yaw,F=[Math.sin(yaw),0,Math.cos(yaw)],R=[Math.cos(yaw),0,-Math.sin(yaw)],U=[0,1,0];
  const at=(r,u,f)=>add3(add3(add3([cam.x,cam.y,cam.z],R,r),U,u),F,f);
  const h=g.headW,toLocal=w=>{const d=sub3(w,[cam.x,cam.y,cam.z]);return [d[0]*R[0]+d[2]*R[2],d[1],d[0]*F[0]+d[2]*F[2]]};
- const top=toLocal(add3(h,[0,.38*g.s,0]));
- const foot=[top[0]*.6+.04,top[1]+.1,top[2]],kneeHit=add3(foot,[.02,.55,-.18]);
- const ankle=keyPath(t,[[.22,[.2,-1.6,.05]],[.42,[.12,-.6,foot[2]*.75]],[.56,[.08,-.45,foot[2]*.85]],[.64,foot],[.86,foot],[1.05,[.2,-1.6,.05]]]);
- const knee=keyPath(t,[[.22,[.22,-1.2,.2]],[.42,[.14,-.1,foot[2]*.6]],[.56,[.1,0,foot[2]*.65]],[.64,kneeHit],[.86,kneeHit],[1.05,[.22,-1.2,.2]]]);
- const hip=add3(knee,[.04,.25,-.3]);
+ const top=toLocal(add3(h,[0,.38*g.s,0])),hip=[.2,-.95,.05];
+ const kick=[.12,-1.0,.85],foot=[top[0]*.7+.03,top[1]+.1,top[2]];
+ const ankle=keyPath(t,[[.22,[.2,-1.65,.1]],[.28,[.18,-1.15,.45]],[.34,kick],[.42,kick],[.52,[.2,-1.6,.15]],[.68,[.16,-1.0,.55]],[.8,[.12,-.75,foot[2]*.7]],[.88,foot],[1.15,foot],[1.45,[.2,-1.65,.1]]]);
+ const knee=keyPath(t,[[.22,[.22,-1.3,.25]],[.28,[.2,-.8,.5]],[.34,[.16,-.9,.5]],[.42,[.16,-.9,.5]],[.52,[.22,-1.3,.3]],[.68,[.18,-.55,.6]],[.8,[.15,-.4,.62]],[.88,[.13,(foot[1]-.95)/2+.2,foot[2]*.55]],[1.15,[.13,(foot[1]-.95)/2+.2,foot[2]*.55]],[1.45,[.22,-1.3,.25]]]);
  const V=v=>worldToView(at(...v)),dir=d=>{const o=worldToView([cam.x,cam.y,cam.z]),w=worldToView(add3([cam.x,cam.y,cam.z],d));return sub3(w,o)};
- drawLegAt(V(hip),V(knee),V(ankle),dir(F),dir(U),dir(R),1.45);
- if(t>.62&&bloodEnabled){const a=V(ankle);blob(a[0],a[1]-.06,a[2],.16,.03,.2,gloryBlood,8,3)}
+ const kicking=t<.5,toe=kicking?[0,.55,.85]:[0,0,1],up=kicking?[0,.85,-.55]:[0,1,0];
+ const fw=[F[0]*toe[2],toe[1],F[2]*toe[2]],nw=[F[0]*up[2],up[1],F[2]*up[2]];
+ drawLegAt(V(hip),V(knee),V(ankle),dir(fw),dir(nw),dir(R),1.45);
+ if(t>.88&&bloodEnabled){const a=V(ankle);blob(a[0],a[1]-.06,a[2],.18,.03,.22,gloryBlood,8,3);blob(a[0]+.12,a[1]-.04,a[2]+.1,.06,.02,.06,'a52436',6,3)}
 }

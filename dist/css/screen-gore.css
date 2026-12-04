@@ -6,3 +6,8 @@
 #top,.top,.bottom,#reticle,#notice,#use,#menu{z-index:2}
 
 #notice{white-space:pre-line}
+/* Glory kill: manchas grossas que escorrem e somem mais devagar. */
+#screenGore .gore-splat.heavy{border-radius:44% 56% 52% 48%;background:radial-gradient(ellipse at 50% 45%,#8e0d1ff2 0 22%,#6e0b16d0 40%,#4a0710a0 55%,transparent 72%);filter:none;mix-blend-mode:normal;animation:gore-fade-heavy 11s ease-in forwards}
+#screenGore .gore-splat.heavy::after{content:'';position:absolute;left:46%;top:55%;width:9%;height:var(--drip,60%);border-radius:0 0 50% 50%;background:linear-gradient(#6e0b16e6,#4a0710aa 80%,transparent);animation:gore-drip 3s ease-in forwards}
+@keyframes gore-fade-heavy{0%{opacity:.95}60%{opacity:.7}100%{opacity:0}}
+@keyframes gore-drip{from{transform:scaleY(.2);transform-origin:top}to{transform:scaleY(1);transform-origin:top}}
