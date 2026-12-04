@@ -21,6 +21,13 @@ const fireMotion=[
 const shotPunch=[[.012,.006,.006],[.006,.004,0],[.07,.03,.05],[.012,.005,.004],[.06,.02,.035],[.014,.01,.01],[.05,.02,.03],[.045,.016,.03],[.009,.006,0],[.01,.004,0],[.002,.002,0],[.03,.01,.015]];
 const punch={p:0,vp:0,r:0,vr:0,f:0,vf:0};
 let swayX=0,swayY=0,bootFreeze=0,viewFov=0;
+// Screen shake after a heavy shot: a fast, fading jolt of the whole view (render only, the aim does not move).
+function fireShake(){
+ if(weapon!==sniperId||lastShotWeapon!==weapon)return {pitch:0,yaw:0,roll:0};
+ const age=clock-lastShot;if(!(age>=0&&age<.5))return {pitch:0,yaw:0,roll:0};
+ const a=.03*(1-age/.5)**2;
+ return {pitch:a*Math.sin(age*62),yaw:a*.7*Math.sin(age*47+1.7),roll:a*1.4*Math.sin(age*39+.6)};
+}
 function addPunch(pitch,roll=0,fov=0){punch.vp+=pitch*34;punch.vr+=roll*34;punch.vf+=fov*34}
 function updatePunch(dt){
  const steps=Math.max(1,Math.ceil(dt/.008)),h=dt/steps;

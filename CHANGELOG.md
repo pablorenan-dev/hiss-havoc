@@ -13,7 +13,7 @@ A versão aparece no menu inicial e fica em `GAME_VERSION`, no `dist/js/core/bas
 
 ### Sniper com cara de .50 BMG (só o visual muda)
 - **Modelo novo:** a sniper virou um rifle anti-material calibre .50, preto e bem maior: freio de boca grande de duas câmaras, cano grosso com estrias, guarda-mão com recortes, bipé dobrado embaixo, trilho em cima, luneta grande com torres e para-sol, coronha esqueletada com apoio de bochecha e monopé, e carregador de 5 tiros na frente do gatilho.
-- **Animações:** depois de cada tiro o ferrolho continua sendo puxado (alavanca maior). A recarga agora troca o carregador (tira o vazio, pega um novo, encaixa com um tapa) e no fim a mão do gatilho manobra o ferrolho, no lugar das balas empurradas por cima. O coice ficou bem mais pesado: a arma sobe mais e volta devagar, e a câmera dá um tranco maior. O freio de boca solta fogo pelos lados. O cartucho ejetado é maior.
+- **Animações:** depois de cada tiro o ferrolho continua sendo puxado (alavanca maior). A recarga agora troca o carregador (tira o vazio, pega um novo, encaixa com um tapa) e no fim a mão do gatilho manobra o ferrolho, no lugar das balas empurradas por cima. O coice ficou bem mais pesado: a arma sobe mais e volta devagar, e a tela treme com o disparo (tranco rápido que some em meio segundo, sem mexer na mira). O freio de boca solta fogo pelos lados. O cartucho ejetado é maior.
 - **Mira:** a luneta subiu junto com o trilho novo, e a altura da mira foi ajustada pra continuar centralizada.
 - O nome continua "Sniper" e nada de jogo mudou: dano, perfuração, cadência, tempo de recarga, munição, preço e zoom são os mesmos. A versão no mundo (caixa surpresa) usa o modelo novo automaticamente.
 
