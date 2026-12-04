@@ -1,6 +1,6 @@
 'use strict';
 // Versão do jogo (versionamento semântico). Mudou algo? Atualiza aqui e no CHANGELOG.md.
-const GAME_VERSION='1.9.1';
+const GAME_VERSION='1.9.2';
 const $=id=>document.getElementById(id), canvas=$('world'),ctx=canvas.getContext('2d',{alpha:false}),TAU=2*Math.PI;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t;
 let cam={x:0,y:2.25,z:-15,yaw:.035,pitch:-.035},width,height,focal,pixels,depth,weaponDepth,img,cy,sy,cp,sp;
@@ -1969,7 +1969,7 @@ for(const e of mobs){
  const contact=traceSnake(o,d,e,max);
  if(contact){max=contact.distance;target=e;head=contact.head}
 }
-if(target){hit=true;heads||=head;const lethal=insta>0||(weapon===2&&max<=4.5),amount=gun.damage*.76*(packed?(weapon===2?2.5:1.65):1)*(head?3:1)*gunScale(weapon),dead=damage(target,amount,lethal,false,cam,bloodEnabled?o.map((value,i)=>value+d[i]*max):null);
+if(target){hit=true;heads||=head;const lethal=insta>0||(weapon===2&&max<=4.5&&!target.boss),amount=gun.damage*.76*(packed?(weapon===2?2.5:1.65):1)*(head?3:1)*gunScale(weapon),dead=damage(target,amount,lethal,false,cam,bloodEnabled?o.map((value,i)=>value+d[i]*max):null);
 if(packed){
  if(weapon===7&&!dead)target.slow=1.65;
  if(weapon===6&&dead)hp=Math.min(maxHP,hp+8);
@@ -1990,7 +1990,7 @@ for(let k=0,from=max,hitList=new Set([target]);k<extra;k++){
  if(!next)break;
  hitList.add(next.enemy);from=next.distance;
  const strength=gun.damage*.76*(packed?(weapon===2?2.5:1.65):1)*(weapon===6?.85**(k+1):.65)*(next.head?3:1)*gunScale(weapon);
- if(damage(next.enemy,strength,insta>0||weapon===2&&next.distance<=4.5,false,cam,bloodEnabled?o.map((value,i)=>value+d[i]*next.distance):null)){penetrationKills++;if(next.head)points+=8;if(weapon===6&&packed)hp=Math.min(maxHP,hp+8)}
+ if(damage(next.enemy,strength,insta>0||weapon===2&&next.distance<=4.5&&!next.enemy.boss,false,cam,bloodEnabled?o.map((value,i)=>value+d[i]*next.distance):null)){penetrationKills++;if(next.head)points+=8;if(weapon===6&&packed)hp=Math.min(maxHP,hp+8)}
  heads||=next.head;
 }if(weapon===2&&!dead&&!impulse.has(target)){impulse.add(target);target.pushX=Math.sin(a);target.pushZ=Math.cos(a);target.shove=1.85}if(dead&&head)points+=8*pointScale()}let dist=Math.min(max,22);fx.push({x:o[0]+d[0]*dist,y:o[1]+d[1]*dist,z:o[2]+d[2]*dist,t:.20,life:.20,r:.25,color:head?'ffe284':'ffd096'})}if(weapon===2)boomSplash();killStyle=null;applyRecoil();if(hit){hitFlash=.19;$('hitmarker').classList.toggle('critical',heads);$('hitmarker').hidden=false}if(penetrationKills)awardPenetration(penetrationKills);else if(heads)tell('HEADSHOT!',.55);else if(hit)tell('ACERTO!',.33);if(!ammo)reload();hud()}
 const bootDuration=.64,knifeDuration=.44;
@@ -2362,7 +2362,7 @@ const slideDuration=.79,dashBaseSpeed=16.2,momentumLimit=29;
 let slideTime=0,slideCooldown=0,slideBlend=0,slideX=0,slideZ=0,slideSpeed=0;
 let dashTime=0,dashCooldown=0,dashBlend=0,dashX=0,dashZ=0,dashSpeed=0;
 let queuedJump=0,hopGrace=0,jumpTouch=false,onGround=true;
-function bindCode(action){return (typeof HissUI!=='undefined'?HissUI.cfg().binds?.[action]:null)||({forward:'KeyW',back:'KeyS',left:'KeyA',right:'KeyD',run:'ShiftLeft',jump:'Space',knife:'KeyV',kick:'KeyB',grenade:'KeyG',dash:'KeyX',slide:'KeyC',parry:'KeyQ',reload:'KeyR',use:'KeyE',light:'KeyF',slot1:'Digit1',slot2:'Digit2',slot3:'Digit3',lookLeft:'ArrowLeft',lookRight:'ArrowRight'})[action]}
+function bindCode(action){return (typeof HissUI!=='undefined'?HissUI.cfg().binds?.[action]:null)||({forward:'KeyW',back:'KeyS',left:'KeyA',right:'KeyD',run:'ShiftLeft',jump:'Space',knife:'KeyV',kick:'KeyB',grenade:'KeyG',dash:'KeyX',slide:'KeyC',parry:'KeyV',reload:'KeyR',use:'KeyE',light:'KeyF',slot1:'Digit1',slot2:'Digit2',slot3:'Digit3',lookLeft:'ArrowLeft',lookRight:'ArrowRight'})[action]}
 function bindDown(action){const code=bindCode(action);return !!keys[code]||(action==='run'&&keys.ShiftRight)}
 function movementInput(){
  return {
@@ -4172,7 +4172,7 @@ if(nukeFlash>0){ctx.fillStyle='rgba(255,236,206,'+Math.min(1,nukeFlash*1.25)+')'
 if(freezeTime>0){ctx.fillStyle='rgba(140,210,255,'+(.10+.04*Math.sin(clock*3))+')';ctx.fillRect(0,0,width,height)}
 if(damageFlash>0){ctx.fillStyle='rgba(220,18,39,'+(damageFlash*1.12)+')';ctx.fillRect(0,0,width,height)}}
 function look(dx,dy){let gain=.003*(1-.42*zoom);cam.yaw+=dx*gain;turnLean=clamp(turnLean+dx*.00075,-.065,.065);swayX=clamp(swayX+dx*.00045,-.07,.07);swayY=clamp(swayY+dy*.00045,-.05,.05);cam.pitch=clamp(cam.pitch-dy*gain,-verticalLimit,verticalLimit)}
-canvas.onpointerdown=e=>{if(mode!=='live')return;if(e.pointerType==='touch'){canvas.setPointerCapture(e.pointerId);drag={id:e.pointerId,x:e.clientX,y:e.clientY};return}};canvas.onmousedown=e=>{if(mode!=='live'||e.sourceCapabilities?.firesTouchEvents)return;if(e.button===2){aimed=true;return}if(e.button===3){knife();return}if(e.button!==0)return;held=true;fire(true);if(!document.pointerLockElement){try{canvas.requestPointerLock?.()?.catch(()=>{})}catch{}}};
+canvas.onpointerdown=e=>{if(mode!=='live')return;if(e.pointerType==='touch'){canvas.setPointerCapture(e.pointerId);drag={id:e.pointerId,x:e.clientX,y:e.clientY};return}};canvas.onmousedown=e=>{if(mode!=='live'||e.sourceCapabilities?.firesTouchEvents)return;if(e.button===2){aimed=true;return}if(e.button===3){e.preventDefault();knife();parry();return}if(e.button!==0)return;held=true;fire(true);if(!document.pointerLockElement){try{canvas.requestPointerLock?.()?.catch(()=>{})}catch{}}};
 document.onpointermove=e=>{if(mode!=='live')return;if(e.pointerType==='touch'){if(drag&&drag.id===e.pointerId){look(e.clientX-drag.x,e.clientY-drag.y);drag.x=e.clientX;drag.y=e.clientY}}else if(document.pointerLockElement===canvas||e.target===canvas)look(e.movementX||0,e.movementY||0)};
 window.onpointerup=e=>{if(!drag||drag.id===e.pointerId)drag=null;};window.onmouseup=e=>{if(e.button===2)aimed=false;else if(e.button===0)held=false};document.onpointerlockchange=()=>{if(!document.pointerLockElement&&mode==='live'&&matchMedia('(pointer:fine)').matches)setMode('paused')};
 let devEnabled=false,devSequence='';
@@ -4207,6 +4207,6 @@ $('demo').onclick=()=>{setDemo(!demoMode);sound(demoMode?640:320,.1)};setDemo(de
 let stickId=null;function joystick(e){let r=$('stick').getBoundingClientRect();stick.x=clamp((e.clientX-r.left-r.width/2)/(r.width*.4),-1,1);stick.z=clamp(-(e.clientY-r.top-r.height/2)/(r.height*.4),-1,1);moveKnob()}
 function moveKnob(){const k=$('stick').firstElementChild;if(k)k.style.transform=`translate(calc(-50% + ${stick.x*32}px),calc(-50% + ${-stick.z*32}px))`}
 $('stick').onpointerdown=e=>{stickId=e.pointerId;e.target.setPointerCapture(e.pointerId);joystick(e)};$('stick').onpointermove=e=>{if(stickId===e.pointerId)joystick(e)};$('stick').onlostpointercapture=()=>{stickId=null;stick={x:0,z:0};moveKnob()};
-for(let b of document.querySelectorAll('[data-act]')){b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);switch(b.dataset.act){case'aim':aimed=!aimed;b.setAttribute('aria-pressed',String(aimed));break;case'run':runTouch=!runTouch;b.setAttribute('aria-pressed',String(runTouch));break;case'fire':touchFire=true;drag={id:e.pointerId,x:e.clientX,y:e.clientY};fire(true);break;case'boot':boot();break;case'knife':knife();break;case'dash':dash();break;case'slide':slide();break;case'crouch':if(mode==='live'&&onGround)setCrouchToggle(!crouchToggle);break;case'parry':parry();break;case'jump':jumpTouch=true;jump();break;case'grenade':toss();break;case'light':toggleFlashlight();break;case'reload':reload()}};b.onlostpointercapture=()=>{if(b.dataset.act==='fire')touchFire=false;if(b.dataset.act==='jump')jumpTouch=false}}
+for(let b of document.querySelectorAll('[data-act]')){b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);switch(b.dataset.act){case'aim':aimed=!aimed;b.setAttribute('aria-pressed',String(aimed));break;case'run':runTouch=!runTouch;b.setAttribute('aria-pressed',String(runTouch));break;case'fire':touchFire=true;drag={id:e.pointerId,x:e.clientX,y:e.clientY};fire(true);break;case'boot':boot();break;case'knife':knife();parry();break;case'dash':dash();break;case'slide':slide();break;case'crouch':if(mode==='live'&&onGround)setCrouchToggle(!crouchToggle);break;case'parry':parry();break;case'jump':jumpTouch=true;jump();break;case'grenade':toss();break;case'light':toggleFlashlight();break;case'reload':reload()}};b.onlostpointercapture=()=>{if(b.dataset.act==='fire')touchFire=false;if(b.dataset.act==='jump')jumpTouch=false}}
 let lg=$('logo').getContext('2d');['    xxxxxxx','  xxxxxxxxxxx','  xx  xxx  xx','  xxxxxxxxxxx','    xxxxxxx',' xxx    xxx','xxxx    xxx',' xxxxxxxxx','   xxxxx'].forEach((r,j)=>[...r].forEach((v,i)=>{if(v==='x'){lg.fillStyle='#baff69';lg.fillRect(i*2,j*3,2,3)}}));
 $('version').textContent='v'+GAME_VERSION;initUI();initCastle();city();details();buildCastleExpansion();new ResizeObserver(resize).observe(canvas);resize();hud();let previous=0;function loop(now){let dt=Math.min(.08,(now-previous)/1000);previous=now;update(dt);if(mode==='intro')for(let e of mascots)e.phase+=dt*.92;renderView();requestAnimationFrame(loop)}requestAnimationFrame(loop);
