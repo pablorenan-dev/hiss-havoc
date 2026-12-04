@@ -65,6 +65,7 @@ Os arquivos de `js/` são scripts comuns (não são módulos ES). Tudo o que um 
 | `ui/interface.js` | menu, história, morte, configurações e fonte pixelada (`HissUI`) |
 | `dlc/castle.js` | Castelo da Vigília: mapa, ritual, vampiras, portões, adaga |
 | `dlc/vigil.js` | as quatro provas, relíquias e o Conde |
+| `enemies/radioactive.js` | cobra radioativa (rastro tóxico, fusão ao morrer). Carrega logo antes do `main.js` e se liga embrulhando `spawn`, `update`, `reset`, `addCorpse`, `snake`, `goreLights`, `drawGore` e `drawSlideWind` |
 | `main.js` | início do jogo (sempre o último) |
 
 ## Arquivo novo
