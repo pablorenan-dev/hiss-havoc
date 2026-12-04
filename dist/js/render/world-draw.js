@@ -4,11 +4,11 @@ function drawCasing(age){
  if(weapon===2||weapon===5||weapon===6||weapon===crossbowId||weapon===flameId||weapon===sawId)return;
  const delay=weapon===7?.25:weapon===sniperId?.30:.016,t=age-delay;
  if(t<0||t>.42)return;
- const o=weapon===sniperId?[.36,-.19,.67]:weapon===0?[.35,-.18,.84]:[.37,-.21,.79];
+ const o=weapon===sniperId?[.38,-.19,.74]:weapon===0?[.35,-.18,.84]:[.37,-.21,.79];
  const p=[o[0]+t*.95,o[1]+t*1.25-fall(t)*1.25,o[2]-t*.32];
  const a=t*30,d=norm3([Math.cos(a)*.6,Math.sin(a),.4]);
- const big=weapon===7,len=big?.075:weapon===0||weapon===1?.045:.06;
- limb(p,add3(p,d,len),big?.019:.012,big?.019:.011,big?'b0452f':'cb9d4f',6);
+ const big=weapon===7,fifty=weapon===sniperId,len=big?.075:fifty?.1:weapon===0||weapon===1?.045:.06;
+ limb(p,add3(p,d,len),big?.019:fifty?.017:.012,big?.019:fifty?.012:.011,big?'b0452f':'cb9d4f',6);
  if(big)limb(add3(p,d,-.012),p,.02,.02,'d2a85e',6);
 }
 // The end face of each bore in model coordinates, including the two Boomstick barrels.
@@ -51,6 +51,12 @@ function drawMuzzleFlash(age){
    const root=[x,y,z+.025];
    for(let i=0;i<rays.length;i++)face([root,rays[i],rays[(i+1)%rays.length]],glow,1);
    blob(...center,size*.32,size*.31,.049,weapon===5?'d9fff1':'fff3ba',7,3);
+   // The .50's muzzle brake throws the blast out of its side ports.
+   if(weapon===sniperId)for(let i=0;i<2;i++)for(const side of [-1,1]){
+     const px=x+side*.08,pz=z-.12+i*.07,reach=size*(1.1-i*.25);
+     face([[px,y-.03,pz-.02],[px,y+.03,pz-.02],[px+side*reach,y+.05,pz+.03],[px+side*reach*1.15,y,pz],[px+side*reach,y-.05,pz-.03]],glow,1);
+     blob(px+side*reach*.35,y,pz,reach*.3,.03,.03,'fff3ba',6,3);
+   }
  }
 }
 const momentumStrength=()=>clamp((Math.hypot(velocityX,velocityZ)-8)/21,0,1);

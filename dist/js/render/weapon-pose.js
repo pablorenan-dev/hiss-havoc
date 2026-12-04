@@ -2,14 +2,14 @@
 // Pose da arma: recuo, ciclo da ação, coreografia da recarga, balanço e mira.
 // ---- Weapon pose: recoil, action cycling, reload choreography, sway and aiming ----
 // Height of each front sight above the bore line, so aiming lines the sights up with the reticle.
-const adsRise=[.144,.14,.153,.138,.119,.055,.14,.158,.13,.144,.085,.075];
+const adsRise=[.144,.14,.153,.138,.142,.055,.14,.158,.13,.144,.085,.075];
 // Per-weapon recoil spring: peak pitch, rise time, decay, wobble frequency, push-back, roll, lift and shake.
 const fireMotion=[
  {pitch:.26,rise:.028,decay:13,freq:10,back:.075,roll:.07,up:.01,shake:0},
  {pitch:.085,rise:.02,decay:24,freq:0,back:.05,roll:.03,up:0,shake:.03},
  {pitch:1.05,rise:.055,decay:6.2,freq:10.5,back:.22,roll:-.2,up:.08,shake:0},
  {pitch:.13,rise:.024,decay:18,freq:0,back:.08,roll:.035,up:0,shake:.016},
- {pitch:.40,rise:.04,decay:9,freq:7,back:.16,roll:.07,up:.02,shake:0},
+ {pitch:.46,rise:.04,decay:8.5,freq:7,back:.20,roll:.08,up:.025,shake:0},
  {pitch:.17,rise:.03,decay:11,freq:16,back:.06,roll:.09,up:.01,shake:.01},
  {pitch:.68,rise:.045,decay:7.5,freq:8,back:.13,roll:.14,up:.03,shake:0},
  {pitch:.36,rise:.04,decay:10,freq:7,back:.17,roll:.08,up:.02,shake:0},
@@ -47,8 +47,9 @@ function reloadPose(p){
    o.pitch=-.12*open+.22*pulse(p,.17,.27)+.42*pulse(p,.74,.89);o.yaw=-.62*open;o.roll=.55*open;o.dx=-.08*open;o.dy=.02*open;o.dz=.16*open;
  }else if(weapon===3){o.pitch=.06*R+.06*pulse(p,.54,.62)+.06*pulse(p,.72,.79);o.roll=.45*R;o.dx=-.09*R;o.dy=.13*R}
  else if(weapon===sniperId){
-   o.pitch=.12*R;o.roll=.30*R;o.dx=-.06*R;o.dy=.05*R;
-   for(let k=0;k<3;k++)o.pitch-=.025*pulse(p,.30+k*.11,.37+k*.11);
+   // Tilted for the mag swap, a slap when the new mag seats, then rolled back towards the bolt.
+   const bolt=bump(p,.58,.64,.82,.88);
+   o.pitch=.10*R+.06*pulse(p,.52,.60)-.03*bolt;o.roll=.30*R-.12*bolt;o.dx=-.06*R;o.dy=.05*R;o.dz=-.02*pulse(p,.68,.78);
  }else if(weapon===5){o.pitch=.22*R+.05*Math.sin(p*60)*bump(p,.62,.66,.82,.86);o.roll=.32*R;o.dx=-.04*R;o.dy=.05*R}
  else if(weapon===6){
    const out=bump(p,0,.12,.86,1),up=bump(p,.14,.22,.32,.40),down=bump(p,.36,.44,.66,.74);
