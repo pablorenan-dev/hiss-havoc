@@ -4,7 +4,7 @@
 const recoilByWeapon=[.055,.038,.36,.088,.16,.047,.13,.20,.11,.033,.012,.12];
 let recoilX=0,recoilZ=0,sprayIndex=0,lastShot=-Infinity,lastShotWeapon=-1;
 const sprayDrift=[.16,.24,.30,.18,-.24,-.34,-.24,-.12,.30,.35,.23,.12];
-const barrelLengths=[.20,.485,.96,.74,1.16,.36,.64,.82,.84,.59,.62,.42];
+const barrelLengths=[.20,.485,.96,.74,1.26,.36,.64,.82,.84,.59,.62,.42];
 let smoke=[],blood=[],projectiles=[],electricFields=[],shotNoise=null;
 const bloodSettingKey='hiss-havoc:blood';
 let bloodEnabled=false;

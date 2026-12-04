@@ -347,10 +347,9 @@ function makeWeaponModel(age,p,handling,bare=false){
      lift=span(age,.14,.21)*(1-span(age,.50,.57));back=.17*span(age,.22,.32)*(1-span(age,.38,.48));
      onBolt=bump(age,.06,.14,.57,.68);
    }
-   // Butt: thick recoil pad, skeleton stock with cheek riser and a rear monopod.
+   // Butt: thick recoil pad, skeleton stock and a rear monopod.
    prism(x,.11,[[.27,-.15],[.31,-.145],[.31,-.41],[.27,-.415]],rubber);
    prism(x,.10,[[.31,-.145],[.58,-.15],[.58,-.205],[.31,-.215]],body);
-   prism(x,.086,[[.36,-.118],[.52,-.118],[.53,-.15],[.35,-.15]],edge);
    prism(x,.094,[[.31,-.34],[.52,-.27],[.56,-.27],[.56,-.31],[.31,-.41]],body);
    prism(x,.07,[[.31,-.215],[.35,-.215],[.35,-.34],[.31,-.355]],body);
    limb([x,-.37,.43],[x,-.455,.43],.014,.014,dark,6);box(x,-.47,.43,.05,.016,.05,rubber);
