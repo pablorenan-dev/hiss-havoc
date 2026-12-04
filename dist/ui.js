@@ -17,11 +17,12 @@ const store={get(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
 // ================= CONFIGURAÇÕES =================
-const DEFAULT_BINDS={forward:'KeyW',back:'KeyS',left:'KeyA',right:'KeyD',run:'ShiftLeft',jump:'Space',knife:'KeyV',kick:'KeyB',grenade:'KeyG',dash:'KeyX',slide:'KeyC',parry:'KeyQ',reload:'KeyR',use:'KeyE',light:'KeyF',slot1:'Digit1',slot2:'Digit2',slot3:'Digit3',lookLeft:'ArrowLeft',lookRight:'ArrowRight'};
+const DEFAULT_BINDS={forward:'KeyW',back:'KeyS',left:'KeyA',right:'KeyD',run:'ShiftLeft',jump:'Space',knife:'KeyV',kick:'KeyB',grenade:'KeyG',dash:'KeyX',slide:'KeyC',parry:'KeyV',reload:'KeyR',use:'KeyE',light:'KeyF',slot1:'Digit1',slot2:'Digit2',slot3:'Digit3',lookLeft:'ArrowLeft',lookRight:'ArrowRight'};
 const BIND_LABELS={forward:'Mover para frente',back:'Mover para trás',left:'Mover à esquerda',right:'Mover à direita',run:'Correr',jump:'Pular',knife:'Faca / adaga',kick:'Chute',grenade:'Granada',dash:'Dash',slide:'Deslizar/agachar',parry:'Parry',reload:'Recarregar',use:'Usar/comprar',light:'Lanterna',slot1:'Arma 1',slot2:'Arma 2',slot3:'Arma 3',lookLeft:'Olhar à esquerda',lookRight:'Olhar à direita'};
 const DEFAULTS={volume:80,sens:1,invertY:false,fov:100,res:'normal',fps:false,story:'first',protectKeys:true,binds:{...DEFAULT_BINDS}};
 let cfg={...DEFAULTS,...store.get('hissSettings',{})};
 cfg.binds={...DEFAULT_BINDS,...(cfg.binds||{})};
+if(cfg.binds.parry==='KeyQ')cfg.binds.parry=cfg.binds.knife;
 let bindingAction=null,bindingError='';
 const LEGACY_FOV={estreito:88,normal:100,amplo:116};
 if(typeof cfg.fov==='string')cfg.fov=LEGACY_FOV[cfg.fov]||DEFAULTS.fov;
@@ -136,7 +137,7 @@ function showPerkIntro(id){
  const el=$('perkIntro'),b=brews[id];
  if(!el||!b)return;
  const scale=Math.max(2,Math.min(6,Math.round(innerWidth/300)));
- const W=Math.ceil(innerWidth/scale),H=56,cv=el.querySelector('canvas');
+ const W=Math.ceil(innerWidth/scale),H=68,cv=el.querySelector('canvas');
  cv.width=W;cv.height=H;cv.style.width=W*scale+'px';cv.style.height=H*scale+'px';
  const sparks=[];
  perkAnim={id,t0:performance.now(),W,H,cv,P:hex(b.color),D:hex(b.deep),icon:HUD_ICONS[HUD_PERK_ICON[id]],
@@ -209,11 +210,11 @@ function drawPerkIntro(){
  }
  // Faixinha de descrição embaixo.
  if(a.tag&&t>.55){
-   g.font='10px '+FONT;
-   const tw=Math.ceil(g.measureText(a.tag).width),tx=Math.round(W/2-tw/2)+shift,ty=top+bh+5,typed=Math.floor((t-.55)*60);
-   g.fillStyle='rgba(12,16,22,.9)';g.fillRect(tx-6,ty,tw+12,12);
-   g.fillStyle=css(P);g.fillRect(tx-6,ty,2,12);
-   g.fillStyle=css(cream);g.fillText(a.tag.slice(0,typed),tx,ty+9);
+   const lines=a.tag.split('\n');g.font='8px '+FONT;
+   const tw=Math.ceil(Math.max(...lines.map(line=>g.measureText(line).width))),tx=Math.round(W/2-tw/2)+shift,ty=top+bh+4,rowH=10,th=lines.length*rowH+1,typed=Math.floor((t-.55)*60);
+   g.fillStyle='rgba(12,16,22,.9)';g.fillRect(tx-6,ty,tw+12,th);
+   g.fillStyle=css(P);g.fillRect(tx-6,ty,2,th);
+   g.fillStyle=css(cream);lines.forEach((line,i)=>g.fillText(line.slice(0,typed),tx,ty+8+i*rowH));
  }
  // Faíscas quadradas.
  for(const s of a.sparks){s.t+=1/60;s.vy+=140/60;s.x+=s.vx/60;s.y+=s.vy/60;if(s.t<s.life){g.fillStyle=css(s.c);g.fillRect(Math.round(s.x),Math.round(s.y),s.t<s.life*.5?2:1,s.t<s.life*.5?2:1)}}
@@ -563,7 +564,7 @@ function renderSettings(){
   ['Mostrar FPS',tog('fps',cfg.fps)],
   ['Avisar antes de fechar a aba (Ctrl+W)',tog('protectKeys',cfg.protectKeys)],
   ['História ao jogar',seg('story',[['always','Sempre'],['first','1ª vez'],['never','Nunca']])],
-  ['Atalhos do teclado', '<div class="bind-grid">'+Object.entries(BIND_LABELS).map(([key,label])=>'<button type="button" class="bind-key'+(bindingAction===key?' listening':'')+'" data-bind="'+key+'"><span>'+label+'</span><b>'+(bindingAction===key?(bindingError||'Aperte uma tecla…'):bindName(cfg.binds[key]))+'</b></button>').join('')+'</div><small class="bind-note">O botão lateral M4 do mouse também usa a faca. Clique num atalho e pressione a nova tecla.</small>']
+  ['Atalhos do teclado', '<div class="bind-grid">'+Object.entries(BIND_LABELS).map(([key,label])=>'<button type="button" class="bind-key'+(bindingAction===key?' listening':'')+'" data-bind="'+key+'"><span>'+label+'</span><b>'+(bindingAction===key?(bindingError||'Aperte uma tecla…'):bindName(cfg.binds[key]))+'</b></button>').join('')+'</div><small class="bind-note">Faca e parry compartilham o mesmo atalho; V e M4 acionam os dois. Remapear qualquer um atualiza o outro.</small>']
  ];
  $('cfgRows').innerHTML=rows.map(([l,c])=>'<div class="cfg-row"><label>'+l+'</label><div class="cfg-ctl">'+c+'</div></div>').join('');
 }
@@ -622,9 +623,9 @@ function keyCapture(e){
    e.preventDefault();e.stopImmediatePropagation();
    if(e.repeat)return;
    if(e.code==='Escape'){bindingAction=null;bindingError='';renderSettings();return}
-   const conflict=Object.entries(cfg.binds).find(([key,code])=>key!==bindingAction&&code===e.code);
+   const conflict=Object.entries(cfg.binds).find(([key,code])=>key!==bindingAction&&!((bindingAction==='knife'&&key==='parry')||(bindingAction==='parry'&&key==='knife'))&&code===e.code);
    if(conflict){bindingError='Já usado: '+(BIND_LABELS[conflict[0]]||conflict[0]);renderSettings();$('settings').querySelector('[data-bind="'+bindingAction+'"]')?.focus();return}
-   cfg.binds[bindingAction]=e.code;bindingAction=null;bindingError='';saveCfg();renderSettings();return;
+   cfg.binds[bindingAction]=e.code;if(bindingAction==='knife')cfg.binds.parry=e.code;else if(bindingAction==='parry')cfg.binds.knife=e.code;bindingAction=null;bindingError='';saveCfg();renderSettings();return;
  }
  if(storyOn){if(['Escape','Enter','Space','KeyP'].includes(e.code)){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat){if(e.code==='Space')nextScene();else endStory(true)}}else e.stopImmediatePropagation();return}
  if(settingsOpen&&e.code==='Escape'){e.preventDefault();e.stopImmediatePropagation();closeSettings();return}
