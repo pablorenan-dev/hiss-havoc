@@ -8,7 +8,7 @@ function sky(){
    const b=bloodMoon?22+t*16:20+t*30;
    pixels.fill((255<<24)|(b<<16)|(g<<8)|r,y*width,(y+1)*width);
  }
- depth.fill(0);
+ depth.fill(0);faceOrder=0;
 }
 function drawBloodMoon(){
  const centerX=cam.x+28,centerY=cam.y+30,z=cam.z+97;

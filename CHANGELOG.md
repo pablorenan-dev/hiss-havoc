@@ -17,6 +17,15 @@ A versão aparece no menu inicial e fica em `GAME_VERSION`, no `dist/js/core/bas
 - O golpe da adaga agora tem um zunido no balanço e o som da lâmina rasgando no corte.
 - Créditos das gravações em `dist/sounds/credits.txt` (CC0 e CC BY).
 
+## [1.13.1] - 2026-12-04
+
+### Correção: chão e paredes piscando (z-fighting)
+- **O que acontecia:** em vários lugares do mapa o chão ou a parede ficava trocando de cor enquanto tu andava ou mexia a câmera. O pior era o caminho do meio da vila (piscava entre o marrom do caminho e o verde da grama), as ruas em volta do quarteirão, o chão da escola e do cemitério, os muros de tijolo encostados nos portões e as muralhas do castelo.
+- **Por quê:** o motor arredonda os cantos de cada face para meio pixel na tela e usava esse valor arredondado também para calcular a profundidade. Duas superfícies quase coladas (caminho 4 mm acima da grama, muro encostado em outro muro) ganhavam erros diferentes e trocavam de ordem a cada quadro.
+- **Correção no motor (`engine/raster.js`):** a profundidade agora sai do plano exato do triângulo (o contorno continua igual, então o visual não muda). Faces exatamente no mesmo plano têm um desempate fixo: vence a desenhada por último, como um polygonOffset. Vale para o mapa, o castelo e tudo que é desenhado por cima (sangue, marcas no chão etc.).
+- **Resultado:** num teste automático que varre o mapa e o castelo inteiros (8.576 vistas com a câmera tremendo milímetros), os pixels piscando entre faces sobrepostas caíram de cerca de 1,2 milhão para 20. Desempenho igual.
+- **Ferramenta nova:** `tools/z-fighting-detect.js` + `tools/z-fighting-resumo.js` para achar faces que piscam no futuro.
+
 ## [1.13.0] - 2026-12-04
 
 ### Glory kills
