@@ -9,6 +9,14 @@ O jogo segue [versionamento semântico](https://semver.org/lang/pt-BR/): `MAIOR.
 
 A versão aparece no menu inicial e fica em `GAME_VERSION`, no `dist/js/core/base.js` (até a 1.9.3 ficava no topo do `dist/game.js`).
 
+## [1.11.0] - 2026-12-04
+
+### Headshot de sniper fura a cabeça
+- Matar uma cobra com tiro de sniper **na cabeça** agora abre um túnel que entra no meio da testa e sai pela nuca, oco, com borda de carne viva: dá pra ver o outro lado pelo buraco.
+- A cabeça dá um tranco pra trás com o impacto, o corpo desaba reto de frente pra quem atirou e o rabo ainda treme. O jato de sangue e pedaços saem pela nuca, e o sangue fica escorrendo pelas duas pontas do buraco.
+- Tiro **no corpo** continua com a animação de antes (buraco no meio do corpo).
+- Só muda a animação de morte: dano, pontos de headshot e perfuração são os mesmos.
+
 ## [1.10.0] - 2026-12-04
 
 ### Sniper com cara de .50 BMG (só o visual muda)
