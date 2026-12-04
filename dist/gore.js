@@ -131,7 +131,7 @@ function addCorpse(e,impact){
    heading:e.heading??view,ph:e.phase||0,wounds:style==='ray'?[]:(e.wounds||[]),style,t:0,life:deathLife[style],s,seed:Math.random(),
    side:Math.random()<.5?-1:1,dirX:dx/d,dirZ:dz/d,vx:0,vz:0};
  c.targetHeading=style==='hole'||style==='sniper'?view+Math.PI/2*c.side:c.heading;
- const shove={blast:6.5,sniper:3.2,hole:2.6,reaper:3.8,dagger:2.2,knife:1.2,ray:0,fire:.4}[style]??1.4;c.vx=c.dirX*shove;c.vz=c.dirZ*shove;
+ const shove={blast:6.5,sniper:2.6,hole:2.6,reaper:3.8,dagger:2.2,knife:1.2,ray:0,fire:.4}[style]??1.4;c.vx=c.dirX*shove;c.vz=c.dirZ*shove;
  corpses.push(c);if(corpses.length>corpseLimit)corpses.shift();
  const {h,spine}=parts(e),col=breeds[e.type];
  if(style==='knife'||style==='dagger'){
@@ -184,7 +184,7 @@ function playGore(kind){
 }
 const phaseSpeed=c=>{const t=c.t;switch(c.style){
  case 'flip':return t<.5?7:15;case 'thrash':return 27*(1-.82*easeMotion((t-.2)/1.5));case 'rear':return 4;
- case 'fire':return 20*(1-.8*easeMotion(t/1.8));case 'knife':case 'dagger':return 22*(1-.75*easeMotion(t/1.9));case 'blast':return 24*(1-.55*easeMotion(t/3.2));case 'sniper':case 'reaper':return 18*(1-.8*easeMotion(t/2.2));case 'hole':return 11*(1-easeMotion(t/1.3));default:return 0}};
+ case 'fire':return 20*(1-.8*easeMotion(t/1.8));case 'knife':case 'dagger':return 22*(1-.75*easeMotion(t/1.9));case 'blast':return 24*(1-.55*easeMotion(t/3.2));case 'reaper':return 18*(1-.8*easeMotion(t/2.2));case 'sniper':case 'hole':return 11*(1-easeMotion(t/1.3));default:return 0}};
 function corpsePose(c){
  const t=c.t,L=c.life,P={A:0,ph:c.ph,rise:0,rear:0,headB:0,headDrop:0,roll:0,lift:0,from:0,headless:false,shrink:null,glow:null,glow2:null,holeJ:0,headScale:1,sink:easeMotion((t-(L-.6))/.6)*.95};
  switch(c.style){
