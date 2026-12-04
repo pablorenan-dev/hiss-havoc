@@ -9,6 +9,15 @@ O jogo segue [versionamento semântico](https://semver.org/lang/pt-BR/): `MAIOR.
 
 A versão aparece no menu inicial e fica em `GAME_VERSION`, no topo do `dist/game.js`.
 
+## [1.9.2] - 2026-12-04
+
+### Atalhos e golpes
+- O parry agora acompanha o atalho da faca: V e M4 acionam os dois, e remapear qualquer um atualiza ambos. Configurações antigas migram o parry de Q para V.
+- A Boomstick não aplica mais morte instantânea de curta distância a chefes.
+- A Adaga do Drácula volta a compartilhar a animação personalizada de decapitação da faca.
+- O aviso da relíquia da Biblioteca mostra pontos/munição e recuperação de stamina em linhas separadas.
+- O menu deixa explícito que o Modo Demo mata chefes com um tiro; o dano normal dos chefes não mudou.
+
 ## [1.9.1] - 2026-12-04
 
 ### Animação da sniper
