@@ -1,10 +1,10 @@
 'use strict';
-// Sons das armas: samples, recarga, raygun e camadas procedurais (revólver, sniper, pump, clique seco).
+// Sons das armas: samples (Freesound/OpenGameArt, ver sounds/credits.txt), recarga, besta, raygun e camadas procedurais de reserva.
 // A short crack over a filtered noise tail and a low body layer.
-const gunSampleNames=['pistol','smg','boomstick','carbine','sniper',null,'revolver','pump'];
+const gunSampleNames=['pistol','smg','boomstick','carbine','sniper',null,'revolver','pump','lmg'];
 const gunSamples=Array.from({length:gunSampleNames.length},()=>[]);
-const sampleGainByWeapon=[.58,.47,.81,.63,.80,.46,.92,.70,.71];
-let sampleLoadStarted=false,shotBus,pumpSample,reloadVoice;
+const sampleGainByWeapon=[.58,.48,.79,.63,.42,.46,.50,.70,.44];
+let sampleLoadStarted=false,shotBus,pumpSample,crossbowSample,reloadVoice;
 const reloadSamples={};
 function loadGunSamples(){
  if(sampleLoadStarted)return;
@@ -30,6 +30,7 @@ function loadGunSamples(){
    }
  }
  decode('pump-cycle').then(buffer=>{pumpSample=buffer}).catch(()=>{});
+ decode('crossbow').then(buffer=>{crossbowSample=buffer}).catch(()=>{});
  for(const style of ['mag','rifle']){
    decode('reload-'+style).then(buffer=>{reloadSamples[style]=buffer}).catch(()=>{});
  }
@@ -82,24 +83,29 @@ function playRaygun(){
 function playShot(){
  if(muted)return;
  if(weapon===5){playRaygun();return}
- if(guns[weapon].projectile==='bolt'){sound(438,.14,'triangle');sound(134,.08);return}
  if(!sampleLoadStarted)loadGunSamples();
+ if(audio?.state==='suspended')audio.resume().catch(()=>{});
+ if(guns[weapon].projectile==='bolt'){
+   if(!crossbowSample){sound(438,.14,'triangle');sound(134,.08);return}
+   playSample(crossbowSample,.62,.97+Math.random()*.06);return;
+ }
  if(weapon===sawId){sound(1650,.12,'sawtooth');sound(820,.2,'triangle')}
- const takes=gunSamples[weapon===lmgId?3:weapon]??[];
+ let takes=gunSamples[weapon]??[];
+ if(weapon===lmgId&&!takes.length)takes=gunSamples[3];
  if(!takes.length){playSynthesizedShot();if(weapon===6)playMagnum();if(weapon===sniperId)playCannon();return}
- if(audio.state==='suspended')audio.resume().catch(()=>{});
- const player=audio.createBufferSource(),gain=audio.createGain();
- player.buffer=takes[sprayIndex%takes.length];
- player.playbackRate.value=(weapon===lmgId||weapon===sniperId?.86:weapon===6?.92:1)*(packed?.95:1)*(.97+Math.random()*.06);
- gain.gain.value=sampleGainByWeapon[weapon];
- player.connect(gain);gain.connect(shotBus);player.start();
- if(weapon===6)playMagnum();
- if(weapon===sniperId)playCannon();
+ const lmgFallback=weapon===lmgId&&!gunSamples[lmgId].length;
+ const rate=(lmgFallback?.86:1)*(packed?.95:1)*(.97+Math.random()*.06);
+ playSample(takes[sprayIndex%takes.length],sampleGainByWeapon[weapon],rate);
  if(weapon===7&&pumpSample){
    const action=audio.createBufferSource(),actionGain=audio.createGain();
    action.buffer=pumpSample;actionGain.gain.value=.30;
    action.connect(actionGain);actionGain.connect(shotBus);action.start(audio.currentTime+.095);
  }
+}
+function playSample(buffer,volume,rate=1){
+ const player=audio.createBufferSource(),gain=audio.createGain();
+ player.buffer=buffer;player.playbackRate.value=rate;gain.gain.value=volume;
+ player.connect(gain);gain.connect(shotBus);player.start();
 }
 // ---- Camadas procedurais: estrondo do revólver, trovão da sniper, clique seco e cartuchos da pump ----
 let heavyNoise=null;
