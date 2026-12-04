@@ -9,6 +9,14 @@ O jogo segue [versionamento semântico](https://semver.org/lang/pt-BR/): `MAIOR.
 
 A versão aparece no menu inicial e fica em `GAME_VERSION`, no topo do `dist/game.js`.
 
+## [1.8.2] - 2026-12-04
+
+### Controles e Adaga do Drácula
+- Os atalhos de teclado agora podem ser remapeados nas Configurações, com aviso de conflito e opção de restaurar o padrão.
+- A faca e a Adaga do Drácula usam V por padrão. O botão lateral M4 do mouse também aciona o golpe.
+- O parry não executa mais um golpe de faca. Aumentamos seu alcance e a janela para rebater projéteis.
+- Cada morte com a Adaga do Drácula recupera 2 pontos de vida.
+
 ## [1.8.1] - 2026-12-03
 
 ### Ctrl+W no meio da partida

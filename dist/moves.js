@@ -38,13 +38,11 @@ window.addEventListener('beforeunload',e=>{
 // ---------- Parry ----------
 // Q rebate os cuspes da Cuspidora. Só funciona no fim do voo do cuspe (últimos 0,22 s, já perto de ti);
 // todos os cuspes que estiverem na janela voltam juntos. Errar o tempo deixa o parry 0,6 s sem uso.
-const parryWindow=.22,parryPerfect=.09,parryGrace=.08,parryReach=3.1,parryWhiffCooldown=.6;
+const parryWindow=.32,parryPerfect=.14,parryGrace=.15,parryReach=5.2,parryWhiffCooldown=.6;
 let parryActive=0,parryCooldown=0,parryHits=0,parryPerfects=0,parryFlash=0,parryTotal=0;
 function parry(){
  if(mode!=='live'||parryActive>0||parryCooldown>0||drink)return;
  parryActive=parryGrace;parryHits=parryPerfects=0;
- // A faca faz o golpe visual (e corta o que estiver na frente, como o V).
- if(knifeTime<=0&&bootTime<=0&&tossTime<=0)knife();
  sound(620,.06,'triangle');
  parryCheck();
 }

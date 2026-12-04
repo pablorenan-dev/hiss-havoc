@@ -17,8 +17,12 @@ const store={get(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
 // ================= CONFIGURAÇÕES =================
-const DEFAULTS={volume:80,sens:1,invertY:false,fov:100,res:'normal',fps:false,story:'first',protectKeys:true};
+const DEFAULT_BINDS={forward:'KeyW',back:'KeyS',left:'KeyA',right:'KeyD',run:'ShiftLeft',jump:'Space',knife:'KeyV',kick:'KeyB',grenade:'KeyG',dash:'KeyX',slide:'KeyC',parry:'KeyQ',reload:'KeyR',use:'KeyE',light:'KeyF',slot1:'Digit1',slot2:'Digit2',slot3:'Digit3',lookLeft:'ArrowLeft',lookRight:'ArrowRight'};
+const BIND_LABELS={forward:'Mover para frente',back:'Mover para trás',left:'Mover à esquerda',right:'Mover à direita',run:'Correr',jump:'Pular',knife:'Faca / adaga',kick:'Chute',grenade:'Granada',dash:'Dash',slide:'Deslizar/agachar',parry:'Parry',reload:'Recarregar',use:'Usar/comprar',light:'Lanterna',slot1:'Arma 1',slot2:'Arma 2',slot3:'Arma 3',lookLeft:'Olhar à esquerda',lookRight:'Olhar à direita'};
+const DEFAULTS={volume:80,sens:1,invertY:false,fov:100,res:'normal',fps:false,story:'first',protectKeys:true,binds:{...DEFAULT_BINDS}};
 let cfg={...DEFAULTS,...store.get('hissSettings',{})};
+cfg.binds={...DEFAULT_BINDS,...(cfg.binds||{})};
+let bindingAction=null,bindingError='';
 const LEGACY_FOV={estreito:88,normal:100,amplo:116};
 if(typeof cfg.fov==='string')cfg.fov=LEGACY_FOV[cfg.fov]||DEFAULTS.fov;
 cfg.fov=Number.isFinite(Number(cfg.fov))?clampN(Number(cfg.fov),80,150):DEFAULTS.fov;
@@ -558,15 +562,18 @@ function renderSettings(){
   ['Modo demo',tog('demo',demoMode)],
   ['Mostrar FPS',tog('fps',cfg.fps)],
   ['Avisar antes de fechar a aba (Ctrl+W)',tog('protectKeys',cfg.protectKeys)],
-  ['História ao jogar',seg('story',[['always','Sempre'],['first','1ª vez'],['never','Nunca']])]
+  ['História ao jogar',seg('story',[['always','Sempre'],['first','1ª vez'],['never','Nunca']])],
+  ['Atalhos do teclado', '<div class="bind-grid">'+Object.entries(BIND_LABELS).map(([key,label])=>'<button type="button" class="bind-key'+(bindingAction===key?' listening':'')+'" data-bind="'+key+'"><span>'+label+'</span><b>'+(bindingAction===key?(bindingError||'Aperte uma tecla…'):bindName(cfg.binds[key]))+'</b></button>').join('')+'</div><small class="bind-note">O botão lateral M4 do mouse também usa a faca. Clique num atalho e pressione a nova tecla.</small>']
  ];
  $('cfgRows').innerHTML=rows.map(([l,c])=>'<div class="cfg-row"><label>'+l+'</label><div class="cfg-ctl">'+c+'</div></div>').join('');
 }
+function bindName(code){return ({KeyW:'W',KeyA:'A',KeyS:'S',KeyD:'D',ShiftLeft:'Shift',ShiftRight:'Shift',Space:'Espaço',ArrowUp:'↑',ArrowDown:'↓',ArrowLeft:'←',ArrowRight:'→',Digit1:'1',Digit2:'2',Digit3:'3',ControlLeft:'Ctrl',ControlRight:'Ctrl'})[code]||code.replace(/^Key/,'').replace(/^Digit/,'')}
 function settingsClick(e){
  const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.bind){bindingAction=b.dataset.bind;bindingError='';renderSettings();$('settings').querySelector('[data-bind="'+bindingAction+'"]')?.focus();return}
  if(b.dataset.key){cfg[b.dataset.key]=b.dataset.val;saveCfg();renderSettings();sound(640,.05,'square')}
  else if(b.dataset.tog){const k=b.dataset.tog;if(k==='blood')toggleBlood();else if(k==='demo')setDemo(!demoMode);else{cfg[k]=!cfg[k];saveCfg()}renderSettings();sound(700,.05,'square');$('settings').querySelector('[data-tog="'+k+'"]')?.focus()}
- else if(b.id==='cfgReset'){cfg={...DEFAULTS};saveCfg();renderSettings()}
+ else if(b.id==='cfgReset'){cfg={...DEFAULTS,binds:{...DEFAULT_BINDS}};saveCfg();renderSettings()}
  else if(b.id==='cfgClose')closeSettings();
 }
 function settingsInput(e){
@@ -610,6 +617,14 @@ function goPressed(){
  start();
 }
 function keyCapture(e){
+ if(bindingAction){
+   e.preventDefault();e.stopImmediatePropagation();
+   if(e.repeat)return;
+   if(e.code==='Escape'){bindingAction=null;bindingError='';renderSettings();return}
+   const conflict=Object.entries(cfg.binds).find(([key,code])=>key!==bindingAction&&code===e.code);
+   if(conflict){bindingError='Já usado: '+(BIND_LABELS[conflict[0]]||conflict[0]);renderSettings();$('settings').querySelector('[data-bind="'+bindingAction+'"]')?.focus();return}
+   cfg.binds[bindingAction]=e.code;bindingAction=null;bindingError='';saveCfg();renderSettings();return;
+ }
  if(storyOn){if(['Escape','Enter','Space','KeyP'].includes(e.code)){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat){if(e.code==='Space')nextScene();else endStory(true)}}else e.stopImmediatePropagation();return}
  if(settingsOpen&&e.code==='Escape'){e.preventDefault();e.stopImmediatePropagation();closeSettings();return}
  if(mode==='over'&&deathShown&&e.code==='Enter'&&document.activeElement?.tagName!=='BUTTON'){e.preventDefault();start()}

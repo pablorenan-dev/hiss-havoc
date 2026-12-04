@@ -1,6 +1,6 @@
 'use strict';
 // Versão do jogo (versionamento semântico). Mudou algo? Atualiza aqui e no CHANGELOG.md.
-const GAME_VERSION='1.8.1';
+const GAME_VERSION='1.8.2';
 const $=id=>document.getElementById(id), canvas=$('world'),ctx=canvas.getContext('2d',{alpha:false}),TAU=2*Math.PI;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t;
 let cam={x:0,y:2.25,z:-15,yaw:.035,pitch:-.035},width,height,focal,pixels,depth,weaponDepth,img,cy,sy,cp,sp;
@@ -2033,13 +2033,12 @@ function knife(){
 function knifeImpact(){
  const dagger=perks.has(daggerId),targets=meleeTargets(dagger?5.6:2.85,dagger?.42:.49);
  if(!targets.length){addPunch(-.008,.014,.012);playGore('swish');return false}
- if(dagger){hp=Math.min(maxHP,hp+5*targets.length);updateLifeHud()}
  let killedAny=false;
  for(const enemy of targets){
    knifeHit(enemy,false,dagger);
    killStyle='knife';
    const killed=damage(enemy,dagger?(14+round*.8)*healthScale(round)*(enemy.type===vampId?2:1):3.4,insta>0,false,cam,bloodEnabled?parts(enemy).spine(.12):null);
-   killStyle=null;killedAny||=killed;
+   killStyle=null;if(killed&&dagger){hp=Math.min(maxHP,hp+2);updateLifeHud()}killedAny||=killed;
    fx.push({x:enemy.x,y:floorHeight(enemy.x,enemy.z)+.78,z:enemy.z,t:.16,life:.16,r:dagger?.4:.22,color:dagger?'ff3048':'f4d3bc'});
  }
  showHit(killedAny);knifeBloody=3.5;
@@ -2363,10 +2362,12 @@ const slideDuration=.79,dashBaseSpeed=16.2,momentumLimit=29;
 let slideTime=0,slideCooldown=0,slideBlend=0,slideX=0,slideZ=0,slideSpeed=0;
 let dashTime=0,dashCooldown=0,dashBlend=0,dashX=0,dashZ=0,dashSpeed=0;
 let queuedJump=0,hopGrace=0,jumpTouch=false,onGround=true;
+function bindCode(action){return (typeof HissUI!=='undefined'?HissUI.cfg().binds?.[action]:null)||({forward:'KeyW',back:'KeyS',left:'KeyA',right:'KeyD',run:'ShiftLeft',jump:'Space',knife:'KeyV',kick:'KeyB',grenade:'KeyG',dash:'KeyX',slide:'KeyC',parry:'KeyQ',reload:'KeyR',use:'KeyE',light:'KeyF',slot1:'Digit1',slot2:'Digit2',slot3:'Digit3',lookLeft:'ArrowLeft',lookRight:'ArrowRight'})[action]}
+function bindDown(action){const code=bindCode(action);return !!keys[code]||(action==='run'&&keys.ShiftRight)}
 function movementInput(){
  return {
-   x:(keys.KeyD?1:0)-(keys.KeyA?1:0)+stick.x,
-   z:(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)+stick.z
+   x:(bindDown('right')?1:0)-(bindDown('left')?1:0)+stick.x,
+   z:(bindDown('forward')?1:0)-(bindDown('back')?1:0)+stick.z
  };
 }
 function dash(){
@@ -2383,7 +2384,7 @@ function dash(){
  sound(177,.18,'triangle');
 }
 function slide(){
- const sprintHeld=keys.ShiftLeft||keys.ShiftRight||runTouch;
+ const sprintHeld=bindDown('run')||runTouch;
  const speed=Math.hypot(velocityX,velocityZ);
  const fromDash=dashTime>0;
  if(mode!=='live'||(!sprintHeld&&!fromDash)||aimed||!onGround||slideCooldown||
@@ -2456,7 +2457,7 @@ function movePlayer(dt,x,z,n,running,speed){
      jumpHeight=floor;jumpSpeed=0;onGround=true;hopGrace=.12;
      landing=boostLanding?.32:.17;
      if(boostLanding)landingWave();else sound(103,.12,'triangle');
-     if(queuedJump>0||keys.Space||jumpTouch)jump();
+     if(queuedJump>0||bindDown('jump')||jumpTouch)jump();
    }
  }
  queuedJump=Math.max(0,queuedJump-dt);
@@ -2477,7 +2478,7 @@ function retroColors(){
 }
 function update(dt){clock+=dt;damageFlash=Math.max(0,damageFlash-dt);hitFlash=Math.max(0,hitFlash-dt);$('hitmarker').hidden=!hitFlash;if(mode!=='live')return;recoverRecoil(dt);updatePunch(dt);animateBox(dt);updateWeaponSwap(dt);updateProjectiles(dt);updateFlames(dt);updateElectricFields(dt);updateMelee(dt);updateCrouch(dt);updateParry(dt);updateDrink(dt);updateDistricts(dt);updateCastle(dt);updateGore(dt);updateToss(dt);updateFire(dt);for(const puff of smoke)puff.t+=dt;smoke=smoke.filter(puff=>puff.t<puff.life);
  for(const drop of blood)drop.t+=dt;
- blood=blood.filter(drop=>drop.t<drop.life);zoom=mix(zoom,aimed&&!drink&&!reloading&&!weaponSwap&&!dashTime&&!slideTime&&!bootTime&&!knifeTime&&!boltCycling()?1:0,Math.min(1,dt*14));let turn=(keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0);cam.yaw+=turn*dt*1.8;const {x,z}=movementInput();let n=Math.hypot(x,z),run=!aimed&&n>.1&&(keys.ShiftLeft||keys.ShiftRight||runTouch)&&stamina>1&&!slideTime&&!dashTime&&onGround&&!crouchHeld;
+ blood=blood.filter(drop=>drop.t<drop.life);zoom=mix(zoom,aimed&&!drink&&!reloading&&!weaponSwap&&!dashTime&&!slideTime&&!bootTime&&!knifeTime&&!boltCycling()?1:0,Math.min(1,dt*14));let turn=(bindDown('lookRight')?1:0)-(bindDown('lookLeft')?1:0);cam.yaw+=turn*dt*1.8;const {x,z}=movementInput();let n=Math.hypot(x,z),run=!aimed&&n>.1&&(bindDown('run')||runTouch)&&stamina>1&&!slideTime&&!dashTime&&onGround&&!crouchHeld;
 stamina=clamp(stamina+(run?-17:dashTime?0:17)*dt,0,maxStamina());$('energy').style.width=(stamina/maxStamina()*100)+'%';let speed=(aimed?2.2:run?6.2:3.45)*(weapon===lmgId?.90:1)*(crouching()?crouchSpeed:1);
 movePlayer(dt,x,z,n,run,speed);recoverHealth(dt);
 cool=Math.max(0,cool-dt);kick=Math.max(0,kick-dt*7);inv=Math.max(0,inv-dt);if(reloading>0){reloading=Math.max(0,reloading-dt);if(pumpLoad&&weapon===7)updatePumpLoad();if(!reloading){stopReloadSound();reloadTotal=0;if(pumpLoad)pumpLoad=null;else{const count=Math.min(magazineCapacity()-ammo,reserve);ammo+=count;reserve-=count}hud()}}if(held||touchFire)fire();
@@ -4171,7 +4172,7 @@ if(nukeFlash>0){ctx.fillStyle='rgba(255,236,206,'+Math.min(1,nukeFlash*1.25)+')'
 if(freezeTime>0){ctx.fillStyle='rgba(140,210,255,'+(.10+.04*Math.sin(clock*3))+')';ctx.fillRect(0,0,width,height)}
 if(damageFlash>0){ctx.fillStyle='rgba(220,18,39,'+(damageFlash*1.12)+')';ctx.fillRect(0,0,width,height)}}
 function look(dx,dy){let gain=.003*(1-.42*zoom);cam.yaw+=dx*gain;turnLean=clamp(turnLean+dx*.00075,-.065,.065);swayX=clamp(swayX+dx*.00045,-.07,.07);swayY=clamp(swayY+dy*.00045,-.05,.05);cam.pitch=clamp(cam.pitch-dy*gain,-verticalLimit,verticalLimit)}
-canvas.onpointerdown=e=>{if(mode!=='live')return;if(e.pointerType==='touch'){canvas.setPointerCapture(e.pointerId);drag={id:e.pointerId,x:e.clientX,y:e.clientY};return}};canvas.onmousedown=e=>{if(mode!=='live'||e.sourceCapabilities?.firesTouchEvents)return;if(e.button===2){aimed=true;return}if(e.button!==0)return;held=true;fire(true);if(!document.pointerLockElement){try{canvas.requestPointerLock?.()?.catch(()=>{})}catch{}}};
+canvas.onpointerdown=e=>{if(mode!=='live')return;if(e.pointerType==='touch'){canvas.setPointerCapture(e.pointerId);drag={id:e.pointerId,x:e.clientX,y:e.clientY};return}};canvas.onmousedown=e=>{if(mode!=='live'||e.sourceCapabilities?.firesTouchEvents)return;if(e.button===2){aimed=true;return}if(e.button===3){knife();return}if(e.button!==0)return;held=true;fire(true);if(!document.pointerLockElement){try{canvas.requestPointerLock?.()?.catch(()=>{})}catch{}}};
 document.onpointermove=e=>{if(mode!=='live')return;if(e.pointerType==='touch'){if(drag&&drag.id===e.pointerId){look(e.clientX-drag.x,e.clientY-drag.y);drag.x=e.clientX;drag.y=e.clientY}}else if(document.pointerLockElement===canvas||e.target===canvas)look(e.movementX||0,e.movementY||0)};
 window.onpointerup=e=>{if(!drag||drag.id===e.pointerId)drag=null;};window.onmouseup=e=>{if(e.button===2)aimed=false;else if(e.button===0)held=false};document.onpointerlockchange=()=>{if(!document.pointerLockElement&&mode==='live'&&matchMedia('(pointer:fine)').matches)setMode('paused')};
 let devEnabled=false,devSequence='';
@@ -4198,7 +4199,7 @@ function handleDevKey(event){
  }
  return true;
 }
-window.onkeydown=e=>{if(handleDevKey(e))return;if(!e.repeat){if(e.code==='KeyP'||e.code==='Escape'){if(!$('help').hidden)$('close').click();else if(e.code==='KeyP'||mode==='live')pause()}if(e.code==='Space'&&mode==='live')jump();if(e.code==='KeyB')boot();if(e.code==='KeyV')knife();if(e.code==='KeyC')crouchKey();if(e.code==='KeyQ')parry();if(e.code==='KeyX')dash();if(e.code==='KeyR')reload();if(e.code==='KeyG')toss();if(e.code==='KeyE')buy();if(e.code==='KeyF')toggleFlashlight();if(e.code==='Digit1')equipSlot(0);if(e.code==='Digit2')equipSlot(1);if(e.code==='Digit3'&&slotLimit()===3)equipSlot(2)}keys[e.code]=true;if(mode==='live'&&(e.code==='Space'||e.code.startsWith('Arrow')||e.ctrlKey||e.code.startsWith('Control')))e.preventDefault()};document.addEventListener('fullscreenchange',lockGameKeys);window.onkeyup=e=>keys[e.code]=false;window.onblur=()=>{if(mode==='live')setMode('paused')};
+window.onkeydown=e=>{if(handleDevKey(e))return;if(!e.repeat){if(e.code==='KeyP'||e.code==='Escape'){if(!$('help').hidden)$('close').click();else if(e.code==='KeyP'||mode==='live')pause()}if(e.code===bindCode('jump')&&mode==='live')jump();if(e.code===bindCode('kick'))boot();if(e.code===bindCode('knife'))knife();if(e.code===bindCode('slide'))crouchKey();if(e.code===bindCode('parry'))parry();if(e.code===bindCode('dash'))dash();if(e.code===bindCode('reload'))reload();if(e.code===bindCode('grenade'))toss();if(e.code===bindCode('use'))buy();if(e.code===bindCode('light'))toggleFlashlight();if(e.code===bindCode('slot1'))equipSlot(0);if(e.code===bindCode('slot2'))equipSlot(1);if(e.code===bindCode('slot3')&&slotLimit()===3)equipSlot(2)}keys[e.code]=true;if(mode==='live'&&(e.code==='Space'||e.code.startsWith('Arrow')||e.ctrlKey||e.code.startsWith('Control')))e.preventDefault()};document.addEventListener('fullscreenchange',lockGameKeys);window.onkeyup=e=>keys[e.code]=false;window.onblur=()=>{if(mode==='live')setMode('paused')};
 canvas.oncontextmenu=e=>e.preventDefault();$('menu').onclick=pause;$('instructions').onclick=()=>$('guide').click();$('slot0').onclick=()=>equipSlot(0);$('slot1').onclick=()=>equipSlot(1);$('slot2').onclick=()=>equipSlot(2);$('go').onclick=start;$('pause').onclick=pause;$('use').onclick=buy;$('guide').onclick=()=>{if(mode==='live')setMode('paused');$('help').hidden=false};$('close').onclick=()=>$('help').hidden=true;$('sound').onclick=()=>{muted=!muted;$('sound').textContent=muted?'♩':'♪';$('sound').setAttribute('aria-pressed',String(muted));if(muted)stopReloadSound();else sound(640,.12)};$('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{tell('Tela cheia indisponível')}};
 $('blood-effect').onclick=toggleBlood;updateBloodSetting();
 function setDemo(on){demoMode=on;try{localStorage.setItem('hissDemo',on?'on':'off')}catch{}$('demo').setAttribute('aria-pressed',String(on));$('demo-state').textContent=on?'Ligado':'Desligado';document.body.classList.toggle('demo',on);if(on){hp=maxHP;if(mode!=='intro')points=Math.max(points,DEMO_CASH)}else if(points>=DEMO_CASH)points=500;updateLifeHud();$('score').textContent=on?'∞':points.toLocaleString('pt-BR')}
