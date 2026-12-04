@@ -106,6 +106,7 @@ function sniperScoped(){
 }
 function drawWeapon(){
  const geom=[];layer=geom;
+ if(glory){drawGloryView();return}
  if(knifeTime>0){drawKnife();return}
  if(tossTime>0){drawThrow();return}
  const age=lastShotWeapon===weapon?clock-lastShot:Infinity;

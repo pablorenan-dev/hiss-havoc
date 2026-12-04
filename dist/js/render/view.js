@@ -20,6 +20,17 @@ function drawLeg(){
  const t=bootDuration-bootTime,{knee,ankle,toe}=legPose(t);
  if(t>.6)return;
  const hip=[.29,-1.36,.16];
+ // Foot frame: f runs heel to toe, n is the top of the foot, s across it.
+ drawLegAt(hip,knee,ankle,[0,Math.sin(toe),Math.cos(toe)],[0,Math.cos(toe),-Math.sin(toe)],[1,0,0],1.3);
+ // Speed streaks while the foot drives forward.
+ const drive=bump(t,.12,.15,.17,.21);
+ if(drive>.05)for(let i=0;i<3;i++){
+   const o=add3(ankle,[(i-1)*.07,.04+i*.03,-.05]);
+   face([o,add3(o,[0,0,-.30*drive]),add3(o,[0,.012,-.30*drive]),add3(o,[0,.012,0])],'d9d2c2',.9);
+ }
+}
+// Perna inteira de hip a ankle, com a bota no referencial (f frente do pé, n de cima, s de lado). Usada no chute e no pisão do glory kill.
+function drawLegAt(hip,knee,ankle,f,n,s,k){
  const pants='56603f',pantsDark='3f4730',boot='5a3e2b',bootDark='33241a',sole='17120e',lace='c9b28a';
  limb(hip,knee,.135,.112,pants,10);
  limb(lerp3(hip,knee,.92),lerp3(knee,ankle,.08),.118,.11,pantsDark,10);
@@ -28,10 +39,7 @@ function drawLeg(){
  limb(lerp3(knee,ankle,.64),lerp3(knee,ankle,.72),.088,.086,pantsDark,10);
  limb(ankle,lerp3(ankle,knee,.33),.082,.08,boot,10);
  limb(lerp3(ankle,knee,.30),lerp3(ankle,knee,.37),.088,.088,bootDark,10);
- // Foot frame: f runs heel to toe, n is the top of the foot, s across it; turned so the boot shows its profile.
- const f=[0,Math.sin(toe),Math.cos(toe)],n0=[0,Math.cos(toe),-Math.sin(toe)],s0=[1,0,0],turn=0;
- const n=add3(n0.map(v=>v*Math.cos(turn)),s0,Math.sin(turn)),s=add3(s0.map(v=>v*Math.cos(turn)),n0,-Math.sin(turn));
- const k=1.3,P=pts=>pts.map(([u,v])=>[u*k,v*k]);
+ const P=pts=>pts.map(([u,v])=>[u*k,v*k]);
  framePrism(ankle,f,n,s,.15,P([[-.075,-.075],[.20,-.075],[.235,-.045],[.215,-.005],[.10,.05],[0,.07],[-.075,.05]]),boot);
  framePrism(ankle,f,n,s,.156,P([[.15,-.078],[.203,-.078],[.239,-.046],[.218,-.002],[.15,.029]]),bootDark);
  framePrism(ankle,f,n,s,.164,P([[-.082,-.1],[.24,-.1],[.25,-.072],[-.082,-.072]]),sole);
@@ -41,14 +49,9 @@ function drawLeg(){
    const u=.015+i*.032,v=(u<.10?.07-.2*u:.05-.478*(u-.10))+.004;
    framePrism(ankle,f,n,s,.10,P([[u-.007,v-.004],[u+.007,v-.004],[u+.007,v+.007],[u-.007,v+.007]]),lace);
  }
- // Speed streaks while the foot drives forward.
- const drive=bump(t,.12,.15,.17,.21);
- if(drive>.05)for(let i=0;i<3;i++){
-   const o=add3(ankle,[(i-1)*.07,.04+i*.03,-.05]);
-   face([o,add3(o,[0,0,-.30*drive]),add3(o,[0,.012,-.30*drive]),add3(o,[0,.012,0])],'d9d2c2',.9);
- }
 }
 function kickView(){
+ if(glory)return gloryView();
  if(bootTime<=0)return knifeTime>0?knifeView():tossTime>0?throwView():{pitch:0,roll:0,lunge:0,fov:0};
  const t=bootDuration-bootTime,chamber=bump(t,0,.11,.30,.58),strike=bump(t,.11,.18,.27,.52);
  return {pitch:-.075*chamber-.05*strike,roll:.05*bump(t,0,.10,.13,.30)-.04*strike,lunge:.22*strike,fov:.08*strike};

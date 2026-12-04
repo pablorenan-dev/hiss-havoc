@@ -5,7 +5,7 @@
 let corpses=[],gibs=[],motes=[],pools=[],slashMarks=[],killStyle=null,lastGeneric='';
 let knifeFreeze=0,knifeBloody=0,screenBlood=0,goreStreak=0,goreStreakTimer=0;
 const genericDeaths=['flip','thrash','rear'];
-const deathLife={fire:2.9,flip:2.3,thrash:2.5,rear:2.7,knife:2.8,dagger:3.4,reaper:3.1,sniper:3.2,headshot:3.4,ray:1.75,blast:3.9,hole:3.4};
+const deathLife={fire:2.9,flip:2.3,thrash:2.5,rear:2.7,knife:2.8,dagger:3.4,reaper:3.1,sniper:3.2,headshot:3.4,ray:1.75,blast:3.9,hole:3.4,gloryRip:4.4,gloryStomp:3.8,gloryJaw:4.4};
 const corpseLimit=10,poolLimit=44;
 const goreRand=(seed,k)=>{const x=Math.sin(seed*127.1+k*311.7)*43758.5453;return x-Math.floor(x)};
 const sub3=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]];
@@ -108,7 +108,7 @@ function organBurst(e,c,spine,s,intensity=1){
 function splatterScreen(distance,style){
  if(!bloodEnabled||distance>8)return;
  goreStreak=goreStreakTimer>0?Math.min(12,goreStreak+1):1;goreStreakTimer=5;
- const heavy=['blast','dagger','sniper','headshot','reaper'].includes(style);
+ const heavy=['blast','dagger','sniper','headshot','reaper','gloryRip','gloryStomp','gloryJaw'].includes(style);
  screenBlood=Math.min(.24,screenBlood+(heavy?.018:.009)+Math.min(goreStreak,8)*.002);
  const overlay=document.getElementById('screenGore');if(!overlay)return;
  overlay.style.setProperty('--blood-opacity',screenBlood.toFixed(3));
@@ -131,10 +131,17 @@ function addCorpse(e,impact){
    heading:e.heading??view,ph:e.phase||0,wounds:style==='ray'?[]:style==='headshot'?(e.wounds||[]).filter(w=>!w.head):(e.wounds||[]),style,t:0,life:deathLife[style],s,seed:Math.random(),
    side:Math.random()<.5?-1:1,dirX:dx/d,dirZ:dz/d,vx:0,vz:0};
  c.targetHeading=style==='hole'||style==='sniper'?view+Math.PI/2*c.side:style==='headshot'?view:c.heading;
- const shove={blast:6.5,sniper:2.6,headshot:1.1,hole:2.6,reaper:3.8,dagger:2.2,knife:1.2,ray:0,fire:.4}[style]??1.4;c.vx=c.dirX*shove;c.vz=c.dirZ*shove;
+ const shove={gloryRip:0,gloryStomp:0,gloryJaw:0,blast:6.5,sniper:2.6,headshot:1.1,hole:2.6,reaper:3.8,dagger:2.2,knife:1.2,ray:0,fire:.4}[style]??1.4;c.vx=c.dirX*shove;c.vz=c.dirZ*shove;
  corpses.push(c);if(corpses.length>corpseLimit)corpses.shift();
  const {h,spine}=parts(e),col=breeds[e.type];
- if(style==='knife'||style==='dagger'){
+ if(style==='gloryRip'||style==='gloryJaw'||style==='gloryStomp'){
+   // Glory kill: a cabeça fica na mão (arrancada), vira duas metades (mandíbula) ou some esmagada (pisão).
+   if(style==='gloryRip')c.head={held:true,x:h[0],y:h[1],z:h[2],vx:0,vy:0,vz:0,yaw:c.heading,pitch:0,vyaw:0,vpitch:0,rest:false};
+   const n=spine(.02);
+   bloodBurst(n[0],n[1],n[2],style==='gloryStomp'?40:70,0,0,1.8,3.2);
+   organBurst(e,c,spine,s,style==='gloryJaw'?1.6:1.1);
+   addPool(c.x,c.z,1.9*s,.15,18);addPool(c.x+c.dirX*.9,c.z+c.dirZ*.9,1.1*s,.4,16);
+ }else if(style==='knife'||style==='dagger'){
    c.head={x:h[0],y:h[1],z:h[2],vx:c.dirX*1.6-c.dirZ*c.side*1.4,vy:3.6,vz:c.dirZ*1.6+c.dirX*c.side*1.4,yaw:c.heading,pitch:0,vyaw:c.side*7,vpitch:-9,rest:false};
    bloodBurst(h[0],h[1]-.2*s,h[2],style==='dagger'?52:22,-c.dirZ*c.side,c.dirX*c.side,style==='dagger'?2.4:1.6,2.5);
    addPool(c.x,c.z,(style==='dagger'?1.55:1.05)*s,.25);
@@ -191,7 +198,7 @@ function playGore(kind){
 }
 const phaseSpeed=c=>{const t=c.t;switch(c.style){
  case 'flip':return t<.5?7:15;case 'thrash':return 27*(1-.82*easeMotion((t-.2)/1.5));case 'rear':return 4;
- case 'fire':return 20*(1-.8*easeMotion(t/1.8));case 'knife':case 'dagger':return 22*(1-.75*easeMotion(t/1.9));case 'blast':return 24*(1-.55*easeMotion(t/3.2));case 'reaper':return 18*(1-.8*easeMotion(t/2.2));case 'sniper':case 'hole':return 11*(1-easeMotion(t/1.3));case 'headshot':return 7*(1-easeMotion(t/1.2));default:return 0}};
+ case 'fire':return 20*(1-.8*easeMotion(t/1.8));case 'knife':case 'dagger':case 'gloryRip':case 'gloryJaw':case 'gloryStomp':return 22*(1-.75*easeMotion(t/1.9));case 'blast':return 24*(1-.55*easeMotion(t/3.2));case 'reaper':return 18*(1-.8*easeMotion(t/2.2));case 'sniper':case 'hole':return 11*(1-easeMotion(t/1.3));case 'headshot':return 7*(1-easeMotion(t/1.2));default:return 0}};
 function corpsePose(c){
  const t=c.t,L=c.life,P={A:0,ph:c.ph,rise:0,rear:0,headB:0,headDrop:0,roll:0,lift:0,from:0,headless:false,shrink:null,glow:null,glow2:null,holeJ:0,headScale:1,sink:easeMotion((t-(L-.6))/.6)*.95};
  switch(c.style){
@@ -210,6 +217,10 @@ function corpsePose(c){
      const crumble=easeMotion((t-2.0)/.55);
      P.rise=.8*(1-easeMotion(t/.9));P.A=1.9*(1-easeMotion(t/1.6))+.08;P.headDrop=-.2*Math.abs(Math.sin(t*10))*(1-easeMotion(t/1.4));
      P.char=easeMotion(t/1.7);P.sink=0;P.shrink=crumble>0?()=>1-crumble:null;P.headScale=1-crumble;break}
+   case 'gloryRip':case 'gloryJaw': // corpo sem cabeça fica de pé jorrando sangue e desaba se debatendo
+     P.headless=true;P.rise=1-easeMotion((t-.5)/.55);P.A=.25+2.2*easeMotion((t-.3)/.4)*(1-easeMotion(t/3))+.1;break;
+   case 'gloryStomp':
+     P.headless=true;P.rise=0;P.A=1.6*(1-easeMotion(t/2.4))+.1;break;
    case 'knife':case 'dagger':
      P.headless=true;P.rise=.9*(1-easeMotion(t/.6));P.A=1.8*(1-easeMotion(t/1.9))+.1;break;
    case 'ray':{ // brilha, flutua e se desfaz do rabo pra cabeça
@@ -284,7 +295,7 @@ function drawCorpse(c){
      const back=Math.random()<.6,end=headAt(0,skullHole.y+(back?-.2:.18),back?-.48:.48);
      blood.push({x:end[0],y:end[1],z:end[2],vx:(Math.random()-.5)*.5,vy:.2+Math.random()*.5,vz:(Math.random()-.5)*.5,t:0,life:.6,size:.028+Math.random()*.02,color:'a52436'});
    }
- }else if(c.head){
+ }else if(c.head&&!c.head.held){
    const hd=c.head,yc=Math.cos(hd.yaw),ys=Math.sin(hd.yaw),pc=Math.cos(hd.pitch),ps=Math.sin(hd.pitch),hy=hd.y-P.sink*s;
    const at=(a,y,b)=>{const y2=y*pc-b*ps,b2=y*ps+b*pc;return [hd.x+(a*yc+b2*ys)*s,hy+y2*s,hd.z+(-a*ys+b2*yc)*s]};
    drawDeadHead(c,P,at,1,true);
@@ -350,15 +361,20 @@ function updateGore(dt){
    if(c.air>0){c.airV-=9.8*dt;c.air=Math.max(0,c.air+c.airV*dt)}
    c.heading=turnTo(c.heading,c.targetHeading,dt*7);
    const hx=c.x+Math.sin(c.heading)*.5*c.s,hz=c.z+Math.cos(c.heading)*.5*c.s;
-   if(c.style==='knife'||c.style==='dagger'){
-     const hd=c.head;
-     if(!hd.rest){
+   const neckFountain=c.style==='knife'||c.style==='dagger'||c.style==='gloryRip'||c.style==='gloryJaw'||c.style==='gloryStomp';
+   if(neckFountain){
+     const hd=c.head,isGlory=c.style.startsWith('glory'),gush=isGlory?2.4:1.1;
+     if(hd&&!hd.held&&!hd.rest){
        hd.vy-=9.8*dt;hd.x+=hd.vx*dt;hd.y+=hd.vy*dt;hd.z+=hd.vz*dt;hd.yaw+=hd.vyaw*dt;hd.pitch+=hd.vpitch*dt;
        const floor=floorHeight(hd.x,hd.z)+.42*c.s;
        if(hd.y<floor){hd.y=floor;if(hd.vy<-2){hd.vy*=-.32;hd.vx*=.55;hd.vz*=.55;hd.vpitch*=.5;if(bloodEnabled)addPool(hd.x,hd.z,.45*c.s,0,12)}else{hd.rest=true;hd.pitch=Math.round(hd.pitch/Math.PI)*Math.PI}}
      }
-     // Chafariz de sangue no pescoço.
-     if(bloodEnabled&&c.t<1.1){const n=add3([hx,c.y+(.3+.6*Math.max(0,1-c.t/.6))*c.s,hz],[0,0,0]);for(let i=0;i<3;i++)blood.push({x:n[0],y:n[1],z:n[2],vx:(Math.random()-.5)*1.4,vy:1.6+Math.random()*2.2*(1-c.t),vz:(Math.random()-.5)*1.4,t:0,life:.6,size:.03+Math.random()*.03,color:i?'a52436':'f04448'})}
+     // Chafariz de sangue no pescoço (no glory kill jorra mais alto e por mais tempo, no ritmo do coração).
+     if(bloodEnabled&&c.t<gush){
+       const standing=isGlory&&c.style!=='gloryStomp'?1-easeMotion((c.t-.5)/.55):Math.max(0,1-c.t/.6),pulse=isGlory?.6+.6*Math.max(0,Math.sin(c.t*14)):1;
+       const n=[hx,c.y+(.3+(isGlory?.9:.6)*standing)*c.s,hz];
+       for(let i=0;i<(isGlory?6:3);i++)blood.push({x:n[0],y:n[1],z:n[2],vx:(Math.random()-.5)*1.6,vy:(1.6+Math.random()*2.2*(1-c.t/gush))*pulse*(isGlory?1.5:1),vz:(Math.random()-.5)*1.6,t:0,life:.6,size:.03+Math.random()*.035,color:i%3?'a52436':'f04448'});
+     }
    }else if(c.style==='ray'){
      if(c.t>.25&&c.t<1.45)for(let i=0;i<2;i++){const tb=Math.random(),a=Math.random()*TAU;motes.push({x:c.x+Math.sin(c.heading)*(.22-3.25*tb)*c.s+Math.cos(a)*.25,y:c.y+.35+.3*Math.random(),z:c.z+Math.cos(c.heading)*(.22-3.25*tb)*c.s+Math.sin(a)*.25,vx:(Math.random()-.5)*.5,vy:.9+Math.random()*1.4,vz:(Math.random()-.5)*.5,t:0,life:.7+Math.random()*.4,size:.04+Math.random()*.04,color:Math.random()<.5?'7dffbf':'e6fff3',grav:-.6})}
      if(prev<1.35&&c.t>=1.35)for(let i=0;i<5;i++){const a=i*1.3+c.seed*6,d=.15+i*.08;addGib(c.x+Math.cos(a)*d,c.y+.1,c.z+Math.sin(a)*d,0,0,0,(.09+.03*(i%2))*c.s,i%2?'1e2a22':'2f3d33')}
@@ -450,7 +466,7 @@ function grenadeModel(c,U,R,k,upgraded,held,blink){
  blob(...at(1.62,0,0),.17*k,.13*k,.17*k,blink?(upgraded?'9fe6ff':'ff4038'):'3a2a2a',6,3);
 }
 function startToss(){
- if(mode!=='live'||!grenades||tossTime>0||knifeTime>0||bootTime>0||drink)return;
+ if(mode!=='live'||!grenades||tossTime>0||knifeTime>0||bootTime>0||drink||glory)return;
  grenades--;tossTime=tossDuration;cool=Math.max(cool,.55);tossPin=null;
  playGore('swish');hud();
 }

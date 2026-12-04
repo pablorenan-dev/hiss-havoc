@@ -11,7 +11,7 @@ function meleeTargets(range,minimumDot=.64){
  });
 }
 function boot(){
- if(mode!=='live'||bootTime>0||knifeTime>0||tossTime>0||drink)return;
+ if(mode!=='live'||bootTime>0||knifeTime>0||tossTime>0||drink||glory)return;
  bootTime=bootDuration;cool=Math.max(cool,.52);
  sound(144,.13,'triangle');
 }
@@ -33,7 +33,9 @@ function bootImpact(){
  return true;
 }
 function knife(){
- if(mode!=='live'||knifeTime>0||bootTime>0||tossTime>0||drink)return;
+ if(mode!=='live'||knifeTime>0||bootTime>0||tossTime>0||drink||glory)return;
+ // Cobra atordoada perto: a faca vira execução (glory kill).
+ if(tryGlory())return;
  knifeTime=knifeDuration;cool=Math.max(cool,.37);
  sound(330,.14,'triangle');
  // O parry acompanha o golpe da faca/adaga: V, M4 e o botão de toque rebatem cuspes.

@@ -4,7 +4,7 @@ function rayBlock(origin,dir){let nearest=150;for(const b of blockers){if(b.open
 function ellipsoid(o,d,p,r){let a=0,b=0,c=-1;for(let k=0;k<3;k++){let q=(o[k]-p[k])/r[k],v=d[k]/r[k];a+=v*v;b+=2*q*v;c+=q*q}let disc=b*b-4*a*c;if(disc<0)return Infinity;let t=(-b-Math.sqrt(disc))/(2*a);return t>0?t:Infinity}
 function armor(e,origin=cam){return e.type===4&&Math.hypot(origin.x-e.x,origin.z-e.z)>13}
 function damage(e,qty,instant=false,sniper=false,origin=cam,impact=null){
- if(spawnProgress(e)<1||e.mist>0&&!demoMode)return false;
+ if(spawnProgress(e)<1||e.mist>0&&!demoMode||e.glory===true)return false;
  if(demoMode)instant=true;
  if(e.boss)return damageBoss(e,qty,instant,impact);
  if(bloodEnabled&&impact)emitBlood(e,impact);
@@ -13,7 +13,7 @@ function damage(e,qty,instant=false,sniper=false,origin=cam,impact=null){
  e.hp-=instant?e.hp:qty*resistance*(e.mark>0?1.32:1)*(e.lit>0?1.35:1);if(e.hp<=0){mobs.splice(mobs.indexOf(e),1);addCorpse(e,impact);if(!e.nuked)points+=(44+e.type*10)*pointScale();castleKill(e);
 kills++;dryKills++;
 if(redWave&&!spawnLeft&&!mobs.some(other=>other.type===redId)){drops.push({x:e.x,z:e.z,time:25,kind:'ammo'});grenades=Math.min(grenadeLimit(),grenades+1)}
-else if(!e.nuked)rollDrop(e);sound(180,.16,'triangle');sound(860,.24,'sine');return true}return false}
+else if(!e.nuked)rollDrop(e);sound(180,.16,'triangle');sound(860,.24,'sine');return true}tryStagger(e);return false}
 const pointScale=()=>doublePoints>0?2:1;
 // Peso de cada power-up no sorteio. A Dedetização é a mais rara.
 const dropKinds={ammo:{weight:28,label:'▰ MUNIÇÃO MÁXIMA',color:'89efa1'},insta:{weight:17,label:'✦ INSTA-KILL',color:'f4bf57'},

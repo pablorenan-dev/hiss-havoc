@@ -9,6 +9,20 @@ O jogo segue [versionamento semântico](https://semver.org/lang/pt-BR/): `MAIOR.
 
 A versão aparece no menu inicial e fica em `GAME_VERSION`, no `dist/js/core/base.js` (até a 1.9.3 ficava no topo do `dist/game.js`).
 
+## [1.12.0] - 2026-12-04
+
+### Glory kills
+- **Atordoamento:** quando um acerto (de qualquer arma) deixa a cobra com 30% de vida ou menos, ela tem 55% de chance de ficar atordoada por 5 s (só um sorteio por cobra). Atordoada, ela para de andar e de morder, balança a cabeça meio caída, pisca laranja e branco e ganha um losango girando em cima da cabeça. Não vale pra Naja, o Conde, a Condessa, cobras em névoa nem Creeper com o pavio aceso.
+- **Execução:** com uma cobra atordoada a até ~7 m e à vista, a faca (V, M4 ou o botão de toque) vira execução. Aparece **V EXECUTAR** na tela e, no celular, o botão Faca fica laranja pulsando e muda pra **Executar**. Tu dá uma investida rápida até a cobra (passa pelas outras) e fica invulnerável durante toda a animação.
+- **Animações em primeira pessoa, com muito sangue:**
+  - **Arrancar a cabeça:** agarra a cabeça, passa a faca no pescoço, arranca e joga longe. O corpo fica de pé jorrando sangue no ritmo do coração e desaba.
+  - **Pisão:** pula e esmaga o crânio com a bota. Pedaços de osso, olho e miolo pra todo lado.
+  - **Mandíbula:** abre a boca com as duas mãos até rasgar a cabeça ao meio, com gêiser de sangue. Mais comum na Couraçada, na Vermelha e nas vampiras.
+  - **Adaga do Drácula:** com a adaga, ela é cravada no topo do crânio, torcida e puxada, e a cabeça voa.
+  - **Creeper:** agarra, ergue e arremessa. Ela voa girando e explode onde cair, matando as cobras em volta sem te ferir.
+- **Recompensa:** +20 de vida, meio pente de munição na reserva da arma na mão e +100 pontos. No fim, as cobras a até 4,6 m são empurradas e ficam lentas por um instante.
+- Arquivo novo `js/combat/glory.js` (e `css/glory.css`). O chute em primeira pessoa passou a usar `drawLegAt`, que o pisão também usa.
+
 ## [1.11.0] - 2026-12-04
 
 ### Headshot de sniper fura a cabeça
