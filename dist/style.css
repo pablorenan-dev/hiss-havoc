@@ -398,13 +398,18 @@ body[data-state=intro] #world{filter:brightness(1.3) saturate(1.1)}
 @keyframes vgPulse{50%{background:#2a0a12d0}}
 @media(max-width:620px){#vigil{top:50px;right:8px;max-width:58vw;padding:5px 8px}#vigil small{font-size:10px}}
 
-/* Atalhos remapeáveis nas configurações */
-.bind-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;width:100%;max-height:240px;overflow:auto;padding:2px}
-.bind-key{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:38px;padding:7px 9px;border:1px solid #ffffff28;border-radius:4px;background:#15141d;color:#e7e2d8;text-align:left;font:12px inherit;cursor:pointer}
-.bind-key b{flex:none;color:#c5ff75;font:700 12px monospace}
-.bind-key.listening{border-color:#c5ff75;background:#27301e}
-.bind-note{display:block;color:#a9a4ad;font:11px/1.4 monospace;margin-top:7px}
-@media(max-width:560px){.bind-grid{grid-template-columns:1fr;max-height:190px}}
+/* Atalhos remapeáveis nas configurações: bloco de largura total embaixo das outras opções */
+.cfg-row.cfg-binds{display:block}
+.cfg-binds>label{display:block;margin-bottom:8px}
+.cfg-binds .cfg-ctl{display:block}
+.bind-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#settings .bind-key{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;margin:0;padding:8px 10px 9px;font-size:10px;line-height:1;text-align:left;box-shadow:0 -2px 0 0 #2d2a3c,0 2px 0 0 #07060b}
+#settings .bind-key span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#settings .bind-key b{flex:none;min-width:22px;padding:3px 5px 4px;background:#2a2735;color:var(--lime);font-size:10px;text-align:center}
+#settings .bind-key.listening{background:#27301e}
+#settings .bind-key.listening b{background:var(--lime);color:#11200a}
+.bind-note{display:block;margin-top:10px;color:#a9a4ad;font-size:10px;line-height:1.4}
+@media(max-width:560px){.bind-grid{grid-template-columns:1fr}}
 
 /* Manchas discretas de sangue acumuladas em sequências de abates. */
 #screenGore{position:absolute;inset:0;z-index:1;overflow:hidden;pointer-events:none;--blood-opacity:0;background:radial-gradient(ellipse at center,transparent 54%,rgba(91,0,14,calc(var(--blood-opacity)*.62)) 100%)}

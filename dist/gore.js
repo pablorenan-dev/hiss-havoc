@@ -210,6 +210,9 @@ function corpsePose(c){
      P.lift=.35*easeMotion(t/.35);P.A=.25;P.rise=1;P.sink=0;
      P.shrink=tb=>clamp(((1-d)-tb*.5)*2,0,1);P.headScale=P.shrink(0);
      P.glow=d>.85?'1d4a35':flick?'2fc879':'1f9a5a';P.glow2=flick?'8af5b8':'49d48c';break}
+   case 'reaper':{ // a serra rasga o corpo: se contorce forte, dobra no corte e vai parando
+     const calm=easeMotion((t-.1)/1.9);
+     P.A=2.1*(1-calm)+.1;P.rise=.6*(1-easeMotion(t/.8));P.headDrop=-.28*Math.abs(Math.sin(t*12))*(1-calm);P.holeJ=4;break}
    case 'blast':
      P.from=.55;P.A=2.6*Math.exp(-t*.45)*(.55+.45*Math.sin(t*5));break;
    case 'hole':case 'sniper':
