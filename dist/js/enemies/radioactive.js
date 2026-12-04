@@ -9,7 +9,9 @@ const radTrailGap=.85,radPoolLife=6.5,radPoolHurt=8;
 const radLook={body:'3dff1a',dark:'1f9e0c',belly:'d6ff74'};
 breeds[radId]={name:'Radioativa',body:radLook.body,belly:radLook.belly,hp:8,speed:2.55,size:1.22};
 breeds[radMeltId]={name:'Fusão',body:radLook.body,belly:radLook.belly,hp:1,speed:0,size:1.22};
-let sludge=[],melts=[],radFlash=0,radSeen=false,radTick=0;
+let sludge=[],melts=[],radDrips=[],radFlash=0,radSeen=false,radTick=0;
+// Ela sai do bueiro mais devagar que as outras, num gêiser de lodo, girando.
+const radRiseTime=1.7;
 
 // Quantas podem estar vivas e a chance de uma cobra comum nascer radioativa.
 const radCap=r=>r<radFirstRound?0:r<16?1:r<25?2:3;
@@ -31,7 +33,8 @@ function irradiate(e){
  e.type=radId;
  const health=Math.round(snakeHealth(radId,round)*2)/2;
  e.hp=e.maxHp=health;e.rx=e.x;e.rz=e.z;e.radTrail=0;
- radHum();
+ radHum();radNoise(1.2,'bandpass',1400,300,.18,.9);radNoise(.9,'highpass',6000,2500,.06,.7,.25);
+ sludge.push({x:e.x,z:e.z,t:-.4,life:radRiseTime+4,r:1.15,spin:Math.random()*TAU,vent:true});
  if(!radSeen){radSeen=true;tell('☢ Uma cobra radioativa saiu do esgoto! Não pisa no rastro.',2.6)}
 }
 
@@ -49,7 +52,7 @@ function sludgeHurts(){
  const floor=floorHeight(cam.x,cam.z);
  if(jumpHeight-floor>.35)return;
  for(const pool of sludge){
-   if(pool.t<.3||pool.t>pool.life-.35)continue;
+   if(pool.splat||pool.t<.3||pool.t>pool.life-.35)continue;
    const reach=pool.r*(pool.big?1:Math.min(1,pool.t*4))+.12;
    if(Math.hypot(cam.x-pool.x,cam.z-pool.z)<reach&&Math.abs(floorHeight(pool.x,pool.z)-floor)<.4){
      wound(pool.big?'Radiação da fusão':'Rastro radioativo',radPoolHurt);radClick(.1);return;
@@ -128,6 +131,7 @@ function updateRadioactive(dt){
    const moved=Math.hypot(e.x-(e.rx??e.x),e.z-(e.rz??e.z));e.rx=e.x;e.rz=e.z;
    if(moved<1.5)dropSludge(e,moved);
  }
+ updateDrips(dt);
  sludgeHurts();
  for(const m of [...melts]){
    m.t+=dt;if(m.t>=m.nextBeep){m.nextBeep=m.t+mix(.42,.06,m.t/radFuse);sound(mix(900,1900,m.t/radFuse),.06,'square')}
@@ -137,7 +141,30 @@ function updateRadioactive(dt){
  if(nearest<15){radTick-=dt*mix(22,1.5,nearest/15);if(radTick<=0){radTick=.4+Math.random()*.9;radClick(mix(.08,.025,nearest/15))}}
 }
 
+// Radiação escorrendo dos olhos e da boca: gotas que caem e espirram no chão.
+function radFace(e){
+ const {s,p,w,headY}=parts(e);
+ return {s,eyes:[-1,1].map(side=>p(side*.30+w,headY+.02,.86)),mouth:p(w,headY-.13,.93),p,w,headY};
+}
+function updateDrips(dt){
+ for(const e of mobs){
+   if(e.type!==radId||e.boss)continue;
+   const rise=spawnProgress(e);if(rise<.55)continue;
+   e.dripClock=(e.dripClock||0)-dt;if(e.dripClock>0)continue;
+   e.dripClock=.07+Math.random()*.1;
+   const f=radFace(e),from=Math.random()<.45?f.mouth:f.eyes[Math.random()<.5?0:1],big=from===f.mouth;
+   radDrips.push({x:from[0]+(Math.random()-.5)*.06,y:from[1]-(big?.12:.18)*f.s,z:from[2]+(Math.random()-.5)*.06,vx:(Math.random()-.5)*.25,vy:-.2,vz:(Math.random()-.5)*.25,r:(big?.055:.04)*f.s,t:0});
+ }
+ for(const d of radDrips){
+   d.t+=dt;d.vy-=12*dt;d.x+=d.vx*dt;d.y+=d.vy*dt;d.z+=d.vz*dt;
+   const floor=floorHeight(d.x,d.z);
+   if(d.y<=floor+.04){d.dead=true;if(Math.random()<.35)sludge.push({x:d.x,z:d.z,t:.3,life:1.6,r:.16+Math.random()*.1,spin:Math.random()*TAU,splat:true})}
+ }
+ radDrips=radDrips.filter(d=>!d.dead&&d.t<2);
+ if(radDrips.length>160)radDrips.splice(0,radDrips.length-160);
+}
 function drawRadioactive(){
+ for(const d of radDrips){if(Math.hypot(d.x-cam.x,d.z-cam.z)<26)blob(d.x,d.y,d.z,d.r,d.r*(1.4+Math.min(1.6,-d.vy*.25)),d.r,d.t<.15?'eaffb0':'7dff2a',5,3)}
  for(const pool of sludge){
    if(Math.hypot(pool.x-cam.x,pool.z-cam.z)>34)continue;
    const fade=1-easeMotion((pool.t-(pool.life-1.2))/1.2),grow=pool.big?1:easeMotion(pool.t/.35),r=pool.r*grow*fade;
@@ -172,7 +199,18 @@ function drawRadioactive(){
 // Detalhes por cima do corpo: olhos acesos, cristais nas costas e partículas flutuando.
 function radioactiveExtras(e){
  const {s,p,spine,w,headY}=parts(e),glow=Math.sin(clock*5)>0;
- for(const side of [-1,1])blob(...p(side*.30+w,headY+.07,.81),.125*s,.155*s,.11*s,glow?'f4ffb0':'d8ff3a',8,4);
+ for(const side of [-1,1]){
+   blob(...p(side*.30+w,headY+.07,.81),.125*s,.155*s,.11*s,glow?'f4ffb0':'d8ff3a',8,4);
+   blob(...p(side*.31+w,headY+.07,.915),.028*s,.1*s,.02*s,'0b2205',6,3);
+   // Lágrimas de radiação: escorrem do olho pela bochecha.
+   for(let k=1;k<5;k++)blob(...p(side*(.31+k*.012)+w,headY+.03-k*.075,.86-k*.018),(.05-k*.005)*s,.06*s,.035*s,k%2?'9dff3a':'d8ff3a',5,3);
+   const grow=(clock*1.3+side*.37+e.phase)%1;
+   blob(...p(side*.36+w,headY-.29-grow*.08,.80),.04*s*(.6+grow*.6),.05*s*(.6+grow),.04*s*(.6+grow*.6),'eaffb0',5,3);
+ }
+ // Baba radioativa pendurada na boca, esticando até pingar.
+ const drool=(clock*1.1+e.phase*.3)%1;
+ for(let k=0;k<4;k++){const u=k/3*drool;blob(...p(w+.02,headY-.17-u*.32,.93-u*.03),(.055-k*.008)*s,.05*s,.05*s,k===3?'eaffb0':'7dff2a',5,3)}
+ for(const side of [-.12,.12])blob(...p(w+side,headY-.16,.9),.04*s,.035*s,.04*s,'9dff3a',5,3);
  for(let j=1;j<7;j++){const c=spine(j*.12),k=1-j*.11;blob(c[0],c[1]+.3*s*k,c[2],.07*s*k,.19*s*k,.07*s*k,(j+((clock*6)|0))%3===0?'f4ffb0':'9dff3a',5,3)}
  for(let i=0;i<4;i++){
    const a=clock*1.7+i*TAU/4+e.phase,u=(clock*.6+i*.25)%1,c=spine(.1+i*.15);
@@ -181,8 +219,8 @@ function radioactiveExtras(e){
 }
 function radLights(active){
  for(const e of mobs){
-   if(e.type!==radId||spawnProgress(e)<1)continue;
-   const k=.75+.3*Math.sin(clock*5);
+   if(e.type!==radId||e.boss)continue;
+   const k=spawnProgress(e)<1?1.5+.5*Math.sin(clock*20):.75+.3*Math.sin(clock*5);
    active.push({x:e.x,y:(e.y??0)+.8,z:e.z,r2:12,inv:1/12,r:.35*k,g:1.25*k,b:.18*k});
  }
  for(const m of melts){
@@ -203,6 +241,28 @@ function radOverlay(){
  ctx.fillStyle=g;ctx.fillRect(0,0,width,height);ctx.restore();
 }
 
+// Saída do bueiro: gêiser verde, a cobra sobe girando e brilhando.
+function drawRadSpawn(e,orig){
+ const progress=spawnProgress(e),rise=easeMotion(progress),y0=floorHeight(e.x,e.z);
+ const start=layer.length;orig(e);
+ const size=mix(.2,1,rise),offset=(1-rise)*1.1,twist=(1-rise)*TAU*1.25,c=Math.cos(twist),sn=Math.sin(twist);
+ for(let i=start;i<layer.length;i++){
+   layer[i].v=layer[i].v.map(([x,y,z])=>{const dx=(x-e.x)*size,dz=(z-e.z)*size;return [e.x+dx*c-dz*sn,y*size-offset,e.z+dx*sn+dz*c]});
+   if(progress<.8&&Math.sin(clock*30+i)>.3)layer[i].col=tint('eaffb0',1.2);
+ }
+ // Coluna de lodo jorrando e gotas caindo em volta.
+ const burst=Math.sin(Math.min(1,progress*1.25)*Math.PI);
+ for(let i=0;i<10;i++){
+   const u=(clock*2.2+i*.13)%1,h=u*3.2*burst,a=i*2.4+clock*3,rr=.18+u*.45;
+   const b=(.16+.12*(1-u))*burst;if(b<.03)continue;
+   blob(e.x+Math.cos(a)*rr,y0+.1+h,e.z+Math.sin(a)*rr,b,b*1.3,b,u<.3?'eaffb0':i%2?'7dff2a':'3dff1a',6,3);
+ }
+ for(let i=0;i<8;i++){
+   const a=i*TAU/8+progress*2,r=.5+progress*1.6,h=Math.sin(progress*Math.PI)*(.5+i%3*.25),b=.06+.06*Math.sin(progress*Math.PI);
+   blob(e.x+Math.cos(a)*r,y0+.1+h,e.z+Math.sin(a)*r,b,b,b,'9dff3a',5,3);
+ }
+}
+
 // Ligações com o resto do jogo.
 for(const [name,wrap] of [
  ['spawn',orig=>function(){
@@ -212,8 +272,10 @@ for(const [name,wrap] of [
      if(e.type>=0&&e.type<=3&&!e.elite&&mobs.filter(other=>other.type===radId).length<radCap(round)&&Math.random()<radChance(round))irradiate(e);
    }
    return ok}],
+ ['spawnProgress',orig=>function(e){return e&&e.type===radId&&!e.boss&&e.spawnAt!==undefined?clamp((clock-e.spawnAt)/radRiseTime,0,1):orig.apply(this,arguments)}],
+ ['drawSpawningSnake',orig=>function(e){if(e&&e.type===radId&&!e.boss&&spawnProgress(e)<1)return drawRadSpawn(e,snake);return orig.apply(this,arguments)}],
  ['update',orig=>function(dt){const out=orig.apply(this,arguments);updateRadioactive(dt);return out}],
- ['reset',orig=>function(){sludge=[];melts=[];radFlash=0;radSeen=false;return orig.apply(this,arguments)}],
+ ['reset',orig=>function(){sludge=[];melts=[];radDrips=[];radFlash=0;radSeen=false;return orig.apply(this,arguments)}],
  ['addCorpse',orig=>function(e){const out=orig.apply(this,arguments);if(e&&e.type===radId&&!e.boss){const last=corpses[corpses.length-1];startMeltdown(e,last&&last.x===e.x&&last.z===e.z?last:null)};return out}],
  ['snake',orig=>function(e){const out=orig.apply(this,arguments);if(e&&e.type===radId&&!e.boss&&!(e.mist>0))radioactiveExtras(e);return out}],
  ['goreLights',orig=>function(active){const out=orig.apply(this,arguments);radLights(active);return out}],
