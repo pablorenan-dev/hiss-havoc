@@ -5,13 +5,19 @@
 // globais (spawn, update, reset, addCorpse, snake, goreLights, drawGore, drawSlideWind).
 const radId=7,radMeltId=8;
 const radFirstRound=11,radFuse=3,radBlastRadius=4.4;
-const radTrailGap=.85,radPoolLife=6.5,radPoolHurt=8;
+const radTrailGap=.85,radPoolLife=6.5;
+// Pisar no lodo: deixa lento enquanto estiver em cima e envenena por pouco tempo (dano contínuo).
+const radSlowFactor=.55,radPoolPoison=2.2,radPoolDps=6,radBigPoolDps=9;
+// Laço: radioativas perto umas das outras se ligam. Com 2 cospem radiação de perto, com 3 de longe (máximo).
+const radBondRange=8,radSpit={2:{range:8,every:4.5,hit:10,radius:1.5,arc:2.2,speed:10},3:{range:18,every:4,hit:12,radius:1.9,arc:3.6,speed:11}};
 const radLook={body:'3dff1a',dark:'1f9e0c',belly:'d6ff74'};
 breeds[radId]={name:'Radioativa',body:radLook.body,belly:radLook.belly,hp:8,speed:2.55,size:1.22};
 breeds[radMeltId]={name:'Fusão',body:radLook.body,belly:radLook.belly,hp:1,speed:0,size:1.22};
 let sludge=[],melts=[],radDrips=[],radFlash=0,radTick=0;
 // O aviso aparece só na primeira vez que o jogador vê uma radioativa, e nunca mais (fica salvo no navegador).
 let radSeen=false;try{radSeen=localStorage.getItem('hissRadSeen')==='1'}catch{}
+let radBondSeen=false;try{radBondSeen=localStorage.getItem('hissRadBond')==='1'}catch{}
+let radPoison=0,radPoisonDps=0,radSlow=0,radHudClock=0,radBonds=[];
 // Ela sai do bueiro mais devagar que as outras, num gêiser de lodo, girando.
 const radRiseTime=1.7;
 
@@ -50,15 +56,96 @@ function dropSludge(e,moved){
  if(sludge.length>140)sludge.shift();
 }
 function sludgeHurts(){
- if(inv>0)return;
  const floor=floorHeight(cam.x,cam.z);
  if(jumpHeight-floor>.35)return;
  for(const pool of sludge){
    if(pool.splat||pool.t<.3||pool.t>pool.life-.35)continue;
    const reach=pool.r*(pool.big?1:Math.min(1,pool.t*4))+.12;
    if(Math.hypot(cam.x-pool.x,cam.z-pool.z)<reach&&Math.abs(floorHeight(pool.x,pool.z)-floor)<.4){
-     wound(pool.big?'Radiação da fusão':'Rastro radioativo',radPoolHurt);radClick(.1);return;
+     radSlow=Math.max(radSlow,.35);
+     poisonPlayer(radPoolPoison,pool.big?radBigPoolDps:radPoolDps,pool.big?'Radiação da fusão':'Rastro radioativo');return;
    }
+ }
+}
+// Veneno: tira vida aos poucos sem travar a tela nem dar invencibilidade.
+function poisonPlayer(time,dps,message){
+ if(mode!=='live')return;
+ if(radPoison<=0){tell('☢ '+message+': envenenado!',.9);radClick(.1);sound(140,.25,'sawtooth')}
+ radPoison=Math.max(radPoison,time);radPoisonDps=Math.max(radPoison>0?radPoisonDps:0,dps);
+}
+function updatePoison(dt){
+ radSlow=Math.max(0,radSlow-dt);
+ if(radPoison<=0){radPoisonDps=0;return}
+ radPoison=Math.max(0,radPoison-dt);
+ if(Math.random()<dt*9)radClick(.04);
+ if(demoMode||mode!=='live')return;
+ hp=Math.max(0,hp-radPoisonDps*dt*woundScale(round)*(perks.has(vestId)?.75:1));
+ regenDelay=Math.max(regenDelay,2);
+ if(hp<=0){hp=.01;inv=0;wound('Envenenado por radiação',1);return}
+ radHudClock-=dt;if(radHudClock<=0){radHudClock=.2;hud()}
+}
+
+// Laço entre radioativas e cuspe radioativo.
+function updateBonds(dt){
+ const rads=mobs.filter(e=>e.type===radId&&!e.boss&&spawnProgress(e)>=1);
+ radBonds=[];
+ for(const e of rads)e.bond=1;
+ for(let i=0;i<rads.length;i++)for(let j=i+1;j<rads.length;j++){
+   const a=rads[i],b=rads[j];
+   if(Math.hypot(a.x-b.x,a.z-b.z)>radBondRange)continue;
+   const ha=parts(a).h,hb=parts(b).h;
+   if(rayBlock(ha,(()=>{const d=Math.hypot(hb[0]-ha[0],hb[1]-ha[1],hb[2]-ha[2])||1;return [(hb[0]-ha[0])/d,(hb[1]-ha[1])/d,(hb[2]-ha[2])/d]})())<Math.hypot(hb[0]-ha[0],hb[1]-ha[1],hb[2]-ha[2])-.1)continue;
+   radBonds.push([a,b]);
+ }
+ // Tamanho do grupo ligado (no máximo 3).
+ for(const e of rads){
+   const group=new Set([e]);let grew=true;
+   while(grew){grew=false;for(const [a,b] of radBonds){if(group.has(a)!==group.has(b)){group.add(a);group.add(b);grew=true}}}
+   e.bond=Math.min(3,group.size);
+ }
+ if(radBonds.length&&!radBondSeen){radBondSeen=true;try{localStorage.setItem('hissRadBond','1')}catch{}tell('☢ As radioativas criaram um laço: juntas elas cospem radiação!',2.6)}
+ if(freezeTime>0)return;
+ for(const e of rads){
+   if(e.bond<2)continue;
+   const cfg=radSpit[e.bond];
+   e.radSpitIn=(e.radSpitIn??(1+Math.random()*1.5))-dt;
+   if(e.radSpitIn>0)continue;
+   const src=parts(e).h,dx=cam.x-src[0],dz=cam.z-src[2],len=Math.hypot(dx,dz);
+   if(len<2||len>cfg.range){e.radSpitIn=.4;continue}
+   if(rayBlock(src,[dx/len,0,dz/len])<len){e.radSpitIn=.5;continue}
+   venom.push({src,x:cam.x,z:cam.z,t:0,duration:clamp(len/cfg.speed,.55,1.6),from:e,rad:e.bond,arc:cfg.arc,color:'7dff2a',ring:'b6ff3a',radius:cfg.radius,size:e.bond===3?1.35:1.1});
+   e.radSpitIn=cfg.every*(.85+Math.random()*.3);
+   sound(e.bond===3?260:340,.22,'sawtooth');radNoise(.25,'bandpass',1800,600,.14,1.5);
+ }
+}
+// O cuspe radioativo cai antes do jogo tratar ele como cuspe comum: dano, veneno, lentidão e uma poça.
+function landRadSpit(dt){
+ for(const shot of [...venom]){
+   if(!shot.rad||shot.reflected||shot.t+dt<shot.duration)continue;
+   venom.splice(venom.indexOf(shot),1);
+   const cfg=radSpit[shot.rad],y=floorHeight(shot.x,shot.z);
+   fx.push({x:shot.x,y:y+.1,z:shot.z,t:.5,life:.5,r:cfg.radius+.3,color:'9dff3a',ring:true});
+   fx.push({x:shot.x,y:y+.3,z:shot.z,t:.3,life:.3,r:.7,color:'7dff2a',plasma:true});
+   sludge.push({x:shot.x,z:shot.z,t:.3,life:4.5,r:cfg.radius*.75,spin:Math.random()*TAU});
+   for(let i=0;i<10;i++){const a=Math.random()*TAU,sp=1+Math.random()*2.5;radDrips.push({x:shot.x,y:y+.3,z:shot.z,vx:Math.sin(a)*sp,vy:2+Math.random()*2.5,vz:Math.cos(a)*sp,r:.05,t:0})}
+   radNoise(.3,'lowpass',1500,200,.25,.8);sound(150,.25,'sawtooth');
+   if(hazardDistance(shot.x,y+.35,shot.z)<cfg.radius){wound(shot.rad===3?'Rajada radioativa':'Cuspe radioativo',cfg.hit);radSlow=Math.max(radSlow,1.2);poisonPlayer(2,shot.rad===3?6:5,'Cuspe radioativo')}
+ }
+}
+function drawBonds(){
+ for(const [a,b] of radBonds){
+   const ha=parts(a).h,hb=parts(b).h,n=16;
+   for(let i=1;i<n;i++){
+     const u=i/n,j=Math.sin(clock*31+i*1.7)*.22,k=Math.cos(clock*27+i*2.3)*.22;
+     const r=.09+.04*Math.sin(clock*20+i);
+     blob(mix(ha[0],hb[0],u)+j,mix(ha[1],hb[1],u)+.3+Math.sin(u*Math.PI)*.6+k,mix(ha[2],hb[2],u)-j,r,r,r,(i+((clock*12)|0))%3?'b6ff3a':'f4ffd6',5,3);
+   }
+ }
+ // Aura no chão de quem está no laço (maior com 3).
+ for(const e of mobs){
+   if(e.type!==radId||!(e.bond>1))continue;
+   const R=(e.bond===3?1.35:1)*(1+.08*Math.sin(clock*8)),y=(e.y??floorHeight(e.x,e.z))+.06;
+   for(let i=0;i<20;i++){const a=i*TAU/20+clock*(e.bond===3?2:1.2),b=a+TAU/20*.6,at=(ang,rr)=>[e.x+Math.cos(ang)*rr,y,e.z+Math.sin(ang)*rr];face([at(a,R),at(b,R),at(b,R-.14),at(a,R-.14)],e.bond===3?'f4ffd6':'b6ff3a',1.4)}
  }
 }
 
@@ -135,6 +222,8 @@ function updateRadioactive(dt){
  }
  updateDrips(dt);
  sludgeHurts();
+ updatePoison(dt);
+ updateBonds(dt);
  for(const m of [...melts]){
    m.t+=dt;if(m.t>=m.nextBeep){m.nextBeep=m.t+mix(.42,.06,m.t/radFuse);sound(mix(900,1900,m.t/radFuse),.06,'square')}
    if(m.t>=radFuse){melts.splice(melts.indexOf(m),1);meltdownBlast(m)}
@@ -166,6 +255,7 @@ function updateDrips(dt){
  if(radDrips.length>160)radDrips.splice(0,radDrips.length-160);
 }
 function drawRadioactive(){
+ drawBonds();
  for(const d of radDrips){if(Math.hypot(d.x-cam.x,d.z-cam.z)<26)blob(d.x,d.y,d.z,d.r,d.r*(1.4+Math.min(1.6,-d.vy*.25)),d.r,d.t<.15?'eaffb0':'7dff2a',5,3)}
  for(const pool of sludge){
    if(Math.hypot(pool.x-cam.x,pool.z-cam.z)>34)continue;
@@ -225,6 +315,7 @@ function radLights(active){
    const k=spawnProgress(e)<1?1.5+.5*Math.sin(clock*20):.75+.3*Math.sin(clock*5);
    active.push({x:e.x,y:(e.y??0)+.8,z:e.z,r2:12,inv:1/12,r:.35*k,g:1.25*k,b:.18*k});
  }
+ for(const [a,b] of radBonds){const k=.8+.4*Math.sin(clock*23);active.push({x:(a.x+b.x)/2,y:((a.y??0)+(b.y??0))/2+1.5,z:(a.z+b.z)/2,r2:10,inv:.1,r:.4*k,g:1.2*k,b:.3*k})}
  for(const m of melts){
    const u=m.t/radFuse,k=(.8+u*1.4)*(.6+.4*Math.sin(clock*(10+u*40)));
    active.push({x:m.x,y:m.y+1,z:m.z,r2:22,inv:1/22,r:.5*k,g:1.4*k,b:.3*k});
@@ -236,6 +327,11 @@ function radLights(active){
  }
 }
 function radOverlay(){
+ if(radPoison>0&&mode==='live'){
+   ctx.save();ctx.globalAlpha=.16+.08*Math.sin(clock*9);
+   const v=ctx.createRadialGradient(width/2,height/2,height*.25,width/2,height/2,Math.max(width,height)*.62);
+   v.addColorStop(0,'rgba(61,255,26,0)');v.addColorStop(1,'#3dff1a');ctx.fillStyle=v;ctx.fillRect(0,0,width,height);ctx.restore();
+ }
  if(radFlash<=0)return;
  ctx.save();ctx.globalAlpha=Math.min(.55,radFlash*.6);
  const g=ctx.createRadialGradient(width/2,height/2,height*.1,width/2,height/2,Math.max(width,height)*.7);
@@ -276,10 +372,11 @@ for(const [name,wrap] of [
    return ok}],
  ['spawnProgress',orig=>function(e){return e&&e.type===radId&&!e.boss&&e.spawnAt!==undefined?clamp((clock-e.spawnAt)/radRiseTime,0,1):orig.apply(this,arguments)}],
  ['drawSpawningSnake',orig=>function(e){if(e&&e.type===radId&&!e.boss&&spawnProgress(e)<1)return drawRadSpawn(e,snake);return orig.apply(this,arguments)}],
- ['update',orig=>function(dt){const out=orig.apply(this,arguments);updateRadioactive(dt);return out}],
- ['reset',orig=>function(){sludge=[];melts=[];radDrips=[];radFlash=0;return orig.apply(this,arguments)}],
+ ['update',orig=>function(dt){if(mode==='live')landRadSpit(dt);const out=orig.apply(this,arguments);updateRadioactive(dt);return out}],
+ ['reset',orig=>function(){sludge=[];melts=[];radDrips=[];radBonds=[];radFlash=radPoison=radPoisonDps=radSlow=0;return orig.apply(this,arguments)}],
  ['addCorpse',orig=>function(e){const out=orig.apply(this,arguments);if(e&&e.type===radId&&!e.boss){const last=corpses[corpses.length-1];startMeltdown(e,last&&last.x===e.x&&last.z===e.z?last:null)};return out}],
  ['snake',orig=>function(e){const out=orig.apply(this,arguments);if(e&&e.type===radId&&!e.boss&&!(e.mist>0))radioactiveExtras(e);return out}],
+ ['movePlayer',orig=>function(dt,x,z,n,running,speed){return orig.call(this,dt,x,z,n,running&&!(radSlow>0),radSlow>0?speed*radSlowFactor:speed)}],
  ['goreLights',orig=>function(active){const out=orig.apply(this,arguments);radLights(active);return out}],
  ['drawGore',orig=>function(){drawRadioactive();return orig.apply(this,arguments)}],
  ['drawSlideWind',orig=>function(){const out=orig.apply(this,arguments);radOverlay();return out}]

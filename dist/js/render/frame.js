@@ -2,8 +2,8 @@
 // render(): monta o quadro inteiro (mundo, efeitos, arma, mira e filtros).
 function render(){focal=height*.83*(1+zoom*(weapon===4?1.48:.44)-sprintBlend*.09-Math.max(dashBlend*.12,momentumStrength()*.10))*(1+viewFov);cy=Math.cos(cam.yaw);sy=Math.sin(cam.yaw);cp=Math.cos(cam.pitch);sp=Math.sin(cam.pitch);sky();const insideCastle=cam.z>66;for(let f of map)if(!insideCastle||f.zmax>38)drawFace(f);if(cam.z>36)for(const f of castleInterior)drawFace(f);layer=[];for(let e of mode==='intro'?mascots:mobs){if(coords([e.x,1,e.z])[2]<-2)continue;drawSpawningSnake(e);if(e.burn>0)drawBurning(e)}drawMysteryBox();
 for(let shot of venom){const u=clamp(shot.t/shot.duration,0,1),x=mix(shot.src[0],shot.x,u),z=mix(shot.src[2],shot.z,u),y=mix(shot.src[1],floorHeight(shot.x,shot.z)+.07,u)+(shot.arc??3.7)*4*u*(1-u);
- blob(x,y,z,.21,.24,.21,shot.reflected?(shot.perfect?'ffe27a':'d8f6ff'):'3caff4',8,4);
- for(let i=0;i<24;i++){let a=i*TAU/24,b=(i+1)*TAU/24;let mark=(a,r)=>{const x=shot.x+Math.cos(a)*r,z=shot.z+Math.sin(a)*r;return [x,floorHeight(x,z)+.075,z]};face([mark(a,1.99),mark(b,1.99),mark(b,2.15),mark(a,2.15)],'7be8ff',.86+.14*Math.cos(u*20))}
+ blob(x,y,z,.21*(shot.size??1),.24*(shot.size??1),.21*(shot.size??1),shot.reflected?(shot.perfect?'ffe27a':'d8f6ff'):shot.color??'3caff4',8,4);const R=shot.radius??2.15;
+ for(let i=0;i<24;i++){let a=i*TAU/24,b=(i+1)*TAU/24;let mark=(a,r)=>{const x=shot.x+Math.cos(a)*r,z=shot.z+Math.sin(a)*r;return [x,floorHeight(x,z)+.075,z]};face([mark(a,R-.16),mark(b,R-.16),mark(b,R),mark(a,R)],shot.reflected?'7be8ff':shot.ring??'7be8ff',.86+.14*Math.cos(u*20))}
 }for(const ember of embers){
  const fade=1-ember.t/ember.life,grow=Math.min(1,ember.t*5),r=.62*grow*(.55+.45*fade);
  if(r<.05)continue;
