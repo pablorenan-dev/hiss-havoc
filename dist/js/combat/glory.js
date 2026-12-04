@@ -4,9 +4,10 @@
 // fica invulnerável durante a animação, ganha vida e munição, e no fim empurra as cobras em volta.
 // Ganchos no jogo: tryStagger em damage(), staggerThink em chase(), droop em parts(), staggerLook em snake(),
 // tryGlory em knife(), updateGlory em update(), drawGloryView em drawWeapon(), resetGlory em reset().
-const staggerLine=.3,staggerChance=.55,staggerTime=5,gloryRange=7.5,gloryHeal=20,gloryLunge=.2;
+// 1.14.0: bem mais raro. Só 12% das cobras abaixo de 22% de vida, uma atordoada por vez e 35 s de espera depois de cada atordoamento.
+const staggerLine=.22,staggerChance=.12,staggerCooldown=35,staggerTime=5,gloryRange=7.5,gloryHeal=20,gloryLunge=.2;
 const gloryDurations={rip:1.6,stomp:1.6,split:2.35,skull:1.65,slash:1.35,toss:1.55};
-let glory=null,lastGloryKind='',gloryReadyTarget=null;
+let glory=null,lastGloryKind='',gloryReadyTarget=null,staggerCool=0;
 
 // ---- Atordoamento ----
 function staggerable(e){
@@ -14,8 +15,10 @@ function staggerable(e){
 }
 function tryStagger(e){
  if(!staggerable(e)||e.hp>e.maxHp*staggerLine)return;
+ if(staggerCool>0||glory||mobs.some(m=>m.staggered>0))return;
  e.staggerUsed=true;
  if(Math.random()>=staggerChance)return;
+ staggerCool=staggerCooldown;
  e.staggered=staggerTime;e.leap=0;e.windup=0;e.lift=0;e.shove=0;
  fx.push({x:e.x,y:floorHeight(e.x,e.z)+1.1*breeds[e.type].size,z:e.z,t:.3,life:.3,r:.9,color:'ffb347'});
  sound(520,.12,'square');sound(260,.22,'triangle');
@@ -205,6 +208,7 @@ function worldToView(w){
 }
 const passed=(prev,now,mark)=>prev<mark&&now>=mark;
 function updateGlory(dt){
+ if(staggerCool>0&&!glory)staggerCool=Math.max(0,staggerCool-dt);
  if(!glory){
    gloryReadyTarget=mode==='live'?gloryCandidate():null;
    gloryHint(!!gloryReadyTarget);
@@ -351,7 +355,7 @@ function gloryView(){
  const t=glory.t,open=easeMotion(t/gloryLunge)*(1-easeMotion((t-(glory.dur-.25))/.25));
  return {pitch:0,roll:0,lunge:0,fov:-.32*open};
 }
-function resetGlory(){glory=null;gloryReadyTarget=null;gloryHint(false)}
+function resetGlory(){glory=null;staggerCool=0;gloryReadyTarget=null;gloryHint(false)}
 // Creeper arremessada: voa girando e explode onde cair, pegando as cobras em volta (não fere o jogador).
 function gloryFlight(e,dt){
  const f=e.flight;
