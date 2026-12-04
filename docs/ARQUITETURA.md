@@ -39,7 +39,7 @@ Os arquivos de `js/` são scripts comuns (não são módulos ES). Tudo o que um 
 | `enemies/snakes.js` | comportamento e desenho das cobras (`chase`, Creeper, cobra vermelha, `snake`) |
 | `enemies/boss-naja.js` | Naja Rainha (`summonBoss`, `bossThink`, `damageBoss`, `drawBoss`) |
 | `combat/damage.js` | `rayBlock`, `damage`, power-ups derrubados (`rollDrop`, `collectDrop`), `baseReserve` |
-| `combat/glory.js` | glory kills: atordoamento (`tryStagger`, `staggerThink`), investida e execução (`tryGlory`, `updateGlory`), animações em primeira pessoa (`drawGloryView`) e Creeper arremessada |
+| `combat/glory.js` | glory kills: atordoamento (`tryStagger`, `staggerThink`), investida e execução (`tryGlory`, `updateGlory`), animações em primeira pessoa (`drawGloryView`), Creeper arremessada e sons reais (`glorySound`, `sounds/glory/`) |
 | `player/damage.js` | dano no jogador (`wound`), rasgos de garra |
 | `player/movement.js` | atalhos (`bindCode`), dash, slide, pulo, `movePlayer` |
 | `player/moves.js` | agachar e parry |

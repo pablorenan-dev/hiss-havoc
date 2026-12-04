@@ -9,6 +9,14 @@ O jogo segue [versionamento semântico](https://semver.org/lang/pt-BR/): `MAIOR.
 
 A versão aparece no menu inicial e fica em `GAME_VERSION`, no `dist/js/core/base.js` (até a 1.9.3 ficava no topo do `dist/game.js`).
 
+## [1.14.0] - 2026-12-04
+
+### Glory kill mais raro e com som de verdade
+- **Bem mais raro:** agora só 12% das cobras ficam atordoadas, e só quando o acerto deixa ela com 22% de vida ou menos (antes eram 55% abaixo de 30%). Também só fica uma cobra atordoada por vez, e depois de cada atordoamento há 35 s de espera até o próximo poder acontecer.
+- **Sons reais e nojentos:** cada glory kill agora toca gravações de verdade do Freesound, escolhidas a dedo: osso sendo esmagado, carne rasgando e pele esticando, jorro de sangue, lâmina entrando na carne, soco e chute pesados na carne, e uma explosão de tripas quando a Creeper arremessada estoura. Cada tipo de som sorteia entre várias gravações, com leve variação de tom, pra não repetir. O grunhido de esforço e o "squelch" continuam sintetizados.
+- O golpe da adaga agora tem um zunido no balanço e o som da lâmina rasgando no corte.
+- Créditos das gravações em `dist/sounds/credits.txt` (CC0 e CC BY).
+
 ## [1.13.1] - 2026-12-04
 
 ### Correção: chão e paredes piscando (z-fighting)

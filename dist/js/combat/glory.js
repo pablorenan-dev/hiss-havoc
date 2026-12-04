@@ -4,9 +4,10 @@
 // fica invulnerável durante a animação, ganha vida e munição, e no fim empurra as cobras em volta.
 // Ganchos no jogo: tryStagger em damage(), staggerThink em chase(), droop em parts(), staggerLook em snake(),
 // tryGlory em knife(), updateGlory em update(), drawGloryView em drawWeapon(), resetGlory em reset().
-const staggerLine=.3,staggerChance=.55,staggerTime=5,gloryRange=7.5,gloryHeal=20,gloryLunge=.2;
+// 1.14.0: bem mais raro. Só 12% das cobras abaixo de 22% de vida, uma atordoada por vez e 35 s de espera depois de cada atordoamento.
+const staggerLine=.22,staggerChance=.12,staggerCooldown=35,staggerTime=5,gloryRange=7.5,gloryHeal=20,gloryLunge=.2;
 const gloryDurations={rip:1.6,stomp:1.6,split:2.35,skull:1.65,slash:1.35,toss:1.55};
-let glory=null,lastGloryKind='',gloryReadyTarget=null;
+let glory=null,lastGloryKind='',gloryReadyTarget=null,staggerCool=0;
 
 // ---- Atordoamento ----
 function staggerable(e){
@@ -14,8 +15,10 @@ function staggerable(e){
 }
 function tryStagger(e){
  if(!staggerable(e)||e.hp>e.maxHp*staggerLine)return;
+ if(staggerCool>0||glory||mobs.some(m=>m.staggered>0))return;
  e.staggerUsed=true;
  if(Math.random()>=staggerChance)return;
+ staggerCool=staggerCooldown;loadGlorySamples();
  e.staggered=staggerTime;e.leap=0;e.windup=0;e.lift=0;e.shove=0;
  fx.push({x:e.x,y:floorHeight(e.x,e.z)+1.1*breeds[e.type].size,z:e.z,t:.3,life:.3,r:.9,color:'ffb347'});
  sound(520,.12,'square');sound(260,.22,'triangle');
@@ -177,17 +180,60 @@ function gloryRain(p,count){if(bloodEnabled)for(let i=0;i<count;i++)blood.push({
 // ---- Sons do glory kill (procedurais) ----
 // crunch: osso quebrando · squelch: carne molhada · tear: carne rasgando · gush: jato de sangue
 // grunt: esforço do personagem · punch: soco · slice: lâmina cortando o ar e a carne.
+// Sons reais (1.14.0, Freesound, ver sounds/credits.txt) em sounds/glory/. Cada tipo sorteia uma gravação;
+// squelch e grunt continuam sintetizados, e sem os arquivos tudo volta pro som procedural.
+const glorySampleBank={
+ crunch:['crush-1','crush-2','crush-3','crush-4'],
+ punch:['punch-1','punch-2','punch-3','punch-4','punch-5','punch-6','punch-7','punch-8','crush-1','crush-2','crush-3'],
+ gush:['gush-1','gush-2'],
+ slice:['slice-1','slice-2'],
+ tear:['tear-1','tear-2','tear-3','tear-4','tear-5','tear-6'],
+ burst:['burst-1','tear-2']
+};
+const glorySampleGain={crunch:.95,punch:.9,gush:.75,slice:.85,tear:.9,burst:1.05};
+const glorySamples={},gloryLastSample={},gloryLastAt={};
+let glorySamplesLoading=false,gloryBus=null;
+function loadGlorySamples(){
+ if(glorySamplesLoading)return;
+ try{audio??=new AudioContext()}catch{return}
+ glorySamplesLoading=true;
+ gloryBus=audio.createDynamicsCompressor();
+ gloryBus.threshold.value=-12;gloryBus.ratio.value=3;gloryBus.attack.value=.003;gloryBus.release.value=.2;
+ gloryBus.connect(audio.destination);
+ for(const name of new Set(Object.values(glorySampleBank).flat()))
+   fetch('sounds/glory/'+name+'.ogg').then(r=>{if(!r.ok)throw Error('sem som');return r.arrayBuffer()})
+     .then(b=>audio.decodeAudioData(b)).then(buf=>{glorySamples[name]=buf}).catch(()=>{});
+}
+// Toca uma gravação do tipo; devolve false se nenhuma carregou ou se o mesmo tipo acabou de tocar (evita embolar).
+function playGlorySample(kind,t){
+ const ready=(glorySampleBank[kind]||[]).filter(n=>glorySamples[n]);
+ if(!ready.length||t-(gloryLastAt[kind]??-9)<.14)return false;
+ let name=ready[Math.floor(Math.random()*ready.length)];
+ if(name===gloryLastSample[kind]&&ready.length>1)name=ready[(ready.indexOf(name)+1)%ready.length];
+ gloryLastSample[kind]=name;gloryLastAt[kind]=t;
+ const src=audio.createBufferSource(),gain=audio.createGain();
+ src.buffer=glorySamples[name];src.playbackRate.value=.9+Math.random()*.18;
+ gain.gain.value=glorySampleGain[kind]*(.9+Math.random()*.15);
+ src.connect(gain);gain.connect(gloryBus);src.start(t);
+ return true;
+}
 function glorySound(kind,delay=0){
  if(muted)return;
  try{
    audio??=new AudioContext();const t=audio.currentTime+delay;
+   loadGlorySamples();
+   if(playGlorySample(kind,t)){
+     if(kind==='crunch'||kind==='punch')thump(t,120,42,.16,.28);
+     return;
+   }
    if(kind==='crunch'){for(let i=0;i<5;i++)noiseBurst(t+i*.018+Math.random()*.01,.05,'bandpass',2600+Math.random()*1800,900,.32,3);thump(t,140,45,.18,.4);noiseBurst(t,.12,'lowpass',900,150,.25,.8)}
    else if(kind==='squelch'){noiseBurst(t,.35,'lowpass',700,140,.38,2.4);noiseBurst(t+.03,.22,'bandpass',1100,320,.22,4);thump(t,90,40,.2,.25)}
    else if(kind==='tear'){noiseBurst(t,.42,'bandpass',380,2200,.34,2.2,.04);for(let i=0;i<6;i++)noiseBurst(t+.05+i*.055,.04,'bandpass',1500+Math.random()*1500,700,.18,4);thump(t+.3,110,50,.15,.25)}
    else if(kind==='gush'){noiseBurst(t,1.1,'highpass',2400,900,.16,.7,.02);noiseBurst(t,.6,'bandpass',800,300,.14,1.5,.01)}
    else if(kind==='grunt'){const f=85+Math.random()*25;thump(t,f*1.2,f,.22,.16,'sawtooth');thump(t,f*2.4,f*2,.18,.06,'square')}
    else if(kind==='punch'){thump(t,150,48,.16,.55);noiseBurst(t,.09,'lowpass',1400,220,.35,.9)}
-   else if(kind==='slice'){noiseBurst(t,.22,'highpass',5200,1600,.2,.9,.01);thump(t,2100,1700,.35,.05,'sine');noiseBurst(t+.12,.25,'lowpass',900,160,.32,1.6)}
+   else if(kind==='slice'||kind==='whoosh'){noiseBurst(t,.22,'highpass',5200,1600,.2,.9,.01);if(kind==='slice'){thump(t,2100,1700,.35,.05,'sine');noiseBurst(t+.12,.25,'lowpass',900,160,.32,1.6)}}
+   else if(kind==='burst'){thump(t,70,28,.6,.6);noiseBurst(t,.8,'lowpass',600,90,.45,.9)}
  }catch{}
 }
 
@@ -205,6 +251,7 @@ function worldToView(w){
 }
 const passed=(prev,now,mark)=>prev<mark&&now>=mark;
 function updateGlory(dt){
+ if(staggerCool>0&&!glory)staggerCool=Math.max(0,staggerCool-dt);
  if(!glory){
    gloryReadyTarget=mode==='live'?gloryCandidate():null;
    gloryHint(!!gloryReadyTarget);
@@ -301,11 +348,11 @@ function gloryEvents(prev,t){
    if(t>1&&t<1.35)gloryRain(h,6);
    if(passed(prev,t,1.35))dropHalves(h,s,look);
  }else if(g.kind==='slash'){
-   if(passed(prev,t,.3)){glorySound('slice');glorySound('grunt')}
+   if(passed(prev,t,.3)){glorySound('whoosh');glorySound('grunt')}
    if(passed(prev,t,.44)){
      // Um golpe da adaga e a cobra explode no meio.
      const q=parts(e).spine(6/13);
-     playGore('blast');glorySound('squelch');glorySound('crunch',.03);glorySound('gush',.08);addPunch(.06,-.08,-.07);
+     playGore('blast');glorySound('slice');glorySound('tear',.02);glorySound('squelch');glorySound('crunch',.03);glorySound('gush',.08);addPunch(.06,-.08,-.07);
      gloryKill('gloryHalve');
      bloodBurst(q[0],q[1],q[2],200,0,0,0,4.6);bloodBurst(q[0],q[1],q[2],80,-Math.cos(cam.yaw),Math.sin(cam.yaw),5,1.2);
      gloryOrgans(q,s,22,4);gloryPools(q[0],q[2],s,9,2);gloryScreen(7);
@@ -351,7 +398,7 @@ function gloryView(){
  const t=glory.t,open=easeMotion(t/gloryLunge)*(1-easeMotion((t-(glory.dur-.25))/.25));
  return {pitch:0,roll:0,lunge:0,fov:-.32*open};
 }
-function resetGlory(){glory=null;gloryReadyTarget=null;gloryHint(false)}
+function resetGlory(){glory=null;staggerCool=0;gloryReadyTarget=null;gloryHint(false)}
 // Creeper arremessada: voa girando e explode onde cair, pegando as cobras em volta (não fere o jogador).
 function gloryFlight(e,dt){
  const f=e.flight;
@@ -368,7 +415,7 @@ function creeperGloryBlast(e){
  e.flight=null;
  fx.push({x:e.x,y:y+.32,z:e.z,t:.6,life:.6,r:radius,color:'b6d36c',ring:true});
  fx.push({x:e.x,y:y+.64,z:e.z,t:.3,life:.3,r:1.6,color:'c5e17a',plasma:true});
- sound(82,.35,'sawtooth');playGore('blast');glorySound('squelch',.03);glorySound('gush',.08);
+ sound(82,.35,'sawtooth');playGore('blast');glorySound('burst');glorySound('squelch',.03);glorySound('gush',.08);
  const d=Math.hypot(e.x-cam.x,e.z-cam.z);if(d<16)addPunch(.05*(1-d/16),(Math.random()-.5)*.05,.04);
  for(const other of [...mobs]){
    if(other===e||!mobs.includes(other))continue;
