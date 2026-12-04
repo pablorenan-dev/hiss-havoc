@@ -9,6 +9,16 @@ O jogo segue [versionamento semântico](https://semver.org/lang/pt-BR/): `MAIOR.
 
 A versão aparece no menu inicial e fica em `GAME_VERSION`, no `dist/js/core/base.js` (até a 1.9.3 ficava no topo do `dist/game.js`).
 
+## [1.9.5] - 2026-12-04
+
+### Sons novos nas armas
+- **SMG, Boomstick, Sniper, Revólver e Metralhadora leve** ganharam tiros novos, escolhidos pelo Lobo no Freesound: mais pancada e menos "estalo de longe". A metralhadora leve agora tem som próprio (antes usava o da carabina mais grave).
+- Sniper e revólver não usam mais as camadas sintetizadas de trovão e estrondo por cima: os sons novos já têm esse peso.
+- **Besta:** o bipe sintetizado virou o som de um gatilho de besta de verdade.
+- **Recarga de pente** (pistola, SMG, revólver) e **bombeada da Pump** trocadas por gravações novas.
+- Pistola, carabina, Pump (tiro), Raygun, Bafo de Dragão e Ceifadora continuam com o som de antes.
+- Volumes reequilibrados pra nenhuma arma ficar estourada ou baixa demais. Créditos e licenças (CC0 e CC BY) em `dist/sounds/credits.txt`.
+
 ## [1.9.4] - 2026-12-04
 
 ### Código organizado em arquivos menores (o jogo não muda nada)
