@@ -30,6 +30,8 @@ function fireSniper(origin){
    for(const [index,{enemy,distance,head}] of hits.entries()){
      const strength=guns[sniperId].damage*.76*(packed?1.65:1)*(head?3:1)*.86**index*gunScale(sniperId);
      const impact=origin.map((value,axis)=>value+direction[axis]*distance);
+     // Tiro na cabeça que mata abre um túnel na testa; no corpo fica o buraco de sempre.
+     killStyle=head?'headshot':'sniper';
      const killed=damage(enemy,strength,insta>0,true,cam,impact);
      if(killed){kills++;if(index>0)penetrationKills++;if(head)points+=8}
      else if(packed)enemy.mark=5;

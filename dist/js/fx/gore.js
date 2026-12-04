@@ -5,7 +5,7 @@
 let corpses=[],gibs=[],motes=[],pools=[],slashMarks=[],killStyle=null,lastGeneric='';
 let knifeFreeze=0,knifeBloody=0,screenBlood=0,goreStreak=0,goreStreakTimer=0;
 const genericDeaths=['flip','thrash','rear'];
-const deathLife={fire:2.9,flip:2.3,thrash:2.5,rear:2.7,knife:2.8,dagger:3.4,reaper:3.1,sniper:3.2,ray:1.75,blast:3.9,hole:3.4};
+const deathLife={fire:2.9,flip:2.3,thrash:2.5,rear:2.7,knife:2.8,dagger:3.4,reaper:3.1,sniper:3.2,headshot:3.4,ray:1.75,blast:3.9,hole:3.4};
 const corpseLimit=10,poolLimit=44;
 const goreRand=(seed,k)=>{const x=Math.sin(seed*127.1+k*311.7)*43758.5453;return x-Math.floor(x)};
 const sub3=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]];
@@ -108,7 +108,7 @@ function organBurst(e,c,spine,s,intensity=1){
 function splatterScreen(distance,style){
  if(!bloodEnabled||distance>8)return;
  goreStreak=goreStreakTimer>0?Math.min(12,goreStreak+1):1;goreStreakTimer=5;
- const heavy=['blast','dagger','sniper','reaper'].includes(style);
+ const heavy=['blast','dagger','sniper','headshot','reaper'].includes(style);
  screenBlood=Math.min(.24,screenBlood+(heavy?.018:.009)+Math.min(goreStreak,8)*.002);
  const overlay=document.getElementById('screenGore');if(!overlay)return;
  overlay.style.setProperty('--blood-opacity',screenBlood.toFixed(3));
@@ -128,10 +128,10 @@ function addCorpse(e,impact){
  const dx=e.x-cam.x,dz=e.z-cam.z,d=Math.hypot(dx,dz)||1,view=Math.atan2(-dx,-dz);
  splatterScreen(d,style);
  const c={type:e.type,elite:e.elite,x:e.x,z:e.z,y:floorHeight(e.x,e.z),air:Math.max(0,(e.y??0)+(e.lift||0)-floorHeight(e.x,e.z)),airV:0,
-   heading:e.heading??view,ph:e.phase||0,wounds:style==='ray'?[]:(e.wounds||[]),style,t:0,life:deathLife[style],s,seed:Math.random(),
+   heading:e.heading??view,ph:e.phase||0,wounds:style==='ray'?[]:style==='headshot'?(e.wounds||[]).filter(w=>!w.head):(e.wounds||[]),style,t:0,life:deathLife[style],s,seed:Math.random(),
    side:Math.random()<.5?-1:1,dirX:dx/d,dirZ:dz/d,vx:0,vz:0};
- c.targetHeading=style==='hole'||style==='sniper'?view+Math.PI/2*c.side:c.heading;
- const shove={blast:6.5,sniper:2.6,hole:2.6,reaper:3.8,dagger:2.2,knife:1.2,ray:0,fire:.4}[style]??1.4;c.vx=c.dirX*shove;c.vz=c.dirZ*shove;
+ c.targetHeading=style==='hole'||style==='sniper'?view+Math.PI/2*c.side:style==='headshot'?view:c.heading;
+ const shove={blast:6.5,sniper:2.6,headshot:1.1,hole:2.6,reaper:3.8,dagger:2.2,knife:1.2,ray:0,fire:.4}[style]??1.4;c.vx=c.dirX*shove;c.vz=c.dirZ*shove;
  corpses.push(c);if(corpses.length>corpseLimit)corpses.shift();
  const {h,spine}=parts(e),col=breeds[e.type];
  if(style==='knife'||style==='dagger'){
@@ -155,6 +155,13 @@ function addCorpse(e,impact){
  }else if(style==='sniper'){
    const q=spine(.38);bloodBurst(q[0],q[1]+.12,q[2],50,c.dirX,c.dirZ,4.8,2.1);
    organBurst(e,c,spine,s,1.25);addPool(c.x+c.dirX*1.5,c.z+c.dirZ*1.5,1.25*s,.2);addPool(c.x,c.z,1.05*s,.4);
+ }else if(style==='headshot'){
+   // A bala entra na testa e sai pela nuca: o jato de sangue e os pedaços voam pra trás da cabeça.
+   const back=[h[0]+c.dirX*.5*s,h[1]+.12*s,h[2]+c.dirZ*.5*s];
+   bloodBurst(back[0],back[1],back[2],58,c.dirX,c.dirZ,6,1.7);
+   bloodBurst(h[0]-c.dirX*.45*s,h[1]+.1*s,h[2]-c.dirZ*.45*s,10,-c.dirX,-c.dirZ,1.2,.8);
+   if(bloodEnabled)for(let i=0;i<9;i++){const a=Math.random()*TAU,sp=.8+Math.random()*1.6;addGib(back[0],back[1],back[2],Math.sin(a)*sp+c.dirX*4.2,1+Math.random()*2.4,Math.cos(a)*sp+c.dirZ*4.2,(.05+Math.random()*.05)*s,['e7a3b0','c46b7c','d8c7b2','8f1424'][i%4])}
+   addPool(c.x+c.dirX*2.2*s,c.z+c.dirZ*2.2*s,.9*s,.25);addPool(c.x+c.dirX*.4,c.z+c.dirZ*.4,1.1*s,.7);
  }else if(style==='reaper'){
    const q=spine(.46);bloodBurst(q[0],q[1]+.1,q[2],64,c.dirX,c.dirZ,4,2.4);
    organBurst(e,c,spine,s,1.45);
@@ -184,7 +191,7 @@ function playGore(kind){
 }
 const phaseSpeed=c=>{const t=c.t;switch(c.style){
  case 'flip':return t<.5?7:15;case 'thrash':return 27*(1-.82*easeMotion((t-.2)/1.5));case 'rear':return 4;
- case 'fire':return 20*(1-.8*easeMotion(t/1.8));case 'knife':case 'dagger':return 22*(1-.75*easeMotion(t/1.9));case 'blast':return 24*(1-.55*easeMotion(t/3.2));case 'reaper':return 18*(1-.8*easeMotion(t/2.2));case 'sniper':case 'hole':return 11*(1-easeMotion(t/1.3));default:return 0}};
+ case 'fire':return 20*(1-.8*easeMotion(t/1.8));case 'knife':case 'dagger':return 22*(1-.75*easeMotion(t/1.9));case 'blast':return 24*(1-.55*easeMotion(t/3.2));case 'reaper':return 18*(1-.8*easeMotion(t/2.2));case 'sniper':case 'hole':return 11*(1-easeMotion(t/1.3));case 'headshot':return 7*(1-easeMotion(t/1.2));default:return 0}};
 function corpsePose(c){
  const t=c.t,L=c.life,P={A:0,ph:c.ph,rise:0,rear:0,headB:0,headDrop:0,roll:0,lift:0,from:0,headless:false,shrink:null,glow:null,glow2:null,holeJ:0,headScale:1,sink:easeMotion((t-(L-.6))/.6)*.95};
  switch(c.style){
@@ -215,6 +222,10 @@ function corpsePose(c){
      P.A=2.1*(1-calm)+.1;P.rise=.6*(1-easeMotion(t/.8));P.headDrop=-.28*Math.abs(Math.sin(t*12))*(1-calm);P.holeJ=4;break}
    case 'blast':
      P.from=.55;P.A=2.6*Math.exp(-t*.45)*(.55+.45*Math.sin(t*5));break;
+   case 'headshot':{ // a cabeça dá um tranco pra trás com o impacto, o corpo desaba reto e o rabo ainda treme
+     const snap=t<.24?Math.sin(Math.PI*t/.24):0,fall=easeMotion((t-.16)/.5);
+     P.headHole=true;P.headB=-.32*snap;P.headDrop=.16*snap-.06*fall;P.rise=1-fall;
+     P.A=.1*Math.exp(-t*3)+(t>.7?.32*Math.exp(-(t-.7)*1.6)*Math.abs(Math.sin(t*10)):0);break}
    case 'hole':case 'sniper':
      P.holeJ=5;P.rise=1-easeMotion(t/.45);P.A=t<.4?.6:.5*Math.exp(-(t-.4)*1.5)*Math.abs(Math.sin(t*7));break;
  }
@@ -268,6 +279,11 @@ function drawCorpse(c){
    const rc=Math.cos(P.roll),rs=Math.sin(P.roll),k=P.headScale;
    headAt=(a,y,b)=>p(hw+(a*rc-y*rs)*k,headY+(a*rs+y*rc)*k,hb+b*k);
    drawDeadHead(c,P,headAt,k);
+   // Sangue escorrendo pelas duas pontas do túnel nos primeiros segundos.
+   if(P.headHole&&bloodEnabled&&c.t<2.6&&Math.random()<.45){
+     const back=Math.random()<.6,end=headAt(0,skullHole.y+(back?-.2:.18),back?-.48:.48);
+     blood.push({x:end[0],y:end[1],z:end[2],vx:(Math.random()-.5)*.5,vy:.2+Math.random()*.5,vz:(Math.random()-.5)*.5,t:0,life:.6,size:.028+Math.random()*.02,color:'a52436'});
+   }
  }else if(c.head){
    const hd=c.head,yc=Math.cos(hd.yaw),ys=Math.sin(hd.yaw),pc=Math.cos(hd.pitch),ps=Math.sin(hd.pitch),hy=hd.y-P.sink*s;
    const at=(a,y,b)=>{const y2=y*pc-b*ps,b2=y*ps+b*pc;return [hd.x+(a*yc+b2*ys)*s,hy+y2*s,hd.z+(-a*ys+b2*yc)*s]};
@@ -276,9 +292,35 @@ function drawCorpse(c){
  if(c.style==='fire'&&c.t<1.9){const pts=[];for(let i=0;i<6;i++)pts.push(spine(i*.17));if(headAt)pts.push(headAt(0,0,0));fireTongues(pts,s,1.35*(1-easeMotion((c.t-1.2)/.7)),c.seed*5,c.blue)}
  if(!P.glow&&!P.char&&c.wounds.length)paintWounds(c.wounds,s,spine,headAt,P.roll,P.from,P.shrink,false);
 }
+// Túnel do headshot: a cabeça é montada em anéis em volta de um eixo que entra na testa e sai pela nuca,
+// sem as tampas desse eixo, então dá pra ver o outro lado pelo buraco.
+const skullHole={y:.2,open:.44,lip:.22,tilt:.4};
+function drawHoledHead(at,col){
+ // O eixo entra alto na testa e desce até a nuca, mais ou menos na linha de um tiro vindo de cima.
+ const R=[.6,.45,.55],y0=skullHole.y,th0=skullHole.open,N=12,M=9,rings=[],ct=Math.cos(skullHole.tilt),st=Math.sin(skullHole.tilt);
+ const u=[0,st,ct],turn=d=>[d[0],d[1]*ct+d[2]*st,-d[1]*st+d[2]*ct];
+ const hit=(d)=>{const dx=d[0]/R[0],dy=d[1]/R[1],dz=d[2]/R[2],oy=y0/R[1],A=dx*dx+dy*dy+dz*dz,B=2*oy*dy,C=oy*oy-1,t=(-B+Math.sqrt(B*B-4*A*C))/(2*A);return [d[0]*t,y0+d[1]*t,d[2]*t]};
+ for(let j=0;j<=M;j++){
+   const th=th0+(Math.PI-2*th0)*j/M,ring=[];
+   for(let i=0;i<N;i++){const ph=TAU*i/N;ring.push(hit(turn([Math.sin(th)*Math.cos(ph),Math.sin(th)*Math.sin(ph),Math.cos(th)])))}
+   rings.push(ring);
+ }
+ const shade=v=>{const n=norm3([v[0]/(R[0]*R[0]),v[1]/(R[1]*R[1]),v[2]/(R[2]*R[2])]);return .9+.2*n[1]-.06*n[0]};
+ for(let j=0;j<M;j++)for(let i=0;i<N;i++){
+   const n=(i+1)%N,q=[rings[j][i],rings[j][n],rings[j+1][n],rings[j+1][i]];
+   face(q.map(v=>at(...v)),col,shade(lerp3(q[0],q[2],.5)));
+ }
+ // Paredes do túnel e a borda de carne viva nas duas aberturas.
+ const front=rings[0],back=rings[M],axis=v=>{const k=v[0]*u[0]+(v[1]-y0)*u[1]+v[2]*u[2];return [u[0]*k,y0+u[1]*k,u[2]*k]};
+ for(let i=0;i<N;i++){
+   const n=(i+1)%N,lit=.62+.28*Math.max(0,Math.sin(TAU*(i+.5)/N));
+   face([front[i],front[n],back[n],back[i]].map(v=>at(...v)),'5c0a15',lit);
+   for(const rim of [front,back])face([rim[i],rim[n],lerp3(rim[n],axis(rim[n]),skullHole.lip),lerp3(rim[i],axis(rim[i]),skullHole.lip)].map(v=>at(...v)),'c4283a',.95);
+ }
+}
 function drawDeadHead(c,P,at,k,severed=false){
  const s=c.s,look=breeds[c.type],col=P.glow??(P.char?mixHex(look.body,charHex,clamp(P.char*1.7-.7,0,1)):look.body),C=at(0,0,0);
- blob(...C,.6*s*k,.45*s*k,.55*s*k,col,12,6);
+ if(P.headHole)drawHoledHead(at,col);else blob(...C,.6*s*k,.45*s*k,.55*s*k,col,12,6);
  const feat=(a,y,b,rx,ry,rz,color)=>blob(...at(a,y,b),rx*s*k,ry*s*k,rz*s*k,color,8,4);
  for(const side of [-1,1]){
    feat(side*.30,.07,.42,.11,.14,.1,P.glow?'eafff4':'f4ecd8');
