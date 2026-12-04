@@ -203,7 +203,7 @@ function corpsePose(c){
      const crumble=easeMotion((t-2.0)/.55);
      P.rise=.8*(1-easeMotion(t/.9));P.A=1.9*(1-easeMotion(t/1.6))+.08;P.headDrop=-.2*Math.abs(Math.sin(t*10))*(1-easeMotion(t/1.4));
      P.char=easeMotion(t/1.7);P.sink=0;P.shrink=crumble>0?()=>1-crumble:null;P.headScale=1-crumble;break}
-   case 'knife':
+   case 'knife':case 'dagger':
      P.headless=true;P.rise=.9*(1-easeMotion(t/.6));P.A=1.8*(1-easeMotion(t/1.9))+.1;break;
    case 'ray':{ // brilha, flutua e se desfaz do rabo pra cabeça
      const d=easeMotion((t-.3)/1.05),flick=Math.sin(clock*40+c.seed*9)>0;
