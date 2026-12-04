@@ -5,7 +5,7 @@
 // Ganchos no jogo: tryStagger em damage(), staggerThink em chase(), droop em parts(), staggerLook em snake(),
 // tryGlory em knife(), updateGlory em update(), drawGloryView em drawWeapon(), resetGlory em reset().
 const staggerLine=.3,staggerChance=.55,staggerTime=5,gloryRange=7.5,gloryHeal=20,gloryLunge=.2;
-const gloryDurations={rip:1.6,stomp:1.6,split:1.65,skull:1.65,toss:1.55};
+const gloryDurations={rip:1.6,stomp:1.6,split:2.35,skull:1.65,slash:1.35,toss:1.55};
 let glory=null,lastGloryKind='',gloryReadyTarget=null;
 
 // ---- Atordoamento ----
@@ -59,6 +59,7 @@ function gloryCandidate(){
 }
 function pickGloryKind(e){
  if(e.type===4)return 'toss';
+ if(perks.has(daggerId)&&Math.random()<.6)return lastGloryKind='slash';
  const options=e.type===2?['split','stomp','skull']:e.type===redId||e.type===vampId?['split','rip','skull','stomp']:['rip','stomp','skull','split'];
  const pool=options.filter(k=>k!==lastGloryKind);
  return lastGloryKind=pool[Math.floor(Math.random()*pool.length)];
@@ -67,7 +68,7 @@ function pickGloryKind(e){
 function gloryStand(head,kind,s){
  let dx=cam.x-head[0],dz=cam.z-head[2],d=Math.hypot(dx,dz);
  if(d<.01){dx=-Math.sin(cam.yaw);dz=-Math.cos(cam.yaw);d=1}
- const want=kind==='stomp'?.9:kind==='toss'?.55+.3*s:kind==='split'?.75+.6*s:.62+.5*s;
+ const want=kind==='slash'?1.1+.5*s:kind==='stomp'?.9:kind==='toss'?.55+.3*s:kind==='split'?.75+.6*s:.62+.5*s;
  for(let k=want;k<=Math.max(want,d);k+=.15){
    const x=head[0]+dx/d*k,z=head[2]+dz/d*k;
    if(!blocked(x,z,.3))return [x,z];
@@ -119,8 +120,9 @@ function gloryKill(style){
  if(glory.killed||!mobs.includes(e))return;
  glory.killed=true;e.glory='end';
  killStyle=style;
- const last=corpses[corpses.length-1];
+ const last=corpses[corpses.length-1],mid=parts(e).spine(.3);
  damage(e,0,true,false,cam,null);
+ gloryOrgans(mid,glory.s,16);
  killStyle=null;
  glory.corpse=corpses[corpses.length-1]!==last?corpses[corpses.length-1]:null;
  // Muito sangue: tela, chão e espirro extra.
@@ -139,28 +141,55 @@ function gloryScreen(count){
  overlay.style.setProperty('--blood-opacity',screenBlood.toFixed(3));
  for(let i=0;i<count;i++){
    const stain=document.createElement('i'),size=12+Math.random()*22;
-   stain.className='gore-splat heavy';
+   stain.className='gore-splat heavy'+(i%2?' stay':'');
    stain.style.left=(Math.random()*80)+'%';stain.style.top=(Math.random()*70)+'%';
    stain.style.width=size+'%';stain.style.height=(size*.75)+'%';
    stain.style.transform='rotate('+(Math.random()*360|0)+'deg)';
    stain.style.setProperty('--drip',(30+Math.random()*90|0)+'%');
    overlay.appendChild(stain);
  }
- while(overlay.childElementCount>22)overlay.firstElementChild.remove();
+ while(overlay.childElementCount>34)overlay.firstElementChild.remove();
 }
-// Poças espalhadas em volta do ponto.
+// Chão todo vermelho em volta: uma poça enorme no meio e várias por cima, vivas e duradouras.
 function gloryPools(x,z,s,count,spread=1.6){
  if(!bloodEnabled)return;
- addPool(x,z,1.7*s,0,20);
- for(let i=0;i<count;i++){const a=i*TAU/count+Math.random()*.6,d=(.5+Math.random())*spread;addPool(x+Math.cos(a)*d,z+Math.sin(a)*d,(.35+Math.random()*.55)*s,.05+i*.06,18)}
+ const pool=(px,pz,r,delay)=>{pools.push({x:px,z:pz,r,t:-delay,life:40,seed:Math.random(),color:null,vivid:true});if(pools.length>poolLimit)pools.shift()};
+ pool(x,z,2.3*s,0);pool(x+.4,z-.3,1.8*s,.08);
+ const n=count*2+6;
+ for(let i=0;i<n;i++){const a=i*TAU/n+Math.random()*.7,d=(.3+Math.random()*1.1)*spread*1.4;pool(x+Math.cos(a)*d,z+Math.sin(a)*d,(.5+Math.random()*.8)*s,.04+i*.03)}
+ for(let i=0;i<10;i++){const a=Math.random()*TAU,d=(1.2+Math.random()*1.6)*spread*1.4;addPool(x+Math.cos(a)*d,z+Math.sin(a)*d,.12+Math.random()*.22,.1+Math.random()*.5,30)}
+}
+// Órgãos que ficam no chão: pedaços, coração, fígado e tripas em fila.
+function gloryOrgans(p,s,count,spread=3){
+ if(!bloodEnabled)return;
+ const colors=['7e1525','a52b3b','5d1422','c34b55','e7a3b0','d48a99','4a0a12'];
+ for(let i=0;i<count;i++){const a=Math.random()*TAU,sp=1+Math.random()*spread;addGib(p[0],p[1],p[2],Math.sin(a)*sp,1.5+Math.random()*3,Math.cos(a)*sp,(.07+Math.random()*.1)*s,colors[i%colors.length],25+Math.random()*8)}
+ for(let k=0;k<2;k++){const a=Math.random()*TAU,sp=1.2+Math.random()*1.5;for(let i=0;i<6;i++)addGib(p[0],p[1]+i*.03,p[2],Math.sin(a)*sp*(1+i*.12),2+i*.15,Math.cos(a)*sp*(1+i*.12),.075*s,i%2?'e7a3b0':'d48a99',25+Math.random()*5)}
 }
 // Pedaços de cabeça: osso, miolo, olho e carne.
 function skullGibs(p,s,count,look,push=3.2){
  if(!bloodEnabled)return;
  const colors=['e7a3b0','d8c7b2','8f1424','f4ecd8','c46b7c','6e0b16',look.body];
- for(let i=0;i<count;i++){const a=Math.random()*TAU,sp=1.4+Math.random()*push;addGib(p[0],p[1],p[2],Math.sin(a)*sp,1+Math.random()*3,Math.cos(a)*sp,(.04+Math.random()*.07)*s,colors[i%colors.length])}
+ for(let i=0;i<count;i++){const a=Math.random()*TAU,sp=1.4+Math.random()*push;addGib(p[0],p[1],p[2],Math.sin(a)*sp,1+Math.random()*3,Math.cos(a)*sp,(.04+Math.random()*.07)*s,colors[i%colors.length],18+Math.random()*8)}
 }
 function gloryRain(p,count){if(bloodEnabled)for(let i=0;i<count;i++)blood.push({x:p[0]+(Math.random()-.5)*.2,y:p[1],z:p[2]+(Math.random()-.5)*.2,vx:(Math.random()-.5)*2.4,vy:.5+Math.random()*2.6,vz:(Math.random()-.5)*2.4,t:0,life:.7,size:.035+Math.random()*.04,color:i%3?'a52436':'f04448'})}
+
+// ---- Sons do glory kill (procedurais) ----
+// crunch: osso quebrando · squelch: carne molhada · tear: carne rasgando · gush: jato de sangue
+// grunt: esforço do personagem · punch: soco · slice: lâmina cortando o ar e a carne.
+function glorySound(kind,delay=0){
+ if(muted)return;
+ try{
+   audio??=new AudioContext();const t=audio.currentTime+delay;
+   if(kind==='crunch'){for(let i=0;i<5;i++)noiseBurst(t+i*.018+Math.random()*.01,.05,'bandpass',2600+Math.random()*1800,900,.32,3);thump(t,140,45,.18,.4);noiseBurst(t,.12,'lowpass',900,150,.25,.8)}
+   else if(kind==='squelch'){noiseBurst(t,.35,'lowpass',700,140,.38,2.4);noiseBurst(t+.03,.22,'bandpass',1100,320,.22,4);thump(t,90,40,.2,.25)}
+   else if(kind==='tear'){noiseBurst(t,.42,'bandpass',380,2200,.34,2.2,.04);for(let i=0;i<6;i++)noiseBurst(t+.05+i*.055,.04,'bandpass',1500+Math.random()*1500,700,.18,4);thump(t+.3,110,50,.15,.25)}
+   else if(kind==='gush'){noiseBurst(t,1.1,'highpass',2400,900,.16,.7,.02);noiseBurst(t,.6,'bandpass',800,300,.14,1.5,.01)}
+   else if(kind==='grunt'){const f=85+Math.random()*25;thump(t,f*1.2,f,.22,.16,'sawtooth');thump(t,f*2.4,f*2,.18,.06,'square')}
+   else if(kind==='punch'){thump(t,150,48,.16,.55);noiseBurst(t,.09,'lowpass',1400,220,.35,.9)}
+   else if(kind==='slice'){noiseBurst(t,.22,'highpass',5200,1600,.2,.9,.01);thump(t,2100,1700,.35,.05,'sine');noiseBurst(t+.12,.25,'lowpass',900,160,.32,1.6)}
+ }catch{}
+}
 
 // ---- Câmera e eventos ----
 // De ponto da vista (x direita, y cima, z frente) pro mundo, com a câmera atual.
@@ -197,7 +226,7 @@ function updateGlory(dt){
    rise=.32*bump(t,.55,.78,.84,.9);dip=.2*bump(t,.86,.9,1.05,1.3);
  }
  cam.y=1.83+jumpHeight+rise-dip;
- const yaw=Math.atan2(dx,dz),aimHead=g.kind==='stomp'?head[1]-.05:head[1]+.05;
+ const yaw=Math.atan2(dx,dz),aimHead=g.kind==='stomp'?head[1]-.05:g.kind==='slash'?head[1]-.45*s:head[1]+.05;
  let pitch=Math.atan2(aimHead-cam.y,Math.max(flat,g.kind==='stomp'?1.15:.2));
  if(g.kind==='toss')pitch=mix(pitch,-.06,easeMotion((t-.55)/.3));
  const turn=easeMotion(t/(gloryLunge*.9)),dyaw=Math.atan2(Math.sin(yaw-g.fromYaw),Math.cos(yaw-g.fromYaw));
@@ -218,59 +247,75 @@ function updateGlory(dt){
  }
  if(t<=gloryLunge+.02||!g.hv0)g.hv0=worldToView(g.headW);
  if(passed(prev,t,gloryLunge)){addPunch(.02,0,-.03);playGore('slam')}
+ if(g.kind==='split'&&t>.4&&t<1.25){const k=.004+.012*easeMotion((t-.4)/.85);addPunch((Math.random()-.5)*k,(Math.random()-.5)*k*1.5,0);if(mobs.includes(e))e.phase+=dt*9}
  gloryEvents(prev,t);
  if(t>=g.dur)endGlory();
 }
 function gloryEvents(prev,t){
  const g=glory,e=g.e,s=g.s,h=g.headW,look=breeds[e.type];
  if(g.kind==='rip'){
-   if(passed(prev,t,.34)){addPunch(.015,-.02,.01);playGore('slam')}
+   if(passed(prev,t,.34)){addPunch(.015,-.02,.01);playGore('slam');glorySound('grunt')}
    if(passed(prev,t,.56)){
      // Facada atravessando o pescoço e a cabeça sai na mão.
      const neck=lerp3(h,parts(e).spine(.08),.6);
      bloodBurst(neck[0],neck[1],neck[2],120,-Math.cos(cam.yaw),Math.sin(cam.yaw),2.8,2.8);
      bloodBurst(neck[0],neck[1],neck[2],60,-Math.sin(cam.yaw),-Math.cos(cam.yaw),3.2,1.4);
-     playGore('stab');playGore('knife');addPunch(.03,.05,-.04);
+     playGore('stab');glorySound('slice');glorySound('gush',.05);addPunch(.03,.05,-.04);
      gloryKill('gloryRip');gloryScreen(5);gloryPools(e.x,e.z,s,7,1.8);
    }
    if(t>.56&&t<1.12&&bloodEnabled&&g.hv0){const w=viewToWorld(add3(heldHeadView(t),[0,-.35*s,0]));for(let i=0;i<5;i++)blood.push({x:w[0],y:w[1],z:w[2],vx:(Math.random()-.5)*1.2,vy:-.2-Math.random()*1.4,vz:(Math.random()-.5)*1.2,t:0,life:.55,size:.04+Math.random()*.035,color:i%3?'a52436':'f04448'})}
-   if(passed(prev,t,.8)){playGore('knife');bloodBurst(h[0],h[1]-.3*s,h[2],80,0,0,1.8,3.4);gloryScreen(3);if(bloodEnabled)addPool(cam.x+Math.sin(cam.yaw)*.4,cam.z+Math.cos(cam.yaw)*.4,.7,0,18)}
+   if(passed(prev,t,.8)){glorySound('tear');glorySound('crunch',.12);glorySound('gush',.2);bloodBurst(h[0],h[1]-.3*s,h[2],80,0,0,1.8,3.4);gloryScreen(3);if(bloodEnabled)addPool(cam.x+Math.sin(cam.yaw)*.4,cam.z+Math.cos(cam.yaw)*.4,.7,0,18)}
    if(passed(prev,t,1.12)&&g.corpse?.head){
      const hd=g.corpse.head,w=viewToWorld(heldHeadView(t));
      Object.assign(hd,{held:false,x:w[0],y:w[1],z:w[2],vx:-Math.cos(cam.yaw)*5.5+Math.sin(cam.yaw)*1.5,vy:2.6,vz:Math.sin(cam.yaw)*5.5+Math.cos(cam.yaw)*1.5,vyaw:9,vpitch:-11});
      sound(160,.12,'triangle');
    }
  }else if(g.kind==='stomp'){
-   if(passed(prev,t,.33)){addPunch(.03,-.02,-.03);playGore('slam');sound(82,.19,'triangle');bloodBurst(h[0],h[1]-.2*s,h[2],18,Math.sin(cam.yaw),Math.cos(cam.yaw),2,1.2)}
+   if(passed(prev,t,.33)){addPunch(.03,-.02,-.03);playGore('slam');glorySound('punch');glorySound('grunt');bloodBurst(h[0],h[1]-.2*s,h[2],18,Math.sin(cam.yaw),Math.cos(cam.yaw),2,1.2)}
    if(passed(prev,t,.5)){playGore('slam');fx.push({x:e.x,y:floorHeight(e.x,e.z)+.08,z:e.z,r:1.3*s,t:.3,life:.3,color:'d9c3a0',ring:true})}
    if(passed(prev,t,.88)){
      bloodBurst(h[0],h[1],h[2],140,0,0,0,2.6);bloodBurst(h[0],h[1],h[2],60,Math.sin(cam.yaw),Math.cos(cam.yaw),4,1);
      skullGibs(h,s,24,look);gloryPools(h[0],h[2],s,8,1.5);
-     playGore('blast');playGore('slam');addPunch(.08,.03,.07);
+     glorySound('crunch');glorySound('squelch',.04);glorySound('gush',.1);playGore('slam');addPunch(.08,.03,.07);
      gloryKill('gloryStomp');gloryScreen(6);
    }
    if(t>.9&&t<1.25&&Math.random()<.5)gloryRain([h[0],h[1],h[2]],4);
-   if(passed(prev,t,1.05)){playGore('stab');addPunch(.02,.03,0)}
+   if(passed(prev,t,1.05)){glorySound('squelch');glorySound('crunch',.08);addPunch(.02,.03,0)}
  }else if(g.kind==='split'){
    if(passed(prev,t,.36)){addPunch(.015,0,.01);playGore('slam')}
-   if(passed(prev,t,.5)){g.split=parts(e).h;gloryKill('glorySplit');playGore('knife');gloryScreen(3)}
-   if(t>.5&&t<1.3)gloryRain(g.split||h,6);
-   if(passed(prev,t,.72)){
-     const p=g.split||h;bloodBurst(p[0],p[1],p[2],160,0,0,0,3.8);skullGibs(p,s,22,look,2.6);playGore('blast');addPunch(.04,-.04,-.05);
+   // Luta: puxa, a cabeça resiste, começa a rachar e pingar, e o barulho de esforço vai subindo.
+   for(const m of [.5,.68,.84,.97,1.08,1.17])if(passed(prev,t,m)){glorySound('grunt');if(m>.8)glorySound('crunch',.05)}
+   if(t>.8&&t<1.25&&Math.random()<.5)gloryRain(h,2);
+   if(passed(prev,t,1.25)){g.split=parts(e).h;gloryKill('glorySplit');glorySound('tear');glorySound('crunch');glorySound('gush',.08);gloryScreen(4);addPunch(.07,-.05,-.08)}
+   if(t>1.25&&t<2)gloryRain(g.split||h,7);
+   if(passed(prev,t,1.4)){
+     const p=g.split||h;bloodBurst(p[0],p[1],p[2],180,0,0,0,3.8);skullGibs(p,s,26,look,2.6);glorySound('squelch');addPunch(.04,-.04,-.05);
      gloryScreen(6);gloryPools(p[0],p[2],s,8,1.8);
    }
-   if(passed(prev,t,1.3))dropHalves(g.split||h,s,look);
+   if(passed(prev,t,1.95))dropHalves(g.split||h,s,look);
  }else if(g.kind==='skull'){
    if(passed(prev,t,.32)){addPunch(.015,-.02,.01);playGore('slam')}
-   if(passed(prev,t,.6)){bloodBurst(h[0],h[1]+.3*s,h[2],70,0,0,0,3.6);playGore('stab');addPunch(.05,0,-.03);gloryScreen(2)}
-   if(passed(prev,t,.75)||passed(prev,t,.88)){bloodBurst(h[0],h[1],h[2],30,0,0,1.5,1.8);playGore('knife')}
-   if(passed(prev,t,1.0)){g.split=h;gloryKill('glorySplit');bloodBurst(h[0],h[1],h[2],130,0,0,0,4.4);skullGibs(h,s,18,look);addPunch(.04,.05,-.05);playGore('blast');gloryScreen(5);gloryPools(h[0],h[2],s,7,1.6)}
+   if(passed(prev,t,.6)){bloodBurst(h[0],h[1]+.3*s,h[2],70,0,0,0,3.6);glorySound('crunch');glorySound('squelch',.05);addPunch(.05,0,-.03);gloryScreen(2)}
+   if(passed(prev,t,.75)||passed(prev,t,.88)){bloodBurst(h[0],h[1],h[2],30,0,0,1.5,1.8);glorySound('crunch');glorySound('grunt')}
+   if(passed(prev,t,1.0)){g.split=h;gloryKill('glorySplit');bloodBurst(h[0],h[1],h[2],130,0,0,0,4.4);skullGibs(h,s,18,look);addPunch(.04,.05,-.05);glorySound('tear');glorySound('gush',.06);gloryScreen(5);gloryPools(h[0],h[2],s,7,1.6)}
    if(t>1&&t<1.35)gloryRain(h,6);
    if(passed(prev,t,1.35))dropHalves(h,s,look);
+ }else if(g.kind==='slash'){
+   if(passed(prev,t,.3)){glorySound('slice');glorySound('grunt')}
+   if(passed(prev,t,.44)){
+     // Um golpe da adaga e a cobra explode no meio.
+     const q=parts(e).spine(6/13);
+     playGore('blast');glorySound('squelch');glorySound('crunch',.03);glorySound('gush',.08);addPunch(.06,-.08,-.07);
+     gloryKill('gloryHalve');
+     bloodBurst(q[0],q[1],q[2],200,0,0,0,4.6);bloodBurst(q[0],q[1],q[2],80,-Math.cos(cam.yaw),Math.sin(cam.yaw),5,1.2);
+     gloryOrgans(q,s,22,4);gloryPools(q[0],q[2],s,9,2);gloryScreen(7);
+     fx.push({x:q[0],y:q[1],z:q[2],t:.25,life:.25,r:1.2*s,color:'ff3048'});
+   }
+   if(t>.44&&t<1.2)gloryRain(g.headW,3);
  }else if(g.kind==='toss'){
    if(passed(prev,t,.33)){
      // Soco na cara antes de agarrar.
-     addPunch(.05,.04,-.05);playGore('slam');sound(70,.2,'triangle');
+     addPunch(.05,.04,-.05);glorySound('punch');glorySound('crunch',.02);glorySound('grunt');
      bloodBurst(h[0],h[1],h[2],30,Math.sin(cam.yaw),Math.cos(cam.yaw),2.4,1.4);gloryScreen(1);e.phase+=1.2;
    }
    if(passed(prev,t,.48)){addPunch(.015,0,.01);playGore('slam')}
@@ -282,15 +327,15 @@ function gloryEvents(prev,t){
    }
    if(passed(prev,t,.88)&&mobs.includes(e)){
      const f=[Math.sin(cam.yaw),Math.cos(cam.yaw)];
-     e.glory=false;e.flight={vx:f[0]*7.5,vy:3.6,vz:f[1]*7.5,y:floorHeight(e.x,e.z)+e.lift};
-     glory.killed=true;gloryReward();playGore('swish');sound(110,.2,'sawtooth');addPunch(-.03,0,-.04);
+     e.glory=false;e.flight={vx:f[0]*15,vy:5.5,vz:f[1]*15,y:floorHeight(e.x,e.z)+e.lift};
+     glory.killed=true;gloryReward();playGore('swish');glorySound('grunt');addPunch(-.03,0,-.04);
    }
  }
 }
 // As duas metades da cabeça caem no chão como pedaços grandes.
 function dropHalves(p,s,look){
  const side=[Math.cos(cam.yaw),-Math.sin(cam.yaw)];
- for(const k of [-1,1]){addGib(p[0]+side[0]*k*.3,p[1],p[2]+side[1]*k*.3,side[0]*k*2.2,1.2,side[1]*k*2.2,.26*s,look.body);addGib(p[0]+side[0]*k*.3,p[1]+.05,p[2]+side[1]*k*.3,side[0]*k*2.3,1.4,side[1]*k*2.3,.16*s,'c4283a')}
+ for(const k of [-1,1]){addGib(p[0]+side[0]*k*.3,p[1],p[2]+side[1]*k*.3,side[0]*k*2.2,1.2,side[1]*k*2.2,.26*s,look.body,20);addGib(p[0]+side[0]*k*.3,p[1]+.05,p[2]+side[1]*k*.3,side[0]*k*2.3,1.4,side[1]*k*2.3,.16*s,'c4283a',20)}
  sound(130,.12,'triangle');playGore('slam');
 }
 function endGlory(){
@@ -323,7 +368,7 @@ function creeperGloryBlast(e){
  e.flight=null;
  fx.push({x:e.x,y:y+.32,z:e.z,t:.6,life:.6,r:radius,color:'b6d36c',ring:true});
  fx.push({x:e.x,y:y+.64,z:e.z,t:.3,life:.3,r:1.6,color:'c5e17a',plasma:true});
- sound(82,.35,'sawtooth');playGore('blast');
+ sound(82,.35,'sawtooth');playGore('blast');glorySound('squelch',.03);glorySound('gush',.08);
  const d=Math.hypot(e.x-cam.x,e.z-cam.z);if(d<16)addPunch(.05*(1-d/16),(Math.random()-.5)*.05,.04);
  for(const other of [...mobs]){
    if(other===e||!mobs.includes(other))continue;
@@ -455,12 +500,14 @@ function drawGloryView(){
    drawStompLeg(t);
  }else if(g.kind==='split'){
    // As duas mãos pegam a cabeça pelos lados e partem ela ao meio, uma metade pra cada lado.
-   const open=easeMotion((t-.5)/.32),gone=t>1.3;
-   const grabL=add3(hv,[-.6*s,.02,.05]),grabR=add3(hv,[.6*s,.02,.05]);
+   const open=easeMotion((t-1.25)/.2),gone=t>1.95,strain=t>.4&&t<1.25?.006+.02*easeMotion((t-.4)/.85):0;
+   const shake=()=>[(Math.random()-.5)*strain,(Math.random()-.5)*strain,(Math.random()-.5)*strain*.5];
+   const tug=t>.4&&t<1.25?.035*Math.max(0,Math.sin((t-.4)*16)):0;
+   const grabL=add3(add3(hv,[-.6*s-tug,.02,.05]),shake()),grabR=add3(add3(hv,[.6*s+tug,.02,.05]),shake());
    const pullL=add3(hv,[-.6*s-.55*open,.06*open,.05]),pullR=add3(hv,[.6*s+.55*open,.06*open,.05]);
-   const lHand=t<.5?keyPath(t,[[0,off[0]],[.2,add3(off[0],[.05,.35,.1])],[.36,grabL]]):gone?keyPath(t,[[1.3,pullL],[1.65,off[0]]]):pullL;
-   const rHand=t<.5?keyPath(t,[[0,off[1]],[.2,add3(off[1],[-.05,.35,.1])],[.36,grabR]]):gone?keyPath(t,[[1.3,pullR],[1.65,off[1]]]):pullR;
-   if(t>=.5&&!gone){
+   const lHand=t<1.25?(t<.36?keyPath(t,[[0,off[0]],[.2,add3(off[0],[.05,.35,.1])],[.36,grabL]]):grabL):gone?keyPath(t,[[1.95,pullL],[2.35,off[0]]]):pullL;
+   const rHand=t<1.25?(t<.36?keyPath(t,[[0,off[1]],[.2,add3(off[1],[-.05,.35,.1])],[.36,grabR]]):grabR):gone?keyPath(t,[[1.95,pullR],[2.35,off[1]]]):pullR;
+   if(t>=1.25&&!gone){
      drawSplitHead(hv,s,corpseInfo,open,'pull');
      if(open>.05&&bloodEnabled)for(let i=0;i<6;i++){const v=add3(hv,[(Math.random()-.5)*.8*open,(Math.random()-.5)*.5*s,(Math.random()-.3)*.2]);blob(v[0],v[1],v[2],.025+Math.random()*.03,.03+Math.random()*.04,.025,i%2?'a52436':'f04448',5,3)}
    }
@@ -478,6 +525,19 @@ function drawGloryView(){
    if(t>=1&&t<1.35){
      drawSplitHead(hv,s,corpseInfo,easeMotion((t-1)/.25),'fall');
      if(bloodEnabled)for(let i=0;i<5;i++){const v=add3(hv,[(Math.random()-.5)*.4,(Math.random()-.2)*.5*s,0]);blob(v[0],v[1],v[2],.03,.04,.03,i%2?'a52436':'f04448',5,3)}
+   }
+ }else if(g.kind==='slash'){
+   // Adaga girando da direita pra esquerda num golpe só, com rastro vermelho.
+   const sw=easeMotion((t-.3)/.16),a=mix(.5,3.3,sw);
+   const c0=[.05,-.25,.62],path=ang=>add3(c0,[Math.cos(ang)*.62,Math.sin(ang)*.22+.08,Math.sin(ang)*.12]);
+   const hand=t<.3?keyPath(t,[[0,off[1]],[.3,path(.5)]]):t<.46?path(a):keyPath(t,[[.46,path(3.3)],[.75,add3(path(3.3),[0,-.15,-.05])],[1.35,off[0]]]);
+   const bladeDir=t<.3?[-.25,.95,.2]:t<.46?norm3([-Math.sin(a)*.9,Math.cos(a)*.4+.25,.5]):[-.3,-.7,.4];
+   gloryArm(hand,[-.3,.3,1],1);
+   gloryBlade(add3(hand,[0,.02,.03]),bladeDir,[0,0,1],g.dagger,t>.44);
+   if(t>.31&&t<.6){
+     const fade=1-easeMotion((t-.46)/.14),end=t<.46?a:3.3,start=Math.max(.5,end-1.6);
+     for(let k=0;k<6;k++){const u0=mix(start,end,k/6),u1=mix(start,end,(k+1)/6),w=.06*fade*(.4+k/6);
+       const p0=path(u0),p1=path(u1);face([add3(p0,[0,w,0]),add3(p1,[0,w,0]),add3(p1,[0,-w,0]),add3(p0,[0,-w,0])],k>3?'ffd0d6':'ff3048',1.2)}
    }
  }else if(g.kind==='toss'){
    // Soco com a direita, depois as duas mãos agarram e arremessam.

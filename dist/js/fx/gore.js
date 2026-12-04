@@ -5,8 +5,8 @@
 let corpses=[],gibs=[],motes=[],pools=[],slashMarks=[],killStyle=null,lastGeneric='';
 let knifeFreeze=0,knifeBloody=0,screenBlood=0,goreStreak=0,goreStreakTimer=0;
 const genericDeaths=['flip','thrash','rear'];
-const deathLife={fire:2.9,flip:2.3,thrash:2.5,rear:2.7,knife:2.8,dagger:3.4,reaper:3.1,sniper:3.2,headshot:3.4,ray:1.75,blast:3.9,hole:3.4,gloryRip:4.4,gloryStomp:3.8,glorySplit:4.4,gloryGuts:6.5};
-const corpseLimit=10,poolLimit=44;
+const deathLife={fire:2.9,flip:2.3,thrash:2.5,rear:2.7,knife:2.8,dagger:3.4,reaper:3.1,sniper:3.2,headshot:3.4,ray:1.75,blast:3.9,hole:3.4,gloryRip:9,gloryStomp:9,glorySplit:9,gloryGuts:10,gloryHalve:9};
+const corpseLimit=10,poolLimit=120;
 const goreRand=(seed,k)=>{const x=Math.sin(seed*127.1+k*311.7)*43758.5453;return x-Math.floor(x)};
 const sub3=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]];
 const cross3=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
@@ -89,7 +89,7 @@ function bloodBurst(x,y,z,count,dirX=0,dirZ=0,push=0,up=1.6){
  }
  if(blood.length>220)blood.splice(0,blood.length-220);
 }
-function addGib(x,y,z,vx,vy,vz,r,color){gibs.push({x,y,z,vx,vy,vz,r,color,t:0,life:2.8+Math.random()*1.2,seed:Math.random()});if(gibs.length>48)gibs.shift()}
+function addGib(x,y,z,vx,vy,vz,r,color,life=2.8+Math.random()*1.2){gibs.push({x,y,z,vx,vy,vz,r,color,t:0,life,seed:Math.random()});if(gibs.length>160)gibs.shift()}
 
 // ---- Mortes ----
 function pickGeneric(){
@@ -108,7 +108,7 @@ function organBurst(e,c,spine,s,intensity=1){
 function splatterScreen(distance,style){
  if(!bloodEnabled||distance>8)return;
  goreStreak=goreStreakTimer>0?Math.min(12,goreStreak+1):1;goreStreakTimer=5;
- const heavy=['blast','dagger','sniper','headshot','reaper','gloryRip','gloryStomp','glorySplit','gloryGuts'].includes(style);
+ const heavy=['blast','dagger','sniper','headshot','reaper','gloryRip','gloryStomp','glorySplit','gloryGuts','gloryHalve'].includes(style);
  screenBlood=Math.min(.24,screenBlood+(heavy?.018:.009)+Math.min(goreStreak,8)*.002);
  const overlay=document.getElementById('screenGore');if(!overlay)return;
  overlay.style.setProperty('--blood-opacity',screenBlood.toFixed(3));
@@ -131,7 +131,7 @@ function addCorpse(e,impact){
    heading:e.heading??view,ph:e.phase||0,wounds:style==='ray'?[]:style==='headshot'?(e.wounds||[]).filter(w=>!w.head):(e.wounds||[]),style,t:0,life:deathLife[style],s,seed:Math.random(),
    side:Math.random()<.5?-1:1,dirX:dx/d,dirZ:dz/d,vx:0,vz:0};
  c.targetHeading=style==='hole'||style==='sniper'?view+Math.PI/2*c.side:style==='headshot'?view:c.heading;
- const shove={gloryRip:0,gloryStomp:0,glorySplit:0,gloryGuts:.8,blast:6.5,sniper:2.6,headshot:1.1,hole:2.6,reaper:3.8,dagger:2.2,knife:1.2,ray:0,fire:.4}[style]??1.4;c.vx=c.dirX*shove;c.vz=c.dirZ*shove;
+ const shove={gloryHalve:0,gloryRip:0,gloryStomp:0,glorySplit:0,gloryGuts:.8,blast:6.5,sniper:2.6,headshot:1.1,hole:2.6,reaper:3.8,dagger:2.2,knife:1.2,ray:0,fire:.4}[style]??1.4;c.vx=c.dirX*shove;c.vz=c.dirZ*shove;
  corpses.push(c);if(corpses.length>corpseLimit)corpses.shift();
  const {h,spine}=parts(e),col=breeds[e.type];
  if(style==='gloryRip'||style==='glorySplit'||style==='gloryStomp'){
@@ -141,6 +141,10 @@ function addCorpse(e,impact){
    bloodBurst(n[0],n[1],n[2],style==='gloryStomp'?40:70,0,0,1.8,3.2);
    organBurst(e,c,spine,s,style==='glorySplit'?1.6:1.1);
    addPool(c.x,c.z,1.9*s,.15,18);addPool(c.x+c.dirX*.9,c.z+c.dirZ*.9,1.1*s,.4,16);
+ }else if(style==='gloryHalve'){
+   // Adaga: um golpe só corta a cobra no meio e a metade da frente voa pro lado.
+   c.cut=6;const R=[Math.cos(cam.yaw),0,-Math.sin(cam.yaw)];c.cutDir=[-R[0]*.9+c.dirX*.7,0,-R[2]*.9+c.dirZ*.7];
+   const q=spine(6/13);bloodBurst(q[0],q[1],q[2],160,0,0,0,4.2);organBurst(e,c,spine,s,2.4);
  }else if(style==='gloryGuts'){
    // Barriga aberta: tripa e órgãos espalhados em volta do corpo.
    c.guts=[];const organs=['c46b7c','e7a3b0','7e1525','a52b3b','5d1422','d48a99'];
@@ -205,7 +209,7 @@ function playGore(kind){
 }
 const phaseSpeed=c=>{const t=c.t;switch(c.style){
  case 'flip':return t<.5?7:15;case 'thrash':return 27*(1-.82*easeMotion((t-.2)/1.5));case 'rear':return 4;
- case 'fire':return 20*(1-.8*easeMotion(t/1.8));case 'knife':case 'dagger':case 'gloryRip':case 'glorySplit':case 'gloryStomp':case 'gloryGuts':return 22*(1-.75*easeMotion(t/1.9));case 'blast':return 24*(1-.55*easeMotion(t/3.2));case 'reaper':return 18*(1-.8*easeMotion(t/2.2));case 'sniper':case 'hole':return 11*(1-easeMotion(t/1.3));case 'headshot':return 7*(1-easeMotion(t/1.2));default:return 0}};
+ case 'fire':return 20*(1-.8*easeMotion(t/1.8));case 'knife':case 'dagger':case 'gloryRip':case 'glorySplit':case 'gloryStomp':case 'gloryGuts':case 'gloryHalve':return 22*(1-.75*easeMotion(t/1.9));case 'blast':return 24*(1-.55*easeMotion(t/3.2));case 'reaper':return 18*(1-.8*easeMotion(t/2.2));case 'sniper':case 'hole':return 11*(1-easeMotion(t/1.3));case 'headshot':return 7*(1-easeMotion(t/1.2));default:return 0}};
 function corpsePose(c){
  const t=c.t,L=c.life,P={A:0,ph:c.ph,rise:0,rear:0,headB:0,headDrop:0,roll:0,lift:0,from:0,headless:false,shrink:null,glow:null,glow2:null,holeJ:0,headScale:1,sink:easeMotion((t-(L-.6))/.6)*.95};
  switch(c.style){
@@ -226,6 +230,8 @@ function corpsePose(c){
      P.char=easeMotion(t/1.7);P.sink=0;P.shrink=crumble>0?()=>1-crumble:null;P.headScale=1-crumble;break}
    case 'gloryRip':case 'glorySplit': // corpo sem cabeça fica de pé jorrando sangue e desaba se debatendo
      P.headless=true;P.rise=1-easeMotion((t-.5)/.55);P.A=.25+2.2*easeMotion((t-.3)/.4)*(1-easeMotion(t/3))+.1;break;
+   case 'gloryHalve': // cortada no meio: as duas metades desabam se debatendo
+     P.rise=1-easeMotion(t/.35);P.A=2.4*(1-easeMotion(t/3))+.1;break;
    case 'gloryGuts': // explodida: deitada de lado, tremendo, barriga aberta
      P.rise=0;P.roll=1.3*c.side;P.A=1.2*(1-easeMotion(t/3))+.08;break;
    case 'gloryStomp':
@@ -269,13 +275,24 @@ function drawCorpse(c){
  const spineL=t=>[P.A*Math.sin(P.ph-t*6.7)*(.12+.55*t),.26+.72*P.rise*Math.exp(-t*12)+P.rear*1.1*Math.exp(-t*5),.22-3.25*t];
  const spine=t=>p(...spineL(t));
  const j0=Math.ceil(P.from*13-1e-6),rings=[];
+ // Corte no meio (adaga): a parte da frente se afasta com um pulinho.
+ const fly=c.cut?easeMotion(c.t/.45):0,cutOff=c.cut?[c.cutDir[0]*fly,.5*Math.sin(Math.PI*Math.min(1,c.t/.45))*(1-fly*.2),c.cutDir[2]*fly]:[0,0,0];
  for(let j=j0;j<=13;j++){
-   const t=j/13,{c:ctr,S}=spineFrame(spine,t),k=P.shrink?P.shrink(t):1,r=(.34*(1-t**1.8)+.014)*s*k,ring=[];
+   const t=j/13,{c:ctr0,S}=spineFrame(spine,t),k=P.shrink?P.shrink(t):1,r=(.34*(1-t**1.8)+.014)*s*k,ring=[];
+   const ctr=c.cut&&j<c.cut?add3(ctr0,cutOff):ctr0;
    for(let i=0;i<8;i++){const ang=i*TAU/8+P.roll,side=r*Math.cos(ang);ring.push([ctr[0]+side*S[0],ctr[1]+r*.8*Math.sin(ang),ctr[2]+side*S[2]])}
    rings.push(ring);
-   if(j>j0&&k>.02)for(let i=0;i<8;i++){
+   if(j>j0&&k>.02&&j!==c.cut)for(let i=0;i<8;i++){
      if(P.holeJ&&(j===P.holeJ||j===P.holeJ+1)&&(i===0||i===7||i===3||i===4))continue;
      const n=(i+1)%8;face([rings[j-j0-1][i],rings[j-j0-1][n],ring[n],ring[i]],ringColor(c,P,i,j),(j%4===2?.9:1)*(.90+.16*Math.sin((i+.5)*TAU/8+P.roll)))}
+ }
+ // Dois tocos onde a adaga cortou, com carne, osso e sangue saindo.
+ if(c.cut){
+   for(const j of [c.cut-1,c.cut]){
+     const r0=rings[j-j0],mid=r0.reduce((m,v)=>add3(m,v,1/8),[0,0,0]),{T}=spineFrame(spine,j/13),dir=j<c.cut?1:-1;
+     face(r0,'6e0b16',1);face(r0.map(v=>add3(lerp3(mid,v,.62),T,.012*dir)),'c4283a',1);face(r0.map(v=>add3(lerp3(mid,v,.18),T,.02*dir)),'f1e4cc',1);
+     if(bloodEnabled&&c.t<3&&Math.random()<.7)blood.push({x:mid[0],y:mid[1],z:mid[2],vx:T[0]*dir*1.2+(Math.random()-.5),vy:.8+Math.random()*1.4,vz:T[2]*dir*1.2+(Math.random()-.5),t:0,life:.6,size:.04,color:'a52436'});
+   }
  }
  // Toco: carne viva e o osso no meio onde a cobra foi cortada.
  if(P.from>0||P.headless){
@@ -298,7 +315,7 @@ function drawCorpse(c){
  let headAt=null;
  if(!P.headless&&!P.from&&P.headScale>.05){
    const rc=Math.cos(P.roll),rs=Math.sin(P.roll),k=P.headScale;
-   headAt=(a,y,b)=>p(hw+(a*rc-y*rs)*k,headY+(a*rs+y*rc)*k,hb+b*k);
+   headAt=(a,y,b)=>add3(p(hw+(a*rc-y*rs)*k,headY+(a*rs+y*rc)*k,hb+b*k),cutOff);
    drawDeadHead(c,P,headAt,k);
    // Sangue escorrendo pelas duas pontas do túnel nos primeiros segundos.
    if(P.headHole&&bloodEnabled&&c.t<2.6&&Math.random()<.45){
@@ -428,7 +445,7 @@ function drawGore(){
    if(r<.03||Math.hypot(pl.x-cam.x,pl.z-cam.z)>34)continue;
    const y=floorHeight(pl.x,pl.z)+.026+pl.seed*.012,pts=[],inner=[];
    for(let i=0;i<9;i++){const a=i*TAU/9+pl.seed*5,j=.7+.5*goreRand(pl.seed,i);pts.push([pl.x+Math.cos(a)*r*j,y,pl.z+Math.sin(a)*r*j]);inner.push([pl.x+Math.cos(a+.3)*r*j*.55,y+.004,pl.z+Math.sin(a+.3)*r*j*.55])}
-   face(pts,pl.color??'4a0710',1);face(inner,pl.color?'101612':'6c0d17',1);
+   face(pts,pl.vivid?'720913':pl.color??'4a0710',1);face(inner,pl.vivid?'a3101f':pl.color?'101612':'6c0d17',1);
  }
  for(const c of corpses)drawCorpse(c);
  for(const g of gibs){const sink=easeMotion((g.t-(g.life-.5))/.5)*g.r*2;blob(g.x,g.y-sink,g.z,g.r,g.r*.75,g.r,g.color,6,3)}

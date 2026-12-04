@@ -11,3 +11,6 @@
 #screenGore .gore-splat.heavy::after{content:'';position:absolute;left:46%;top:55%;width:9%;height:var(--drip,60%);border-radius:0 0 50% 50%;background:linear-gradient(#6e0b16e6,#4a0710aa 80%,transparent);animation:gore-drip 3s ease-in forwards}
 @keyframes gore-fade-heavy{0%{opacity:.95}60%{opacity:.7}100%{opacity:0}}
 @keyframes gore-drip{from{transform:scaleY(.2);transform-origin:top}to{transform:scaleY(1);transform-origin:top}}
+/* Resquício: parte das manchas do glory kill fica na tela por mais tempo, bem apagada. */
+#screenGore .gore-splat.heavy.stay{animation:gore-fade-stay 32s ease-out forwards}
+@keyframes gore-fade-stay{0%{opacity:.95}12%{opacity:.75}70%{opacity:.4}100%{opacity:0}}

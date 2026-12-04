@@ -17,11 +17,14 @@ A versão aparece no menu inicial e fica em `GAME_VERSION`, no `dist/js/core/bas
 - **Animações em primeira pessoa, com muito sangue:**
   - **Arrancar a cabeça:** agarra a cabeça, passa a lâmina no pescoço, arranca e joga longe. O corpo fica de pé jorrando sangue no ritmo do coração e desaba, a cabeça pinga na tua mão e a tela e o chão em volta ficam cheios de sangue.
   - **Pisão:** um chute derruba a cobra no chão, tu dá um passo e esmaga o crânio com a bota (a perna vem de baixo). Osso, olho e miolo pra todo lado e um mar de sangue.
-  - **Partir a cabeça:** as duas mãos pegam a cabeça pelos lados e partem ela ao meio, uma metade pra cada lado, mostrando osso e miolo, com gêiser de sangue. Mais comum na Couraçada, na Vermelha e nas vampiras.
+  - **Partir a cabeça:** as duas mãos pegam a cabeça pelos lados e ficam quase um segundo forçando (mãos e tela tremendo, a cabeça rachando e pingando, o personagem gemendo de esforço), até arrancar com força e partir ela ao meio, uma metade pra cada lado, mostrando osso e miolo, com gêiser de sangue. Mais comum na Couraçada, na Vermelha e nas vampiras.
+  - **Adaga do Drácula:** com a adaga, a execução mais comum é um golpe só que explode a cobra no meio: a metade da frente voa pro lado e os dois tocos ficam jorrando.
   - **Crânio:** a lâmina é cravada no topo do crânio, torcida, e a cabeça se abre ao meio.
   - **Lâmina:** as execuções com lâmina usam a faca normal ou a Adaga do Drácula, conforme o que tu tiver.
   - **Creeper:** um soco na cara, depois agarra, ergue e arremessa. Ela explode onde cair em muito sangue, mata as cobras em volta sem te ferir e o corpo fica no chão com as tripas e os órgãos pra fora.
-- Sangue na tela do glory kill: manchas grossas que escorrem e demoram mais pra sumir.
+- **Muito sangue:** o chão fica todo vermelho em volta da cobra (poças vivas que duram 40 s), órgãos e tripas espalhados que ficam no chão uns 25 s, e manchas grossas na tela que escorrem; metade delas fica de resquício por uns 30 s.
+- **Sons próprios:** osso quebrando, carne molhada, carne rasgando, jato de sangue, soco, lâmina e o esforço do personagem, cada execução com a sua combinação.
+- A Creeper arremessada vai bem mais longe.
 - **Recompensa:** +20 de vida, meio pente de munição na reserva da arma na mão e +100 pontos. No fim, as cobras a até 4,6 m são empurradas e ficam lentas por um instante.
 - Arquivo novo `js/combat/glory.js` (e `css/glory.css`). O chute em primeira pessoa passou a usar `drawLegAt`, que o pisão também usa.
 
