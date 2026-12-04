@@ -18,14 +18,14 @@ const relicInfo={
 };
 // Faixa pixelada de recompensa (a mesma intro das bebidas): cada relíquia ganha um id falso em offers/brews.
 const relicBanner={
- library:{icon:'ammo',deep:'1a4a7a',tag:'+800 pontos, munição máxima e +55% de recuperação de stamina'},
+ library:{icon:'ammo',deep:'1a4a7a',tag:'+800 pontos · munição máxima',detail:'+55% recuperação de stamina'},
  crypt:{icon:'skull',deep:'4a1a6a',tag:'+500 pontos e um power-up'},
  arsenal:{icon:'bullets',deep:'5a6070',tag:'+30% de dano em vampiras e no Conde'},
  chapel:{icon:'heart',deep:'5a0712',tag:'Vida cheia · cálice vende power-up'}
 };
 function showRelicBanner(key){
  const id='relic_'+key,info=relicInfo[key],b=relicBanner[key];
- offers[id]={name:info.name};brews[id]={color:info.color,deep:b.deep,tag:b.tag};
+ offers[id]={name:info.name};brews[id]={color:info.color,deep:b.deep,tag:[b.tag,b.detail].filter(Boolean).join('\n')};
  if(typeof HUD_PERK_ICON==='object')HUD_PERK_ICON[id]=b.icon;
  if(typeof showPerkIntro==='function')showPerkIntro(id);
 }
@@ -210,7 +210,7 @@ function gainRelic(key){
  relics.add(key);
  if(bloodGate)bloodGate.label.text=countGateLabel();
  const [x,z]=relicPedestals[key];
- tell('RELÍQUIA '+relics.size+'/4 · '+relicBanner[key].tag,3.2);showRelicBanner(key);
+ tell('RELÍQUIA '+relics.size+'/4 · '+[relicBanner[key].tag,relicBanner[key].detail].filter(Boolean).join('\n'),3.2);showRelicBanner(key);
  sound(523,.3,'triangle');sound(784,.4,'triangle');sound(1046,.6,'sine');
  fx.push({x:cam.x,y:1,z:cam.z,t:.8,life:.8,r:2.4,color:relicInfo[key].color,ring:true});
  fx.push({x,y:1.6,z,t:.6,life:.6,r:1.2,color:relicInfo[key].color});
