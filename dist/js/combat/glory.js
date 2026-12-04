@@ -1,5 +1,5 @@
 'use strict';
-// Glory kills (1.12.0): cobra com pouca vida pode ficar atordoada (pisca laranja, losango em cima da cabeça).
+// Glory kills (1.13.0): cobra com pouca vida pode ficar atordoada (pisca laranja, losango em cima da cabeça).
 // Com a faca (V, M4 ou botão de toque) perto dela, o jogador dá uma investida até a cobra e executa:
 // fica invulnerável durante a animação, ganha vida e munição, e no fim empurra as cobras em volta.
 // Ganchos no jogo: tryStagger em damage(), staggerThink em chase(), droop em parts(), staggerLook em snake(),

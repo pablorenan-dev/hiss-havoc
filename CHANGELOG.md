@@ -9,7 +9,7 @@ O jogo segue [versionamento semântico](https://semver.org/lang/pt-BR/): `MAIOR.
 
 A versão aparece no menu inicial e fica em `GAME_VERSION`, no `dist/js/core/base.js` (até a 1.9.3 ficava no topo do `dist/game.js`).
 
-## [1.12.0] - 2026-12-04
+## [1.13.0] - 2026-12-04
 
 ### Glory kills
 - **Atordoamento:** quando um acerto (de qualquer arma) deixa a cobra com 30% de vida ou menos, ela tem 55% de chance de ficar atordoada por 5 s (só um sorteio por cobra). Atordoada, ela para de andar e de morder, balança a cabeça meio caída, pisca laranja e branco e ganha um losango girando em cima da cabeça. Não vale pra Naja, o Conde, a Condessa, cobras em névoa nem Creeper com o pavio aceso.
