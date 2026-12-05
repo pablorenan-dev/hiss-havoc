@@ -139,7 +139,7 @@ if(len>.01&&rayBlock(src,[dx/len,0,dz/len])>len){venom.push({src,x:cam.x,z:cam.z
 }}
 if(e.type===redId&&!e.rage&&e.hp<e.maxHp*redRage)enrage(e);
 if(dist<1.2&&canBite(e)&&attackLine()){const before=hp;wound(e.rage?'Mordida em fúria':e.type===vampId?'Mordida vampira':'Mordida',e.rage?44:e.type===vampId?30:32);if(e.type===vampId&&hp<before)vampDrain(e);return}
- const speed=breeds[e.type].speed*(e.rage?1.75:1)*(e.slow>0?.48:1)*snakePace(round)*(bloodMoon?1.14:1);
+ const speed=breeds[e.type].speed*(e.rage?1.75:1)*(e.slow>0?.48:1)*snakePace(round)*(bloodMoon?1.14:1)*(e.pace||1);
  const ox=e.x,oz=e.z;
  slither(e,cam.x,cam.z,speed,dt);
  if(e.type===redId)scorch(e,Math.hypot(e.x-ox,e.z-oz));

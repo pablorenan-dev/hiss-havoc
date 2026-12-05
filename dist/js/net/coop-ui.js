@@ -98,7 +98,7 @@ function coopHudUpdate(){
  if(coopDead){const m=coopFind(coopSpectate);$('coopWatch').textContent=m?'Assistindo '+m.name:'Todo mundo caiu…'}
 }
 function installCoopUI(){
- coopInjectUI();
+ coopInjectUI();installCoopLobbyUI();
  // Voltar pro menu sai da sala. Recomeçar depois do fim é coisa do host.
  coopWrap('setMode',orig=>function(m){const r=orig.apply(this,arguments);if(m==='intro'&&coop&&coop.started){try{localStorage.removeItem('hissCoopLast')}catch{}coopLeave();document.body.classList.remove('coop','coop-dead')}if(m==='intro')$('coopBtn').hidden=false;else $('coopBtn').hidden=true;return r});
  coopWrap('start',orig=>function(){
@@ -107,5 +107,5 @@ function installCoopUI(){
  });
 }
 // Liga tudo: os ganchos do jogo agora, a tela de sala quando a interface monta o menu.
-installCoop();installCoopWorld();installCoopRules();installCoopExtras();
+installCoop();installCoopWorld();installCoopRules();installCoopExtras();installCoopLobby();installCoopCombat();
 coopWrap('initUI',orig=>function(){const r=orig.apply(this,arguments);installCoopUI();return r});

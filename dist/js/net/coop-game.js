@@ -14,7 +14,7 @@ function coopWrap(name,fn){const orig=window[name];if(typeof orig!=='function')t
 // ---------- Início, quedas e fim ----------
 function coopStartMatch(){
  if(coop?.role!=='host')return;
- coop.started=true;coop.reserved={};coopBroadcast({t:'start',players:coopRoster(),c:clock});
+ coop.started=true;coop.reserved={};coopBroadcast({t:'start',players:coopRoster(),c:clock,cfg:coop.cfg});
  coopBeginLocal();start();coopPlaceSpawn();
 }
 function coopBeginLocal(){

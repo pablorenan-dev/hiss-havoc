@@ -83,3 +83,26 @@ body.coop-downed #use,body.coop-dead #use{display:none!important}
 #coopReconnect span{font-size:16px}
 body.coop-reconnecting #coopReconnect{display:flex}
 @keyframes coopPulse{50%{opacity:.45}}
+/* 1.22.0: escolhas da sala (cor, dificuldade, PvP) e etiqueta da partida */
+#coopOpts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 10px}
+.coop-opt.wide{grid-column:1/-1}
+.coop-opt{background:#17141f;padding:8px 12px 6px}
+.coop-opt small{display:block;font-size:11px;color:#a59fb6;margin-bottom:4px}
+.coop-opt .coop-hint{margin:6px 0 2px!important;font-size:11px!important;color:#bdb6cc!important}
+.coop-swatches{display:flex;flex-wrap:wrap;gap:4px}
+#coopPanel .coop-swatch{width:24px;height:24px;padding:0;margin:3px;background:var(--c)!important;box-shadow:0 0 0 3px #07060b}
+#coopPanel .coop-swatch.on{box-shadow:0 0 0 3px #07060b,0 0 0 6px #fff}
+#coopPanel .coop-swatch:disabled{opacity:.25;background:repeating-linear-gradient(45deg,var(--c) 0 4px,#07060b 4px 7px)!important}
+.coop-diffs{display:flex;flex-wrap:wrap}
+#coopPanel .coop-diff{font-size:13px;padding:7px 10px 9px;margin:3px}
+#coopPanel .coop-diff.on{color:#07060b;background:#c5ff75}
+#coopPanel .coop-diff.d0.on{background:#7dff8a}#coopPanel .coop-diff.d2.on{background:#ffd166}#coopPanel .coop-diff.d3.on{background:#ff8a4c}#coopPanel .coop-diff.d4.on{background:#ff4a5a;color:#fff}
+#coopPanel .coop-diff:disabled,#coopPanel #coopPvp:disabled{opacity:1;cursor:default}
+#coopPanel .coop-diff:disabled:not(.on){opacity:.4}
+#coopPanel #coopPvp{font-size:14px;padding:8px 12px 10px}
+#coopPanel #coopPvp.on{background:#8a1424;color:#ffe1e4}
+#coopTag{position:absolute;left:max(12px,2vw);top:70px;z-index:2;display:none;font-family:"Vibora Pixel",monospace!important;font-size:11px;padding:3px 7px 4px;background:#0f0d16cc;color:#c5ff75;pointer-events:none}
+body.coop #arena.livearena #coopTag{display:block}
+#coopTag.d0{color:#7dff8a}#coopTag.d2{color:#ffd166}#coopTag.d3{color:#ff8a4c}#coopTag.d4{color:#ff4a5a}
+@media(max-width:620px){#coopTag{top:58px}#coopOpts{grid-template-columns:1fr}}
+@media(max-height:510px){.coop-opt{padding:5px 8px 4px}.coop-opt .coop-hint{display:none}#coopPanel .coop-swatch{width:22px;height:22px}#coopPanel .coop-diff{font-size:11px;padding:5px 7px 6px}}

@@ -9,6 +9,21 @@ O jogo segue [versionamento semântico](https://semver.org/lang/pt-BR/): `MAIOR.
 
 A versão aparece no menu inicial e fica em `GAME_VERSION`, no `dist/js/core/base.js` (até a 1.9.3 ficava no topo do `dist/game.js`).
 
+## [1.22.0] - 2026-12-05
+
+### Co-op: sala com dificuldade, cor e PvP; mais difícil em grupo; pulo e tiro no boneco
+- **Sala do co-op:** cada jogador escolhe a **cor do boneco** (8 cores, sem repetir a de outro). O host escolhe a **dificuldade** (Barbada, Normal, Difícil, Extremo, Impossível) e liga ou desliga o **PvP**. A escolha aparece pra todo mundo na sala e num selo no canto da tela durante a partida, e fica guardada pra próxima sala.
+  - Barbada: cobras com 60% da vida, 30% menos cobras, mais lentas, mordida dói 40% menos.
+  - Difícil: +35% de vida, +25% de cobras, mordida +25%. Extremo: +80% de vida, +50% de cobras, mais rápidas, dano ×1,5. Impossível: vida ×2,5, quase o dobro de cobras, bem mais rápidas, dano ×2.
+- **Bem mais difícil em grupo** (por cima da dificuldade): com 2 jogadores ×1,9 de cobras por onda e ×1,45 de vida; com 3, ×2,8 e ×1,65; com 4, ×3,7 e ×1,85. Mais cobras vivas ao mesmo tempo (+40% por jogador) e um pouco mais rápidas. Cada Naja Rainha ganha +20% de vida por jogador a mais.
+- **PvP (quando ligado):** tiros, projéteis (raygun, besta, Ceifadora), Bafo de Dragão, granadas e faca acertam os outros jogadores; tiro na cabeça dói mais e o colete reduz. Quem derruba um amigo ganha +100. Caído não leva dano.
+- **Cair no chão:** perde a arma que estava na mão e fica só com a pistola inicial (não dá pra trocar de arma nem pegar a da caixa até levantar). As outras armas continuam guardadas.
+- **Derrubado ou morto perde todas as bebidas** (perks), como no CoD: vida máxima volta pra 100, cargas de spray e granadas extras somem.
+- **Tiros dos amigos com som:** cada tiro de outro jogador toca o som da arma dele, mais baixo de longe, abafado atrás de parede, do lado certo (esquerda/direita) e mais fechado quando está atrás de ti.
+- **Boneco em 3ª pessoa:** animação de **pulo** (encolhe os joelhos subindo, estica caindo e amortece no chão) e de **tiro** (a arma sobe com o coice, os braços e o tronco recuam, clarão maior e cápsulas pulando pro lado).
+- **Correção:** quem não era o host não via os órgãos e pedaços das glory kills (só o sangue). Agora todo mundo vê os mesmos órgãos, pedaços de cabeça e metades que ficam no chão.
+- Singleplayer: as 6 simulações do `tools/compare-versions.js` iguais à 1.20.1.
+
 ## [1.20.1] - 2026-12-05
 
 ### Co-op: correções da revisão do multiplayer

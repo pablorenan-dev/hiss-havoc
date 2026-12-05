@@ -5,8 +5,13 @@ const COOP_BLEED=30,COOP_REVIVE_TIME=3,COOP_REVIVE_RANGE=1.9,COOP_REVIVE_POINTS=
 let coopDowned=false,coopBleed=0,coopDowns=0,coopRevives=0,coopReviving=null,coopReviveT=0,coopExtraSpawnT=0;
 let coopBossOwed=0,coopBossSummon=null,coopBossRetry=0;
 const coopCount=()=>coop?Math.max(1,coop.players.length):1;
-// Quanto a partida cresce com cada jogador a mais (2 = ×1,5 de cobras na onda).
-const coopScale=()=>{const n=coopCount()-1;return {wave:1+.5*n,cap:1+.25*n,health:1+.1*n,boss:1+.15*n,drops:1/(1+.3*n),maxDrops:Math.max(2,maxDropsPerRound-n)}};
+// Quanto a partida cresce com cada jogador a mais, vezes a dificuldade escolhida na sala (coop-lobby.js).
+// 1.22.0: bem mais difícil em grupo. Com 2 jogadores: ×1,9 de cobras na onda e ×1,45 de vida; com 4: ×3,7 e ×1,85.
+const coopScale=()=>{
+ const n=coopCount()-1,d=typeof coopDiff==='function'?coopDiff():{health:1,wave:1,pace:1};
+ return {wave:(1+.9*n)*d.wave,cap:1+.4*n,health:(n?1.25+.2*n:1)*d.health,boss:(1+.2*n)*d.health,pace:(1+.03*n)*d.pace,
+   drops:1/(1+.3*n),maxDrops:Math.max(2,maxDropsPerRound-n)};
+};
 
 // ---------- Derrubado ----------
 function coopMateUp(){return coop.players.some(p=>p.slot!==coop.slot&&!p.dead&&!p.downed)}
@@ -128,12 +133,12 @@ function installCoopRules(){
  // Escala com o número de jogadores (só o host simula).
  coopWrap('beginRound',orig=>function(){
    const r=orig.apply(this,arguments);
-   if(coopIsHost()&&coopCount()>1)spawnLeft=Math.round(spawnLeft*coopScale().wave);
+   if(coopIsHost())spawnLeft=Math.max(1,Math.round(spawnLeft*coopScale().wave));
    return r;
  });
  coopWrap('spawn',orig=>function(){
    const n=mobs.length,ok=orig.apply(this,arguments);
-   if(ok&&coopIsHost()&&mobs.length>n){const e=mobs[mobs.length-1],k=coopScale().health;e.hp=Math.round(e.hp*k*2)/2;e.maxHp=Math.round(e.maxHp*k*2)/2}
+   if(ok&&coopIsHost()&&mobs.length>n){const e=mobs[mobs.length-1],sc=coopScale(),k=sc.health;e.hp=Math.max(.5,Math.round(e.hp*k*2)/2);e.maxHp=Math.max(.5,Math.round(e.maxHp*k*2)/2);if(sc.pace!==1)e.pace=sc.pace}
    return ok;
  });
  // Uma Naja Rainha por jogador: a primeira nasce perto do host, as outras perto de cada amigo vivo.
@@ -152,9 +157,9 @@ function installCoopRules(){
      for(let i=1;i<bosses.length;i++)for(let j=0;j<i;j++)if(Math.hypot(bosses[i].x-bosses[j].x,bosses[i].z-bosses[j].z)<3){
        for(let a=0;a<8;a++){const x=bosses[j].x+Math.sin(a*.785)*4,z=bosses[j].z+Math.cos(a*.785)*4;if(!blocked(x,z,1)){bosses[i].x=x;bosses[i].z=z;break}}
      }
-     for(const e of mobs)if(e.boss&&!before.has(e)){const k=coopScale().boss;e.hp*=k;e.maxHp*=k}
      tell(coopCount()+' NAJAS RAINHAS DESPERTARAM',3.2);
    }
+   if(ok&&coopIsHost())for(const e of mobs)if(e.boss&&!before.has(e)){const k=coopScale().boss;e.hp*=k;e.maxHp*=k}
    return ok;
  });
  // Menos power-ups: chance menor por abate e teto menor por onda a cada jogador a mais.
@@ -168,7 +173,7 @@ function installCoopRules(){
 // O jogo limita as cobras vivas ao mesmo tempo; com mais jogadores o host solta algumas a mais além do limite.
 function coopExtraSpawns(dt){
  if(!spawnLeft||coopCount()<2||freezeTime>0||bossPending>0)return;
- const base=redWave?6:aliveCap(round)+(bloodMoon?4:0),cap=Math.min(base+10,Math.round(base*coopScale().cap));
+ const base=redWave?6:aliveCap(round)+(bloodMoon?4:0),cap=Math.min(base+16,Math.round(base*coopScale().cap));
  if(mobs.length<base||mobs.length>=cap)return;
  coopExtraSpawnT-=dt;
  if(coopExtraSpawnT>0)return;

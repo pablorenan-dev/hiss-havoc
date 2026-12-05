@@ -49,19 +49,26 @@ function coopDrawAvatar(p){
  const brew=!down&&p.dk>=0?brews[p.dk]:null,dt=brew?p.dt||0:0;
  const lift=brew?easeMotion(dt/.5)*(1-easeMotion((dt-1.6)/.4)):0,gulp=brew?easeMotion((dt-.45)/.25)*(1-easeMotion((dt-1.5)/.25)):0;
  const swing=Math.sin(p.walk)*.62*Math.min(1,(p.speed||0)/2.5)*(down?.25:1);
- const hip=crouch?.62:1.02,legLen=crouch?.6:1.02,kick=kickT>=0?1.55*Math.sin(Math.PI*Math.min(1,kickT*1.25)):0,lean=kick*.12+slide*.45;
- // Pernas: coxa, joelheira e bota. No chute a perna direita sobe esticada.
+ // 1.22.0: pulo (no ar encolhe os joelhos subindo e estica caindo; na queda amortece) e recuo do tiro.
+ const air=!down&&!crouch?clamp((p.air||0)/.35,0,1):0,rising=(p.vy||0)>.5?1:.55,tuck=air*rising;
+ const landK=!down&&p.land>0?Math.sin(Math.PI*(1-p.land/.22)):0;
+ const rc=down?0:clamp(p.recoil||0,0,1),rcStr=clamp((recoilByWeapon[p.weapon]||.06)/.14,.4,1.6);
+ const hip=(crouch?.62:1.02)-landK*.14,legLen=crouch?.6:1.02,kick=kickT>=0?1.55*Math.sin(Math.PI*Math.min(1,kickT*1.25)):0,lean=kick*.12+slide*.45+rc*.06*rcStr;
+ // Pernas: coxa, joelheira e bota (a canela gira no joelho). No chute a perna direita sobe esticada.
+ const thighLen=legLen*.5;
  for(const side of [-1,1]){
-   const angle=side*swing*(kick&&side>0?0:1)+(crouch?.9:0)+(side>0?kick:-kick*.15);
+   const angle=side*swing*(kick&&side>0?0:1)*(1-air*.7)+(crouch?.9:0)+(side>0?kick:-kick*.15)+tuck*(side>0?1:.6)+air*(1-rising)*(side>0?.25:-.15)+landK*.35;
+   const knee=-(tuck*(side>0?1.7:1.3)+landK*.75);
    const tr=limb(side*.13,hip,0,angle);
    coopPart(tr,0,-legLen*.27,0,.19,legLen*.54,.21,pants);
-   coopPart(tr,0,-legLen*.72,0,.17,legLen*.44,.19,pantsDark);
-   coopPart(tr,0,-legLen*.5,.1,.15,.12,.04,'4a4652');
-   coopPart(tr,0,-legLen+.06,.06,.19,.12,.32,boots);
-   coopPart(tr,0,-legLen+.005,.06,.2,.03,.33,'0f0d12');
+   const shin=limb(side*.13,hip-thighLen*Math.cos(angle),thighLen*Math.sin(angle),angle+knee);
+   coopPart(shin,0,-legLen*.22,0,.17,legLen*.44,.19,pantsDark);
+   coopPart(shin,0,0,.1,.15,.12,.04,'4a4652');
+   coopPart(shin,0,-thighLen+.06,.06,.19,.12,.32,boots);
+   coopPart(shin,0,-thighLen+.005,.06,.2,.03,.33,'0f0d12');
  }
  // Tronco: jaqueta, zíper, cinto com bolsas, ombreiras, mochila.
- const bend=(crouch?.25:0)-lean;
+ const bend=(crouch?.25:0)-lean+air*.08;
  const body=limb(0,hip,0,bend);
  coopPart(body,0,.36,0,.52,.72,.29,jacket);
  coopPart(body,0,.36,.15,.04,.66,.01,dark);
@@ -84,7 +91,7 @@ function coopDrawAvatar(p){
  coopPart(head,0,.3,.17,.31,.03,.11,dark);
  coopPart(head,0,.27,-.13,.29,.1,.06,'3a2a22');
  // Braços seguem a mira. Na facada o braço direito sobe e desce com a lâmina, e a arma some.
- const aim=p.dead?0:clamp(p.pitch,-1.1,1.1),sh=hip+.62;
+ const aim=(p.dead?0:clamp(p.pitch,-1.1,1.1))+rc*.32*rcStr,sh=hip+.62,pull=rc*.08*rcStr;
  const g=p.weapon!==undefined?coopGunGeom(p.weapon,!!p.packed):null,knifing=knifeT>=0;
  const reach=g&&g.ok?g.fore:.3;
  const stab=knifing?(knifeT<.3?1.5*knifeT/.3:1.5-2.2*easeMotion((knifeT-.3)/.4)):0;
@@ -93,7 +100,7 @@ function coopDrawAvatar(p){
    // As duas mãos vão pra arma: a direita na empunhadura, a esquerda na frente (mais longe nas armas compridas).
    const k=(knifing||brew)&&!right?.15:1,extra=right?0:reach*k,length=.5+extra;
    const turn=brew?(right?-.75*lift:.05):knifing&&right?0:(right?-1:1)*Math.asin(clamp((.31-.1)/length,0,.9))*(right||!knifing?1:.3);
-   const tr=limb(side*.31,sh-lean*.3,0,arm-(right?0:.06),turn);
+   const tr=limb(side*.31,sh-lean*.3,brew||knifing?0:-pull,arm-(right?0:.06),turn);
    coopPart(tr,0,-.02,.12,.13,.13,.26,jacket);
    coopPart(tr,0,-.02,.3+extra*.5,.11,.11,.16+extra,jacket);
    coopPart(tr,0,-.02,.42+extra,.105,.105,.08,'2a2530');
@@ -118,14 +125,38 @@ function coopDrawAvatar(p){
    coopPart(tr,0,-.02,.86,.015,.025,.08,'eef2f6',1.15);
    return;
  }
- const gun=limb(.1,sh-.06-lean*.3,0,aim);
+ const gun=limb(.1,sh-.06-lean*.3,-pull,aim);
  if(g&&g.ok)coopDrawGun((x,y,z)=>gun(x,y,z+.44),g);
  else coopPart(gun,0,0,.7,.08,.1,.4,'2a2a30');
- if(p.flash>0){const tip=gun(0,.02,.44+(g&&g.ok?g.tip:.4)+.06);blob(tip[0],tip[1],tip[2],.13,.13,.13,p.weapon===5?'9dffb8':'ffd27a',6,3)}
+ // Cápsula saindo pela direita a cada tiro (menos raygun, besta, lança-chamas e Ceifadora).
+ if(p.casings>0){
+   if(![5,9,10,11].includes(p.weapon)){const at=gun(.06,.06,.44+.12),r=gun(1,0,.44),o=gun(0,0,.44),sx=r[0]-o[0],sz=r[2]-o[2];
+     coopCasings.push({x:at[0],y:at[1],z:at[2],vx:sx*2.2+(Math.random()-.5),vy:2.2+Math.random(),vz:sz*2.2+(Math.random()-.5),t:0,shell:p.weapon===2||p.weapon===7});
+     if(coopCasings.length>60)coopCasings.shift()}
+   p.casings=0;
+ }
+ if(p.flash>0){
+   const k=p.flash/.09,tip=gun(0,.02,.44+(g&&g.ok?g.tip:.4)+.06),far=gun(0,.02,.44+(g&&g.ok?g.tip:.4)+.22),col=p.weapon===5?'9dffb8':p.weapon===10?'ff9a3c':'ffd27a';
+   blob(tip[0],tip[1],tip[2],.15*k+.05,.15*k+.05,.15*k+.05,col,6,3);
+   blob(far[0],far[1],far[2],.08*k,.08*k,.08*k,'fff4cf',6,3);
+ }
 }
 function coopShade(hex,k){const n=parseInt(hex,16),f=v=>Math.round(clamp(v*k,0,255)).toString(16).padStart(2,'0');return f(n>>16&255)+f(n>>8&255)+f(n&255)}
 function coopVisiblePlayers(){return coop.players.filter(p=>p.slot!==coop.slot&&p.seen&&!p.dead&&!(coopDead&&p.slot===coopSpectate))}
-function coopDrawAvatars(){for(const p of coopVisiblePlayers()){if(coords([p.x,p.jump+1,p.z])[2]<-2)continue;coopDrawAvatar(p)}}
+function coopDrawAvatars(){
+ for(const p of coopVisiblePlayers()){if(coords([p.x,p.jump+1,p.z])[2]<-2)continue;coopDrawAvatar(p)}
+ for(const c of coopCasings)blob(c.x,c.y,c.z,c.shell?.035:.022,c.shell?.035:.022,c.shell?.06:.04,c.shell?'c8323a':'d9b25a',5,2);
+}
+// Cápsulas dos tiros dos amigos: caem, quicam no chão e somem.
+let coopCasings=[];
+function coopUpdateCasings(dt){
+ for(const c of coopCasings){
+   c.t+=dt;c.vy-=12*dt;c.x+=c.vx*dt;c.y+=c.vy*dt;c.z+=c.vz*dt;
+   const floor=floorHeight(c.x,c.z)+.02;
+   if(c.y<floor){c.y=floor;c.vy=Math.abs(c.vy)>1?-c.vy*.35:0;c.vx*=.5;c.vz*=.5}
+ }
+ coopCasings=coopCasings.filter(c=>c.t<1.4);
+}
 // Nome e vida em cima da cabeça. Some atrás de paredes.
 function coopDrawNames(){
  for(const p of coopVisiblePlayers()){
