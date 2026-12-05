@@ -92,7 +92,7 @@ function fixtureOffer(site){
    status:district.open===1?'Aberto':district.opening?'Abrindo…':''};
  if(fixture==='trap')return {name:'Grade elétrica',cost:600,desc:'Eletrifica os dois acessos por 14 s.',
    status:district.trap>0?Math.ceil(district.trap)+' s':district.open<1?'Abra o portão':''};
- return {name:'Torreta',cost:1250,desc:'Ativa a torreta do segundo andar por 22 s. Dispara nas cobras que estiverem à vista.',
+ return {name:'Torreta',cost:1250,desc:'Ativa a torreta do segundo andar por 22 s. Dispara nas cobras que estiverem à vista (não afeta a Naja Rainha).',
    status:district.turret>0?Math.ceil(district.turret)+' s':district.open<1?'Abra o portão':''};
 }
 function activateFixture(site){
@@ -145,7 +145,8 @@ function updateDistricts(dt){
        const spot=district.turretStation,origin=[spot.x,spot.level+1.47,spot.z];
        let best=18,target=null;
        for(const enemy of mobs){
-         if(spawnProgress(enemy)<1)continue;
+         // A Naja Rainha (chefe) é imune à torreta: nem vira alvo nem toma dano.
+         if(enemy.boss||spawnProgress(enemy)<1)continue;
          const head=parts(enemy).h;
          const dir=head.map((value,i)=>value-origin[i]),range=Math.hypot(...dir);
          if(range>=best||range<.01||rayBlock(origin,dir.map(value=>value/range))<range-.02)continue;
