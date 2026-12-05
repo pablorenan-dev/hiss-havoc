@@ -21,8 +21,9 @@ A versão aparece no menu inicial e fica em `GAME_VERSION`, no `dist/js/core/bas
   - Só persegue cobras que estão **bem à frente da serra** (até ~66° pra cada lado, antes ~81°), então não faz mais curva fechada atrás de cobra do lado.
   - Alcance da perseguição: **17 → 13 m** (melhorada: 22 → 16 m).
   - Curva mais lenta: **8 → 5,5** (melhorada: 11 → 7). Agora precisa mirar de verdade.
-- **Pack-a-Punch não duplica mais as serras (`weapons/fire.js`):** melhorada solta **1 serra por tiro** (antes 2). Continua com serra maior, mais dano, tiro mais rápido e 5 ricochetes. Com Double Bullets são 2 serras.
-- **Resultado medido** (10 cobras agrupadas na frente, 4,5 s atirando): dano em grupo **cai ~35–45% na versão normal** e **~75% na melhorada** em relação à 1.14.2. Melhorada continua batendo bem mais que a normal.
+- **Quica menos:** ricochetes nas paredes **2 → 1** (melhorada: **5 → 3**).
+- **Pack-a-Punch não duplica mais as serras (`weapons/fire.js`):** melhorada solta **1 serra por tiro** (antes 2). Continua com serra maior, mais dano, tiro mais rápido e 3 ricochetes. Com Double Bullets são 2 serras.
+- **Resultado medido** (10 cobras agrupadas na frente, 4,5 s atirando): dano em grupo **cai ~40–50% na versão normal** e **~80% na melhorada** em relação à 1.14.2. Melhorada continua batendo bem mais que a normal.
 - Os números da Ceifadora agora ficam todos no objeto dela em `guns.js` (`rehit`, `packedMul`, `seek`, `turn`, `seekCone`, `bounces`...), pra ajustar fácil depois.
 
 ## [1.14.2] - 2026-12-05
