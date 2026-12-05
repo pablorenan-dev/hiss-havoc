@@ -582,7 +582,7 @@ function goreBurn(e){
 }
 function burningLook(e,b){return {...b,body:mixHex(b.body,'d4561e',.38+.18*Math.sin(clock*13+e.phase)),belly:mixHex(b.belly,'ffb347',.3)}}
 function igniteNeighbors(c){
- for(const e of mobs){if(e.boss||spawnProgress(e)<1)continue;if(Math.hypot(e.x-c.x,e.z-c.z)<2.4){e.burn=Math.max(e.burn||0,2);e.burnDps=Math.max(e.burnDps||0,c.burnDps||1.6);e.burnBlue||=c.blue}}
+ for(const e of mobs){if(e.boss||e.type===redId||spawnProgress(e)<1)continue;if(Math.hypot(e.x-c.x,e.z-c.z)<2.4){e.burn=Math.max(e.burn||0,2);e.burnDps=Math.max(e.burnDps||0,c.burnDps||1.6);e.burnBlue||=c.blue}}
 }
 function goreLights(active){
  let n=0;

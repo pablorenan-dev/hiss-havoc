@@ -59,6 +59,7 @@ function flameMuzzle(){
  const lift=aimed?-.12:-.24,side=aimed?.02:.2;
  return {forward,origin:[cam.x+forward[0]*1.05+right[0]*side,cam.y+forward[1]*1.05+lift,cam.z+forward[2]*1.05+right[2]*side]};
 }
+function flameEnrage(e){if(!e.rage)enrage(e)}
 function fireFlame(o){
  const range=packed?11:8,cone=packed?.915:.93;
  const {forward,origin}=flameMuzzle();
@@ -81,6 +82,8 @@ function fireFlame(o){
      best=t;break;
    }
    if(!best)continue;
+   // Cobra vermelha é cobra de fogo: o lança-chamas não queima, só deixa ela em fúria.
+   if(enemy.type===redId){flameEnrage(enemy);continue}
    burned++;
    const amount=guns[flameId].damage*(packed?1.6:1)*(perks.has(4)?1.5:1);
    enemy.burnDps=Math.max(enemy.burnDps||0,(1.2+.25*round)*healthScale(round)*(packed?1.6:1));enemy.burnBlue=packed;
