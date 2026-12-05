@@ -9,6 +9,15 @@ O jogo segue [versionamento semântico](https://semver.org/lang/pt-BR/): `MAIOR.
 
 A versão aparece no menu inicial e fica em `GAME_VERSION`, no `dist/js/core/base.js` (até a 1.9.3 ficava no topo do `dist/game.js`).
 
+## [1.19.0] - 2026-12-05
+
+### Co-op: bonecos novos, armas de verdade, faca e chute visíveis
+- **Boneco dos amigos mais alto** (uns 2 m, com os olhos na altura da câmera) e mais caprichado: joelheiras, botas com sola, jaqueta com zíper e bolso, cinto com bolsas, ombreiras, mochila com alças, pescoço, rosto com olhos e boné com aba. A cabeça acompanha a mira.
+- **Cada arma com o próprio modelo:** o boneco segura o mesmo modelo da primeira pessoa (pistola, revólver, submetralhadora, boomstick, carabina, sniper, Raygun, pump, metralhadora leve, besta, Bafo de Dragão e Ceifadora), na versão roxa quando tem Pack-a-Punch. Mão direita na empunhadura e mão esquerda na frente, mais longe nas armas compridas.
+- **Faca e chute aparecem pros outros:** na facada o braço sobe com a lâmina e desce; no chute a perna sobe e o corpo inclina pra trás.
+- **Chute empurra o amigo:** se um amigo está no cone do chute (até 2,6 m), ele é empurrado uns 2 m e dá um pulinho, sem perder vida. Aparece "Fulano te chutou".
+- Singleplayer: as 6 simulações do `tools/compare-versions.js` iguais à 1.18.0.
+
 ## [1.18.0] - 2026-12-05
 
 ### Co-op etapa 4: reconexão, entrar no meio, glory kill em grupo, Castelo em co-op e retransmissão
