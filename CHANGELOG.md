@@ -18,7 +18,7 @@ A versão aparece no menu inicial e fica em `GAME_VERSION`, no `dist/js/core/bas
   - Bônus do Pack-a-Punch por serra: **2,2x → 2,0x**.
   - A mesma serra só corta a mesma cobra de novo depois de **0,5 s** (antes 0,4 s).
 - **Perseguição (autoaim) mais fraca (`fx/gore.js` `sawSeek`):**
-  - Só persegue cobras que estão **bem à frente da serra** (cone de ~66°, antes ~171°), então não faz mais curva fechada atrás de cobra do lado.
+  - Só persegue cobras que estão **bem à frente da serra** (até ~66° pra cada lado, antes ~81°), então não faz mais curva fechada atrás de cobra do lado.
   - Alcance da perseguição: **17 → 13 m** (melhorada: 22 → 16 m).
   - Curva mais lenta: **8 → 5,5** (melhorada: 11 → 7). Agora precisa mirar de verdade.
 - **Pack-a-Punch não duplica mais as serras (`weapons/fire.js`):** melhorada solta **1 serra por tiro** (antes 2). Continua com serra maior, mais dano, tiro mais rápido e 5 ricochetes. Com Double Bullets são 2 serras.
