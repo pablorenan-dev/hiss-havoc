@@ -4,6 +4,8 @@
 // Só o host fala com todo mundo: os clientes mandam pra ele e ele repassa. O PeerJS só carrega quando o Co-op abre.
 const COOP_MAX=4,COOP_PREFIX='hisshavoc-v1-',COOP_LETTERS='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const COOP_COLORS=['5ad1ff','ffb347','c48cff','7dff8a'];
+// 1.22.0: cada um escolhe a cor do boneco na sala (sem repetir). As 4 primeiras são as cores padrão das vagas.
+const COOP_PALETTE=['5ad1ff','ffb347','c48cff','7dff8a','ff5d73','ffe14d','ff8ad8','e8e8e8'];
 let coop=null;
 function coopLoadLib(){
  if(window.Peer)return Promise.resolve();
@@ -44,7 +46,7 @@ async function coopHost(name){
    let tries=0;
    const attempt=()=>{
      const code=coopNewCode(),peer=new Peer(COOP_PREFIX+code,coopPeerOptions());
-     peer.on('open',()=>{coop={role:'host',code,peer,slot:0,conns:new Map(),players:[coopPlayer(0,name)],started:false};coopLobbyChanged();ok(code)});
+     peer.on('open',()=>{const me=coopPlayer(0,name);me.color=coopPickColor(coopSavedColor(),0,[]);coop={role:'host',code,peer,slot:0,conns:new Map(),players:[me],started:false,cfg:coopSavedCfg()};coopLobbyChanged();ok(code)});
      peer.on('error',err=>{
        if(err.type==='unavailable-id'&&++tries<5){peer.destroy();attempt();return}
        if(!coop||coop.peer!==peer){peer.destroy();fail(new Error(coopErrorText(err)));return}
@@ -72,9 +74,10 @@ function coopAccept(conn){
    if(slot<0){conn.send({t:'refuse',why:'A sala está cheia (4 jogadores).'});setTimeout(()=>conn.close(),300);return}
    conn.slot=slot;conn.token=token;coop.conns.set(slot,conn);
    const p=coopPlayer(slot,conn.metadata?.name);p.heard=performance.now();
+   p.color=coopPickColor(conn.metadata?.color,slot,coop.players);
    coop.players.push(p);coop.players.sort((a,b)=>a.slot-b.slot);
-   conn.send({t:'welcome',slot,code:coop.code,players:coopRoster()});
-   coopBroadcast({t:'lobby',players:coopRoster()},slot);coopLobbyChanged();
+   conn.send({t:'welcome',slot,code:coop.code,players:coopRoster(),cfg:coop.cfg});
+   coopBroadcast(coopLobbyMsg(),slot);coopLobbyChanged();
    if(coop.started&&(mode==='live'||mode==='paused')){
      coopResumeFor(conn,back&&back.slot===slot?back:null);
      tell(p.name+(back?' voltou pra partida':' entrou na partida'),2.4);
@@ -92,7 +95,7 @@ function coopDropSlot(slot,quiet=false){
  if(p&&conn?.token&&coop.started)(coop.reserved??={})[conn.token]={token:conn.token,slot,name:p.name,at:Date.now(),points:p.points||0,kills:p.kills||0,downs:p.downs||0,revives:p.revives||0};
  if(quiet)return;
  if(p)tell(p.name+' saiu da partida',2.4);
- coopBroadcast({t:'left',slot,players:coopRoster()});coopLobbyChanged();
+ coopBroadcast({t:'left',slot,players:coopRoster(),cfg:coop.cfg});coopLobbyChanged();
  if(coop.started)coopCheckWipe();
 }
 // Entra na sala do código. Resolve quando o host aceita.
@@ -114,13 +117,13 @@ async function coopJoin(code,name,rejoin=false){
    const finish=(err)=>{if(done)return;done=true;clearTimeout(timer);if(err){peer.destroy();if(coop&&coop.peer===peer&&!keep)coop=null;fail(err)}else{if(coop)coop.rejoining=false;ok()}};
    const timer=setTimeout(()=>finish(new Error('O host não respondeu. Confere o código e tenta de novo.')),rejoin?7000:15000);
    peer.on('open',()=>{
-     const conn=peer.connect(COOP_PREFIX+code,{reliable:true,serialization:'json',metadata:{name:coopCleanName(name),token:coopToken(code)}});
+     const conn=peer.connect(COOP_PREFIX+code,{reliable:true,serialization:'json',metadata:{name:coopCleanName(name),token:coopToken(code),color:coopSavedColor()}});
      if(keep){try{keep.peer.destroy()}catch{}coop=keep;coop.peer=peer;coop.conn=conn;coop.rejoining=true}
      else coop={role:'client',code,peer,conn,slot:-1,players:[],started:false};
      conn.on('data',msg=>{
        if(!coop||coop.conn!==conn||!msg||typeof msg!=='object')return;
        if(msg.t==='refuse'){finish(new Error(msg.why));return}
-       if(msg.t==='welcome'){coop.slot=msg.slot;coopSetRoster(msg.players);coopLobbyChanged();finish();return}
+       if(msg.t==='welcome'){coop.slot=msg.slot;if(msg.cfg)coop.cfg=msg.cfg;coopSetRoster(msg.players);coopLobbyChanged();finish();return}
        coopHandle(msg,0);
      });
      conn.on('close',()=>{if(!done)finish(new Error('A conexão com o host fechou.'));else if(coop&&coop.conn===conn)coopConnectionLost()});
@@ -143,10 +146,19 @@ function coopLeave(){
 }
 const coopFind=slot=>coop?.players.find(p=>p.slot===slot);
 const coopMe=()=>coop&&coopFind(coop.slot);
-function coopRoster(){return coop.players.map(p=>({slot:p.slot,name:p.name}))}
+function coopRoster(){return coop.players.map(p=>({slot:p.slot,name:p.name,color:p.color}))}
 function coopSetRoster(list){
  const old=new Map(coop.players.map(p=>[p.slot,p]));
- coop.players=list.map(r=>{const p=old.get(r.slot)||coopPlayer(r.slot,r.name);p.name=r.name;return p});
+ coop.players=list.map(r=>{const p=old.get(r.slot)||coopPlayer(r.slot,r.name);p.name=r.name;if(COOP_PALETTE.includes(r.color))p.color=r.color;return p});
+}
+// Mensagem da sala: quem está nela, cor de cada um e o que o host escolheu (dificuldade e PvP).
+function coopLobbyMsg(){return {t:'lobby',players:coopRoster(),cfg:coop.cfg}}
+function coopSavedColor(){try{const c=localStorage.getItem('hissCoopColor');return COOP_PALETTE.includes(c)?c:''}catch{return ''}}
+// A cor que o jogador quer, se ninguém estiver com ela; senão a cor padrão da vaga, ou a primeira livre.
+function coopPickColor(want,slot,others){
+ const used=new Set(others.filter(p=>p.slot!==slot).map(p=>p.color));
+ for(const c of [want,COOP_COLORS[slot],...COOP_PALETTE])if(c&&COOP_PALETTE.includes(c)&&!used.has(c))return c;
+ return COOP_COLORS[slot];
 }
 function coopSend(msg){if(coop?.role==='client'&&coop.conn.open)try{coop.conn.send(msg)}catch{}}
 function coopSendTo(slot,msg){const conn=coop?.conns?.get(slot);if(conn&&conn.open)try{conn.send(msg)}catch{}}
@@ -170,7 +182,7 @@ async function coopConnectionLost(){
 // Host: manda pra quem entrou no meio (ou voltou) tudo que precisa pra cair dentro da partida que já está rolando.
 function coopResumeFor(conn,back){
  for(const e of mobs)e.coopSent=null;
- const msg={t:'resume',players:coopRoster(),c:clock,r:round,site:typeof boxSiteIndex==='number'?boxSiteIndex:undefined,interlude:interlude>0?interlude:0};
+ const msg={t:'resume',players:coopRoster(),cfg:coop.cfg,c:clock,r:round,site:typeof boxSiteIndex==='number'?boxSiteIndex:undefined,interlude:interlude>0?interlude:0};
  if(back)Object.assign(msg,{pts:back.points,kills:back.kills,downs:back.downs,revives:back.revives});
  try{conn.send(msg)}catch{}
 }
