@@ -54,24 +54,17 @@ function city(){layer=map;
  }
  brickWall(-12.95,23.3,19.9,.6);brickWall(12.95,23.3,19.9,.6);
  brickWall(-17.45,-8.3,10.3,.6);brickWall(17.45,-8.3,10.3,.6);
- // Travessa: passagem leste-oeste entre as duas casas de cada lado, cruzando o beco do meio.
- // Cria laços menores em volta de cada casa (bom pra treinar cobra e fugir quando a rua enche).
  for(const s of [-1,1]){
    wall(s*7.4,.3,11.1,.4,1,'5a3a35','6e6a66');
    wall(s*7.4,14.7,11.1,.4,1,'5a3a35','6e6a66');
-   for(const [z,d] of [[3.075,5.95],[11.925,5.95]])wall(s*12.75,z,.4,d,1,'5a3a35','6e6a66');
-   for(const [z,d] of [[3.275,5.55],[11.725,5.55]])wall(s*2.1,z,.4,d,2.6,'4a3a34','5e5853');
-   for(const z of [6.05,8.95]){box(s*2.1,0,z,.62,2.9,.62,'4a302c');box(s*12.75,0,z,.6,1.3,.6,'4a302c')}
-   ground(s*7.4,7.5,10.5,2.9,'44413c',.016);
-   for(let x=3.2;x<12;x+=1.6)ground(s*x,7.5,.06,2.8,'3a3733',.02);
-   // Canteiros fecham as frestas entre a casa e a cerca (sem becos sem saída).
-   for(const z of [3.4,11.6]){hedge(s*2.99,z,1.38,5.4,1.1);hedge(s*12.04,z,1.02,5.4,1.1)}
-   addLight(s*7.4,2.2,7.5,'ffb870',3.6,.55);
+   wall(s*12.75,7.5,.4,14.8,1,'5a3a35','6e6a66');
+   wall(s*2.1,7.5,.4,14,2.6,'4a3a34','5e5853');
    for(let i=0;i<6;i++){box(s*(2.4+i*1.9),1,.3,.06,.9,.06,'2a2b2e');box(s*(2.4+i*1.12),1,14.7,.06,.9,.06,'2a2b2e')}
    box(s*7.4,1.82,.3,11,.06,.06,'2a2b2e');box(s*7.4,1.82,14.7,11,.06,.06,'2a2b2e');
  }
- house(-7.6,3.4,7.4,4.1,'8a6e58','6a3a37');house(7.6,3.4,7.4,4.5,'5d7468','3a5354');
- facingNorth(11.6,()=>{house(-7.6,11.6,7.4,4.4,'7a5f63','4a3a4d');house(7.6,11.6,7.4,4,'84655a','6b3c3a')});
+ house(-7.6,3.7,7.4,4.1,'8a6e58','6a3a37');house(7.6,3.7,7.4,4.5,'5d7468','3a5354');
+ facingNorth(11.3,()=>{house(-7.6,11.3,7.4,4.4,'7a5f63','4a3a4d');house(7.6,11.3,7.4,4,'84655a','6b3c3a')});
+ for(const [x,z,s] of [[-11.3,7.5,1],[-4.4,7.4,1.1],[4.6,7.6,1],[11.2,7.5,1.15]])tree(x,z,s);
  addLight(0,2.6,7.5,'ffb870',4.5,.8);
  car(-21.2,13,false,'4b5d6e');car(21.2,1,false,'6e4b4b');car(15.8,-7.25,true,'5e5a3e');
  lamp(-22.9,-4,5,-1);lamp(-22.9,8,5,-1);lamp(-22.9,19,5,-1);
