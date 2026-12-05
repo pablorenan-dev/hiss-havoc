@@ -73,6 +73,7 @@ function coopHandle(msg,from){
    case 'hit':if(host)coopRemoteHit(msg,from);break;
    case 'need':if(host&&Array.isArray(msg.ids))for(const e of mobs)if(msg.ids.includes(e.nid))e.coopSent=null;break;
    case 'fx':if(host)coopRemoteStatus(msg);break;
+   case 'rage':if(host){const e=mobs.find(x=>x.nid===msg.id);if(e&&e.type===redId&&!e.rage)enrage(e)}break;
    case 'open':if(host)coopRemoteOpen(msg);break;
    case 'grab':if(host){const d=drops.find(x=>x.nid===msg.id&&x.time>0);if(d){d.coopWho=from;collectDrop(d)}}break;
    case 'dead':if(host){const p=coopFind(from);if(p){p.dead=true;tell(p.name+' caiu!',2.2)}coopCheckWipe()}break;
@@ -371,6 +372,13 @@ function installCoop(){
  });
  coopWrap('addCorpse',orig=>function(e,impact){
    if(coopIsHost()&&e&&e.nid)coopBroadcast({t:'corpse',id:e.nid,ks:killStyle||null,imp:impact?impact.map(n=>coopR(n,100)):null});
+   return orig.apply(this,arguments);
+ });
+ // Lança-chamas na cobra vermelha: no cliente avisa o host, que é quem manda na fúria.
+ coopWrap('flameEnrage',orig=>function(e){
+   if(coopGhosting)return;
+   if(!coopIsClient()||!e||e.rage)return orig.apply(this,arguments);
+   if(e.nid)coopSend({t:'rage',id:e.nid});
    return orig.apply(this,arguments);
  });
  coopWrap('collectDrop',orig=>function(drop){

@@ -9,6 +9,13 @@ O jogo segue [versionamento semântico](https://semver.org/lang/pt-BR/): `MAIOR.
 
 A versão aparece no menu inicial e fica em `GAME_VERSION`, no `dist/js/core/base.js` (até a 1.9.3 ficava no topo do `dist/game.js`).
 
+## [1.22.3] - 2026-12-05
+
+### Lança-chamas não queima a cobra vermelha
+- A cobra vermelha é cobra de fogo: o **Bafo do Dragão não dá dano nela** e não deixa ela pegando fogo. Em vez disso, a chama coloca ela **em fúria na hora** (mais rápida, mordida mais forte, rastro de brasas mais denso), mesmo com a vida cheia.
+- O fogo que espalha dos cadáveres queimados também não acende a cobra vermelha.
+- Funciona no co-op: quando um amigo usa o lança-chamas, o host recebe o aviso e deixa a cobra em fúria pra todo mundo.
+
 ## [1.22.2] - 2026-12-05
 
 ### Co-op: servidor de retransmissão próprio (Metered)
