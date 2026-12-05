@@ -3,9 +3,10 @@
 // pra levantar, mais cobras e mais vida conforme o número de jogadores, e placar final por jogador.
 const COOP_BLEED=30,COOP_REVIVE_TIME=3,COOP_REVIVE_RANGE=1.9,COOP_REVIVE_POINTS=100;
 let coopDowned=false,coopBleed=0,coopDowns=0,coopRevives=0,coopReviving=null,coopReviveT=0,coopExtraSpawnT=0;
+let coopBossOwed=0,coopBossSummon=null,coopBossRetry=0;
 const coopCount=()=>coop?Math.max(1,coop.players.length):1;
 // Quanto a partida cresce com cada jogador a mais (2 = ×1,5 de cobras na onda).
-const coopScale=()=>{const n=coopCount()-1;return {wave:1+.5*n,cap:1+.25*n,health:1+.1*n,boss:1+.6*n}};
+const coopScale=()=>{const n=coopCount()-1;return {wave:1+.5*n,cap:1+.25*n,health:1+.1*n,boss:1+.15*n,drops:1/(1+.3*n),maxDrops:Math.max(2,maxDropsPerRound-n)}};
 
 // ---------- Derrubado ----------
 function coopMateUp(){return coop.players.some(p=>p.slot!==coop.slot&&!p.dead&&!p.downed)}
@@ -87,7 +88,7 @@ function installCoopRules(){
  });
  coopWrap('coopRespawn',orig=>function(){if(coopDowned)coopGetUp(null);return orig.apply(this,arguments)});
  coopWrap('coopBeginLocal',orig=>function(){
-   coopDowned=false;coopBleed=0;coopDowns=coopRevives=0;coopReviving=null;coopReviveT=0;document.body.classList.remove('coop-downed');
+   coopDowned=false;coopBleed=0;coopDowns=coopRevives=0;coopBossOwed=0;coopReviving=null;coopReviveT=0;document.body.classList.remove('coop-downed');
    return orig.apply(this,arguments);
  });
  coopWrap('coopHandle',orig=>function(msg,from){
@@ -100,6 +101,10 @@ function installCoopRules(){
    return orig.apply(this,arguments);
  });
  coopWrap('coopTick',orig=>function(dt){
+   if(coopBossOwed>0&&coopIsHost()&&coopBossSummon&&(coopBossRetry-=dt)<=0){
+     coopBossRetry=.5;const before=new Set(mobs);
+     if(coopBossSummon()){coopBossOwed--;for(const e of mobs)if(e.boss&&!before.has(e)){const k=coopScale().boss;e.hp*=k;e.maxHp*=k}}
+   }
    const r=orig.apply(this,arguments);
    if(!coop)return r;
    coopDownedTick(dt);
@@ -131,10 +136,31 @@ function installCoopRules(){
    if(ok&&coopIsHost()&&mobs.length>n){const e=mobs[mobs.length-1],k=coopScale().health;e.hp=Math.round(e.hp*k*2)/2;e.maxHp=Math.round(e.maxHp*k*2)/2}
    return ok;
  });
+ // Uma Naja Rainha por jogador: a primeira nasce perto do host, as outras perto de cada amigo vivo.
  coopWrap('summonBoss',orig=>function(){
    const before=new Set(mobs),ok=orig.apply(this,arguments);
-   if(coopIsHost()&&coopCount()>1)for(const e of mobs)if(e.boss&&!before.has(e)){const k=coopScale().boss;e.hp*=k;e.maxHp*=k}
+   if(ok&&coopIsHost()&&coopCount()>1){
+     const mates=coop.players.filter(p=>p.slot!==coop.slot&&!p.dead&&p.seen);
+     for(let i=1;i<coopCount();i++){
+       const p=mates[i-1];
+       // Sem lugar livre perto do amigo: tenta perto do host; se nem assim, tenta de novo daqui a pouco.
+       if(!(p&&coopAsPlayer(p,()=>orig.apply(this,arguments)))&&!orig.apply(this,arguments))coopBossOwed++;
+     }
+     coopBossSummon=orig;
+     // Duas no mesmo ponto: afasta a nova pra um lado livre.
+     const bosses=mobs.filter(e=>e.boss&&!e.count);
+     for(let i=1;i<bosses.length;i++)for(let j=0;j<i;j++)if(Math.hypot(bosses[i].x-bosses[j].x,bosses[i].z-bosses[j].z)<3){
+       for(let a=0;a<8;a++){const x=bosses[j].x+Math.sin(a*.785)*4,z=bosses[j].z+Math.cos(a*.785)*4;if(!blocked(x,z,1)){bosses[i].x=x;bosses[i].z=z;break}}
+     }
+     for(const e of mobs)if(e.boss&&!before.has(e)){const k=coopScale().boss;e.hp*=k;e.maxHp*=k}
+     tell(coopCount()+' NAJAS RAINHAS DESPERTARAM',3.2);
+   }
    return ok;
+ });
+ // Menos power-ups: chance menor por abate e teto menor por onda a cada jogador a mais.
+ coopWrap('rollDrop',orig=>function(){
+   if(coopIsHost()&&coopCount()>1){const sc=coopScale();if(roundDrops>=sc.maxDrops||Math.random()>sc.drops)return}
+   return orig.apply(this,arguments);
  });
  coopWrap('coopGameOver',orig=>function(){coopDowned=false;document.body.classList.remove('coop-downed');const b=$('coopRevive');if(b)b.hidden=true;return orig.apply(this,arguments)});
  coopWrap('setMode',orig=>function(m){const r=orig.apply(this,arguments);if(m==='over')coopFillBoard();return r});

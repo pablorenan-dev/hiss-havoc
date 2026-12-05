@@ -4,7 +4,7 @@
 // 1.19.0: boneco mais alto (uns 2 m, olhos na altura da câmera), com mais detalhe, e a arma de verdade na mão:
 // o mesmo modelo da primeira pessoa (o da caixa surpresa usa o mesmo truque), reduzido e preso na mão direita.
 // Faca e chute dos amigos aparecem: o braço desce com a lâmina, a perna sobe no chute.
-const COOP_GUN_SCALE=.72;
+const COOP_GUN_SCALE=1.05;
 const coopGunCache=new Map();
 // Gera o modelo da arma uma vez (sem as mãos) e guarda as faces em volta do ponto da empunhadura.
 function coopGunGeom(id,pk){
@@ -17,7 +17,7 @@ function coopGunGeom(id,pk){
  for(const f of geom)for(const v of f.v)for(let k=0;k<3;k++){lo[k]=Math.min(lo[k],v[k]);hi[k]=Math.max(hi[k],v[k])}
  const len=hi[2]-lo[2],grip=[(lo[0]+hi[0])/2,hi[1]-(hi[1]-lo[1])*.42,lo[2]+Math.min(len*.3,.3)],k=COOP_GUN_SCALE;
  const faces=geom.map(f=>({col:f.col,v:f.v.map(([x,y,z])=>[(x-grip[0])*k,(y-grip[1])*k,(z-grip[2])*k])}));
- const out={faces,tip:(hi[2]-grip[2])*k,fore:Math.min((hi[2]-grip[2])*k*.62,.5),ok:faces.length>0};
+ const out={faces,tip:(hi[2]-grip[2])*k,fore:Math.min((hi[2]-grip[2])*k*.55,.62),ok:faces.length>0};
  coopGunCache.set(key,out);return out;
 }
 function coopDrawGun(tr,g){for(const f of g.faces)layer.push({col:f.col,v:f.v.map(([x,y,z])=>tr(x,y,z))})}
@@ -42,11 +42,14 @@ function coopFrame(p,lying=0){
 const coopPhase=(left,total)=>left>0?clamp(1-left/total,0,1):-1;
 function coopDrawAvatar(p){
  const col=p.color,jacket=coopShade(col,.62),dark=coopShade(col,.4),light=coopShade(col,.85),skin='c08c62',skinDark='9a6c48',pants='2f3344',pantsDark='252836',boots='1b1820',strap='3a2f2a';
- const down=p.dead||p.downed,lying=down?-Math.PI/2:0,crouch=p.crouch&&!down?1:0;
+ const down=p.dead||p.downed,lying=down?-Math.PI/2:0,slide=down?0:clamp(p.sb||0,0,1),crouch=(p.crouch||slide>.3)&&!down?1:0;
  const limb=coopFrame(p,lying);
  const knifeT=down?-1:coopPhase(p.kn||0,knifeDuration),kickT=down?-1:coopPhase(p.bt||0,bootDuration);
+ // Bebendo: sobe a garrafa até a boca (0–.5 s), vira e bebe (até 1,6 s) e baixa. A arma fica abaixada.
+ const brew=!down&&p.dk>=0?brews[p.dk]:null,dt=brew?p.dt||0:0;
+ const lift=brew?easeMotion(dt/.5)*(1-easeMotion((dt-1.6)/.4)):0,gulp=brew?easeMotion((dt-.45)/.25)*(1-easeMotion((dt-1.5)/.25)):0;
  const swing=Math.sin(p.walk)*.62*Math.min(1,(p.speed||0)/2.5)*(down?.25:1);
- const hip=crouch?.62:1.02,legLen=crouch?.6:1.02,kick=kickT>=0?1.55*Math.sin(Math.PI*Math.min(1,kickT*1.25)):0,lean=kick*.12;
+ const hip=crouch?.62:1.02,legLen=crouch?.6:1.02,kick=kickT>=0?1.55*Math.sin(Math.PI*Math.min(1,kickT*1.25)):0,lean=kick*.12+slide*.45;
  // Pernas: coxa, joelheira e bota. No chute a perna direita sobe esticada.
  for(const side of [-1,1]){
    const angle=side*swing*(kick&&side>0?0:1)+(crouch?.9:0)+(side>0?kick:-kick*.15);
@@ -72,7 +75,7 @@ function coopDrawAvatar(p){
  coopPart(body,0,.62,-.21,.36,.08,.15,coopShade(col,.3));
  for(const side of [-1,1])coopPart(body,side*.14,.4,0,.05,.7,.3,strap);
  // Cabeça: pescoço, rosto, olhos, boné com aba.
- const head=limb(0,hip+.72,0,bend*.8+clamp(p.pitch,-.6,.6)*.35);
+ const head=limb(0,hip+.72,0,bend*.8+(brew?-.05+gulp*.5:clamp(p.pitch,-.6,.6)*.35));
  coopPart(head,0,.03,0,.14,.08,.14,skinDark);
  coopPart(head,0,.19,0,.28,.29,.28,skin);
  coopPart(head,0,.1,.14,.2,.05,.02,skinDark);
@@ -86,15 +89,26 @@ function coopDrawAvatar(p){
  const reach=g&&g.ok?g.fore:.3;
  const stab=knifing?(knifeT<.3?1.5*knifeT/.3:1.5-2.2*easeMotion((knifeT-.3)/.4)):0;
  for(const side of [-1,1]){
-   const right=side>0,arm=knifing&&right?aim+stab:aim;
+   const right=side>0,arm=brew?(right?mix(aim*.3-1.1,.38+gulp*.3,lift):-1.15):knifing&&right?aim+stab:aim;
    // As duas mãos vão pra arma: a direita na empunhadura, a esquerda na frente (mais longe nas armas compridas).
-   const k=knifing&&!right?.15:1,extra=right?0:reach*k,length=.5+extra;
-   const turn=knifing&&right?0:(right?-1:1)*Math.asin(clamp((.31-.1)/length,0,.9))*(right||!knifing?1:.3);
+   const k=(knifing||brew)&&!right?.15:1,extra=right?0:reach*k,length=.5+extra;
+   const turn=brew?(right?-.75*lift:.05):knifing&&right?0:(right?-1:1)*Math.asin(clamp((.31-.1)/length,0,.9))*(right||!knifing?1:.3);
    const tr=limb(side*.31,sh-lean*.3,0,arm-(right?0:.06),turn);
    coopPart(tr,0,-.02,.12,.13,.13,.26,jacket);
    coopPart(tr,0,-.02,.3+extra*.5,.11,.11,.16+extra,jacket);
    coopPart(tr,0,-.02,.42+extra,.105,.105,.08,'2a2530');
    coopPart(tr,0,-.04,.49+extra,.09,.1,.1,skin);
+ }
+ if(brew){
+   // Garrafa na mão direita, com a cor, o rótulo e a tampa da bebida; vira de boca pra baixo no gole.
+   const tr=limb(.31,sh-lean*.3,0,mix(aim*.3-1.1,.38+gulp*.3,lift),-.75*lift);
+   const bt=(x,y,z)=>{const a=-1.4*lift-gulp*.6,c=Math.cos(a),sn=Math.sin(a),yy=y*c-z*sn,zz=z*c+y*sn;return tr(x,yy,zz+.46)};
+   coopPart(bt,0,0,0,.09,.2,.09,brew.color);
+   coopPart(bt,0,.01,0,.095,.08,.095,brew.label);
+   coopPart(bt,0,.13,0,.05,.07,.05,brew.deep);
+   coopPart(bt,0,.18,0,.06,.03,.06,brew.cap);
+   if(p.packed!==undefined&&g&&g.ok){const low=limb(.1,hip+.15,0,-1.2);coopDrawGun((x,y,z)=>low(x,y,z+.2),g)}
+   return;
  }
  if(knifing){
    const tr=limb(.31,sh-lean*.3,0,aim+stab);
@@ -135,5 +149,30 @@ function coopLights(active){
    const s=Math.sin(p.yaw),c=Math.cos(p.yaw);
    active.push({x:p.x+s*3.4,y:p.jump+.3,z:p.z+c*3.4,r2:9,inv:1/9,r:.55,g:.53,b:.42});
    if(p.flash>0)active.push({x:p.x+s*1.2,y:p.jump+1.5,z:p.z+c*1.2,r2:40,inv:1/40,r:1.2,g:.85,b:.45});
+ }
+}
+
+// Vento no boneco: amigo muito rápido, dando dash ou slide ganha riscos de ar passando por ele,
+// do mesmo jeito que o vento na borda da tela de quem está correndo.
+function coopDrawWind(){
+ const hold=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ ctx.lineWidth=Math.max(1,height/300);
+ for(const p of coopVisiblePlayers()){
+   const wind=clamp(p.ws||0,0,1);
+   if(wind<.04||p.dead||p.downed)continue;
+   let dx=p.dirX||Math.sin(p.yaw),dz=p.dirZ||Math.cos(p.yaw);const m=Math.hypot(dx,dz)||1;dx/=m;dz/=m;
+   const sx=dz,sz=-dx;
+   for(let i=0;i<12;i++){
+     const pulse=hold?.5:(clock*2.6+i*.618)%1,side=((i*.37)%1-.5)*1.3,up=.25+((i*.53)%1)*1.6;
+     const back=-.4+pulse*1.6,len=.5+wind*.9;
+     const a=[p.x+sx*side-dx*back,p.jump+up,p.z+sz*side-dz*back],b=[a[0]-dx*len,a[1],a[2]-dz*len];
+     const va=coords(a),vb=coords(b);if(va[2]<.3||vb[2]<.3)continue;
+     const [x0,y0,z0]=screen(va),[x1,y1]=screen(vb);
+     if(x0<0||x0>=width||y0<0||y0>=height)continue;
+     if(depth[(y0|0)*width+(x0|0)]>z0+.02)continue;
+     const alpha=wind*(hold?.3:.15+.4*Math.sin(pulse*Math.PI));
+     ctx.strokeStyle='rgba(222,243,255,'+alpha.toFixed(3)+')';
+     ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1,y1);ctx.stroke();
+   }
  }
 }
