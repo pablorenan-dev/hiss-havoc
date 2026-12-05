@@ -83,6 +83,7 @@ function coopHandle(msg,from){
    case 'round':if(!host){round=msg.r;beginRound();coopRespawn()}break;
    case 'over':if(!host){round=msg.r;coopGameOver()}break;
    case 'tell':if(!host)tell(msg.text,msg.d||2);break;
+   case 'resume':if(!host)coopResume(msg);break;
    case 'bye':if(host){const c=coop.conns.get(from);coopDropSlot(from);try{c?.close()}catch{}}else coopHostGone();break;
  }
 }
@@ -203,7 +204,10 @@ function coopApplySnapshot(s){
    if(coopKilled.has(id))continue;
    let e=byId.get(id),fresh=false;
    if(!e){e={nid:id,coopHost:{}};fresh=true}
+   // Cobra que eu estou executando (glory kill) ou arremessando: a animação local manda, o host só confirma.
+   const mine=!fresh&&(glory&&glory.e===e||e.flight);
    if(delta)for(const k in delta){
+     if(mine){if(delta[k]!==null)e.coopHost[k]=delta[k];continue}
      const v=delta[k];
      if(v===null){delete e[k];delete e.coopHost[k];continue}
      e.coopHost[k]=v;
@@ -267,11 +271,11 @@ function coopSendOpenings(){
 }
 
 // Quem some por 10 s (aba fechada, internet caiu) sai da partida, mesmo que a conexão ainda não tenha fechado.
-let coopHeard=0;
+let coopHeard=0,coopLastSave=0;
 function coopWatchdog(){
  const now=performance.now();
  if(coop.role==='host'){for(const p of [...coop.players])if(p.slot!==0&&p.heard&&now-p.heard>10000){const c=coop.conns.get(p.slot);coopDropSlot(p.slot);try{c?.close()}catch{}}}
- else if(coopHeard&&now-coopHeard>10000)coopHostGone();
+ else if(coopHeard&&now-coopHeard>10000&&!coop.rejoining){coopHeard=now;coopConnectionLost()}
 }
 addEventListener('pagehide',()=>{if(!coop)return;if(coop.role==='host')coopBroadcast({t:'bye'});else coopSend({t:'bye'})});
 // ---------- Laço por quadro ----------
@@ -284,6 +288,7 @@ function coopTick(dt){
    coopSnapT-=dt;if(coopSnapT<=0){coopSnapT=COOP_SNAP;if(coop.conns.size)coopBroadcast(coopHostSnapshot())}
  }else{
    coopSendT-=dt;if(coopSendT<=0){coopSendT=COOP_SEND;coopSend({t:'p',...coopMyState()})}
+   if((coopLastSave-=dt)<=0){coopLastSave=4;try{localStorage.setItem('hissCoopLast',JSON.stringify({code:coop.code,at:Date.now()}))}catch{}}
    coopSendStatus();coopSendOpenings();
  }
  if(coopDead){
@@ -375,7 +380,6 @@ function installCoop(){
  // No cliente quem cuida das cobras é o host: sem chefe local, sem cobras perdidas, sem execução (por enquanto).
  coopWrap('summonBoss',orig=>function(){if(coopIsClient())return true;return orig.apply(this,arguments)});
  coopWrap('recoverStragglers',orig=>function(){if(coopIsClient())return;return orig.apply(this,arguments)});
- coopWrap('tryGlory',orig=>function(){if(coopIsClient())return false;return orig.apply(this,arguments)});
  coopWrap('updateDistricts',orig=>function(dt){
    if(!coopIsClient())return orig.apply(this,arguments);
    const saved=districts.map(d=>[d.trap,d.turret]);for(const d of districts){d.trap=0;d.turret=0}

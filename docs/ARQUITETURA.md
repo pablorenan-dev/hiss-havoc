@@ -66,10 +66,11 @@ Os arquivos de `js/` são scripts comuns (não são módulos ES). Tudo o que um 
 | `dlc/castle.js` | Castelo da Vigília: mapa, ritual, vampiras, portões, adaga |
 | `dlc/vigil.js` | as quatro provas, relíquias e o Conde |
 | `enemies/radioactive.js` | cobra radioativa (rastro tóxico, fusão ao morrer). Carrega logo antes do `main.js` e se liga embrulhando `spawn`, `update`, `reset`, `addCorpse`, `snake`, `goreLights`, `drawGore` e `drawSlideWind` |
-| `net/coop-net.js` | co-op: PeerJS (carrega `vendor/peerjs.min.js` só ao abrir o Co-op), criar sala, entrar com código, mensagens host ↔ clientes |
+| `net/coop-net.js` | co-op: PeerJS (carrega `vendor/peerjs.min.js` só ao abrir o Co-op), criar sala, entrar com código, mensagens host ↔ clientes. Reconexão (`coopConnectionLost`, vaga guardada por token 2 min em `coop.reserved`), entrar no meio (`coopResumeFor`/`coopResume`) e retransmissão TURN do Open Relay (`coopPrepareTurn`, `?relay=1` força) |
 | `net/coop-game.js` | co-op: host simula cobras e ondas e manda retratos (só o que mudou); clientes mandam posição, tiros e compras. Se liga embrulhando `update`, `chase`, `spawn`, `damage`, `wound`, `collectDrop` e outras. Pra a cobra atacar um amigo, o host troca a câmera pela posição dele durante a vez daquela cobra (`coopAsPlayer`) |
 | `net/coop-world.js` | co-op etapa 2: caixa surpresa única (dono do giro, recusa, cobra dourada), "fantasmas" das granadas/projéteis/chamas dos outros (rodam com dano desligado), onda de choque da Naja e rastro radioativo pros clientes, avisos de PaP e bebidas |
 | `net/coop-rules.js` | co-op etapa 3: derrubado (`coopGoDown`, sangramento de 30 s), levantar segurando E (`coopReviveTick`), escala por número de jogadores (`coopScale`, `coopExtraSpawns`) e placar do grupo (`coopFillBoard`) |
+| `net/coop-extras.js` | co-op etapa 4: glory kill de qualquer jogador (`coopGloryMessage`, o host congela a cobra e confirma a morte) e Castelo da Vigília em grupo (`coopCastleState`/`coopApplyCastle` no retrato, pedidos `cbuy`/`cshot` que o host executa como o jogador, morcegos e chuva atrás de todos) |
 | `net/coop-avatar.js` | co-op: boneco em 3ª pessoa, nome em cima da cabeça e luz da lanterna dos amigos |
 | `net/coop-ui.js` | co-op: botão do menu, sala de espera, HUD do grupo, aviso de queda. Chama `installCoop()` |
 | `main.js` | início do jogo (sempre o último) |
@@ -89,3 +90,4 @@ Os arquivos de `js/` são scripts comuns (não são módulos ES). Tudo o que um 
 
 - Sem sala (`coop` nulo), todos os embrulhos do co-op chamam a função original direto: o singleplayer roda igual.
 - Pra testar sem internet: rodar um servidor PeerJS local (`npx peerjs --port 9000`) e abrir o jogo com `?peerhost=127.0.0.1:9000` em várias abas ou instâncias do Playwright (Chromium com `--disable-features=WebRtcHideLocalIpsWithMdns`).
+- `?relay=1` força a conexão pelo servidor de retransmissão (TURN). Com `?peerhost`, a retransmissão só entra se `?relay` também estiver na URL.

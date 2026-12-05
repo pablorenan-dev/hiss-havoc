@@ -9,6 +9,21 @@ O jogo segue [versionamento semântico](https://semver.org/lang/pt-BR/): `MAIOR.
 
 A versão aparece no menu inicial e fica em `GAME_VERSION`, no `dist/js/core/base.js` (até a 1.9.3 ficava no topo do `dist/game.js`).
 
+## [1.18.0] - 2026-12-05
+
+### Co-op etapa 4: reconexão, entrar no meio, glory kill em grupo, Castelo em co-op e retransmissão
+- **Caiu a internet? Volta sozinho:** se a conexão com o host cai no meio da partida, aparece "RECONECTANDO…" e o jogo tenta voltar pra mesma sala por 30 s, sem perder armas, perks nem pontos. O host guarda a vaga de quem caiu por 2 minutos.
+- **Recarregou a página:** abrindo o Co-op de novo, o código da última partida já vem preenchido ("Voltar pra partida"). Volta na mesma vaga com os pontos, abates e placar de antes.
+- **Amigo novo entra no meio:** dá pra entrar com o código numa partida que já começou. Cai do lado de um amigo vivo, na onda atual, com as portas e a caixa no lugar certo.
+- **Glory kill de qualquer jogador:** os amigos também podem executar cobras atordoadas. Quem está perto vê a cobra parar, o amigo dar a investida, o cadáver com o estilo da execução, o sangue e o som. A Creeper arremessada explode onde cai pra todo mundo.
+- **Castelo da Vigília em co-op:** o host roda o castelo e todos veem o mesmo estado: almas do ritual, grade do portão (qualquer um puxa a alavanca e paga), cálice, morcegos de pedra, as quatro provas e o Conde.
+  - Qualquer jogador abre uma prova. Quem abriu é o "dono" (é a sala dele que conta, é a vida dele que o círculo da Oferenda bebe), mas a relíquia vale pro grupo todo.
+  - Tiros em placas do grimório, alvos da Caçada, morcegos e caixões do Conde contam pra quem atirou, com os pontos.
+  - Os morcegos vão atrás do jogador mais perto e a chuva de sangue machuca quem estiver embaixo.
+  - O Conde acorda com qualquer um entrando na Sala do Trono. Quando ele cai, todo mundo ganha a bênção (vida cheia, granadas, arma com Pack-a-Punch e a adaga liberada), e os 6000 pontos vão pra quem deu o golpe final.
+- **Retransmissão pra quem não conecta direto** (4G, rede de empresa): se a conexão direta falha, o tráfego passa pelo servidor público aberto do Open Relay (Metered), sem conta. A conexão direta continua sendo tentada primeiro. Pra testar se o servidor está funcionando, abre o jogo com `?relay=1` nos dois aparelhos (força tudo pelo servidor).
+- Singleplayer: as 6 simulações do `tools/compare-versions.js` iguais à 1.17.0 (a única diferença de DOM é o aviso escondido de reconexão).
+
 ## [1.17.0] - 2026-12-05
 
 ### Co-op etapa 3: derrubado, levantar e escala por jogadores
