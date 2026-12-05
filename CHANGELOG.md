@@ -9,6 +9,12 @@ O jogo segue [versionamento semântico](https://semver.org/lang/pt-BR/): `MAIOR.
 
 A versão aparece no menu inicial e fica em `GAME_VERSION`, no `dist/js/core/base.js` (até a 1.9.3 ficava no topo do `dist/game.js`).
 
+## [1.21.0] - 2026-12-05
+
+### Mapa: novas rotas pra jogar em grupo
+- **Beco dos Fundos** (portão de 1000 pontos): um corredor atrás das lojas da praça liga a Escola ao Posto. Com os portões da Escola, do Posto e do Beco abertos fica um anel completo em volta da praça, bom pra treinar cobra e pra um amigo vir pelo outro lado. Também dá pra chegar no Posto entrando pela Escola. O beco tem caçambas, caixotes, dois postes e um bueiro de cada lado do portão.
+- **Co-op: cobra não nasce do lado de ninguém.** Antes o bueiro só respeitava a distância (13 m) do jogador sorteado pra aquele nascimento, e uma cobra podia sair a 3 m de outro amigo, até de quem estava caído esperando reviver. Agora vale pra todos os jogadores vivos ou caídos, e o mesmo vale pras cobras perdidas que voltam por um bueiro. No solo nada muda.
+
 ## [1.20.1] - 2026-12-05
 
 ### Co-op: correções da revisão do multiplayer

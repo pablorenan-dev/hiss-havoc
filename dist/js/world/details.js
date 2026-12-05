@@ -31,6 +31,7 @@ function details(){layer=map;
  addDoor('Escola',-12.3,-16.5,.6,6,1000,['start','sw']);
  addDoor('Posto',12.3,-16.5,.6,6,1000,['start','se']);
  addDoor('Capela',0,23.3,6,.6,1250,['start','north']);
+ addDoor('Beco',0,-36.05,.6,5.9,1000,['sw','se']);
 
  // Setores fechados ligam o sul ao norte pelo lado de fora
  addDistrict('Subestação',-33.95,8,'90b2a6');

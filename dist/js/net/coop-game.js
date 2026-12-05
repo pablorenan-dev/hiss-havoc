@@ -7,7 +7,7 @@ const coopIsHost=()=>coopOn()&&coop.role==='host';
 const coopIsClient=()=>coopOn()&&coop.role==='client';
 const COOP_SNAP=1/15,COOP_SEND=1/20,COOP_SMOOTH=['x','z','y','heading'];
 let coopDead=false,coopDeathAt=null,coopSnapT=0,coopSendT=0,coopNextId=1,coopShots=0,coopSpectate=-1;
-let coopKilled=new Map(),coopSeen=new WeakSet(),coopOpenSent=new Set(),coopLastHit=0;
+let coopKilled=new Map(),coopSeen=new WeakSet(),coopOpenSent=new Set(),coopLastHit=0,coopSpawnHost=null;
 const coopR=(v,k=1000)=>Math.round(v*k)/k;
 function coopWrap(name,fn){const orig=window[name];if(typeof orig!=='function')throw new Error('coop: falta '+name);window[name]=fn(orig);return orig}
 
@@ -340,7 +340,16 @@ function installCoop(){
    const pick=Math.floor(Math.random()*(alive.length+(coopDead||coopDowned?0:1)));
    if(pick>=alive.length)return orig.apply(this,arguments);
    const p=alive[pick],x=cam.x,z=cam.z;cam.x=p.x;cam.z=p.z;
-   try{return orig.apply(this,arguments)}finally{cam.x=x;cam.z=z}
+   coopSpawnHost=coopDead?null:{x,z};
+   try{return orig.apply(this,arguments)}finally{cam.x=x;cam.z=z;coopSpawnHost=null}
+ });
+ // Bueiro perto de qualquer jogador (vivo ou caído esperando reviver) não solta cobra.
+ coopWrap('spawnWatchers',orig=>function(){
+   const list=orig.apply(this,arguments);
+   if(!coopIsHost())return list;
+   if(coopSpawnHost)list.push(coopSpawnHost);
+   for(const p of coop.players)if(p.slot!==0&&!p.dead&&p.seen)list.push(p);
+   return list;
  });
  coopWrap('damage',orig=>function(e,qty,instant=false,sniper=false,origin=cam,impact=null){
    if(!coopIsClient())return orig.apply(this,arguments);
