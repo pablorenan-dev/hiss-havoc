@@ -9,6 +9,15 @@ O jogo segue [versionamento semântico](https://semver.org/lang/pt-BR/): `MAIOR.
 
 A versão aparece no menu inicial e fica em `GAME_VERSION`, no `dist/js/core/base.js` (até a 1.9.3 ficava no topo do `dist/game.js`).
 
+## [1.20.1] - 2026-12-05
+
+### Co-op: correções da revisão do multiplayer
+- **Tela do amigo congelava** quando ele achava que tinha matado uma cobra e o host discordava (por exemplo, Creeper blindada de longe): a cobra voltava sem os dados completos, o desenho dava erro e o jogo dele parava de vez. Agora o amigo pede o estado inteiro dessa cobra pro host e o jogo segue.
+- **Creeper blindada em co-op:** o host calculava a blindagem pela posição dele, não pela de quem atirou. Agora usa a posição do atirador (o amigo vê o mesmo dano que o host aplica).
+- **Pontos de outra partida:** quem saía e voltava depois do host recomeçar ganhava de volta os pontos da partida anterior. Partida nova limpa as vagas guardadas.
+- **F4 no cliente** (modo dev/demo) apagava as cobras e mudava a onda só na tela dele; agora só o host pula de onda.
+- **Rede de segurança no laço do jogo:** um erro num quadro não para mais o jogo inteiro (vale pro solo também; nada muda quando não há erro).
+
 ## [1.20.0] - 2026-12-05
 
 ### Co-op: armas maiores, vento, bebidas no boneco e mais difícil a cada jogador
