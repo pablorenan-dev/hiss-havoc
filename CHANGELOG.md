@@ -9,7 +9,7 @@ O jogo segue [versionamento semântico](https://semver.org/lang/pt-BR/): `MAIOR.
 
 A versão aparece no menu inicial e fica em `GAME_VERSION`, no `dist/js/core/base.js` (até a 1.9.3 ficava no topo do `dist/game.js`).
 
-## [1.14.2] - 2026-12-05
+## [1.14.3] - 2026-12-05
 
 ### Balanceamento: Ceifadora um pouco mais fraca
 - **Por quê:** as serras teleguiadas atravessam todas as cobras e voltam pra cortar de novo, então a Ceifadora limpava grupos inteiros sozinha, principalmente melhorada no Pack-a-Punch.
