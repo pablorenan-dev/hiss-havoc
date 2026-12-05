@@ -9,6 +9,23 @@ O jogo segue [versionamento semântico](https://semver.org/lang/pt-BR/): `MAIOR.
 
 A versão aparece no menu inicial e fica em `GAME_VERSION`, no `dist/js/core/base.js` (até a 1.9.3 ficava no topo do `dist/game.js`).
 
+## [1.14.3] - 2026-12-05
+
+### Balanceamento: Ceifadora bem mais fraca
+- **Por quê:** as serras teleguiadas atravessavam todas as cobras, curvavam atrás de qualquer uma por perto e voltavam pra cortar de novo, então a Ceifadora limpava grupos inteiros sozinha, principalmente melhorada no Pack-a-Punch.
+- **Dano (`weapons/guns.js`):**
+  - Dano por corte: **8 → 7**.
+  - Bônus do Pack-a-Punch por serra: **2,2x → 2,0x**.
+  - A mesma serra só corta a mesma cobra de novo depois de **0,5 s** (antes 0,4 s).
+- **Perseguição (autoaim) mais fraca (`fx/gore.js` `sawSeek`):**
+  - Só persegue cobras que estão **bem à frente da serra** (até ~66° pra cada lado, antes ~81°), então não faz mais curva fechada atrás de cobra do lado.
+  - Alcance da perseguição: **17 → 13 m** (melhorada: 22 → 16 m).
+  - Curva mais lenta: **8 → 5,5** (melhorada: 11 → 7). Agora precisa mirar de verdade.
+- **Quica menos:** ricochetes nas paredes **2 → 1** (melhorada: **5 → 3**).
+- **Pack-a-Punch não duplica mais as serras (`weapons/fire.js`):** melhorada solta **1 serra por tiro** (antes 2). Continua com serra maior, mais dano, tiro mais rápido e 3 ricochetes. Com Double Bullets são 2 serras.
+- **Resultado medido** (10 cobras agrupadas na frente, 4,5 s atirando): dano em grupo **cai ~40–50% na versão normal** e **~80% na melhorada** em relação à 1.14.2. Melhorada continua batendo bem mais que a normal.
+- Os números da Ceifadora agora ficam todos no objeto dela em `guns.js` (`rehit`, `packedMul`, `seek`, `turn`, `seekCone`, `bounces`...), pra ajustar fácil depois.
+
 ## [1.14.2] - 2026-12-05
 
 ### Correção: torreta não funciona contra a Naja Rainha

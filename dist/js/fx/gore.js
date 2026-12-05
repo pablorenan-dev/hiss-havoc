@@ -628,7 +628,7 @@ function boomSplash(){
 // ---- Ceifadora: serras teleguiadas (1.3.1) ----
 // Cada serra procura a cobra mais fácil de alcançar à frente (que ela ainda não cortou) e curva até ela.
 function sawSeek(shot,dt){
- const o=shot.position,d=shot.dir,range=shot.packed?22:17;
+ const o=shot.position,d=shot.dir,range=shot.packed?guns[sawId].packedSeek:guns[sawId].seek;
  if(!shot.target||!mobs.includes(shot.target)||shot.hits.has(shot.target)||(shot.retarget-=dt)<=0){
    shot.retarget=.15;shot.target=null;let best=Infinity;
    for(const e of mobs){
@@ -636,13 +636,13 @@ function sawSeek(shot,dt){
      const q=parts(e).spine(.15),dx=q[0]-o[0],dy=q[1]-o[1],dz=q[2]-o[2],dist=Math.hypot(dx,dy,dz);
      if(dist>range||dist<.05)continue;
      const dot=(dx*d[0]+dy*d[1]+dz*d[2])/dist;
-     if(dot<.15||rayBlock(o,[dx/dist,dy/dist,dz/dist])<dist-.3)continue;
+     if(dot<guns[sawId].seekCone||rayBlock(o,[dx/dist,dy/dist,dz/dist])<dist-.3)continue;
      const score=dist*(1.6-dot);
      if(score<best){best=score;shot.target=e}
    }
  }
  if(!shot.target)return;
- const q=parts(shot.target).spine(.15),w=norm3([q[0]-o[0],q[1]-o[1],q[2]-o[2]]),turn=Math.min(1,(shot.packed?11:8)*dt);
+ const q=parts(shot.target).spine(.15),w=norm3([q[0]-o[0],q[1]-o[1],q[2]-o[2]]),turn=Math.min(1,(shot.packed?guns[sawId].packedTurn:guns[sawId].turn)*dt);
  const nd=norm3([d[0]+(w[0]-d[0])*turn,d[1]+(w[1]-d[1])*turn,d[2]+(w[2]-d[2])*turn]);
  d[0]=nd[0];d[1]=nd[1];d[2]=nd[2];
 }

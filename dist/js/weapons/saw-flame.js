@@ -22,9 +22,9 @@ function updateSaw(shot,dt){
    const struck=mobs.filter(enemy=>spawnProgress(enemy)===1&&!shot.hits.has(enemy))
      .map(enemy=>traceSnake(o,d,enemy,travel+radius)).filter(Boolean).sort((a,b)=>a.distance-b.distance);
    for(const {enemy,distance,head} of struck){
-     shot.hits.set(enemy,.4);
+     shot.hits.set(enemy,guns[sawId].rehit);
      const impact=o.map((value,k)=>value+d[k]*distance);
-     killStyle='reaper';const killed=damage(enemy,guns[sawId].damage*(shot.packed?2.2:1)*(head?1.6:1)*healthScale(round)**.5,insta>0,false,shot.origin,impact);killStyle=null;
+     killStyle='reaper';const killed=damage(enemy,guns[sawId].damage*(shot.packed?guns[sawId].packedMul:1)*(head?1.6:1)*healthScale(round)**.5,insta>0,false,shot.origin,impact);killStyle=null;
      fx.push({x:impact[0],y:impact[1],z:impact[2],t:.18,life:.18,r:.3,color:'fff1c4'});
      if(killed){shot.kills++;if(shot.kills>1)awardPenetration(1);if(head)points+=8}
      else{enemy.pushX=d[0];enemy.pushZ=d[2];enemy.shove=.9}

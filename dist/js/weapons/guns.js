@@ -48,7 +48,9 @@ const guns=[{name:'Pistola',cap:12,damage:1,delay:.23,load:1.12,color:'b78cce'},
 {name:'Metralhadora leve',cap:48,damage:2.8,delay:.135,load:2.85,color:'7f9973'},
 {name:'Besta',cap:1,damage:7,delay:.52,load:.85,color:'d19063',projectile:'bolt',reservePerLoad:8},
 {name:'Bafo de Dragão',cap:50,damage:.8,delay:.075,load:2.25,color:'f08a3c',flame:true,range:8},
-{name:'Ceifadora',cap:4,damage:8,delay:.62,load:2.1,color:'c9d3d8',projectile:'saw',reserve:32}];
+// Ceifadora (nerf 1.14.3): damage 8→7, rehit .4→.5 s (tempo até a mesma serra poder cortar a mesma cobra de novo), packedMul 2.2→2.0.
+// Autoaim mais fraco: seek 17→13 m (PaP 22→16), turn 8→5.5 (PaP 11→7), seekCone .15→.4 (só persegue cobra bem à frente). PaP solta 1 serra, não 2. Ricochetes 2→1 (PaP 5→3).
+{name:'Ceifadora',cap:4,damage:7,delay:.62,load:2.1,color:'c9d3d8',projectile:'saw',reserve:32,rehit:.5,packedMul:2,flight:70,seek:13,packedSeek:16,turn:5.5,packedTurn:7,seekCone:.4,bounces:1,packedBounces:3}];
 const flameId=10,sawId=11;
 function magazineCapacity(){
  const base=guns[weapon].cap;
