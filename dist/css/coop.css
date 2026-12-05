@@ -106,3 +106,19 @@ body.coop #arena.livearena #coopTag{display:block}
 #coopTag.d0{color:#7dff8a}#coopTag.d2{color:#ffd166}#coopTag.d3{color:#ff8a4c}#coopTag.d4{color:#ff4a5a}
 @media(max-width:620px){#coopTag{top:58px}#coopOpts{grid-template-columns:1fr}}
 @media(max-height:510px){.coop-opt{padding:5px 8px 4px}.coop-opt .coop-hint{display:none}#coopPanel .coop-swatch{width:22px;height:22px}#coopPanel .coop-diff{font-size:11px;padding:5px 7px 6px}}
+/* 1.23.0: visual do boneco (chapéu, camisa, cores) com prévia girando */
+#coopLook{margin:0 0 10px}
+.look-wrap{display:flex;gap:12px;align-items:flex-start}
+#coopLookView{width:135px;height:192px;flex:none;image-rendering:pixelated;background:radial-gradient(ellipse at 50% 60%,#2a2438 0,#0f0d16 70%);cursor:grab;touch-action:none;box-shadow:0 0 0 3px #07060b}
+#coopLookView:active{cursor:grabbing}
+#coopLookOpts{flex:1;min-width:0}
+.look-row{display:flex;align-items:center;gap:6px;margin:0 0 3px}
+.look-row>span{flex:none;width:96px;font-size:10px;color:#a59fb6}
+.look-row>div{display:flex;flex-wrap:wrap}
+.look-row.off>div{opacity:.35;pointer-events:none}
+#coopPanel .coop-pick{font-size:12px;padding:5px 8px 7px;margin:3px}
+#coopPanel .coop-pick.on{color:#07060b;background:#c5ff75}
+#coopPanel .look-row .coop-swatch{width:20px;height:20px;margin:3px}
+#coopPanel .coop-swatch.auto{background:linear-gradient(135deg,var(--c) 0 55%,#07060b 55% 62%,var(--c) 62%)!important}
+@media(max-width:620px){.look-wrap{flex-direction:column;align-items:center}.look-row>span{width:78px}}
+@media(max-height:510px){#coopLookView{width:90px;height:128px}.look-row>span{display:none}}
