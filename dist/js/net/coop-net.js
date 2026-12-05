@@ -17,9 +17,10 @@ function coopLoadLib(){
 // ?relay=1 força tudo pelo servidor (pra testar se ele está funcionando).
 const COOP_TURN_HOST='staticauth.openrelay.metered.ca',COOP_TURN_SECRET='openrelayprojectsecret';
 let coopTurn=null;
-// 1.22.2: servidor de retransmissão da conta grátis do Lobo na Metered (20 GB/mês). A chave é a de navegador
-// que a Metered manda usar no site (só serve pra pedir senhas temporárias). Vazio = só o Open Relay sem conta.
-const COOP_METERED={app:'',key:''};
+// 1.22.2: servidor de retransmissão da conta grátis do Lobo na Metered (plano Free 20 GB/mês, credencial
+// "hiss-havoc-coop"). A chave é a de front-end que a Metered manda usar no site: só busca os servidores dessa
+// credencial. Se a Metered não responder, cai no Open Relay sem conta.
+const COOP_METERED={app:'hisshavoc',key:'1a54d3a4d732b8da58115ef46f0ca3f64549'};
 async function coopMeteredServers(){
  if(!COOP_METERED.app||!COOP_METERED.key)return [];
  try{
@@ -36,7 +37,9 @@ async function coopPrepareTurn(){
    const until=Date.now()+86400e3,username=Math.floor(until/1000)+':hisshavoc',enc=new TextEncoder();
    const key=await crypto.subtle.importKey('raw',enc.encode(COOP_TURN_SECRET),{name:'HMAC',hash:'SHA-1'},false,['sign']);
    const credential=btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.sign('HMAC',key,enc.encode(username)))));
-   coopTurn={until:metered.length?Date.now()+6*3600e3:until,servers:[...metered,{urls:['turn:'+COOP_TURN_HOST+':80','turn:'+COOP_TURN_HOST+':80?transport=tcp','turn:'+COOP_TURN_HOST+':443','turns:'+COOP_TURN_HOST+':443?transport=tcp'],username,credential}]};
+   // Com a conta da Metered funcionando, usa só ela (o Open Relay sem conta parou de passar em dez/2026).
+   if(metered.length){coopTurn={until:Date.now()+6*3600e3,servers:metered};return}
+   coopTurn={until,servers:[{urls:['turn:'+COOP_TURN_HOST+':80','turn:'+COOP_TURN_HOST+':80?transport=tcp','turn:'+COOP_TURN_HOST+':443','turns:'+COOP_TURN_HOST+':443?transport=tcp'],username,credential}]};
  }catch{coopTurn=metered.length?{until:Date.now()+6*3600e3,servers:metered}:null}
 }
 // ?peerhost=localhost:9000 usa um sinalizador local (testes). Sem isso, usa o servidor público grátis do PeerJS.
