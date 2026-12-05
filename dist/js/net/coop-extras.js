@@ -34,7 +34,7 @@ function coopGloryWatch(m){
  if(d<6)gloryScreen(2);
 }
 function installCoopExtras(){
- installCoopCastle();
+ installCoopCastle();installCoopMoves();
  // Cliente começa a execução: avisa o host. Se a cobra já é de outro amigo, não dá.
  coopWrap('startGlory',orig=>function(e){
    const r=orig.apply(this,arguments);
@@ -266,4 +266,68 @@ function installCoopCastle(){
  // Quem entra no meio recebe o castelo inteiro de novo.
  coopWrap('coopResumeFor',orig=>function(){coopCastleKey='';return orig.apply(this,arguments)});
  coopWrap('coopBeginLocal',orig=>function(){coopCastleKey='';coopCastlePrev=null;coopDrain.clear();return orig.apply(this,arguments)});
+}
+
+// ---------- Faca e chute visíveis, chute empurra o amigo ----------
+// Cada um manda quanto falta da facada e do chute; o boneco anima e o tempo anda sozinho entre os pacotes.
+// O chute que pega um amigo no cone da frente empurra ele (sem dano), como empurra as cobras.
+let coopKnock=null;
+function coopKickFriends(){
+ const fx0=Math.sin(cam.yaw),fz0=Math.cos(cam.yaw),hits=[];
+ for(const p of coop.players){
+   if(p.slot===coop.slot||p.dead||!p.seen)continue;
+   const dx=p.x-cam.x,dz=p.z-cam.z,d=Math.hypot(dx,dz);
+   if(d>=2.6||Math.abs(p.jump-jumpHeight)>1.2)continue;
+   if(d>.01&&dx*fx0+dz*fz0<d*.5)continue;
+   if(d>.01&&rayBlock([cam.x,jumpHeight+.72,cam.z],[dx/d,0,dz/d])<d)continue;
+   const nx=d>.01?dx/d:fx0,nz=d>.01?dz/d:fz0,msg={t:'kick',to:p.slot,x:coopR(nx),z:coopR(nz),by:coop.slot};
+   if(coop.role==='host')coopSendTo(p.slot,msg);else coopSend(msg);
+   fx.push({x:p.x,y:p.jump+.9,z:p.z,r:.6,t:.2,life:.2,color:'e2c3a2',ring:true});
+   hits.push(p);
+ }
+ if(hits.length){sound(82,.19,'triangle');addPunch(.02,(Math.random()<.5?-1:1)*.03,-.05)}
+ return hits.length>0;
+}
+function coopGetKicked(m){
+ if(coopDead||mode!=='live')return;
+ coopKnock={x:m.x,z:m.z,t:.28};
+ if(onGround&&!coopDowned){onGround=false;jumpSpeed=3.4}
+ addPunch(-.03,(Math.random()<.5?-1:1)*.04,.05);sound(110,.15,'triangle');
+ const p=coopFind(m.by);if(p)tell(p.name+' te chutou',1);
+}
+function installCoopMoves(){
+ coopWrap('coopMyState',orig=>function(){const s=orig.apply(this,arguments);s.kn=coopR(knifeTime,100);s.bt=coopR(bootTime,100);return s});
+ coopWrap('coopReadPlayer',orig=>function(p,m){
+   const r=orig.apply(this,arguments);
+   if(p){if(m.kn!==undefined&&(m.kn>(p.kn||0)+.05||m.kn===0))p.kn=m.kn;if(m.bt!==undefined&&(m.bt>(p.bt||0)+.05||m.bt===0))p.bt=m.bt}
+   return r;
+ });
+ coopWrap('coopHostSnapshot',orig=>function(){
+   const s=orig.apply(this,arguments);
+   s.mv=coop.players.map(p=>p.slot===coop.slot?[p.slot,coopR(knifeTime,100),coopR(bootTime,100)]:[p.slot,coopR(p.kn||0,100),coopR(p.bt||0,100)]);
+   return s;
+ });
+ coopWrap('coopApplySnapshot',orig=>function(s){
+   const r=orig.apply(this,arguments);
+   for(const [slot,kn,bt] of s.mv||[]){const p=coopFind(slot);if(!p||slot===coop.slot)continue;if(kn>(p.kn||0)+.05||kn===0)p.kn=kn;if(bt>(p.bt||0)+.05||bt===0)p.bt=bt}
+   return r;
+ });
+ coopWrap('coopSmoothPlayers',orig=>function(dt){
+   for(const p of coop.players)if(p.slot!==coop.slot){p.kn=Math.max(0,(p.kn||0)-dt);p.bt=Math.max(0,(p.bt||0)-dt)}
+   if(coopKnock){const k=Math.min(dt,coopKnock.t),speed=9*coopKnock.t/.28+2;move(cam,coopKnock.x*speed*k,coopKnock.z*speed*k,.32);coopKnock.t-=dt;if(coopKnock.t<=0)coopKnock=null}
+   return orig.apply(this,arguments);
+ });
+ coopWrap('bootImpact',orig=>function(){
+   const hitSnakes=orig.apply(this,arguments);
+   if(!coopOn())return hitSnakes;
+   return coopKickFriends()||hitSnakes;
+ });
+ coopWrap('coopHandle',orig=>function(msg,from){
+   if(msg.t==='kick'){
+     if(coop.role==='host'&&msg.to!==coop.slot){if(msg.by===from)coopSendTo(msg.to,msg);return}
+     if(coop.role==='host'&&msg.by!==from)return;
+     coopGetKicked(msg);return;
+   }
+   return orig.apply(this,arguments);
+ });
 }

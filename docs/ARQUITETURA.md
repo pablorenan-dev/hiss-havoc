@@ -70,8 +70,8 @@ Os arquivos de `js/` são scripts comuns (não são módulos ES). Tudo o que um 
 | `net/coop-game.js` | co-op: host simula cobras e ondas e manda retratos (só o que mudou); clientes mandam posição, tiros e compras. Se liga embrulhando `update`, `chase`, `spawn`, `damage`, `wound`, `collectDrop` e outras. Pra a cobra atacar um amigo, o host troca a câmera pela posição dele durante a vez daquela cobra (`coopAsPlayer`) |
 | `net/coop-world.js` | co-op etapa 2: caixa surpresa única (dono do giro, recusa, cobra dourada), "fantasmas" das granadas/projéteis/chamas dos outros (rodam com dano desligado), onda de choque da Naja e rastro radioativo pros clientes, avisos de PaP e bebidas |
 | `net/coop-rules.js` | co-op etapa 3: derrubado (`coopGoDown`, sangramento de 30 s), levantar segurando E (`coopReviveTick`), escala por número de jogadores (`coopScale`, `coopExtraSpawns`) e placar do grupo (`coopFillBoard`) |
-| `net/coop-extras.js` | co-op etapa 4: glory kill de qualquer jogador (`coopGloryMessage`, o host congela a cobra e confirma a morte) e Castelo da Vigília em grupo (`coopCastleState`/`coopApplyCastle` no retrato, pedidos `cbuy`/`cshot` que o host executa como o jogador, morcegos e chuva atrás de todos) |
-| `net/coop-avatar.js` | co-op: boneco em 3ª pessoa, nome em cima da cabeça e luz da lanterna dos amigos |
+| `net/coop-extras.js` | co-op etapa 4: glory kill de qualquer jogador (`coopGloryMessage`, o host congela a cobra e confirma a morte) chute que empurra amigos (`coopKickFriends`/`coopGetKicked`, msg `kick`), tempos de faca/chute no estado (`kn`/`bt`) e Castelo da Vigília em grupo (`coopCastleState`/`coopApplyCastle` no retrato, pedidos `cbuy`/`cshot` que o host executa como o jogador, morcegos e chuva atrás de todos) |
+| `net/coop-avatar.js` | co-op: boneco em 3ª pessoa (~2 m), arma de verdade na mão (`coopGunGeom` gera o modelo da primeira pessoa uma vez e reduz), facada e chute animados (`p.kn`/`p.bt`), nome em cima da cabeça e luz da lanterna dos amigos |
 | `net/coop-ui.js` | co-op: botão do menu, sala de espera, HUD do grupo, aviso de queda. Chama `installCoop()` |
 | `main.js` | início do jogo (sempre o último) |
 
