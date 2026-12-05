@@ -31,7 +31,7 @@ function coopFall(){
  coopDead=true;hp=0;coopDeathAt={x:cam.x,z:cam.z,y:cam.y,jump:jumpHeight};
  held=touchFire=aimed=false;keys={};stopReloadSound();reloading=0;pumpLoad=null;
  document.body.classList.add('coop-dead');updateLifeHud();
- tell('TU CAIU · volta na próxima onda',4);sound(70,.9,'sawtooth');
+ tell('TU MORREU · volta na próxima onda',4);sound(70,.9,'sawtooth');
  if(coop.role==='client')coopSend({t:'dead'});else coopCheckWipe();
  coopSpectate=coopNextAlive(-1);
 }
@@ -46,7 +46,7 @@ function coopRespawn(){
 function coopAliveSlots(){const list=[];if(coopIsHost()&&!coopDead)list.push(0);for(const p of coop.players)if(p.slot!==coop.slot&&!p.dead)list.push(p.slot);return list}
 function coopCheckWipe(){
  if(!coopIsHost()||mode==='over')return;
- if(!coopDead||coop.players.some(p=>p.slot!==0&&!p.dead))return;
+ if(!(coopDead||coopDowned)||coop.players.some(p=>p.slot!==0&&!p.dead&&!p.downed))return;
  coopBroadcast({t:'over',r:round});coopGameOver();
 }
 let coopEnding=false;
@@ -96,10 +96,11 @@ function coopReadPlayer(p,m){
  if(m.sh>p.shots)p.flash=.09;p.shots=m.sh;
  p.weapon=m.w;p.packed=!!m.pk;p.crouch=!!m.cr;p.hp=m.hp;p.maxHp=m.mh;p.aim=!!m.am;
  if(coop.role==='client')p.dead=!!m.dd;
+ p.downed=!!m.dn;p.bleed=m.bl||0;p.kills=m.ki||0;p.points=m.po||0;p.downs=m.dw||0;p.revives=m.rv||0;
 }
 function coopMyState(){
  const at=coopDead&&coopDeathAt?coopDeathAt:{x:cam.x,z:cam.z,y:cam.y,jump:jumpHeight};
- return {x:coopR(at.x,100),z:coopR(at.z,100),y:coopR(at.y,100),j:coopR(at.jump,100),yw:coopR(cam.yaw),pt:coopR(cam.pitch),w:weapon,pk:packed?1:0,cr:crouching()?1:0,dd:coopDead?1:0,hp:Math.ceil(hp),mh:maxHP,sh:coopShots,am:aimed?1:0};
+ return {x:coopR(at.x,100),z:coopR(at.z,100),y:coopR(at.y,100),j:coopR(at.jump,100),yw:coopR(cam.yaw),pt:coopR(cam.pitch),w:weapon,pk:packed?1:0,cr:crouching()?1:0,dd:coopDead?1:0,hp:Math.ceil(hp),mh:maxHP,sh:coopShots,am:aimed?1:0,dn:coopDowned?1:0,bl:coopR(coopBleed,10),ki:kills,po:Math.round(points),dw:coopDowns,rv:coopRevives};
 }
 function coopSmoothPlayers(dt){
  const k=1-Math.exp(-dt*14);
@@ -119,14 +120,14 @@ function coopSmoothPlayers(dt){
 // durante a vez daquela cobra, e o "wound" vira uma mensagem pro amigo.
 function coopTargetFor(e){
  let best=null,bestD=Infinity,cur=null;
- if(!coopDead){bestD=Math.hypot(cam.x-e.x,cam.z-e.z);best='me'}
+ if(!coopDead&&!coopDowned){bestD=Math.hypot(cam.x-e.x,cam.z-e.z);best='me'}
  for(const p of coop.players){
-   if(p.slot===0||p.dead||!p.seen)continue;
+   if(p.slot===0||p.dead||p.downed||!p.seen)continue;
    const d=Math.hypot(p.x-e.x,p.z-e.z);
    if(e.coopTarget===p.slot)cur={p,d};
    if(d<bestD){bestD=d;best=p}
  }
- if(e.coopTarget==='me'&&!coopDead&&best!=='me'&&Math.hypot(cam.x-e.x,cam.z-e.z)<bestD*1.25)best='me';
+ if(e.coopTarget==='me'&&!coopDead&&!coopDowned&&best!=='me'&&Math.hypot(cam.x-e.x,cam.z-e.z)<bestD*1.25)best='me';
  else if(cur&&best!==cur.p&&cur.d<bestD*1.25)best=cur.p;
  e.coopTarget=best==='me'?'me':best?best.slot:null;
  return best;
@@ -134,7 +135,7 @@ function coopTargetFor(e){
 function coopAsPlayer(p,fn){
  const saved={x:cam.x,y:cam.y,z:cam.z,yaw:cam.yaw,pitch:cam.pitch},j=jumpHeight,i=inv,w=window.wound,a=antiCreeperCharges,h=hp;
  cam.x=p.x;cam.y=p.y;cam.z=p.z;cam.yaw=p.yaw;cam.pitch=p.pitch;jumpHeight=p.jump;inv=p.inv;antiCreeperCharges=0;
- window.wound=(message,amount=32)=>{if(p.inv>0||p.dead)return;p.inv=.75;coopSendTo(p.slot,{t:'w',m:message,a:amount})};
+ window.wound=(message,amount=32)=>{if(p.inv>0||p.dead||p.downed)return;p.inv=.75;coopSendTo(p.slot,{t:'w',m:message,a:amount})};
  try{return fn()}finally{cam.x=saved.x;cam.y=saved.y;cam.z=saved.z;cam.yaw=saved.yaw;cam.pitch=saved.pitch;jumpHeight=j;inv=i;window.wound=w;antiCreeperCharges=a;hp=h}
 }
 function coopRemoteHit(m,from){
@@ -178,7 +179,7 @@ function coopPackMob(e){
 function coopFresh(list){const out=[];for(const item of list)if(!coopSeen.has(item)){coopSeen.add(item);out.push(item)}return out}
 function coopHostSnapshot(){
  const players=[[0,...Object.values(coopMyState())]];
- for(const p of coop.players)if(p.slot!==0)players.push([p.slot,coopR(p.tx??p.x,100),coopR(p.tz??p.z,100),coopR(p.ty??p.y,100),coopR(p.tjump??p.jump,100),coopR(p.tyaw??p.yaw),coopR(p.tpitch??p.pitch),p.weapon,p.packed?1:0,p.crouch?1:0,p.dead?1:0,p.hp,p.maxHp,p.shots,p.aim?1:0]);
+ for(const p of coop.players)if(p.slot!==0)players.push([p.slot,coopR(p.tx??p.x,100),coopR(p.tz??p.z,100),coopR(p.ty??p.y,100),coopR(p.tjump??p.jump,100),coopR(p.tyaw??p.yaw),coopR(p.tpitch??p.pitch),p.weapon,p.packed?1:0,p.crouch?1:0,p.dead?1:0,p.hp,p.maxHp,p.shots,p.aim?1:0,p.downed?1:0,p.bleed||0,p.kills||0,p.points||0,p.downs||0,p.revives||0]);
  for(const d of drops)if(!d.nid)d.nid=coopNextId++;
  const venomNew=coopFresh(venom).map(s=>{if(!s.nid)s.nid=coopNextId++;return {id:s.nid,src:s.src.map(n=>coopR(n,100)),x:coopR(s.x,100),z:coopR(s.z,100),t:coopR(s.t),duration:coopR(s.duration),arc:s.arc,size:s.size,radius:s.radius,color:s.color,ring:s.ring,rad:s.rad}});
  const emberNew=coopFresh(embers).map(e=>{const o={};for(const k in e)if(typeof e[k]==='number')o[k]=coopR(e[k],100);return o});
@@ -222,9 +223,9 @@ function coopApplySnapshot(s){
  s.ds.forEach(([open,trap,turret,heading],i)=>{const d=districts[i];if(!d)return;if(open&&!d.opening&&d.open<1)d.opening=true;d.trap=trap;d.turret=turret;d.heading=heading;d.coopTrap=trap;d.coopTurret=turret});
  // Jogadores
  for(const row of s.p){
-   const [slot,x,z,y,j,yw,pt,w,pk,cr,dd,hpv,mh,sh,am]=row;
+   const [slot,x,z,y,j,yw,pt,w,pk,cr,dd,hpv,mh,sh,am,dn,bl,ki,po,dw,rv]=row;
    const p=coopFind(slot);if(!p||slot===coop.slot)continue;
-   coopReadPlayer(p,{x,z,y,j,yw,pt,w,pk,cr,dd,hp:hpv,mh,sh,am});
+   coopReadPlayer(p,{x,z,y,j,yw,pt,w,pk,cr,dd,hp:hpv,mh,sh,am,dn,bl,ki,po,dw,rv});
  }
  // Cuspes, brasas e efeitos novos
  for(const v of s.v)venom.push({...v,from:null});
@@ -321,8 +322,8 @@ function installCoop(){
  coopWrap('spawn',orig=>function(){
    if(coopIsClient())return false;
    if(!coopIsHost())return orig.apply(this,arguments);
-   const alive=coop.players.filter(p=>p.slot!==0&&!p.dead&&p.seen);
-   const pick=Math.floor(Math.random()*(alive.length+(coopDead?0:1)));
+   const alive=coop.players.filter(p=>p.slot!==0&&!p.dead&&!p.downed&&p.seen);
+   const pick=Math.floor(Math.random()*(alive.length+(coopDead||coopDowned?0:1)));
    if(pick>=alive.length)return orig.apply(this,arguments);
    const p=alive[pick],x=cam.x,z=cam.z;cam.x=p.x;cam.z=p.z;
    try{return orig.apply(this,arguments)}finally{cam.x=x;cam.z=z}
@@ -365,7 +366,7 @@ function installCoop(){
    if(coopDead)return;
    const realSetMode=window.setMode;
    window.setMode=m=>{if(m==='over'&&!coopEnding){coopFall();return}return realSetMode(m)};
-   try{return orig.apply(this,arguments)}finally{window.setMode=realSetMode;if(coopDead&&mode!=='over')tell('TU CAIU · volta na próxima onda',4)}
+   try{return orig.apply(this,arguments)}finally{window.setMode=realSetMode;if(mode!=='over'){if(coopDead)tell('TU MORREU · volta na próxima onda',4);else if(typeof coopDowned!=='undefined'&&coopDowned)tell('DERRUBADO · um amigo pode te levantar',3)}}
  });
  // Quem caiu não anda, não atira e não compra.
  for(const name of ['movePlayer','fire','knife','boot','toss','dash','slide','jump','buy','reload','drawFirstPerson'])

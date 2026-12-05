@@ -48,3 +48,32 @@ body.coop-dead #reticle,body.coop-dead .bottom .arm{opacity:.25}
 @media(max-width:620px){.coop-cols{grid-template-columns:1fr}.coop-code b{font-size:34px}#coopHud{top:78px}}
 @media(max-width:620px){#startbox #coopBtn{font-size:12px;min-width:200px;margin:4px 4px 10px;padding:8px 12px 10px}}
 @media(max-height:510px){#startbox #go,#startbox #coopBtn{display:inline-block;vertical-align:middle}#startbox #coopBtn{font-size:12px;min-width:0;margin:4px 4px 8px 10px;padding:9px 12px 11px}#coopPanel .coop-sub{display:none}#coopPanel h2{font-size:24px}#coopPanel input{font-size:16px;padding:6px 8px 7px;margin:4px 0 6px}.coop-card{padding:8px 10px}.coop-card p{display:none}.coop-code b{font-size:30px}#coopList li{padding:5px 10px;font-size:13px}}
+/* Etapa 3: derrubado, levantar amigo e placar do grupo. */
+#coopDowned{position:absolute;left:50%;top:20%;transform:translateX(-50%);z-index:4;display:none;flex-direction:column;align-items:center;gap:6px;text-align:center;pointer-events:none;color:var(--cream);text-shadow:3px 3px 0 #000}
+#coopDowned b{font-size:44px;color:#ff5468}
+#coopDowned span{font-size:16px}
+#coopDowned small{font-size:14px;color:#ffb3bb}
+.coop-bleed{width:220px;height:8px;background:#3a1418;box-shadow:0 0 0 3px #07060b}
+.coop-bleed i{display:block;height:100%;width:100%;background:#ff5468}
+body.coop-downed #coopDowned{display:flex}
+body.coop-downed #world{filter:saturate(.35) brightness(.8)}
+body.coop-downed #arena::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:1;background:radial-gradient(ellipse at 50% 55%,transparent 40%,#7a000a99 100%)}
+#coopRevive{position:absolute;left:50%;bottom:24%;transform:translateX(-50%);z-index:5;display:flex;flex-direction:column;align-items:center;gap:6px;border:0;background:#0f0d16dd;padding:10px 16px 12px;color:var(--cream);cursor:pointer;touch-action:none;box-shadow:0 -3px 0 0 #2d2a3c,0 3px 0 0 #07060b}
+#coopRevive[hidden]{display:none}
+#coopRevive,#coopRevive *,#coopDowned,#coopDowned *,#coopBoard,#coopBoard *{font-family:"Vibora Pixel",monospace!important;font-weight:400!important}
+#coopRevive b{font-size:15px;color:#9dffb0}
+#coopRevive span{display:block;width:220px;height:8px;background:#1d3a22}
+#coopRevive em{display:block;height:100%;width:0;background:#7dff8a}
+.coop-row.down{background:#3a0d14cc}
+.coop-row small.dn{color:#ff8f9a}
+#coopBoard{margin:0 0 14px;background:#0f0d16cc;padding:10px 14px;box-shadow:0 -3px 0 0 #2d2a3c,0 3px 0 0 #07060b}
+#coopBoard[hidden]{display:none}
+#coopBoard h3{margin:0 0 8px;font-size:14px;color:#7fd6ff}
+#coopBoard table{width:100%;border-collapse:collapse;font-size:13px;color:var(--cream)}
+#coopBoard th{font-size:10px;color:#a59fb6;text-align:right;padding:2px 6px}
+#coopBoard th:nth-child(2),#coopBoard td:nth-child(2){text-align:left}
+#coopBoard td{text-align:right;padding:4px 6px;border-top:2px solid #1d1a28}
+#coopBoard td i{display:inline-block;width:10px;height:10px;background:var(--c);margin-right:7px}
+#coopBoard tr.me td{color:#c5ff75}
+#coopBoard td:first-child{color:#ffd166;text-align:center;width:22px}
+body.coop-downed #use,body.coop-dead #use{display:none!important}

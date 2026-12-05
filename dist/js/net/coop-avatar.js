@@ -20,9 +20,9 @@ function coopFrame(p,lying=0){
 }
 function coopDrawAvatar(p){
  const col=p.color,jacket=coopShade(col,.62),dark=coopShade(col,.4),skin='b9875f',pants='2f3344',boots='1b1820';
- const lying=p.dead?-Math.PI/2:0,crouch=p.crouch&&!p.dead?1:0;
+ const lying=p.dead||p.downed?-Math.PI/2:0,crouch=p.crouch&&!p.dead&&!p.downed?1:0;
  const limb=coopFrame(p,lying);
- const swing=Math.sin(p.walk)*.62*Math.min(1,(p.speed||0)/2.5)*(p.dead?0:1);
+ const swing=Math.sin(p.walk)*.62*Math.min(1,(p.speed||0)/2.5)*(p.dead||p.downed?.25:1);
  const hip=crouch?.5:.86,legLen=crouch?.5:.86;
  // Pernas
  for(const side of [-1,1]){
@@ -54,19 +54,20 @@ function coopDrawAvatar(p){
  if(p.flash>0){const tip=gun(0,0,.44+len+.08);blob(tip[0],tip[1],tip[2],.13,.13,.13,p.weapon===5?'9dffb8':'ffd27a',6,3)}
 }
 function coopShade(hex,k){const n=parseInt(hex,16),f=v=>Math.round(clamp(v*k,0,255)).toString(16).padStart(2,'0');return f(n>>16&255)+f(n>>8&255)+f(n&255)}
-function coopVisiblePlayers(){return coop.players.filter(p=>p.slot!==coop.slot&&p.seen&&!(coopDead&&p.slot===coopSpectate))}
+function coopVisiblePlayers(){return coop.players.filter(p=>p.slot!==coop.slot&&p.seen&&!p.dead&&!(coopDead&&p.slot===coopSpectate))}
 function coopDrawAvatars(){for(const p of coopVisiblePlayers()){if(coords([p.x,p.jump+1,p.z])[2]<-2)continue;coopDrawAvatar(p)}}
 // Nome e vida em cima da cabeça. Some atrás de paredes.
 function coopDrawNames(){
  for(const p of coopVisiblePlayers()){
-   const v=coords([p.x,p.jump+(p.dead?.6:2.2),p.z]);if(v[2]<1)continue;
+   const v=coords([p.x,p.jump+(p.downed?.9:2.2),p.z]);if(v[2]<1)continue;
    const [x,y,z]=screen(v);if(x<0||x>=width||y<0||y>=height)continue;
    const hidden=depth[(y|0)*width+(x|0)]>z+.02,size=clamp(focal*.22/v[2],6,10);
    ctx.globalAlpha=hidden?.45:1;ctx.font='bold '+size+'px monospace';
-   const label=p.dead?p.name+' ✝':p.name,w=ctx.measureText(label).width;
+   if(p.downed){ctx.globalAlpha=1;const pulse=Math.sin(clock*8)>0,l2='✚ '+p.name+' · '+Math.ceil(p.bleed||0)+'s',w2=ctx.measureText(l2).width;ctx.fillStyle=pulse?'#5a0d16ee':'#14121dee';ctx.fillRect(x-w2/2-3,y-size-4,w2+6,size+7);ctx.fillStyle='#ff6b7a';ctx.fillText(l2,x-w2/2,y-1);continue}
+   const label=p.name,w=ctx.measureText(label).width;
    ctx.fillStyle='#14121dcc';ctx.fillRect(x-w/2-3,y-size-4,w+6,size+7);
    ctx.fillStyle='#'+p.color;ctx.fillText(label,x-w/2,y-1);
-   if(!p.dead){ctx.fillStyle='#3a1418';ctx.fillRect(x-w/2-3,y+3,w+6,2);ctx.fillStyle='#ff5468';ctx.fillRect(x-w/2-3,y+3,(w+6)*clamp(p.hp/(p.maxHp||100),0,1),2)}
+   {ctx.fillStyle='#3a1418';ctx.fillRect(x-w/2-3,y+3,w+6,2);ctx.fillStyle='#ff5468';ctx.fillRect(x-w/2-3,y+3,(w+6)*clamp(p.hp/(p.maxHp||100),0,1),2)}
    ctx.globalAlpha=1;
  }
 }
@@ -74,7 +75,7 @@ function coopDrawNames(){
 function coopLights(active){
  if(!coopOn())return;
  for(const p of coopVisiblePlayers()){
-   if(p.dead)continue;
+   if(p.dead||p.downed)continue;
    const s=Math.sin(p.yaw),c=Math.cos(p.yaw);
    active.push({x:p.x+s*3.4,y:p.jump+.3,z:p.z+c*3.4,r2:9,inv:1/9,r:.55,g:.53,b:.42});
    if(p.flash>0)active.push({x:p.x+s*1.2,y:p.jump+1.5,z:p.z+c*1.2,r2:40,inv:1/40,r:1.2,g:.85,b:.45});
