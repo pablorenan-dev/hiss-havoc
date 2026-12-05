@@ -20,6 +20,13 @@ A versão aparece no menu inicial e fica em `GAME_VERSION`, no `dist/js/core/bas
 - **Resultado medido** (10 cobras agrupadas na frente, 4,5 s atirando): dano em grupo **cai ~13% na versão normal** e **~18–22% na melhorada**. Velocidade de tiro, munição, ricochetes, perseguição e o visual continuam iguais.
 - Os números da Ceifadora agora ficam todos no objeto dela em `guns.js` (`rehit`, `packedMul`, `flight`, `seek`, `bounces`...), pra ajustar fácil depois.
 
+## [1.14.2] - 2026-12-05
+
+### Correção: torreta não funciona contra a Naja Rainha
+- **O que acontecia:** a torreta da Oficina/Subestação mirava e dava dano na Naja Rainha, o que deixava a luta contra o chefe fácil demais.
+- **Correção (`world/districts.js`):** a torreta agora ignora a Naja Rainha. Ela não vira alvo e não toma dano da torreta. Durante a luta, a torreta continua atirando nas outras cobras que estiverem à vista.
+- A descrição da torreta na compra avisa que ela não afeta a Naja Rainha.
+
 ## [1.14.1] - 2026-12-04
 
 ### Correção: câmera dando flick do nada
