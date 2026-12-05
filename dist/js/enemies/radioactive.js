@@ -9,7 +9,7 @@ const radTrailGap=.85,radPoolLife=6.5;
 // Pisar no lodo: deixa lento enquanto estiver em cima e envenena por pouco tempo (dano contínuo).
 const radSlowFactor=.55,radPoolPoison=2.2,radPoolDps=6,radBigPoolDps=9;
 // Laço: radioativas perto umas das outras se ligam. Com 2 cospem radiação de perto, com 3 de longe (máximo).
-// 1.20.2: o laço deixa elas bem mais fortes. Com 2: mais vida, mordida mais forte e cuspe mais rápido que o da
+// 1.21.1: o laço deixa elas bem mais fortes. Com 2: mais vida, mordida mais forte e cuspe mais rápido que o da
 // Cuspidora azul (que voa a 9 m/s). Com 3 viram mini-chefe: muito mais vida e dano, cuspe bem rápido (ainda dá parry).
 const radBondRange=8,radSpit={2:{range:10,every:3.6,hit:14,radius:1.5,arc:1.4,speed:15,min:.4},3:{range:18,every:2.6,hit:20,radius:1.9,arc:1.1,speed:23,min:.32}};
 // Multiplicadores por tamanho do laço (1 = sozinha). A vida muda mantendo a porcentagem que a cobra já tinha.

@@ -4,7 +4,7 @@
 // fica invulnerável durante a animação, ganha vida e munição, e no fim empurra as cobras em volta.
 // Ganchos no jogo: tryStagger em damage(), staggerThink em chase(), droop em parts(), staggerLook em snake(),
 // tryGlory em knife(), updateGlory em update(), drawGloryView em drawWeapon(), resetGlory em reset().
-// 1.14.0: bem mais raro. 1.20.2: um pouco menos raro, 16% das cobras abaixo de 22% de vida, uma atordoada por vez e 28 s de espera depois de cada atordoamento.
+// 1.14.0: bem mais raro. 1.21.1: um pouco menos raro, 16% das cobras abaixo de 22% de vida, uma atordoada por vez e 28 s de espera depois de cada atordoamento.
 const staggerLine=.22,staggerChance=.16,staggerCooldown=28,staggerTime=5,gloryRange=7.5,gloryHeal=20,gloryLunge=.2;
 const gloryDurations={rip:1.6,stomp:1.6,split:2.35,skull:1.65,slash:1.35,toss:1.55};
 let glory=null,lastGloryKind='',gloryReadyTarget=null,staggerCool=0;

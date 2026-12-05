@@ -33,7 +33,7 @@ const isRedWave=r=>r>=redWaveEvery&&r%redWaveEvery===0&&r!==bloodMoonRound;
 // e o dano recebido para de subir na onda 20.
 const lateRound=10;
 const healthScale=r=>(r<=lateRound?Math.pow(1.08,Math.max(0,r-8)):1.08**2*1.05**(r-lateRound))*(r>20?1.035**(r-20):1);
-// 1.20.2: a Couraçada (roxa) tem +30% de vida em todas as ondas.
+// 1.21.1: a Couraçada (roxa) tem +30% de vida em todas as ondas.
 const purpleHpMul=1.3;
 const snakeHealth=(type,r)=>type===4?breeds[4].hp+(r-1)*.35:(breeds[type].hp+(r-1)*.75)*healthScale(r)*(type===2?purpleHpMul:1);
 const snakePace=r=>(r<=lateRound?1+(r-1)*.07:1.63+Math.min(r-lateRound,12)*.0125)*(r>20?1+Math.min(.32,(r-20)*.018):1);

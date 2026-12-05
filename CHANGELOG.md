@@ -9,7 +9,7 @@ O jogo segue [versionamento semântico](https://semver.org/lang/pt-BR/): `MAIOR.
 
 A versão aparece no menu inicial e fica em `GAME_VERSION`, no `dist/js/core/base.js` (até a 1.9.3 ficava no topo do `dist/game.js`).
 
-## [1.20.2] - 2026-12-05
+## [1.21.1] - 2026-12-05
 
 ### Balanceamento: cobra roxa, Creeper e glory kills
 - **Couraçada (cobra roxa) com +30% de vida** em todas as ondas (multiplicador `purpleHpMul` em `snakeHealth`). Exemplos: onda 1 de 9 para 11,7; onda 10 de 18,4 para 23,9; onda 20 de 44 para 57.
@@ -20,6 +20,13 @@ A versão aparece no menu inicial e fica em `GAME_VERSION`, no `dist/js/core/bas
   - Laço de 3 (mini-chefe): vida ×2,6, mordida ×1,75, cuspe a 23 m/s, dano 12 → 20, a cada ~2,6 s, alcance 18 m. Parry continua funcionando, só que a janela fica mais apertada.
   - A vida muda mantendo a porcentagem: se o laço se desfaz, ela volta ao normal com a mesma porcentagem de vida.
 - **Glory kills um pouco menos raras:** chance de atordoar sobe de 12% para 16% das cobras abaixo de 22% de vida, e a espera depois de cada atordoamento cai de 35 s para 28 s. Continua uma atordoada por vez.
+
+## [1.21.0] - 2026-12-05
+
+### Mapa: novas rotas pra jogar em grupo
+- **Beco dos Fundos** (portão de 1000 pontos): um corredor atrás das lojas da praça liga a Escola ao Posto. Com os portões da Escola, do Posto e do Beco abertos fica um anel completo em volta da praça, bom pra treinar cobra e pra um amigo vir pelo outro lado. Também dá pra chegar no Posto entrando pela Escola. O beco tem caçambas, caixotes, dois postes e um bueiro de cada lado do portão.
+- **Co-op: cobra não nasce do lado de ninguém.** Antes o bueiro só respeitava a distância (13 m) do jogador sorteado pra aquele nascimento, e uma cobra podia sair a 3 m de outro amigo, até de quem estava caído esperando reviver. Agora vale pra todos os jogadores vivos ou caídos, e o mesmo vale pras cobras perdidas que voltam por um bueiro. No solo nada muda.
+
 
 ## [1.20.1] - 2026-12-05
 

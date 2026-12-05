@@ -180,8 +180,9 @@ function fountain(x,z){
  hitbox(x,z,3.6,3.6,1);
  addLight(x,1.4,z,'7cc8ff',4.2,.55);
 }
-function storefront(x,z,w,h,col,awning){
- box(x,0,z-7,w,h,14,col);box(x,h,z-7,w+.3,.3,14.3,'2c2a2a');
+function storefront(x,z,w,h,col,awning,depth=14){
+ const back=z-depth/2;
+ box(x,0,back,w,h,depth,col);box(x,h,back,w+.3,.3,depth+.3,'2c2a2a');
  facingNorth(z,()=>{
    box(x,0,z-.04,w*.78,.3,.1,'2b2725');
    box(x-w*.18,.3,z-.06,w*.4,1.9,.1,'f0c56f');
@@ -190,7 +191,7 @@ function storefront(x,z,w,h,col,awning){
    for(const s of [-1,1])box(x+s*w*.25,h-1.9,z-.06,1.4,1.1,.1,s<0?'e8b866':'3b4552');
  });
  addLight(x-w*.18,2.2,z+1.2,'ffc777',5,.65);
- hitbox(x,z-7,w,14,h+.3);
+ hitbox(x,back,w,depth,h+.3);
 }
 function bigBuilding(x,z,w,d,h,col,trim,name,front){
  box(x,0,z,w,h,d,col);box(x,h,z,w+.4,.35,d+.4,trim);
@@ -253,4 +254,23 @@ function shed(x,z,w,d){
  box(x,0,z,w,2.8,d,'4a3d33');box(x,2.8,z,w+.5,.22,d+.5,'2c2724');
  for(let i=0;i<Math.floor(w/1.2);i++)box(x-w/2+.6+i*1.2,0,z-d/2-.03,.08,2.8,.06,'3b3029');
  hitbox(x,z,w+.5,d+.5,3);
+}
+// Beco dos Fundos: corredor atrás das lojas da praça (z -39 a -33), entre a Escola e o Posto.
+// O portão fica no meio (details.js); cada metade pertence à área do lado dela.
+function backAlley(){
+ ground(0,-36.05,25.2,5.9,'2b2e33',.004);
+ for(let x=-11.4;x<=11.4;x+=3.8)ground(x,-36.05,1.4,.12,'6b6a5e',.012);
+ for(const x of [-8.4,0,8.2]){
+   box(x-1.6,0,-33.15,1.1,2.2,.1,'2b2420');box(x-1.6,2.2,-33.4,1.5,.12,.6,'2f2c2a');
+   addLight(x-1.6,2.1,-33.9,'ffc777',3.4,.45);
+ }
+ const dumpster=(x,z,col)=>{
+   box(x,.12,z,2.2,1.15,1.15,col);box(x,1.27,z,2.3,.1,1.25,'25292c');
+   for(const s of [-1,1])box(x+s*.8,0,z,.14,.14,1.05,'17191d');
+   hitbox(x,z,2.3,1.25,1.4);
+ };
+ dumpster(-10.1,-33.85,'2f4a3a');dumpster(4.6,-33.85,'4a3a2f');
+ for(const [x,z,h] of [[10.6,-38.3,.9],[9.7,-38.4,.7],[-3.9,-38.4,.8]]){box(x,0,z,.85,h,.85,'6b5434');box(x,h,z,.88,.05,.88,'4f3e26');hitbox(x,z,.85,.85,h)}
+ lamp(-6.5,-38.75,4.6,-1);lamp(6.5,-38.75,4.6,1);
+ manhole(-6.8,-36.4,'sw');manhole(7.4,-36.4,'se');
 }
