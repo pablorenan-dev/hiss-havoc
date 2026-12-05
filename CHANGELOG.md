@@ -9,6 +9,13 @@ O jogo segue [versionamento semântico](https://semver.org/lang/pt-BR/): `MAIOR.
 
 A versão aparece no menu inicial e fica em `GAME_VERSION`, no `dist/js/core/base.js` (até a 1.9.3 ficava no topo do `dist/game.js`).
 
+## [1.22.1] - 2026-12-05
+
+### Co-op: entrar na sala por redes que bloqueiam conexão direta
+- **Amigo não conseguia entrar** ("O host não respondeu") quando a rede dele ou do host bloqueia conexão direta (4G, rede de empresa, alguns roteadores). Agora, se a conexão não abre em 9 s, o jogo tenta de novo sozinho **só pelo servidor de retransmissão** (TURN), por até 20 s, e mostra "tentando pelo servidor…".
+- **Mensagens de erro mais claras:** diz se achou a sala mas o host não respondeu (versões diferentes, host precisa recarregar) ou se a conexão não passou nem pelo servidor (trocar de rede).
+- Se der erro no host ao receber um jogador, o amigo recebe o aviso na hora em vez de esperar o tempo acabar.
+
 ## [1.22.0] - 2026-12-05
 
 ### Co-op: sala com dificuldade, cor e PvP; mais difícil em grupo; pulo e tiro no boneco

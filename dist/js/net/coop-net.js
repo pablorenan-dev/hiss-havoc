@@ -27,8 +27,10 @@ async function coopPrepareTurn(){
  }catch{coopTurn=null}
 }
 // ?peerhost=localhost:9000 usa um sinalizador local (testes). Sem isso, usa o servidor público grátis do PeerJS.
+// 1.22.1: se a conexão direta com o host não abrir, o amigo tenta de novo sozinho só pelo servidor (coopForceRelay).
+let coopForceRelay=false;
 function coopPeerOptions(){
- const q=new URLSearchParams(location.search),local=q.get('peerhost'),relay=q.has('relay');
+ const q=new URLSearchParams(location.search),local=q.get('peerhost'),relay=q.has('relay')||coopForceRelay;
  const iceServers=[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}];
  if(coopTurn&&(!local||relay))iceServers.push(...coopTurn.servers);
  const opts={debug:0,config:{iceServers}};
@@ -59,7 +61,12 @@ async function coopHost(name){
  });
 }
 function coopAccept(conn){
- conn.on('open',()=>{
+ conn.on('open',()=>{try{coopAcceptOpen(conn)}catch(err){console.error('coop: erro ao aceitar jogador',err);try{conn.send({t:'refuse',why:'O host deu erro ao te receber. Pede pro host recarregar o jogo.'})}catch{}}});
+ conn.on('data',msg=>{if(coop&&conn.slot!==undefined&&msg&&typeof msg==='object')coopHandle(msg,conn.slot)});
+ conn.on('close',()=>coopDropSlot(conn.slot));
+ conn.on('error',()=>coopDropSlot(conn.slot));
+}
+function coopAcceptOpen(conn){
    if(!coop||coop.role!=='host'){conn.close();return}
    const token=String(conn.metadata?.token||'');let slot=-1;
    // Voltou antes do host perceber que caiu: a conexão velha sai e guarda armas/pontos pra devolver agora.
@@ -83,10 +90,6 @@ function coopAccept(conn){
      tell(p.name+(back?' voltou pra partida':' entrou na partida'),2.4);
      if(back)delete coop.reserved[token];
    }else tell(p.name+' entrou na sala',2);
- });
- conn.on('data',msg=>{if(coop&&conn.slot!==undefined&&msg&&typeof msg==='object')coopHandle(msg,conn.slot)});
- conn.on('close',()=>coopDropSlot(conn.slot));
- conn.on('error',()=>coopDropSlot(conn.slot));
 }
 function coopDropSlot(slot,quiet=false){
  if(!coop||coop.role!=='host'||slot===undefined||!coop.conns.has(slot))return;
@@ -106,20 +109,37 @@ function coopToken(code){
  try{localStorage.setItem(key,JSON.stringify({code,token,at:Date.now()}))}catch{}
  return token;
 }
-async function coopJoin(code,name,rejoin=false){
+async function coopJoin(code,name,rejoin=false,viaRelay=false){
  await coopLoadLib();await coopPrepareTurn();
+ // Primeira tentativa: direto (ou pelo servidor se o navegador precisar). Se o canal não abrir em 9 s,
+ // a segunda tentativa força a retransmissão TURN, que passa por 4G, rede de empresa e roteador chato.
+ if(!viaRelay&&!rejoin&&coopTurn){
+   try{return await coopJoinOnce(code,name,false,9000)}
+   catch(err){if(!err.coopNoChannel)throw err;coopShowJoinStatus?.('Conexão direta não passou, tentando pelo servidor…')}
+   return coopJoinOnce(code,name,false,20000,true);
+ }
+ return coopJoinOnce(code,name,rejoin,rejoin?7000:15000,viaRelay);
+}
+function coopJoinOnce(code,name,rejoin,wait,viaRelay=false){
  const keep=rejoin&&coop?coop:null;
  if(!rejoin)coopLeave();
  code=String(code||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
  if(code.length!==5)throw new Error('O código tem 5 letras.');
  return new Promise((ok,fail)=>{
-   const peer=new Peer(coopPeerOptions());let done=false;
+   coopForceRelay=viaRelay;
+   let peer;try{peer=new Peer(coopPeerOptions())}finally{coopForceRelay=false}
+   let done=false,opened=false;
    const finish=(err)=>{if(done)return;done=true;clearTimeout(timer);if(err){peer.destroy();if(coop&&coop.peer===peer&&!keep)coop=null;fail(err)}else{if(coop)coop.rejoining=false;ok()}};
-   const timer=setTimeout(()=>finish(new Error('O host não respondeu. Confere o código e tenta de novo.')),rejoin?7000:15000);
+   const timer=setTimeout(()=>{
+     if(opened){finish(new Error('Achou a sala, mas o host não respondeu. Pede pro host recarregar o jogo (os dois na mesma versão) e tenta de novo.'));return}
+     const err=new Error(viaRelay?'Achou a sala, mas a conexão não passou nem pelo servidor. Tenta outra rede (Wi-Fi ↔ 4G) e pede pro host tentar também.':'O host não respondeu. Confere o código e tenta de novo.');
+     err.coopNoChannel=true;finish(err);
+   },wait);
    peer.on('open',()=>{
      const conn=peer.connect(COOP_PREFIX+code,{reliable:true,serialization:'json',metadata:{name:coopCleanName(name),token:coopToken(code),color:coopSavedColor()}});
      if(keep){try{keep.peer.destroy()}catch{}coop=keep;coop.peer=peer;coop.conn=conn;coop.rejoining=true}
      else coop={role:'client',code,peer,conn,slot:-1,players:[],started:false};
+     conn.on('open',()=>{opened=true});
      conn.on('data',msg=>{
        if(!coop||coop.conn!==conn||!msg||typeof msg!=='object')return;
        if(msg.t==='refuse'){finish(new Error(msg.why));return}
