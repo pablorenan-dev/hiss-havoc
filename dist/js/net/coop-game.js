@@ -14,7 +14,7 @@ function coopWrap(name,fn){const orig=window[name];if(typeof orig!=='function')t
 // ---------- Início, quedas e fim ----------
 function coopStartMatch(){
  if(coop?.role!=='host')return;
- coop.started=true;coopBroadcast({t:'start',players:coopRoster(),c:clock});
+ coop.started=true;coop.reserved={};coopBroadcast({t:'start',players:coopRoster(),c:clock});
  coopBeginLocal();start();coopPlaceSpawn();
 }
 function coopBeginLocal(){
@@ -71,6 +71,7 @@ function coopHandle(msg,from){
    case 'p':if(host)coopReadPlayer(coopFind(from),msg);break;
    case 's':if(!host)coopApplySnapshot(msg);break;
    case 'hit':if(host)coopRemoteHit(msg,from);break;
+   case 'need':if(host&&Array.isArray(msg.ids))for(const e of mobs)if(msg.ids.includes(e.nid))e.coopSent=null;break;
    case 'fx':if(host)coopRemoteStatus(msg);break;
    case 'open':if(host)coopRemoteOpen(msg);break;
    case 'grab':if(host){const d=drops.find(x=>x.nid===msg.id&&x.time>0);if(d){d.coopWho=from;collectDrop(d)}}break;
@@ -144,7 +145,9 @@ function coopRemoteHit(m,from){
  const e=mobs.find(x=>x.nid===m.id);if(!e)return;
  const pts=points,k=kills,ks=killStyle;killStyle=m.ks??null;
  let dead=false;
- try{dead=coopBaseDamage(e,m.q,!!m.i,!!m.s,m.o?{x:m.o[0],z:m.o[1]}:cam,m.imp||null)===true}finally{killStyle=ks}
+ // Blindagem da Creeper depende de onde o tiro saiu: usa a posição de quem atirou, não a câmera do host.
+ const shooter=coopFind(from),origin=m.o?{x:m.o[0],z:m.o[1]}:shooter?{x:shooter.x,z:shooter.z}:cam;
+ try{dead=coopBaseDamage(e,m.q,!!m.i,!!m.s,origin,m.imp||null)===true}finally{killStyle=ks}
  const gain=points-pts;points=pts;kills=k;
  if(gain||dead)coopSendTo(from,{t:'pts',n:gain,k:dead?1:0});
 }
@@ -201,9 +204,13 @@ function coopApplySnapshot(s){
  freezeTime=s.fz;
  const byId=new Map(mobs.map(e=>[e.nid,e])),next=[],now=performance.now();
  for(const [id,at] of coopKilled)if(now-at>1500)coopKilled.delete(id);
+ const need=[];
  for(const [id,delta] of s.m){
    if(coopKilled.has(id))continue;
    let e=byId.get(id),fresh=false;
+   // Cobra que eu não tenho e que veio só com o que mudou (achei que tinha matado e o host discordou,
+   // ou perdi o começo dela): sem o tipo ela travaria o desenho. Pede o estado inteiro dela pro host.
+   if(!e&&(!delta||delta.type===undefined)){need.push(id);continue}
    if(!e){e={nid:id,coopHost:{}};fresh=true}
    // Cobra que eu estou executando (glory kill) ou arremessando: a animação local manda, o host só confirma.
    const mine=!fresh&&(glory&&glory.e===e||e.flight);
@@ -220,6 +227,7 @@ function coopApplySnapshot(s){
    next.push(e);
  }
  mobs=next;
+ if(need.length)coopSend({t:'need',ids:need.slice(0,40)});
  // Power-ups
  const oldDrops=new Map(drops.map(d=>[d.nid,d]));
  drops=s.d.map(([id,x,z,kind,time])=>{const d=oldDrops.get(id)||{nid:id,x,z,kind,time};d.x=x;d.z=z;d.kind=kind;if(!d.grabbed)d.time=time;return d}).filter(d=>d.time>0);
@@ -340,7 +348,7 @@ function installCoop(){
    if(spawnProgress(e)<1||e.mist>0&&!demoMode||e.glory===true)return false;
    if(demoMode)instant=true;
    coopLastHit=performance.now();
-   coopSend({t:'hit',id:e.nid,q:coopR(qty),i:instant?1:0,s:sniper?1:0,o:origin&&origin!==cam?[coopR(origin.x,100),coopR(origin.z,100)]:null,imp:impact?impact.map(n=>coopR(n,100)):null,ks:killStyle||null});
+   coopSend({t:'hit',id:e.nid,q:coopR(qty),i:instant?1:0,s:sniper?1:0,o:origin?[coopR(origin.x,100),coopR(origin.z,100)]:null,imp:impact?impact.map(n=>coopR(n,100)):null,ks:killStyle||null});
    if(e.boss){if(bloodEnabled&&impact)emitBlood(e,impact);return false}
    if(bloodEnabled&&impact)emitBlood(e,impact);
    if(impact)markWound(e,impact);
@@ -377,6 +385,8 @@ function installCoop(){
  // Quem caiu não anda, não atira e não compra.
  for(const name of ['movePlayer','fire','knife','boot','toss','dash','slide','jump','buy','reload','drawFirstPerson'])
    coopWrap(name,orig=>function(){if(coopOn()&&coopDead)return;return orig.apply(this,arguments)});
+ // F4 (pular pra onda do chefe) só no host: no cliente apagava as cobras e mudava a onda só na tela dele.
+ coopWrap('handleDevKey',orig=>function(event){if(coopIsClient()&&event&&event.code==='F4'){event.preventDefault();if(!event.repeat)tell('Só o host pula de onda',1.4);return true}return orig.apply(this,arguments)});
  coopWrap('applyRecoil',orig=>function(){coopShots++;return orig.apply(this,arguments)});
  // No cliente quem cuida das cobras é o host: sem chefe local, sem cobras perdidas, sem execução (por enquanto).
  coopWrap('summonBoss',orig=>function(){if(coopIsClient())return true;return orig.apply(this,arguments)});
