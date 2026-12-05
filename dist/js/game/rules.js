@@ -33,7 +33,9 @@ const isRedWave=r=>r>=redWaveEvery&&r%redWaveEvery===0&&r!==bloodMoonRound;
 // e o dano recebido para de subir na onda 20.
 const lateRound=10;
 const healthScale=r=>(r<=lateRound?Math.pow(1.08,Math.max(0,r-8)):1.08**2*1.05**(r-lateRound))*(r>20?1.035**(r-20):1);
-const snakeHealth=(type,r)=>type===4?breeds[4].hp+(r-1)*.35:(breeds[type].hp+(r-1)*.75)*healthScale(r);
+// 1.20.2: a Couraçada (roxa) tem +30% de vida em todas as ondas.
+const purpleHpMul=1.3;
+const snakeHealth=(type,r)=>type===4?breeds[4].hp+(r-1)*.35:(breeds[type].hp+(r-1)*.75)*healthScale(r)*(type===2?purpleHpMul:1);
 const snakePace=r=>(r<=lateRound?1+(r-1)*.07:1.63+Math.min(r-lateRound,12)*.0125)*(r>20?1+Math.min(.32,(r-20)*.018):1);
 const woundScale=r=>1+Math.max(0,Math.min(r,20)-5)*.03+Math.max(0,r-20)*.018;
 // Armas "de bala" ganham 5% de dano por onda depois da Naja, pra não ficarem pra trás.
@@ -49,7 +51,7 @@ const packCost=4500,pulseRefillCost=600;
 const sniperId=4,lmgId=8,crossbowId=9;
 const verticalLimit=Math.PI/2;
 let regenDelay=0,weaponSwap=null,reloadTotal=0;
-const spawnDuration=.68,creeperFuse=1.55,creeperBlastRadius=3.5;
+const spawnDuration=.68,creeperFuse=1.25,creeperBlastRadius=3.5;
 let antiCreeperCharges=0,knifeTime=0;
 let perks=new Set(),slots=[{weapon:0,ammo:12},null],active=0,maxHP=100,damageFlash=0,hitFlash=0;
 const breeds=[{name:'Jiboia',body:'96d867',belly:'f6ddb0',hp:2,speed:2.70,size:1.17},{name:'Cuspidora',body:'69c0f0',belly:'f7e7b7',hp:1,speed:3.50,size:.88},{name:'Couraçada',body:'b891d1',belly:'f3cadb',hp:9,speed:2.05,size:1.43},{name:'Saltante',body:'f5ce52',belly:'fff0a1',hp:3,speed:3.1,size:1.04},{name:'Creeper',body:'385b36',belly:'4a5635',hp:3,speed:8,size:.68},{name:'Vermelha',body:'b3222a',belly:'ffb067',hp:6,speed:2.85,size:1.12}];

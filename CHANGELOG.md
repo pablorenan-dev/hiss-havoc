@@ -9,6 +9,13 @@ O jogo segue [versionamento semântico](https://semver.org/lang/pt-BR/): `MAIOR.
 
 A versão aparece no menu inicial e fica em `GAME_VERSION`, no `dist/js/core/base.js` (até a 1.9.3 ficava no topo do `dist/game.js`).
 
+## [1.20.2] - 2026-12-05
+
+### Balanceamento: cobra roxa, Creeper e glory kills
+- **Couraçada (cobra roxa) com +30% de vida** em todas as ondas (multiplicador `purpleHpMul` em `snakeHealth`). Exemplos: onda 1 de 9 para 11,7; onda 10 de 18,4 para 23,9; onda 20 de 44 para 57.
+- **Creeper explode mais rápido:** o pavio caiu de 1,55 s para 1,25 s (`creeperFuse`), sobra menos tempo pra fugir depois que ela começa a piscar.
+- **Glory kills um pouco menos raras:** chance de atordoar sobe de 12% para 16% das cobras abaixo de 22% de vida, e a espera depois de cada atordoamento cai de 35 s para 28 s. Continua uma atordoada por vez.
+
 ## [1.20.1] - 2026-12-05
 
 ### Co-op: correções da revisão do multiplayer
