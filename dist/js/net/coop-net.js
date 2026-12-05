@@ -64,7 +64,7 @@ async function coopHost(name){
    let tries=0;
    const attempt=()=>{
      const code=coopNewCode(),peer=new Peer(COOP_PREFIX+code,coopPeerOptions());
-     peer.on('open',()=>{const me=coopPlayer(0,name);me.color=coopPickColor(coopSavedColor(),0,[]);coop={role:'host',code,peer,slot:0,conns:new Map(),players:[me],started:false,cfg:coopSavedCfg()};coopLobbyChanged();ok(code)});
+     peer.on('open',()=>{const me=coopPlayer(0,name);me.color=coopPickColor(coopSavedColor(),0,[]);me.look=coopSavedLook();coop={role:'host',code,peer,slot:0,conns:new Map(),players:[me],started:false,cfg:coopSavedCfg()};coopLobbyChanged();ok(code)});
      peer.on('error',err=>{
        if(err.type==='unavailable-id'&&++tries<5){peer.destroy();attempt();return}
        if(!coop||coop.peer!==peer){peer.destroy();fail(new Error(coopErrorText(err)));return}
@@ -97,7 +97,7 @@ function coopAcceptOpen(conn){
    if(slot<0){conn.send({t:'refuse',why:'A sala está cheia (4 jogadores).'});setTimeout(()=>conn.close(),300);return}
    conn.slot=slot;conn.token=token;coop.conns.set(slot,conn);
    const p=coopPlayer(slot,conn.metadata?.name);p.heard=performance.now();
-   p.color=coopPickColor(conn.metadata?.color,slot,coop.players);
+   p.color=coopPickColor(conn.metadata?.color,slot,coop.players);p.look=coopCleanLook(conn.metadata?.look);
    coop.players.push(p);coop.players.sort((a,b)=>a.slot-b.slot);
    conn.send({t:'welcome',slot,code:coop.code,players:coopRoster(),cfg:coop.cfg});
    coopBroadcast(coopLobbyMsg(),slot);coopLobbyChanged();
@@ -152,7 +152,7 @@ function coopJoinOnce(code,name,rejoin,wait,viaRelay=false){
      err.coopNoChannel=true;finish(err);
    },wait);
    peer.on('open',()=>{
-     const conn=peer.connect(COOP_PREFIX+code,{reliable:true,serialization:'json',metadata:{name:coopCleanName(name),token:coopToken(code),color:coopSavedColor()}});
+     const conn=peer.connect(COOP_PREFIX+code,{reliable:true,serialization:'json',metadata:{name:coopCleanName(name),token:coopToken(code),color:coopSavedColor(),look:coopSavedLook()}});
      if(keep){try{keep.peer.destroy()}catch{}coop=keep;coop.peer=peer;coop.conn=conn;coop.rejoining=true}
      else coop={role:'client',code,peer,conn,slot:-1,players:[],started:false};
      conn.on('open',()=>{opened=true});
@@ -182,10 +182,10 @@ function coopLeave(){
 }
 const coopFind=slot=>coop?.players.find(p=>p.slot===slot);
 const coopMe=()=>coop&&coopFind(coop.slot);
-function coopRoster(){return coop.players.map(p=>({slot:p.slot,name:p.name,color:p.color}))}
+function coopRoster(){return coop.players.map(p=>({slot:p.slot,name:p.name,color:p.color,look:p.look}))}
 function coopSetRoster(list){
  const old=new Map(coop.players.map(p=>[p.slot,p]));
- coop.players=list.map(r=>{const p=old.get(r.slot)||coopPlayer(r.slot,r.name);p.name=r.name;if(COOP_PALETTE.includes(r.color))p.color=r.color;return p});
+ coop.players=list.map(r=>{const p=old.get(r.slot)||coopPlayer(r.slot,r.name);p.name=r.name;if(COOP_PALETTE.includes(r.color))p.color=r.color;if(r.look)p.look=coopCleanLook(r.look);return p});
 }
 // Mensagem da sala: quem está nela, cor de cada um e o que o host escolheu (dificuldade e PvP).
 function coopLobbyMsg(){return {t:'lobby',players:coopRoster(),cfg:coop.cfg}}
