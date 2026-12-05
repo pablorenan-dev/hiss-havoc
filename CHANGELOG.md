@@ -9,6 +9,13 @@ O jogo segue [versionamento semântico](https://semver.org/lang/pt-BR/): `MAIOR.
 
 A versão aparece no menu inicial e fica em `GAME_VERSION`, no `dist/js/core/base.js` (até a 1.9.3 ficava no topo do `dist/game.js`).
 
+## [1.14.2] - 2026-12-05
+
+### Correção: torreta não funciona contra a Naja Rainha
+- **O que acontecia:** a torreta da Oficina/Subestação mirava e dava dano na Naja Rainha, o que deixava a luta contra o chefe fácil demais.
+- **Correção (`world/districts.js`):** a torreta agora ignora a Naja Rainha. Ela não vira alvo e não toma dano da torreta. Durante a luta, a torreta continua atirando nas outras cobras que estiverem à vista.
+- A descrição da torreta na compra avisa que ela não afeta a Naja Rainha.
+
 ## [1.14.1] - 2026-12-04
 
 ### Correção: câmera dando flick do nada
