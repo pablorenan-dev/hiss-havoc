@@ -9,7 +9,7 @@ Hiss Havoc é um FPS 3D de sobrevivência por ondas. A partida acontece na Vila 
 - Sobrevive às ondas e usa os pontos pra abrir portões, comprar melhorias e sortear armas na caixa surpresa.
 - Explora a vila com a lanterna, pega os power-ups que as cobras derrubam e melhora tua arma no Pack-a-Punch, perto da Capela.
 - Enfrenta a Naja Rainha a cada 10 ondas e a Lua de Sangue na onda 12.
-- Joga em co-op com até 4 amigos: um cria a sala no menu Co-op e os outros entram com o código (conexão direta entre navegadores, sem servidor).
+- Joga em co-op com até 4 amigos: um cria a sala no menu Co-op e os outros entram com o código (conexão direta entre navegadores, com servidor público de retransmissão quando a rede bloqueia). Dá pra voltar se a internet cair, entrar no meio da partida e jogar o Castelo da Vigília em grupo.
 - Desbloqueia o Castelo da Vigília com um ritual de 50 almas: corredores, alas fechadas, cobras vampiras, a Adaga do Drácula e segredos.
 
 ## Controles

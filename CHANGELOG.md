@@ -9,6 +9,41 @@ O jogo segue [versionamento semântico](https://semver.org/lang/pt-BR/): `MAIOR.
 
 A versão aparece no menu inicial e fica em `GAME_VERSION`, no `dist/js/core/base.js` (até a 1.9.3 ficava no topo do `dist/game.js`).
 
+## [1.20.0] - 2026-12-05
+
+### Co-op: armas maiores, vento, bebidas no boneco e mais difícil a cada jogador
+- **Armas maiores** na mão dos bonecos (uns 45% maiores que na 1.19.0); a mão esquerda vai mais longe nas armas compridas.
+- **Vento no boneco:** amigo correndo muito rápido, dando dash ou slide ganha riscos de ar passando por ele (some atrás de paredes e respeita "reduzir movimento"). No slide o boneco abaixa e inclina pra trás.
+- **Bebendo as melhorias:** o boneco leva a garrafa (com a cor, o rótulo e a tampa da bebida) até a boca, inclina a cabeça no gole e baixa, com a arma abaixada na outra mão.
+- **Mais difícil a cada jogador** (além do que já tinha: +50% de cobras por onda, +25% vivas ao mesmo tempo, +10% de vida nelas):
+  - **Uma Naja Rainha por jogador** na onda de chefe, cada uma nascendo perto de um jogador (cada Naja com +15% de vida por jogador a mais, no lugar dos +60% de uma só).
+  - **Menos power-ups:** a chance por abate cai (63% da normal com 3 jogadores) e o teto por onda baixa de 4 pra 3 com 2 jogadores e 2 com 3 ou 4.
+- Singleplayer: as 6 simulações do `tools/compare-versions.js` iguais à 1.19.0.
+
+## [1.19.0] - 2026-12-05
+
+### Co-op: bonecos novos, armas de verdade, faca e chute visíveis
+- **Boneco dos amigos mais alto** (uns 2 m, com os olhos na altura da câmera) e mais caprichado: joelheiras, botas com sola, jaqueta com zíper e bolso, cinto com bolsas, ombreiras, mochila com alças, pescoço, rosto com olhos e boné com aba. A cabeça acompanha a mira.
+- **Cada arma com o próprio modelo:** o boneco segura o mesmo modelo da primeira pessoa (pistola, revólver, submetralhadora, boomstick, carabina, sniper, Raygun, pump, metralhadora leve, besta, Bafo de Dragão e Ceifadora), na versão roxa quando tem Pack-a-Punch. Mão direita na empunhadura e mão esquerda na frente, mais longe nas armas compridas.
+- **Faca e chute aparecem pros outros:** na facada o braço sobe com a lâmina e desce; no chute a perna sobe e o corpo inclina pra trás.
+- **Chute empurra o amigo:** se um amigo está no cone do chute (até 2,6 m), ele é empurrado uns 2 m e dá um pulinho, sem perder vida. Aparece "Fulano te chutou".
+- Singleplayer: as 6 simulações do `tools/compare-versions.js` iguais à 1.18.0.
+
+## [1.18.0] - 2026-12-05
+
+### Co-op etapa 4: reconexão, entrar no meio, glory kill em grupo, Castelo em co-op e retransmissão
+- **Caiu a internet? Volta sozinho:** se a conexão com o host cai no meio da partida, aparece "RECONECTANDO…" e o jogo tenta voltar pra mesma sala por 30 s, sem perder armas, perks nem pontos. O host guarda a vaga de quem caiu por 2 minutos.
+- **Recarregou a página:** abrindo o Co-op de novo, o código da última partida já vem preenchido ("Voltar pra partida"). Volta na mesma vaga com os pontos, abates e placar de antes.
+- **Amigo novo entra no meio:** dá pra entrar com o código numa partida que já começou. Cai do lado de um amigo vivo, na onda atual, com as portas e a caixa no lugar certo.
+- **Glory kill de qualquer jogador:** os amigos também podem executar cobras atordoadas. Quem está perto vê a cobra parar, o amigo dar a investida, o cadáver com o estilo da execução, o sangue e o som. A Creeper arremessada explode onde cai pra todo mundo.
+- **Castelo da Vigília em co-op:** o host roda o castelo e todos veem o mesmo estado: almas do ritual, grade do portão (qualquer um puxa a alavanca e paga), cálice, morcegos de pedra, as quatro provas e o Conde.
+  - Qualquer jogador abre uma prova. Quem abriu é o "dono" (é a sala dele que conta, é a vida dele que o círculo da Oferenda bebe), mas a relíquia vale pro grupo todo.
+  - Tiros em placas do grimório, alvos da Caçada, morcegos e caixões do Conde contam pra quem atirou, com os pontos.
+  - Os morcegos vão atrás do jogador mais perto e a chuva de sangue machuca quem estiver embaixo.
+  - O Conde acorda com qualquer um entrando na Sala do Trono. Quando ele cai, todo mundo ganha a bênção (vida cheia, granadas, arma com Pack-a-Punch e a adaga liberada), e os 6000 pontos vão pra quem deu o golpe final.
+- **Retransmissão pra quem não conecta direto** (4G, rede de empresa): se a conexão direta falha, o tráfego passa pelo servidor público aberto do Open Relay (Metered), sem conta. A conexão direta continua sendo tentada primeiro. Pra testar se o servidor está funcionando, abre o jogo com `?relay=1` nos dois aparelhos (força tudo pelo servidor).
+- Singleplayer: as 6 simulações do `tools/compare-versions.js` iguais à 1.17.0 (a única diferença de DOM é o aviso escondido de reconexão).
+
 ## [1.17.0] - 2026-12-05
 
 ### Co-op etapa 3: derrubado, levantar e escala por jogadores

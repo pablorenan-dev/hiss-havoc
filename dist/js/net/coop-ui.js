@@ -24,6 +24,7 @@ function coopInjectUI(){
   '<div id="coopHud" aria-label="Grupo"></div>'+
   '<div id="coopDowned" aria-live="polite"><b>DERRUBADO</b><span>Um amigo pode te levantar segurando E</span><div class="coop-bleed"><i id="coopBleedFill"></i></div><small id="coopBleedText"></small></div>'+
   '<button id="coopRevive" type="button" hidden><b></b><span><em></em></span></button>'+
+  '<div id="coopReconnect" role="status"><b>RECONECTANDO…</b><span>A conexão com o host caiu. Voltando pra mesma partida.</span></div>'+
   '<div id="coopDown" aria-live="polite"><b>TU MORREU</b><span id="coopWatch"></span><small>Volta na próxima onda · clique troca de amigo</small></div>');
  $('coopName').value=coopSavedName();
  $('coopBtn').onclick=coopOpenPanel;
@@ -52,7 +53,14 @@ async function coopTry(fn){
  try{await fn();coopShowError('')}catch(err){coopShowError(err.message||String(err))}finally{coopBusy=false;coopLobbyChanged()}
 }
 function coopShowError(text){$('coopError').textContent=text}
-function coopOpenPanel(){$('coopPanel').hidden=false;coopLobbyChanged();setTimeout(()=>($('coopName').value?$('coopCode'):$('coopName')).focus(),0)}
+// Quem recarregou a página ou caiu acha o código da última partida já preenchido (vale por 2 min).
+function coopLastMatch(){try{const l=JSON.parse(localStorage.getItem('hissCoopLast')||'null');return l&&Date.now()-l.at<120000?l.code:''}catch{return ''}}
+function coopOpenPanel(){
+ $('coopPanel').hidden=false;
+ const last=coop?'':coopLastMatch();
+ if(last&&!$('coopCode').value){$('coopCode').value=last;$('coopJoinBtn').textContent='▶ Voltar pra partida'}
+ else if(!last)$('coopJoinBtn').textContent='▶ Entrar';
+ coopLobbyChanged();setTimeout(()=>($('coopName').value?$('coopCode'):$('coopName')).focus(),0)}
 function coopClosePanel(){$('coopPanel').hidden=true}
 function coopHideLobby(){$('coopPanel').hidden=true}
 function coopLobbyChanged(){
@@ -72,7 +80,8 @@ function coopLobbyChanged(){
  $('coopWait').textContent=host?(n<2?'Manda o código pros amigos. Precisa de pelo menos 2 pra começar.':n+' jogadores na sala. Começa quando todo mundo entrar.'):'Esperando o host começar a partida…';
 }
 function coopHostGone(){
- coopLeave();document.body.classList.remove('coop','coop-dead');
+ try{localStorage.removeItem('hissCoopLast')}catch{}
+ coopLeave();document.body.classList.remove('coop','coop-dead','coop-reconnecting');
  if(mode!=='intro')setMode('intro');
  coopOpenPanel();coopShowError('O host saiu da partida.');
 }
@@ -91,12 +100,12 @@ function coopHudUpdate(){
 function installCoopUI(){
  coopInjectUI();
  // Voltar pro menu sai da sala. Recomeçar depois do fim é coisa do host.
- coopWrap('setMode',orig=>function(m){const r=orig.apply(this,arguments);if(m==='intro'&&coop&&coop.started){coopLeave();document.body.classList.remove('coop','coop-dead')}if(m==='intro')$('coopBtn').hidden=false;else $('coopBtn').hidden=true;return r});
+ coopWrap('setMode',orig=>function(m){const r=orig.apply(this,arguments);if(m==='intro'&&coop&&coop.started){try{localStorage.removeItem('hissCoopLast')}catch{}coopLeave();document.body.classList.remove('coop','coop-dead')}if(m==='intro')$('coopBtn').hidden=false;else $('coopBtn').hidden=true;return r});
  coopWrap('start',orig=>function(){
    if(coopOn()&&mode==='over'&&!coopRestarting){if(coop.role==='host'){coopRestarting=true;try{coopStartMatch()}finally{coopRestarting=false}}return}
    return orig.apply(this,arguments);
  });
 }
 // Liga tudo: os ganchos do jogo agora, a tela de sala quando a interface monta o menu.
-installCoop();installCoopWorld();installCoopRules();
+installCoop();installCoopWorld();installCoopRules();installCoopExtras();
 coopWrap('initUI',orig=>function(){const r=orig.apply(this,arguments);installCoopUI();return r});

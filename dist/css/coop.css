@@ -77,3 +77,9 @@ body.coop-downed #arena::after{content:"";position:absolute;inset:0;pointer-even
 #coopBoard tr.me td{color:#c5ff75}
 #coopBoard td:first-child{color:#ffd166;text-align:center;width:22px}
 body.coop-downed #use,body.coop-dead #use{display:none!important}
+/* Reconectando: a partida continua por baixo, o aviso fica no meio da tela */
+#coopReconnect{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);z-index:6;display:none;flex-direction:column;align-items:center;gap:8px;padding:16px 22px;background:#000c;border:3px solid #ffb347;color:var(--cream);text-align:center;pointer-events:none;text-shadow:2px 2px 0 #000}
+#coopReconnect b{font-size:32px;color:#ffb347;animation:coopPulse 1s steps(2) infinite}
+#coopReconnect span{font-size:16px}
+body.coop-reconnecting #coopReconnect{display:flex}
+@keyframes coopPulse{50%{opacity:.45}}

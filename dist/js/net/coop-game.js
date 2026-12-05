@@ -83,6 +83,7 @@ function coopHandle(msg,from){
    case 'round':if(!host){round=msg.r;beginRound();coopRespawn()}break;
    case 'over':if(!host){round=msg.r;coopGameOver()}break;
    case 'tell':if(!host)tell(msg.text,msg.d||2);break;
+   case 'resume':if(!host)coopResume(msg);break;
    case 'bye':if(host){const c=coop.conns.get(from);coopDropSlot(from);try{c?.close()}catch{}}else coopHostGone();break;
  }
 }
@@ -110,6 +111,7 @@ function coopSmoothPlayers(dt){
    p.x+=(p.tx-p.x)*k;p.z+=(p.tz-p.z)*k;p.y+=((p.ty??p.y)-p.y)*k;p.jump+=(p.tjump-p.jump)*k;
    p.yaw+=Math.atan2(Math.sin(p.tyaw-p.yaw),Math.cos(p.tyaw-p.yaw))*k;p.pitch+=(p.tpitch-p.pitch)*k;
    const moved=Math.hypot(p.x-ox,p.z-oz)/Math.max(dt,1e-4);
+   if(moved>.5){const m=Math.hypot(p.x-ox,p.z-oz)||1,b=Math.min(1,dt*10);p.dirX=mix(p.dirX||0,(p.x-ox)/m,b);p.dirZ=mix(p.dirZ||0,(p.z-oz)/m,b)}
    p.speed=mix(p.speed||0,moved,Math.min(1,dt*8));p.walk+=dt*Math.min(p.speed,7)*1.7;
    p.flash=Math.max(0,p.flash-dt);p.inv=Math.max(0,p.inv-dt);
  }
@@ -203,7 +205,10 @@ function coopApplySnapshot(s){
    if(coopKilled.has(id))continue;
    let e=byId.get(id),fresh=false;
    if(!e){e={nid:id,coopHost:{}};fresh=true}
+   // Cobra que eu estou executando (glory kill) ou arremessando: a animação local manda, o host só confirma.
+   const mine=!fresh&&(glory&&glory.e===e||e.flight);
    if(delta)for(const k in delta){
+     if(mine){if(delta[k]!==null)e.coopHost[k]=delta[k];continue}
      const v=delta[k];
      if(v===null){delete e[k];delete e.coopHost[k];continue}
      e.coopHost[k]=v;
@@ -267,11 +272,11 @@ function coopSendOpenings(){
 }
 
 // Quem some por 10 s (aba fechada, internet caiu) sai da partida, mesmo que a conexão ainda não tenha fechado.
-let coopHeard=0;
+let coopHeard=0,coopLastSave=0;
 function coopWatchdog(){
  const now=performance.now();
  if(coop.role==='host'){for(const p of [...coop.players])if(p.slot!==0&&p.heard&&now-p.heard>10000){const c=coop.conns.get(p.slot);coopDropSlot(p.slot);try{c?.close()}catch{}}}
- else if(coopHeard&&now-coopHeard>10000)coopHostGone();
+ else if(coopHeard&&now-coopHeard>10000&&!coop.rejoining){coopHeard=now;coopConnectionLost()}
 }
 addEventListener('pagehide',()=>{if(!coop)return;if(coop.role==='host')coopBroadcast({t:'bye'});else coopSend({t:'bye'})});
 // ---------- Laço por quadro ----------
@@ -284,6 +289,7 @@ function coopTick(dt){
    coopSnapT-=dt;if(coopSnapT<=0){coopSnapT=COOP_SNAP;if(coop.conns.size)coopBroadcast(coopHostSnapshot())}
  }else{
    coopSendT-=dt;if(coopSendT<=0){coopSendT=COOP_SEND;coopSend({t:'p',...coopMyState()})}
+   if((coopLastSave-=dt)<=0){coopLastSave=4;try{localStorage.setItem('hissCoopLast',JSON.stringify({code:coop.code,at:Date.now()}))}catch{}}
    coopSendStatus();coopSendOpenings();
  }
  if(coopDead){
@@ -375,14 +381,13 @@ function installCoop(){
  // No cliente quem cuida das cobras é o host: sem chefe local, sem cobras perdidas, sem execução (por enquanto).
  coopWrap('summonBoss',orig=>function(){if(coopIsClient())return true;return orig.apply(this,arguments)});
  coopWrap('recoverStragglers',orig=>function(){if(coopIsClient())return;return orig.apply(this,arguments)});
- coopWrap('tryGlory',orig=>function(){if(coopIsClient())return false;return orig.apply(this,arguments)});
  coopWrap('updateDistricts',orig=>function(dt){
    if(!coopIsClient())return orig.apply(this,arguments);
    const saved=districts.map(d=>[d.trap,d.turret]);for(const d of districts){d.trap=0;d.turret=0}
    try{return orig.apply(this,arguments)}finally{districts.forEach((d,i)=>{if(!d.trap)d.trap=saved[i][0];if(!d.turret)d.turret=saved[i][1]})}
  });
  coopWrap('drawMysteryBox',orig=>function(){const r=orig.apply(this,arguments);if(coopOn())coopDrawAvatars();return r});
- coopWrap('render',orig=>function(){const r=orig.apply(this,arguments);if(coopOn())coopDrawNames();return r});
+ coopWrap('render',orig=>function(){const r=orig.apply(this,arguments);if(coopOn()){coopDrawWind();coopDrawNames()}return r});
  coopWrap('reset',orig=>function(){const r=orig.apply(this,arguments);if(coopOn()){coopDead=false;document.body.classList.remove('coop-dead')}return r});
  coopWrap('goreLights',orig=>function(active){const r=orig.apply(this,arguments);coopLights(active);return r});
  coopBackgroundTicker();

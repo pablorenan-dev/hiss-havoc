@@ -9,9 +9,28 @@ function coopLoadLib(){
  if(window.Peer)return Promise.resolve();
  return new Promise((ok,fail)=>{const s=document.createElement('script');s.src='vendor/peerjs.min.js';s.onload=()=>ok();s.onerror=()=>fail(new Error('Não deu pra carregar o PeerJS'));document.head.appendChild(s)});
 }
+// Retransmissão (TURN): quando a conexão direta não passa (4G, rede de empresa), o tráfego vai pelo servidor
+// público aberto do Open Relay (Metered), sem conta. Ele usa um segredo público: a senha é um HMAC-SHA1 do
+// usuário (validade + nome), gerado aqui mesmo. O navegador tenta direto primeiro e só usa o servidor se precisar.
+// ?relay=1 força tudo pelo servidor (pra testar se ele está funcionando).
+const COOP_TURN_HOST='staticauth.openrelay.metered.ca',COOP_TURN_SECRET='openrelayprojectsecret';
+let coopTurn=null;
+async function coopPrepareTurn(){
+ if(coopTurn&&coopTurn.until>Date.now()+3600e3)return;
+ try{
+   const until=Date.now()+86400e3,username=Math.floor(until/1000)+':hisshavoc',enc=new TextEncoder();
+   const key=await crypto.subtle.importKey('raw',enc.encode(COOP_TURN_SECRET),{name:'HMAC',hash:'SHA-1'},false,['sign']);
+   const credential=btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.sign('HMAC',key,enc.encode(username)))));
+   coopTurn={until,servers:[{urls:['turn:'+COOP_TURN_HOST+':80','turn:'+COOP_TURN_HOST+':80?transport=tcp','turn:'+COOP_TURN_HOST+':443','turns:'+COOP_TURN_HOST+':443?transport=tcp'],username,credential}]};
+ }catch{coopTurn=null}
+}
 // ?peerhost=localhost:9000 usa um sinalizador local (testes). Sem isso, usa o servidor público grátis do PeerJS.
 function coopPeerOptions(){
- const q=new URLSearchParams(location.search),local=q.get('peerhost'),opts={debug:0,config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}]}};
+ const q=new URLSearchParams(location.search),local=q.get('peerhost'),relay=q.has('relay');
+ const iceServers=[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}];
+ if(coopTurn&&(!local||relay))iceServers.push(...coopTurn.servers);
+ const opts={debug:0,config:{iceServers}};
+ if(relay)opts.config.iceTransportPolicy='relay';
  if(local){const [host,port]=local.split(':');Object.assign(opts,{host,port:+port||9000,path:'/',secure:false})}
  return opts;
 }
@@ -20,7 +39,7 @@ function coopCleanName(name){return String(name||'').replace(/[<>&"]/g,'').trim(
 function coopPlayer(slot,name){return {slot,name:coopCleanName(name),color:COOP_COLORS[slot],x:0,y:1.83,z:-15,jump:0,yaw:0,pitch:0,weapon:0,packed:false,crouch:false,dead:false,hp:100,maxHp:100,shots:0,flash:0,walk:0,inv:0,seen:0,tx:0,tz:0,tyaw:0,tpitch:0,tjump:0}}
 // Cria a sala. Resolve com o código quando o sinalizador aceita o id.
 async function coopHost(name){
- await coopLoadLib();coopLeave();
+ await coopLoadLib();await coopPrepareTurn();coopLeave();
  return new Promise((ok,fail)=>{
    let tries=0;
    const attempt=()=>{
@@ -40,50 +59,75 @@ async function coopHost(name){
 function coopAccept(conn){
  conn.on('open',()=>{
    if(!coop||coop.role!=='host'){conn.close();return}
-   if(coop.started){conn.send({t:'refuse',why:'A partida já começou.'});setTimeout(()=>conn.close(),300);return}
-   const used=new Set(coop.players.map(p=>p.slot));let slot=-1;
-   for(let s=1;s<COOP_MAX;s++)if(!used.has(s)){slot=s;break}
+   const token=String(conn.metadata?.token||'');let slot=-1;
+   // Voltou antes do host perceber que caiu: a conexão velha sai e guarda armas/pontos pra devolver agora.
+   if(token)for(const [s,c] of [...coop.conns])if(c!==conn&&c.token===token){coopDropSlot(s,true);try{c.close()}catch{}}
+   const used=new Set(coop.players.map(p=>p.slot));
+   // Quem caiu da internet volta pro mesmo lugar (o token fica guardado 2 min); quem é novo pega uma vaga livre.
+   const back=token&&coop.reserved?.[token];
+   if(back&&!used.has(back.slot)&&Date.now()-back.at<120000)slot=back.slot;
+   const reservedSlots=new Set(Object.values(coop.reserved||{}).filter(r=>Date.now()-r.at<120000&&r.token!==token).map(r=>r.slot));
+   if(slot<0)for(let s=1;s<COOP_MAX;s++)if(!used.has(s)&&!reservedSlots.has(s)){slot=s;break}
+   if(slot<0)for(let s=1;s<COOP_MAX;s++)if(!used.has(s)){slot=s;break}
    if(slot<0){conn.send({t:'refuse',why:'A sala está cheia (4 jogadores).'});setTimeout(()=>conn.close(),300);return}
-   conn.slot=slot;coop.conns.set(slot,conn);
-   coop.players.push(coopPlayer(slot,conn.metadata?.name));coop.players.sort((a,b)=>a.slot-b.slot);
+   conn.slot=slot;conn.token=token;coop.conns.set(slot,conn);
+   const p=coopPlayer(slot,conn.metadata?.name);p.heard=performance.now();
+   coop.players.push(p);coop.players.sort((a,b)=>a.slot-b.slot);
    conn.send({t:'welcome',slot,code:coop.code,players:coopRoster()});
    coopBroadcast({t:'lobby',players:coopRoster()},slot);coopLobbyChanged();
-   tell(coopFind(slot).name+' entrou na sala',2);
+   if(coop.started&&(mode==='live'||mode==='paused')){
+     coopResumeFor(conn,back&&back.slot===slot?back:null);
+     tell(p.name+(back?' voltou pra partida':' entrou na partida'),2.4);
+     if(back)delete coop.reserved[token];
+   }else tell(p.name+' entrou na sala',2);
  });
  conn.on('data',msg=>{if(coop&&conn.slot!==undefined&&msg&&typeof msg==='object')coopHandle(msg,conn.slot)});
  conn.on('close',()=>coopDropSlot(conn.slot));
  conn.on('error',()=>coopDropSlot(conn.slot));
 }
-function coopDropSlot(slot){
+function coopDropSlot(slot,quiet=false){
  if(!coop||coop.role!=='host'||slot===undefined||!coop.conns.has(slot))return;
- coop.conns.delete(slot);
+ const conn=coop.conns.get(slot);coop.conns.delete(slot);
  const p=coopFind(slot);coop.players=coop.players.filter(q=>q.slot!==slot);
+ if(p&&conn?.token&&coop.started)(coop.reserved??={})[conn.token]={token:conn.token,slot,name:p.name,at:Date.now(),points:p.points||0,kills:p.kills||0,downs:p.downs||0,revives:p.revives||0};
+ if(quiet)return;
  if(p)tell(p.name+' saiu da partida',2.4);
  coopBroadcast({t:'left',slot,players:coopRoster()});coopLobbyChanged();
  if(coop.started)coopCheckWipe();
 }
 // Entra na sala do código. Resolve quando o host aceita.
-async function coopJoin(code,name){
- await coopLoadLib();coopLeave();
+function coopToken(code){
+ const key='hissCoopToken';let saved=null;try{saved=JSON.parse(localStorage.getItem(key)||'null')}catch{}
+ if(saved&&saved.code===code&&saved.token)return saved.token;
+ const token=Math.random().toString(36).slice(2,12);
+ try{localStorage.setItem(key,JSON.stringify({code,token,at:Date.now()}))}catch{}
+ return token;
+}
+async function coopJoin(code,name,rejoin=false){
+ await coopLoadLib();await coopPrepareTurn();
+ const keep=rejoin&&coop?coop:null;
+ if(!rejoin)coopLeave();
  code=String(code||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
  if(code.length!==5)throw new Error('O código tem 5 letras.');
  return new Promise((ok,fail)=>{
    const peer=new Peer(coopPeerOptions());let done=false;
-   const finish=(err)=>{if(done)return;done=true;clearTimeout(timer);if(err){peer.destroy();if(coop&&coop.peer===peer)coop=null;fail(err)}else ok()};
-   const timer=setTimeout(()=>finish(new Error('O host não respondeu. Confere o código e tenta de novo.')),15000);
+   const finish=(err)=>{if(done)return;done=true;clearTimeout(timer);if(err){peer.destroy();if(coop&&coop.peer===peer&&!keep)coop=null;fail(err)}else{if(coop)coop.rejoining=false;ok()}};
+   const timer=setTimeout(()=>finish(new Error('O host não respondeu. Confere o código e tenta de novo.')),rejoin?7000:15000);
    peer.on('open',()=>{
-     const conn=peer.connect(COOP_PREFIX+code,{reliable:true,serialization:'json',metadata:{name:coopCleanName(name)}});
-     coop={role:'client',code,peer,conn,slot:-1,players:[],started:false};
+     const conn=peer.connect(COOP_PREFIX+code,{reliable:true,serialization:'json',metadata:{name:coopCleanName(name),token:coopToken(code)}});
+     if(keep){try{keep.peer.destroy()}catch{}coop=keep;coop.peer=peer;coop.conn=conn;coop.rejoining=true}
+     else coop={role:'client',code,peer,conn,slot:-1,players:[],started:false};
      conn.on('data',msg=>{
        if(!coop||coop.conn!==conn||!msg||typeof msg!=='object')return;
        if(msg.t==='refuse'){finish(new Error(msg.why));return}
        if(msg.t==='welcome'){coop.slot=msg.slot;coopSetRoster(msg.players);coopLobbyChanged();finish();return}
        coopHandle(msg,0);
      });
-     conn.on('close',()=>{if(!done)finish(new Error('A conexão com o host fechou.'));else if(coop&&coop.conn===conn)coopHostGone()});
+     conn.on('close',()=>{if(!done)finish(new Error('A conexão com o host fechou.'));else if(coop&&coop.conn===conn)coopConnectionLost()});
      conn.on('error',()=>{if(!done)finish(new Error('Não deu pra conectar no host.'))});
    });
    peer.on('error',err=>{if(!done)finish(new Error(coopErrorText(err)));else if(err.type==='network'||err.type==='disconnected')coopNetProblem(coopErrorText(err))});
+   peer.on('disconnected',()=>{if(done&&!peer.destroyed)try{peer.reconnect()}catch{}});
  });
 }
 function coopErrorText(err){
@@ -107,3 +151,41 @@ function coopSetRoster(list){
 function coopSend(msg){if(coop?.role==='client'&&coop.conn.open)try{coop.conn.send(msg)}catch{}}
 function coopSendTo(slot,msg){const conn=coop?.conns?.get(slot);if(conn&&conn.open)try{conn.send(msg)}catch{}}
 function coopBroadcast(msg,except=-1){if(coop?.role!=='host')return;for(const [slot,conn] of coop.conns)if(slot!==except&&conn.open)try{conn.send(msg)}catch{}}
+
+// Caiu a conexão com o host sem ele ter saído: tenta voltar pra mesma partida por 30 s, sem perder armas e pontos.
+let coopRejoinTry=0;
+async function coopConnectionLost(){
+ if(!coop||coop.role!=='client'||coop.rejoining)return;
+ if(!coop.started){coopHostGone();return}
+ const started=performance.now(),name=coopMe()?.name||'';
+ coop.rejoining=true;document.body.classList.add('coop-reconnecting');
+ const attempt=++coopRejoinTry;
+ while(coop&&attempt===coopRejoinTry&&performance.now()-started<30000){
+   try{await coopJoin(coop.code,name,true);document.body.classList.remove('coop-reconnecting');tell('Conexão de volta!',2);return}
+   catch{await new Promise(r=>setTimeout(r,2500))}
+ }
+ document.body.classList.remove('coop-reconnecting');
+ if(coop)coopHostGone();
+}
+// Host: manda pra quem entrou no meio (ou voltou) tudo que precisa pra cair dentro da partida que já está rolando.
+function coopResumeFor(conn,back){
+ for(const e of mobs)e.coopSent=null;
+ const msg={t:'resume',players:coopRoster(),c:clock,r:round,site:typeof boxSiteIndex==='number'?boxSiteIndex:undefined,interlude:interlude>0?interlude:0};
+ if(back)Object.assign(msg,{pts:back.points,kills:back.kills,downs:back.downs,revives:back.revives});
+ try{conn.send(msg)}catch{}
+}
+// Cliente: entra numa partida em andamento (amigo novo, ou quem recarregou a página) ou só segue se nunca saiu dela.
+function coopResume(m){
+ coopSetRoster(m.players);
+ if(coop.started&&mode!=='intro'){coopHeard=performance.now();return}
+ coop.started=true;clock=m.c;coopBeginLocal();
+ coopRestarting=true;try{start()}finally{coopRestarting=false}
+ round=m.r;
+ if(m.site!==undefined)try{moveChest(m.site)}catch{}
+ if(m.pts!==undefined){points=m.pts;kills=m.kills||0;coopDowns=m.downs||0;coopRevives=m.revives||0}
+ const mate=coop.players.find(p=>p.slot!==coop.slot&&p.seen&&!p.dead)||coopFind(0);
+ if(mate&&mate.seen){cam.x=mate.x+.9;cam.z=mate.z+.9}else coopPlaceSpawn();
+ inv=3;hud();updateLifeHud();
+ tell(m.pts!==undefined?'De volta na partida · Onda '+round:'Entrou na partida · Onda '+round,2.6);
+ $('dsAgain').textContent='▶ JOGAR NOVAMENTE';
+}
