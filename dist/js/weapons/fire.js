@@ -63,7 +63,7 @@ if(weapon===5||gun.projectile){
      // Starts at the launcher mouth so the disc is seen leaving the gun.
      const right=[Math.cos(yaw),0,-Math.sin(yaw)];
      shot.position=o.map((value,k)=>value+shot.dir[k]*.55+right[k]*.16-(k===1?.2:0));
-     Object.assign(shot,{remaining:70,bounces:packed?5:2,hits:new Map(),spin:0,kills:0});
+     Object.assign(shot,{remaining:guns[sawId].flight,bounces:packed?guns[sawId].packedBounces:guns[sawId].bounces,hits:new Map(),spin:0,kills:0});
    }
    projectiles.push(shot);
  }

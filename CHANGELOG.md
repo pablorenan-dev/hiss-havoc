@@ -9,6 +9,17 @@ O jogo segue [versionamento semântico](https://semver.org/lang/pt-BR/): `MAIOR.
 
 A versão aparece no menu inicial e fica em `GAME_VERSION`, no `dist/js/core/base.js` (até a 1.9.3 ficava no topo do `dist/game.js`).
 
+## [1.14.2] - 2026-12-05
+
+### Balanceamento: Ceifadora um pouco mais fraca
+- **Por quê:** as serras teleguiadas atravessam todas as cobras e voltam pra cortar de novo, então a Ceifadora limpava grupos inteiros sozinha, principalmente melhorada no Pack-a-Punch.
+- **O que mudou (`weapons/guns.js`):**
+  - Dano por corte: **8 → 7** (−12,5%).
+  - Bônus do Pack-a-Punch por serra: **2,2x → 2,0x** (continua soltando 2 serras por tiro).
+  - A mesma serra só pode cortar a mesma cobra de novo depois de **0,5 s** (antes 0,4 s), então volta menos vezes na mesma cobra.
+- **Resultado medido** (10 cobras agrupadas na frente, 4,5 s atirando): dano em grupo **cai ~13% na versão normal** e **~18–22% na melhorada**. Velocidade de tiro, munição, ricochetes, perseguição e o visual continuam iguais.
+- Os números da Ceifadora agora ficam todos no objeto dela em `guns.js` (`rehit`, `packedMul`, `flight`, `seek`, `bounces`...), pra ajustar fácil depois.
+
 ## [1.14.1] - 2026-12-04
 
 ### Correção: câmera dando flick do nada

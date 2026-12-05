@@ -628,7 +628,7 @@ function boomSplash(){
 // ---- Ceifadora: serras teleguiadas (1.3.1) ----
 // Cada serra procura a cobra mais fácil de alcançar à frente (que ela ainda não cortou) e curva até ela.
 function sawSeek(shot,dt){
- const o=shot.position,d=shot.dir,range=shot.packed?22:17;
+ const o=shot.position,d=shot.dir,range=shot.packed?guns[sawId].packedSeek:guns[sawId].seek;
  if(!shot.target||!mobs.includes(shot.target)||shot.hits.has(shot.target)||(shot.retarget-=dt)<=0){
    shot.retarget=.15;shot.target=null;let best=Infinity;
    for(const e of mobs){
