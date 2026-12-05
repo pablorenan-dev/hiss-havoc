@@ -9,6 +9,11 @@ O jogo segue [versionamento semântico](https://semver.org/lang/pt-BR/): `MAIOR.
 
 A versão aparece no menu inicial e fica em `GAME_VERSION`, no `dist/js/core/base.js` (até a 1.9.3 ficava no topo do `dist/game.js`).
 
+## [1.22.2] - 2026-12-05
+
+### Co-op: servidor de retransmissão próprio (Metered)
+- O servidor público sem conta (Open Relay) parou de passar a conexão, e o amigo do Lobo não conseguia entrar nem pela retransmissão. Agora o jogo busca os servidores TURN da conta grátis da Metered do projeto (20 GB/mês) e usa eles quando a conexão direta não abre. Se a Metered não responder, volta pro Open Relay como antes.
+
 ## [1.22.1] - 2026-12-05
 
 ### Co-op: entrar na sala por redes que bloqueiam conexão direta
