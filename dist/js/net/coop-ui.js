@@ -53,6 +53,7 @@ async function coopTry(fn){
  try{await fn();coopShowError('')}catch(err){coopShowError(err.message||String(err))}finally{coopBusy=false;coopLobbyChanged()}
 }
 function coopShowError(text){$('coopError').textContent=text}
+function coopShowJoinStatus(text){if(coopBusy)coopShowError(text)}
 // Quem recarregou a página ou caiu acha o código da última partida já preenchido (vale por 2 min).
 function coopLastMatch(){try{const l=JSON.parse(localStorage.getItem('hissCoopLast')||'null');return l&&Date.now()-l.at<120000?l.code:''}catch{return ''}}
 function coopOpenPanel(){
