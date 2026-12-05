@@ -111,6 +111,7 @@ function coopSmoothPlayers(dt){
    p.x+=(p.tx-p.x)*k;p.z+=(p.tz-p.z)*k;p.y+=((p.ty??p.y)-p.y)*k;p.jump+=(p.tjump-p.jump)*k;
    p.yaw+=Math.atan2(Math.sin(p.tyaw-p.yaw),Math.cos(p.tyaw-p.yaw))*k;p.pitch+=(p.tpitch-p.pitch)*k;
    const moved=Math.hypot(p.x-ox,p.z-oz)/Math.max(dt,1e-4);
+   if(moved>.5){const m=Math.hypot(p.x-ox,p.z-oz)||1,b=Math.min(1,dt*10);p.dirX=mix(p.dirX||0,(p.x-ox)/m,b);p.dirZ=mix(p.dirZ||0,(p.z-oz)/m,b)}
    p.speed=mix(p.speed||0,moved,Math.min(1,dt*8));p.walk+=dt*Math.min(p.speed,7)*1.7;
    p.flash=Math.max(0,p.flash-dt);p.inv=Math.max(0,p.inv-dt);
  }
@@ -386,7 +387,7 @@ function installCoop(){
    try{return orig.apply(this,arguments)}finally{districts.forEach((d,i)=>{if(!d.trap)d.trap=saved[i][0];if(!d.turret)d.turret=saved[i][1]})}
  });
  coopWrap('drawMysteryBox',orig=>function(){const r=orig.apply(this,arguments);if(coopOn())coopDrawAvatars();return r});
- coopWrap('render',orig=>function(){const r=orig.apply(this,arguments);if(coopOn())coopDrawNames();return r});
+ coopWrap('render',orig=>function(){const r=orig.apply(this,arguments);if(coopOn()){coopDrawWind();coopDrawNames()}return r});
  coopWrap('reset',orig=>function(){const r=orig.apply(this,arguments);if(coopOn()){coopDead=false;document.body.classList.remove('coop-dead')}return r});
  coopWrap('goreLights',orig=>function(active){const r=orig.apply(this,arguments);coopLights(active);return r});
  coopBackgroundTicker();

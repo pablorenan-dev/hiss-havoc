@@ -9,6 +9,17 @@ O jogo segue [versionamento semântico](https://semver.org/lang/pt-BR/): `MAIOR.
 
 A versão aparece no menu inicial e fica em `GAME_VERSION`, no `dist/js/core/base.js` (até a 1.9.3 ficava no topo do `dist/game.js`).
 
+## [1.20.0] - 2026-12-05
+
+### Co-op: armas maiores, vento, bebidas no boneco e mais difícil a cada jogador
+- **Armas maiores** na mão dos bonecos (uns 45% maiores que na 1.19.0); a mão esquerda vai mais longe nas armas compridas.
+- **Vento no boneco:** amigo correndo muito rápido, dando dash ou slide ganha riscos de ar passando por ele (some atrás de paredes e respeita "reduzir movimento"). No slide o boneco abaixa e inclina pra trás.
+- **Bebendo as melhorias:** o boneco leva a garrafa (com a cor, o rótulo e a tampa da bebida) até a boca, inclina a cabeça no gole e baixa, com a arma abaixada na outra mão.
+- **Mais difícil a cada jogador** (além do que já tinha: +50% de cobras por onda, +25% vivas ao mesmo tempo, +10% de vida nelas):
+  - **Uma Naja Rainha por jogador** na onda de chefe, cada uma nascendo perto de um jogador (cada Naja com +15% de vida por jogador a mais, no lugar dos +60% de uma só).
+  - **Menos power-ups:** a chance por abate cai (63% da normal com 3 jogadores) e o teto por onda baixa de 4 pra 3 com 2 jogadores e 2 com 3 ou 4.
+- Singleplayer: as 6 simulações do `tools/compare-versions.js` iguais à 1.19.0.
+
 ## [1.19.0] - 2026-12-05
 
 ### Co-op: bonecos novos, armas de verdade, faca e chute visíveis
