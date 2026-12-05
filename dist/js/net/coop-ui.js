@@ -22,7 +22,9 @@ function coopInjectUI(){
    '<div class="cfg-actions"><button id="coopBack" type="button">◀ Voltar</button><button id="coopLeaveBtn" type="button" hidden>Sair da sala</button></div>'+
   '</div></section>'+
   '<div id="coopHud" aria-label="Grupo"></div>'+
-  '<div id="coopDown" aria-live="polite"><b>TU CAIU</b><span id="coopWatch"></span><small>Volta na próxima onda · clique troca de amigo</small></div>');
+  '<div id="coopDowned" aria-live="polite"><b>DERRUBADO</b><span>Um amigo pode te levantar segurando E</span><div class="coop-bleed"><i id="coopBleedFill"></i></div><small id="coopBleedText"></small></div>'+
+  '<button id="coopRevive" type="button" hidden><b></b><span><em></em></span></button>'+
+  '<div id="coopDown" aria-live="polite"><b>TU MORREU</b><span id="coopWatch"></span><small>Volta na próxima onda · clique troca de amigo</small></div>');
  $('coopName').value=coopSavedName();
  $('coopBtn').onclick=coopOpenPanel;
  $('coopBack').onclick=()=>{if(coop&&!coop.started)coopLeave();coopClosePanel()};
@@ -39,6 +41,10 @@ function coopInjectUI(){
  // Fim de jogo: só o host recomeça; os outros esperam.
  $('dsAgain').addEventListener('click',e=>{if(coopOn()&&coop.role==='client'){e.stopImmediatePropagation();$('dsAgain').textContent='ESPERANDO O HOST…'}},true);
  $('dsMenu').addEventListener('click',()=>{if(coop)coopLeave()},true);
+ $('dsStats').insertAdjacentHTML('beforebegin','<div id="coopBoard" hidden></div>');
+ const rv=$('coopRevive');
+ rv.addEventListener('pointerdown',e=>{e.preventDefault();coopUseHeld=true;try{rv.setPointerCapture(e.pointerId)}catch{}});
+ for(const ev of ['pointerup','pointercancel','lostpointercapture'])rv.addEventListener(ev,()=>{coopUseHeld=false});
 }
 function coopNameValue(){const n=coopCleanName($('coopName').value);try{localStorage.setItem('hissCoopName',n)}catch{}return n}
 async function coopTry(fn){
@@ -76,8 +82,8 @@ function coopHudUpdate(){
  const box=$('coopHud');if(!box)return;
  let html='';
  for(const p of coop.players){
-   const me=p.slot===coop.slot,hpNow=me?(coopDead?0:hp):p.hp,mx=me?maxHP:(p.maxHp||100),dead=me?coopDead:p.dead;
-   html+='<div class="coop-row'+(dead?' dead':'')+'" style="--c:#'+p.color+'"><i></i><b>'+coopEsc(p.name)+(me?' (tu)':'')+'</b><span><em style="width:'+Math.round(clamp(hpNow/mx,0,1)*100)+'%"></em></span>'+(dead?'<small>✝</small>':'')+'</div>';
+   const me=p.slot===coop.slot,hpNow=me?(coopDead?0:hp):p.hp,mx=me?maxHP:(p.maxHp||100),dead=me?coopDead:p.dead,down=me?coopDowned:p.downed;
+   html+='<div class="coop-row'+(dead?' dead':down?' down':'')+'" style="--c:#'+p.color+'"><i></i><b>'+coopEsc(p.name)+(me?' (tu)':'')+'</b><span><em style="width:'+Math.round(clamp(hpNow/mx,0,1)*100)+'%"></em></span>'+(dead?'<small>✝</small>':down?'<small class="dn">✚ '+Math.ceil(me?coopBleed:(p.bleed||0))+'s</small>':'')+'</div>';
  }
  if(box.dataset.html!==html){box.innerHTML=html;box.dataset.html=html}
  if(coopDead){const m=coopFind(coopSpectate);$('coopWatch').textContent=m?'Assistindo '+m.name:'Todo mundo caiu…'}
@@ -92,5 +98,5 @@ function installCoopUI(){
  });
 }
 // Liga tudo: os ganchos do jogo agora, a tela de sala quando a interface monta o menu.
-installCoop();installCoopWorld();
+installCoop();installCoopWorld();installCoopRules();
 coopWrap('initUI',orig=>function(){const r=orig.apply(this,arguments);installCoopUI();return r});

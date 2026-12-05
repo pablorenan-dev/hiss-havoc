@@ -9,6 +9,19 @@ O jogo segue [versionamento semântico](https://semver.org/lang/pt-BR/): `MAIOR.
 
 A versão aparece no menu inicial e fica em `GAME_VERSION`, no `dist/js/core/base.js` (até a 1.9.3 ficava no topo do `dist/game.js`).
 
+## [1.17.0] - 2026-12-05
+
+### Co-op etapa 3: derrubado, levantar e escala por jogadores
+- **Derrubado em vez de morrer:** com algum amigo de pé, quem zera a vida cai no chão. Dá pra rastejar devagar e continuar atirando, mas não corre, não pula, não usa faca, chute, granada nem compra. As cobras ignoram quem está caído. Tem 30 s até sangrar até morrer.
+- **Levantar o amigo:** chega perto e segura E (no celular, segura o botão "Levantando…" que aparece) por 3 s. Quem levanta ganha +100 pontos, e o caído volta com metade da vida. Enquanto alguém está levantando, o relógio do caído para.
+- **Quem sangra até morrer** fica assistindo e volta na próxima onda, como antes. Na virada da onda, quem estiver caído também levanta.
+- **Fim de jogo** quando todo mundo está caído ou morto.
+- **Boneco caído** deitado no chão, com "✚ Nome · 27s" piscando em vermelho em cima (aparece atrás das paredes), e a linha do HUD do grupo mostra o tempo que falta.
+- **Dificuldade pelo número de jogadores** (o host aplica): cada jogador a mais põe +50% de cobras na onda, +25% de cobras vivas ao mesmo tempo (até +10), +10% de vida nas cobras e +60% de vida na Naja Rainha.
+- **Placar do grupo** na tela de fim: abates, pontos, vezes que caiu e quantos levantou, de cada jogador.
+- O Revive (bebida) continua te levantando sozinho antes de cair.
+- Singleplayer: as 6 simulações do `tools/compare-versions.js` iguais à 1.16.0 (as diferenças de DOM são só os elementos novos escondidos do co-op).
+
 ## [1.16.0] - 2026-12-05
 
 ### Co-op etapa 2: mundo compartilhado
