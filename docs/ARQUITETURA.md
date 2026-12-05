@@ -66,6 +66,10 @@ Os arquivos de `js/` são scripts comuns (não são módulos ES). Tudo o que um 
 | `dlc/castle.js` | Castelo da Vigília: mapa, ritual, vampiras, portões, adaga |
 | `dlc/vigil.js` | as quatro provas, relíquias e o Conde |
 | `enemies/radioactive.js` | cobra radioativa (rastro tóxico, fusão ao morrer). Carrega logo antes do `main.js` e se liga embrulhando `spawn`, `update`, `reset`, `addCorpse`, `snake`, `goreLights`, `drawGore` e `drawSlideWind` |
+| `net/coop-net.js` | co-op: PeerJS (carrega `vendor/peerjs.min.js` só ao abrir o Co-op), criar sala, entrar com código, mensagens host ↔ clientes |
+| `net/coop-game.js` | co-op: host simula cobras e ondas e manda retratos (só o que mudou); clientes mandam posição, tiros e compras. Se liga embrulhando `update`, `chase`, `spawn`, `damage`, `wound`, `collectDrop` e outras. Pra a cobra atacar um amigo, o host troca a câmera pela posição dele durante a vez daquela cobra (`coopAsPlayer`) |
+| `net/coop-avatar.js` | co-op: boneco em 3ª pessoa, nome em cima da cabeça e luz da lanterna dos amigos |
+| `net/coop-ui.js` | co-op: botão do menu, sala de espera, HUD do grupo, aviso de queda. Chama `installCoop()` |
 | `main.js` | início do jogo (sempre o último) |
 
 ## Arquivo novo
@@ -78,3 +82,8 @@ Os arquivos de `js/` são scripts comuns (não são módulos ES). Tudo o que um 
 
 - `tools/check-order.js` procura código que roda no carregamento e usa algo de um script que vem depois. Precisa de `npm i acorn`. Uso: `node tools/check-order.js dist` (lê a ordem dos scripts no `index.html`). Os avisos de `moves.js` e `interface.js` são falsos: estão dentro de funções de evento, que só rodam depois.
 - `tools/compare-versions.js` roda duas versões do jogo lado a lado (mesmo aleatório, mesmos comandos) e compara estado e pixels: serve pra provar que uma refatoração não mudou nada. Precisa de Playwright. Uso: servir a versão antiga e a nova em duas portas e rodar `node tools/compare-versions.js http://localhost:8001/ http://localhost:8002/`.
+
+## Co-op
+
+- Sem sala (`coop` nulo), todos os embrulhos do co-op chamam a função original direto: o singleplayer roda igual.
+- Pra testar sem internet: rodar um servidor PeerJS local (`npx peerjs --port 9000`) e abrir o jogo com `?peerhost=127.0.0.1:9000` em várias abas ou instâncias do Playwright (Chromium com `--disable-features=WebRtcHideLocalIpsWithMdns`).

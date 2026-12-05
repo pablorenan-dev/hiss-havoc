@@ -1,0 +1,50 @@
+/* Co-op: botão do menu, tela de sala, HUD do grupo e aviso de queda. */
+#startbox #coopBtn{display:block;min-width:260px;text-align:left;font-size:22px;color:#11200a;background:#7fd6ff;margin:4px 4px 14px;box-shadow:0 -4px 0 0 #d4f2ff,0 4px 0 0 #2a6f93,-4px 0 0 0 #d4f2ff,4px 0 0 0 #2a6f93,0 10px 0 0 #0007}
+#startbox #coopBtn::before{content:"✦ ";color:#1d4f6b}
+#startbox #coopBtn:hover,#startbox #coopBtn:focus-visible{background:#b5e8ff}
+#startbox #coopBtn[hidden]{display:none}
+#coopPanel{position:absolute;inset:0;z-index:9;display:flex;align-items:center;justify-content:center;background:#05040acc;padding:16px}
+#coopPanel[hidden]{display:none}
+#coopPanel,#coopPanel *,#coopHud,#coopHud *,#coopDown,#coopDown *{font-family:"Vibora Pixel",monospace!important;-webkit-font-smoothing:none;font-weight:400!important;font-style:normal!important}
+#coopPanel h2{margin:0 0 6px;font-size:34px;color:#7fd6ff;text-shadow:4px 4px 0 #0b2633}
+#coopPanel h3{margin:0 0 6px;font-size:16px;color:var(--lime)}
+#coopPanel p{margin:0 0 12px;font-size:13px;line-height:1.45;color:#d9d3e6}
+#coopPanel button{font-size:18px;line-height:1;border:0;border-radius:0;cursor:pointer;color:var(--cream);background:#16141f;padding:10px 16px 12px;margin:4px;box-shadow:0 -4px 0 0 #2d2a3c,0 4px 0 0 #07060b,-4px 0 0 0 #2d2a3c,4px 0 0 0 #07060b}
+#coopPanel button:hover,#coopPanel button:focus-visible{outline:none;background:#262234}
+#coopPanel button:disabled{opacity:.45;cursor:default}
+#coopPanel input{font-size:20px;width:100%;box-sizing:border-box;margin:6px 0 10px;padding:9px 10px 10px;border:0;border-radius:0;background:#1d1a28;color:var(--cream);box-shadow:inset 0 3px 0 #07060b;outline:none}
+#coopPanel input:focus{box-shadow:inset 0 3px 0 #07060b,0 0 0 3px #7fd6ff}
+#coopCode{text-transform:uppercase;letter-spacing:.3em;text-align:center}
+.coop-field{display:block;font-size:12px;color:#a59fb6}
+.coop-cols{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.coop-card{background:#17141f;padding:12px 14px;box-shadow:0 -3px 0 0 #2d2a3c,0 3px 0 0 #07060b}
+.coop-card button{width:calc(100% - 8px)}
+#coopCreate,#coopGo{background:#2a5a1e!important;color:#e9ffd1!important}
+.coop-code{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:#17141f;padding:10px 14px;margin-bottom:12px}
+.coop-code small{font-size:11px;color:#a59fb6}
+.coop-code b{font-size:44px;letter-spacing:.18em;color:#7fd6ff;text-shadow:4px 4px 0 #0b2633}
+#coopList{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:6px}
+#coopList li{display:flex;align-items:center;gap:10px;background:#17141f;padding:8px 12px;font-size:16px;color:var(--cream)}
+#coopList li i{width:14px;height:14px;background:var(--c,#3a3646);box-shadow:0 0 0 2px #07060b}
+#coopList li small{font-size:11px;color:#11200a;background:var(--c);padding:3px 5px 4px}
+#coopList li.empty{color:#5d5870}
+#coopError{min-height:1.2em;color:#ff8f8f!important;margin:10px 0 0!important}
+#coopHud{position:absolute;left:max(12px,2vw);top:92px;z-index:2;display:none;flex-direction:column;gap:4px;pointer-events:none}
+body.coop .livearena #coopHud,body.coop #arena.livearena #coopHud{display:flex}
+.coop-row{display:grid;grid-template-columns:10px auto 70px auto;align-items:center;gap:7px;background:#0f0d16cc;padding:4px 8px 5px;font-size:11px;color:var(--cream)}
+.coop-row i{width:10px;height:10px;background:var(--c)}
+.coop-row b{color:var(--c);white-space:nowrap;max-width:120px;overflow:hidden;text-overflow:ellipsis}
+.coop-row span{height:5px;background:#3a1418}
+.coop-row em{display:block;height:100%;background:#ff5468}
+.coop-row.dead{opacity:.55}
+.coop-row small{color:#ff8f8f}
+#coopDown{position:absolute;left:50%;top:22%;transform:translateX(-50%);z-index:4;display:none;flex-direction:column;align-items:center;gap:6px;text-align:center;pointer-events:none;color:var(--cream);text-shadow:3px 3px 0 #000}
+#coopDown b{font-size:46px;color:#ff5468}
+#coopDown span{font-size:20px}
+#coopDown small{font-size:12px;color:#cfc8de}
+body.coop-dead #coopDown{display:flex}
+body.coop-dead #world{filter:grayscale(.85) brightness(.85)}
+body.coop-dead #reticle,body.coop-dead .bottom .arm{opacity:.25}
+@media(max-width:620px){.coop-cols{grid-template-columns:1fr}.coop-code b{font-size:34px}#coopHud{top:78px}}
+@media(max-width:620px){#startbox #coopBtn{font-size:12px;min-width:200px;margin:4px 4px 10px;padding:8px 12px 10px}}
+@media(max-height:510px){#startbox #go,#startbox #coopBtn{display:inline-block;vertical-align:middle}#startbox #coopBtn{font-size:12px;min-width:0;margin:4px 4px 8px 10px;padding:9px 12px 11px}#coopPanel .coop-sub{display:none}#coopPanel h2{font-size:24px}#coopPanel input{font-size:16px;padding:6px 8px 7px;margin:4px 0 6px}.coop-card{padding:8px 10px}.coop-card p{display:none}.coop-code b{font-size:30px}#coopList li{padding:5px 10px;font-size:13px}}

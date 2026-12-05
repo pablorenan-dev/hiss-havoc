@@ -9,6 +9,23 @@ O jogo segue [versionamento semântico](https://semver.org/lang/pt-BR/): `MAIOR.
 
 A versão aparece no menu inicial e fica em `GAME_VERSION`, no `dist/js/core/base.js` (até a 1.9.3 ficava no topo do `dist/game.js`).
 
+## [1.15.0] - 2026-12-05
+
+### Co-op até 4 jogadores (etapa 1)
+- **Menu Co-op:** botão novo no menu inicial. "Criar sala" gera um código de 5 letras; os amigos digitam o código em "Entrar". A sala de espera mostra quem entrou (cor por jogador) e o host aperta "Começar partida" (precisa de pelo menos 2).
+- **Conexão direta entre navegadores** com PeerJS (WebRTC), usando o sinalizador público grátis do PeerJS só pra achar a sala. Não tem servidor pago e continua tudo no GitHub Pages. O PeerJS fica em `dist/vendor/` e só carrega quando alguém abre o Co-op. O singleplayer não muda nada (simulação conferida com `tools/compare-versions.js`).
+- **Host autoritativo:** o navegador de quem criou a sala simula as cobras, as ondas, os power-ups e o chefe. Cada cobra persegue o jogador vivo mais perto, e mordida, salto, cuspe e explosão da Creeper acertam quem ela está atacando. As cobras nascem perto de um jogador sorteado.
+- **Tiros de todo mundo valem:** o acerto do amigo tira vida da cobra no host e os pontos vão pra quem acertou. Fogo, lentidão, marca da sniper e chute também passam pro host.
+- **Cada um com o seu:** vida, armas, munição, perks, granadas e pontos são de cada jogador.
+- **Compartilhado:** onda, portas e pátios abertos (quem compra abre pra todos), power-ups (quem pega ativa pra todo mundo: Insta-kill, Pontos em dobro, Congelamento, Dedetização e Munição máxima), cuspes, brasas da cobra vermelha e explosões.
+- **Boneco em 3ª pessoa** dos amigos: corpo com a cor do jogador, pernas andando, agachado, braços e arma seguindo a mira, clarão do tiro, luz da lanterna no chão, e nome com barra de vida em cima da cabeça.
+- **HUD do grupo:** lista no canto com nome, cor e vida de cada um.
+- **Regra provisória de queda:** quem morre fica assistindo um amigo (clique troca de amigo) e volta na próxima onda com vida cheia. Fim de jogo só quando todo mundo cai. No fim, só o host recomeça a partida pra todos.
+- **A partida em grupo não para:** pausar só tira o jogador local da ação, e a aba do host em segundo plano continua rodando o mundo.
+- **Saídas:** quem fecha a aba ou fica 10 s sem responder sai da sala; se o host sair, todo mundo volta pro menu com o aviso.
+- Ainda não sincronizado (próximas etapas): caixa surpresa, Pack-a-Punch visto pelos outros, granadas/projéteis vistos pelos outros, torreta e grade dos pátios comprados por clientes, glory kill no cliente, cobra radioativa (rastro e fusão), Castelo da Vigília.
+- Teste local: `?peerhost=127.0.0.1:9000` na URL usa um sinalizador PeerJS local em vez do público.
+
 ## [1.14.3] - 2026-12-05
 
 ### Balanceamento: Ceifadora bem mais fraca
