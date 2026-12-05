@@ -92,5 +92,5 @@ function installCoopUI(){
  });
 }
 // Liga tudo: os ganchos do jogo agora, a tela de sala quando a interface monta o menu.
-installCoop();
+installCoop();installCoopWorld();
 coopWrap('initUI',orig=>function(){const r=orig.apply(this,arguments);installCoopUI();return r});

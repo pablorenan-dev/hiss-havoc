@@ -9,6 +9,18 @@ O jogo segue [versionamento semântico](https://semver.org/lang/pt-BR/): `MAIOR.
 
 A versão aparece no menu inicial e fica em `GAME_VERSION`, no `dist/js/core/base.js` (até a 1.9.3 ficava no topo do `dist/game.js`).
 
+## [1.16.0] - 2026-12-05
+
+### Co-op etapa 2: mundo compartilhado
+- **Caixa surpresa única pra todos:** quando alguém gira, todo mundo vê a caixa abrir, as armas trocando e a arma sorteada, com o aviso "Fulano girou a caixa". Só quem pagou pode pegar ("Essa arma é de Fulano"). Se dois giram ao mesmo tempo, o host aceita o primeiro e devolve os pontos do outro. A cobra dourada leva a caixa pro mesmo lugar novo na tela de todos e devolve os pontos só pra quem girou.
+- **Armas dos amigos visíveis:** granadas, Raygun, Besta (com o campo elétrico), Ceifadora (serras) e Bafo de Dragão (chamas) aparecem na tela dos outros jogadores. São cópias só visuais: o dano continua vindo do acerto do dono, então nada conta em dobro.
+- **Onda de choque da Naja Rainha** chega em todos os jogadores (pula pra escapar), não só no host.
+- **Cobra radioativa:** o rastro tóxico agora envenena e deixa lento quem pisa, em qualquer jogador. A explosão da fusão machuca quem está perto, e o dano nas cobras fica com o host (sem contar em dobro).
+- **Avisos de loja:** "Fulano melhorou a Sniper no Pack-a-Punch" e "Fulano bebeu Speedreload" aparecem pros outros. O boneco já mostrava a arma roxa quando melhorada.
+- Torreta e grade elétrica compradas por qualquer jogador funcionam pra todos (já vinham da 1.15.0, agora conferidas em teste).
+- Singleplayer idêntico à 1.15.0 (`tools/compare-versions.js`: TUDO IGUAL).
+- Ainda falta (próximas etapas): derrubado e reviver, dificuldade pelo número de jogadores, placar final por jogador, cuspe do laço radioativo nos clientes, glory kill no cliente, Castelo da Vigília em co-op.
+
 ## [1.15.0] - 2026-12-05
 
 ### Co-op até 4 jogadores (etapa 1)
