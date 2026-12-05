@@ -9,9 +9,13 @@ const radTrailGap=.85,radPoolLife=6.5;
 // Pisar no lodo: deixa lento enquanto estiver em cima e envenena por pouco tempo (dano contínuo).
 const radSlowFactor=.55,radPoolPoison=2.2,radPoolDps=6,radBigPoolDps=9;
 // Laço: radioativas perto umas das outras se ligam. Com 2 cospem radiação de perto, com 3 de longe (máximo).
-const radBondRange=8,radSpit={2:{range:8,every:4.5,hit:10,radius:1.5,arc:2.2,speed:10},3:{range:18,every:4,hit:12,radius:1.9,arc:3.6,speed:11}};
+// 1.20.2: o laço deixa elas bem mais fortes. Com 2: mais vida, mordida mais forte e cuspe mais rápido que o da
+// Cuspidora azul (que voa a 9 m/s). Com 3 viram mini-chefe: muito mais vida e dano, cuspe bem rápido (ainda dá parry).
+const radBondRange=8,radSpit={2:{range:10,every:3.6,hit:14,radius:1.5,arc:1.4,speed:15,min:.4},3:{range:18,every:2.6,hit:20,radius:1.9,arc:1.1,speed:23,min:.32}};
+// Multiplicadores por tamanho do laço (1 = sozinha). A vida muda mantendo a porcentagem que a cobra já tinha.
+const radBondHp={1:1,2:1.6,3:2.6},radBondBite={1:1,2:1.35,3:1.75};
 const radLook={body:'3dff1a',dark:'1f9e0c',belly:'d6ff74'};
-breeds[radId]={name:'Radioativa',body:radLook.body,belly:radLook.belly,hp:8,speed:2.55,size:1.22};
+breeds[radId]={name:'Radioativa',body:radLook.body,belly:radLook.belly,hp:10,speed:2.55,size:1.22};
 breeds[radMeltId]={name:'Fusão',body:radLook.body,belly:radLook.belly,hp:1,speed:0,size:1.22};
 let sludge=[],melts=[],radDrips=[],radFlash=0,radTick=0;
 // O aviso aparece só na primeira vez que o jogador vê uma radioativa, e nunca mais (fica salvo no navegador).
@@ -85,6 +89,13 @@ function updatePoison(dt){
  radHudClock-=dt;if(radHudClock<=0){radHudClock=.2;hud()}
 }
 
+// Aplica a força do laço: escala vida e vida máxima juntas (mantém a porcentagem) e a força da mordida.
+function radBondBuff(e){
+ const k=radBondHp[e.bond]||1,was=e.radHpMul||1;
+ if(k!==was&&e.hp>0){e.maxHp*=k/was;e.hp*=k/was;e.radHpMul=k}
+ e.biteMul=radBondBite[e.bond]||1;
+}
+
 // Laço entre radioativas e cuspe radioativo.
 function updateBonds(dt){
  const rads=mobs.filter(e=>e.type===radId&&!e.boss&&spawnProgress(e)>=1);
@@ -102,6 +113,7 @@ function updateBonds(dt){
    const group=new Set([e]);let grew=true;
    while(grew){grew=false;for(const [a,b] of radBonds){if(group.has(a)!==group.has(b)){group.add(a);group.add(b);grew=true}}}
    e.bond=Math.min(3,group.size);
+   radBondBuff(e);
  }
  if(radBonds.length&&!radBondSeen){radBondSeen=true;try{localStorage.setItem('hissRadBond','1')}catch{}tell('☢ As radioativas criaram um laço: juntas elas cospem radiação!',2.6)}
  if(freezeTime>0)return;
@@ -113,7 +125,7 @@ function updateBonds(dt){
    const src=parts(e).h,dx=cam.x-src[0],dz=cam.z-src[2],len=Math.hypot(dx,dz);
    if(len<2||len>cfg.range){e.radSpitIn=.4;continue}
    if(rayBlock(src,[dx/len,0,dz/len])<len){e.radSpitIn=.5;continue}
-   venom.push({src,x:cam.x,z:cam.z,t:0,duration:clamp(len/cfg.speed,.55,1.6),from:e,rad:e.bond,arc:cfg.arc,color:'7dff2a',ring:'b6ff3a',radius:cfg.radius,size:e.bond===3?1.35:1.1});
+   venom.push({src,x:cam.x,z:cam.z,t:0,duration:clamp(len/cfg.speed,cfg.min,1.6),from:e,rad:e.bond,arc:cfg.arc,color:'7dff2a',ring:'b6ff3a',radius:cfg.radius,size:e.bond===3?1.35:1.1});
    e.radSpitIn=cfg.every*(.85+Math.random()*.3);
    sound(e.bond===3?260:340,.22,'sawtooth');radNoise(.25,'bandpass',1800,600,.14,1.5);
  }

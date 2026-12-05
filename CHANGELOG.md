@@ -14,6 +14,11 @@ A versão aparece no menu inicial e fica em `GAME_VERSION`, no `dist/js/core/bas
 ### Balanceamento: cobra roxa, Creeper e glory kills
 - **Couraçada (cobra roxa) com +30% de vida** em todas as ondas (multiplicador `purpleHpMul` em `snakeHealth`). Exemplos: onda 1 de 9 para 11,7; onda 10 de 18,4 para 23,9; onda 20 de 44 para 57.
 - **Creeper explode mais rápido:** o pavio caiu de 1,55 s para 1,25 s (`creeperFuse`), sobra menos tempo pra fugir depois que ela começa a piscar.
+- **Cobra radioativa mais forte, e o laço vira escalada:**
+  - Sozinha: vida base de 8 para 10.
+  - Laço de 2: vida ×1,6, mordida ×1,35 e cuspe a 15 m/s (a Cuspidora azul cospe a 9 m/s), dano do cuspe 10 → 14, a cada ~3,6 s, alcance 8 → 10 m.
+  - Laço de 3 (mini-chefe): vida ×2,6, mordida ×1,75, cuspe a 23 m/s, dano 12 → 20, a cada ~2,6 s, alcance 18 m. Parry continua funcionando, só que a janela fica mais apertada.
+  - A vida muda mantendo a porcentagem: se o laço se desfaz, ela volta ao normal com a mesma porcentagem de vida.
 - **Glory kills um pouco menos raras:** chance de atordoar sobe de 12% para 16% das cobras abaixo de 22% de vida, e a espera depois de cada atordoamento cai de 35 s para 28 s. Continua uma atordoada por vez.
 
 ## [1.20.1] - 2026-12-05
