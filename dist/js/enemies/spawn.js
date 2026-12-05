@@ -8,12 +8,12 @@ function spawn(){
  const redAllowed=round>=7&&reds<(round<14?1:2)&&Math.random()<(round<12?.06:.09);
  const type=redWave?redId:redAllowed?redId:creepAllowed&&roll<.10?4:round>=3&&roll<leapChance?3:round>=3&&roll<armorChance?2:roll>.57&&round>=2?1:0;
  const breed=breeds[type];
- const reach=openZones();
+ const reach=openZones(),watchers=spawnWatchers();
  const pool=[];let total=0;
  for(const point of spawnPoints){
    if(!reach.has(point.zone))continue;
    const range=Math.hypot(point.x-cam.x,point.z-cam.z);
-   if(range<13)continue;
+   if(range<13||watchers.some(p=>p!==cam&&Math.hypot(point.x-p.x,point.z-p.z)<13))continue;
    const weight=range<34?1:range<50?.25:.06;
    pool.push({point,weight});total+=weight;
  }
@@ -22,7 +22,7 @@ function spawn(){
    let roll=Math.random()*total,pick=pool[0].point;
    for(const entry of pool){roll-=entry.weight;if(roll<=0){pick=entry.point;break}}
    const x=pick.x+Math.random()*1.4-.7,z=pick.z+Math.random()*1.4-.7;
-   if(Math.hypot(x-cam.x,z-cam.z)<12||mobs.some(e=>Math.hypot(x-e.x,z-e.z)<1.6)||
+   if(watchers.some(p=>Math.hypot(x-p.x,z-p.z)<12)||mobs.some(e=>Math.hypot(x-e.x,z-e.z)<1.6)||
       !canSpawnHere(x,z))continue;
    const kind=pick.coffin&&!redWave&&vampAllowed()?vampId:type,elite=kind===vampId&&round>=6&&Math.random()<.08&&!mobs.some(e=>e.elite);
    const health=Math.round(snakeHealth(kind,round)*(redWave?.8:1)*(elite?3:1)*2)/2;
@@ -34,6 +34,8 @@ function spawn(){
  }
  return false;
 }
+// Quem a cobra não pode nascer perto (bueiro a menos de 13 m). No solo é só a câmera; o co-op soma os amigos.
+function spawnWatchers(){return [cam]}
 // Areas the player can reach through opened doors and sectors.
 function openZones(){
  const reach=new Set(['start']),links=[];
@@ -65,7 +67,7 @@ function recoverStragglers(){
    enemy.unreachableSince??=clock;
    if(clock-enemy.unreachableSince<5)continue;
    const point=spawnPoints.find(({x,z,zone})=>
-     reach.has(zone)&&Math.hypot(x-cam.x,z-cam.z)>=10&&
+     reach.has(zone)&&spawnWatchers().every(p=>Math.hypot(x-p.x,z-p.z)>=10)&&
      !mobs.some(e=>Math.hypot(x-e.x,z-e.z)<1.6)&&canSpawnHere(x,z)
    );
    if(!point)continue;

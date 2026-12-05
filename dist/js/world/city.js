@@ -28,9 +28,10 @@ function city(){layer=map;
    brickWall(s*12.3,-22.25,.6,5.5);
    brickWall(s*12.3,-10.75,.6,5.5);
  }
- storefront(-8.4,-25.1,8.4,5.6,'5b4440','7a2f35');
- storefront(0,-25.1,8,6.6,'3f4a4f','2f5b6b');
- storefront(8.2,-25.1,8.4,5.2,'4d4537','6b5a2a');
+ storefront(-8.4,-25.1,8.4,5.6,'5b4440','7a2f35',8);
+ storefront(0,-25.1,8,6.6,'3f4a4f','2f5b6b',8);
+ storefront(8.2,-25.1,8.4,5.2,'4d4537','6b5a2a',8);
+ backAlley();
  planter(-10,-8.6,4.2,1.2);planter(0,-8.6,5,1.2);planter(10,-8.6,4.2,1.2);
  fountain(0,-19.6);
  facingNorth(-24.6,()=>shop(-6,-24.6,0,'c26873','VITALIDADE • '+offers[0].cost));
