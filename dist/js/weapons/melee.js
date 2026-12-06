@@ -44,16 +44,19 @@ function knife(){
 function knifeImpact(){
  const dagger=perks.has(daggerId),targets=meleeTargets(dagger?5.6:2.85,dagger?.42:.49);
  if(!targets.length){addPunch(-.008,.014,.012);playGore('swish');return false}
- let killedAny=false;
+ let killedAny=false,headCut=false;
  for(const enemy of targets){
    knifeHit(enemy,false,dagger);
    killStyle=dagger?'dagger':'knife';
-   const killed=damage(enemy,dagger?(14+round*.8)*healthScale(round)*(enemy.type===vampId?2:1):3.4,insta>0,false,cam,bloodEnabled?parts(enemy).spine(.12):null);
+   // Adaga do Drácula com a mira na cabeça: mata na hora (menos chefes e Condessa).
+   const head=dagger&&headKillable(enemy)&&headOnCrosshair(enemy,6.2,1.15);headCut||=head;
+   const killed=damage(enemy,dagger?(14+round*.8)*healthScale(round)*(enemy.type===vampId?2:1):3.4,insta>0||head,false,cam,bloodEnabled?(head?parts(enemy).h:parts(enemy).spine(.12)):null);
    killStyle=null;if(killed&&dagger){hp=Math.min(maxHP,hp+2);updateLifeHud()}killedAny||=killed;
    fx.push({x:enemy.x,y:floorHeight(enemy.x,enemy.z)+.78,z:enemy.z,t:.16,life:.16,r:dagger?.4:.22,color:dagger?'ff3048':'f4d3bc'});
  }
  showHit(killedAny);knifeBloody=3.5;
  if(targets.length>1)tell('CORTE ×'+targets.length,.55);
+ else if(headCut)tell('DEGOLA!',.55);
  playGore('stab');addPunch(.026,-.05,-.055);hud();return true;
 }
 function updateMelee(dt){
