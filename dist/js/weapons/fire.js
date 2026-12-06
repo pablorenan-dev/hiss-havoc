@@ -11,6 +11,16 @@ function traceSnake(origin,direction,enemy,limit){
  }
  return distance<limit?{enemy,distance,head:head===distance}:null;
 }
+// Tiro na cabeça que é sempre fatal (sniper e adaga do Drácula). Chefes (Naja, Conde) e a Condessa
+// ficam de fora: neles a cabeça só multiplica o dano, senão a luta acaba num tiro.
+const headKillable=enemy=>!enemy.boss&&!enemy.condessa;
+// A mira (centro da tela) está em cima da cabeça desta cobra? pad aumenta a cabeça (a adaga é mais generosa).
+function headOnCrosshair(enemy,range,pad=1){
+ const origin=[cam.x,cam.y,cam.z],pitch=cam.pitch;
+ const direction=[Math.sin(cam.yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(cam.yaw)*Math.cos(pitch)];
+ const {h,s}=parts(enemy),r=enemy.boss?[.46,.32,.46]:[.63,.50,.59];
+ return ellipsoid(origin,direction,h,r.map(v=>v*s*pad))<range;
+}
 function awardPenetration(kills){
  const bonus=kills*35*pointScale();
  points+=bonus;
@@ -32,7 +42,7 @@ function fireSniper(origin){
      const impact=origin.map((value,axis)=>value+direction[axis]*distance);
      // Tiro na cabeça que mata abre um túnel na testa; no corpo fica o buraco de sempre.
      killStyle=head?'headshot':'sniper';
-     const killed=damage(enemy,strength,insta>0,true,cam,impact);
+     const killed=damage(enemy,strength,insta>0||head&&headKillable(enemy),true,cam,impact);
      if(killed){kills++;if(index>0)penetrationKills++;if(head)points+=8}
      else if(packed)enemy.mark=5;
      headshot||=head;
