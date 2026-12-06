@@ -9,6 +9,14 @@ O jogo segue [versionamento semântico](https://semver.org/lang/pt-BR/): `MAIOR.
 
 A versão aparece no menu inicial e fica em `GAME_VERSION`, no `dist/js/core/base.js` (até a 1.9.3 ficava no topo do `dist/game.js`).
 
+## [1.22.4] - 2026-12-06
+
+### Cabeça é morte certa: sniper e adaga do Drácula
+- **Sniper** (normal e com Pack-a-Punch): acertou a cabeça, a cobra morre na hora, não importa a vida nem a onda. No corpo continua o dano de sempre. Vale também pra cada cobra atravessada pela perfuração.
+- **Adaga do Drácula**: golpe com a mira na cabeça (ou no pescoço) mata na hora e aparece **DEGOLA!**. Golpe no corpo segue com o dano normal.
+- **Chefes ficam de fora**: na Naja Rainha, no Conde e na Condessa a cabeça continua só multiplicando o dano (×3 da sniper), senão a luta acabava num tiro.
+- Funciona no co-op: o tiro/golpe do amigo vai pro host como morte instantânea.
+
 ## [1.22.3] - 2026-12-05
 
 ### Lança-chamas não queima a cobra vermelha
