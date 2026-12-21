@@ -1,0 +1,197 @@
+'use strict';
+// Sons do lança-chamas e dos chefes (Naja Rainha, Conde e os chefes da campanha), todos sintetizados
+// com Web Audio, sem arquivo novo. Extensão: só declara funções; o main.js chama installBossAudio()
+// depois das outras extensões, então estes embrulhos ficam por fora de todos.
+// - Lança-chamas: chiado contínuo enquanto o gatilho está apertado, ignição no começo, estalos
+//   e um "fwump" no fim. Cobras queimando perto chiam.
+// - Chefes: cada golpe tem som próprio (bote, pancada no chão, cuspe, enterrar, emergir, rugido,
+//   morte), com posição estéreo e volume pela distância. Os bipes antigos dos golpes (abaixo de
+//   1000 Hz, tocados dentro do bossThink) ficam mudos pra não embolar com os novos.
+
+let sfxBus=null,sfxMuteLegacy=0;
+function sfxReady(){
+ if(muted)return false;
+ try{
+   audio??=new AudioContext();
+   if(audio.state==='suspended')audio.resume().catch(()=>{});
+   if(!sfxBus){
+     sfxBus=audio.createDynamicsCompressor();
+     sfxBus.threshold.value=-18;sfxBus.ratio.value=3.5;sfxBus.attack.value=.003;sfxBus.release.value=.2;
+     // Um pouco abaixo dos tiros, pra o rugido não tapar a arma.
+     const level=audio.createGain();level.gain.value=.7;sfxBus.connect(level);level.connect(audio.destination);
+   }
+   return true;
+ }catch{return false}
+}
+// Saída com posição: o lado vem do ângulo até a câmera, o volume cai com a distância.
+function sfxOut(x,z,volume=1,near=7){
+ const gain=audio.createGain(),dx=x-cam.x,dz=z-cam.z,d=Math.hypot(dx,dz);
+ let angle=Math.atan2(dx,dz)-cam.yaw;angle=Math.atan2(Math.sin(angle),Math.cos(angle));
+ gain.gain.value=volume/(1+Math.max(0,d-2)/near);
+ if(audio.createStereoPanner){const pan=audio.createStereoPanner();pan.pan.value=clamp(Math.sin(angle)*Math.min(1,d/3),-.85,.85);gain.connect(pan);pan.connect(sfxBus)}
+ else gain.connect(sfxBus);
+ return gain;
+}
+// Rosnado: três serras desafinadas num passa-baixa, com tremido de amplitude (a "garganta").
+function sfxGrowl(out,t,length,base,volume,tremble=17){
+ const filter=audio.createBiquadFilter(),gain=audio.createGain(),lfo=audio.createOscillator(),depth=audio.createGain();
+ filter.type='lowpass';filter.frequency.setValueAtTime(base*9,t);filter.frequency.exponentialRampToValueAtTime(base*3,t+length);filter.Q.value=2.2;
+ gain.gain.setValueAtTime(.0001,t);gain.gain.exponentialRampToValueAtTime(volume,t+Math.min(.12,length*.2));gain.gain.setValueAtTime(volume,t+length*.6);gain.gain.exponentialRampToValueAtTime(.0001,t+length);
+ lfo.frequency.value=tremble;depth.gain.value=volume*.45;lfo.connect(depth);depth.connect(gain.gain);
+ for(const detune of [-14,0,11]){
+   const osc=audio.createOscillator();osc.type='sawtooth';osc.detune.value=detune;
+   osc.frequency.setValueAtTime(base*1.12,t);osc.frequency.exponentialRampToValueAtTime(base*.72,t+length);
+   osc.connect(filter);osc.start(t);osc.stop(t+length+.05);
+ }
+ filter.connect(gain);gain.connect(out);lfo.start(t);lfo.stop(t+length+.05);
+ noiseBurst(t,length*.9,'bandpass',base*6,base*3,volume*.55,1.4,.08,out); // o ar passando
+}
+function sfxHiss(out,t,length,volume){noiseBurst(t,length,'highpass',3000,5200,volume,.7,Math.min(.15,length*.3),out)}
+function sfxRattle(out,t,length,volume,rate=24){for(let k=0;k<length*rate;k++)noiseBurst(t+k/rate,.022,'bandpass',5400,4300,volume*(.6+k/(length*rate)*.4),5,.001,out)}
+function sfxWhoosh(out,t,length,volume,from=320,to=2600){noiseBurst(t,length,'bandpass',from,to,volume,1.3,length*.45,out)}
+function sfxSnap(out,t,volume){
+ noiseBurst(t,.05,'highpass',2200,1800,volume,.8,.001,out);
+ thump(t,230,85,.14,volume*.9,'triangle',out);
+ for(let k=0;k<3;k++)noiseBurst(t+.02+k*.03,.04,'bandpass',1500-k*200,900,volume*.5,3,.001,out);
+}
+function sfxBoom(out,t,volume,length=.9){
+ thump(t,74,26,length,volume,'sine',out);thump(t,120,40,length*.5,volume*.6,'triangle',out);
+ noiseBurst(t,length*.85,'lowpass',1100,110,volume*.9,.7,.004,out);
+ for(let k=0;k<7;k++)noiseBurst(t+.06+Math.random()*.5,.05,'bandpass',900+Math.random()*1800,500,volume*.28,4,.001,out); // pedrinhas
+}
+function sfxRumble(out,t,length,volume){noiseBurst(t,length,'lowpass',180,90,volume,.9,length*.3,out);thump(t,52,38,length,volume*.7,'sine',out)}
+function sfxGurgle(out,t,count,volume){for(let k=0;k<count;k++){const s=t+k*.07;thump(s,170+k*30,320+k*40,.08,volume*.6,'sine',out);noiseBurst(s,.07,'bandpass',700,1100,volume*.35,3,.004,out)}}
+function sfxGlob(out,t,volume){noiseBurst(t,.2,'bandpass',2600,450,volume,1.6,.004,out);thump(t,520,140,.14,volume*.7,'triangle',out)}
+function sfxFlutter(out,t,length,volume){for(let k=0;k<length*30;k++)noiseBurst(t+k/30+Math.random()*.01,.03,'bandpass',600+Math.random()*500,400,volume*(.5+Math.random()*.5),2,.002,out)}
+function sfxScreech(out,t,length,volume){
+ const osc=audio.createOscillator(),filter=audio.createBiquadFilter(),gain=audio.createGain();
+ osc.type='sawtooth';osc.frequency.setValueAtTime(1400,t);osc.frequency.exponentialRampToValueAtTime(620,t+length);
+ filter.type='bandpass';filter.frequency.value=1800;filter.Q.value=3;
+ gain.gain.setValueAtTime(.0001,t);gain.gain.exponentialRampToValueAtTime(volume,t+.04);gain.gain.exponentialRampToValueAtTime(.0001,t+length);
+ osc.connect(filter);filter.connect(gain);gain.connect(out);osc.start(t);osc.stop(t+length+.03);
+ sfxHiss(out,t,length*.8,volume*.5);
+}
+function sfxDizzy(out,t,volume){for(let k=0;k<4;k++)thump(t+k*.16,1200-k*120,900-k*120,.12,volume*.4,'sine',out)}
+
+// Tipo de chefe pelo jeito que ele foi criado.
+function sfxBossKind(e){return e.count?'count':e.campKind||'naja'}
+// Voz de cada chefe (altura do rosnado).
+const sfxVoice={naja:46,count:70,mimic:58,leaper:40,guardian:34};
+function sfxBossAct(e,act){
+ if(!sfxReady())return;
+ const t=audio.currentTime,kind=sfxBossKind(e),base=sfxVoice[kind]||46;
+ const h=e.boss?bossParts(e).h:[e.x,0,e.z],out=sfxOut(h[0],h[2],1);
+ const len=Math.max(.2,e.actT||.5);
+ switch(act){
+   case 'windStrike':sfxHiss(out,t,len,.18);sfxRattle(out,t,len,.12);sfxGrowl(out,t,len,base*1.6,.08,22);break;
+   case 'strike':sfxWhoosh(out,t,.24,.3,500,3200);sfxSnap(out,t+.12,.45);break;
+   case 'windSlam':sfxGrowl(out,t,len,base,.16,13);sfxRumble(out,t,len,.12);break;
+   case 'spit':sfxGurgle(out,t,Math.min(6,(e.globs||3)+1),.34);break;
+   case 'sink':sfxRumble(out,t,.9,.3);for(let k=0;k<6;k++)noiseBurst(t+k*.12,.1,'bandpass',600,300,.12,2,.01,out);break;
+   case 'rise':sfxBoom(out,t,.5,.7);sfxGrowl(out,t+.1,.8,base,.14);break;
+   case 'roar':sfxBossRoar(e);break;
+   case 'dashWind':sfxScreech(out,t,len,.12);sfxFlutter(out,t,len,.08);break;
+   case 'dash':sfxWhoosh(out,t,.5,.38,200,2200);sfxFlutter(out,t,.45,.12);break;
+   case 'cast':sfxFlutter(out,t,.9,.16);sfxScreech(out,t+.1,.4,.08);break;
+   case 'mistGo':noiseBurst(t,1.1,'bandpass',900,2600,.18,.6,.3,out);break;
+   case 'rainCall':sfxGrowl(out,t,len,base*.8,.12,8);noiseBurst(t+.2,1.2,'highpass',2000,6000,.12,.5,.4,out);break;
+   case 'stun':case 'campStun':sfxBoom(out,t,.4,.6);sfxDizzy(out,t+.3,.25);break;
+   case 'campWind':sfxRattle(out,t,len,.2,30);sfxGrowl(out,t,len,base,.12,26);break;
+   case 'campLeap':sfxWhoosh(out,t,.6,.36,180,1800);sfxGrowl(out,t,.5,base*1.3,.1);break;
+ }
+}
+function sfxBossRoar(e){
+ if(!sfxReady())return;
+ if(e){if(clock-(e.sfxRoarAt??-9)<.4)return;e.sfxRoarAt=clock}
+ const t=audio.currentTime,kind=e?sfxBossKind(e):'naja',base=sfxVoice[kind]||46;
+ const h=e&&e.boss?bossParts(e).h:[cam.x,0,cam.z+6],out=sfxOut(h[0],h[2],1.1,12);
+ sfxGrowl(out,t,1.5,base,.32,15);sfxGrowl(out,t+.05,1.3,base*1.5,.14,19);
+ noiseBurst(t,1.3,'lowpass',900,180,.2,.8,.1,out);
+ if(kind==='count')sfxScreech(out,t+.15,.9,.1);
+}
+function sfxBossDeath(e){
+ if(!sfxReady())return;
+ const t=audio.currentTime,base=sfxVoice[sfxBossKind(e)]||46,out=sfxOut(e.x,e.z,1.2,14);
+ sfxGrowl(out,t,2.2,base*1.3,.3,9);
+ sfxBoom(out,t+1.1,.55,1.2);sfxRumble(out,t+1.3,1.4,.25);
+}
+function sfxShockwave(w){if(!sfxReady())return;sfxBoom(sfxOut(w.x,w.z,1,10),audio.currentTime,.85)}
+function sfxBossGlob(e){if(!sfxReady())return;const h=bossParts(e).h;sfxGlob(sfxOut(h[0],h[2],.9),audio.currentTime,.48)}
+
+// ---- Lança-chamas: laço de chiado que acompanha o gatilho ----
+let flameLoop=null,flameLast=0;
+function flameLoopStart(){
+ if(flameLoop||!sfxReady())return;
+ const t=audio.currentTime,blue=packed;
+ const src=audio.createBufferSource();src.buffer=noiseBuffer();src.loop=true;
+ const roar=audio.createBiquadFilter();roar.type='bandpass';roar.frequency.value=blue?1300:820;roar.Q.value=.55;
+ const low=audio.createBiquadFilter();low.type='lowpass';low.frequency.value=260;
+ const gain=audio.createGain(),lowGain=audio.createGain();
+ gain.gain.setValueAtTime(.0001,t);gain.gain.exponentialRampToValueAtTime(blue?.26:.3,t+.09);
+ lowGain.gain.setValueAtTime(.0001,t);lowGain.gain.exponentialRampToValueAtTime(.28,t+.12);
+ // O jato "respira": um oscilador lento mexe no filtro.
+ const wobble=audio.createOscillator(),depth=audio.createGain();wobble.frequency.value=5.5;depth.gain.value=blue?260:180;
+ wobble.connect(depth);depth.connect(roar.frequency);
+ src.connect(roar);roar.connect(gain);gain.connect(sfxBus);
+ src.connect(low);low.connect(lowGain);lowGain.connect(sfxBus);
+ src.start(t,Math.random()*2);wobble.start(t);
+ // Ignição.
+ noiseBurst(t,.32,'lowpass',2600,380,.34,.7,.004,sfxBus);thump(t,95,48,.3,.3,'sine',sfxBus);
+ flameLoop={src,gain,lowGain,wobble,crackle:0};
+}
+function flameLoopStop(){
+ const f=flameLoop;if(!f)return;flameLoop=null;
+ try{
+   const t=audio.currentTime;
+   for(const g of [f.gain,f.lowGain]){g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(Math.max(.0001,g.gain.value),t);g.gain.exponentialRampToValueAtTime(.0001,t+.22)}
+   f.src.stop(t+.25);f.wobble.stop(t+.25);
+   if(!muted)noiseBurst(t,.4,'lowpass',700,140,.2,.8,.01,sfxBus); // fwump do fim
+ }catch{}
+}
+function flameLoopTick(){
+ const firing=flameLoop&&mode==='live'&&!muted&&performance.now()-flameLast<150;
+ if(flameLoop&&!firing){flameLoopStop();return}
+ if(!flameLoop)return;
+ // Estalos do fogo.
+ const t=audio.currentTime;
+ for(let k=0;k<2;k++)if(Math.random()<.55)noiseBurst(t+Math.random()*.08,.025,'highpass',3500+Math.random()*2500,3000,.08+Math.random()*.08,1,.001,sfxBus);
+}
+// Cobras queimando por perto chiam (com ou sem lança-chamas: granada incendiária também queima).
+let sizzleNext=0;
+function sfxBurnTick(){
+ if(muted||mode!=='live'||clock<sizzleNext)return;
+ const burning=mobs.filter(e=>e.burn>0&&Math.hypot(e.x-cam.x,e.z-cam.z)<14);
+ if(!burning.length)return;
+ sizzleNext=clock+.18+Math.random()*.2;
+ if(!sfxReady())return;
+ const e=burning[Math.floor(Math.random()*burning.length)];
+ noiseBurst(audio.currentTime,.22+Math.random()*.2,'highpass',4200,6500,.09,.6,.03,sfxOut(e.x,e.z,1,6));
+}
+
+function installBossAudio(){
+ const wrap=(name,fn)=>{const orig=window[name];if(typeof orig==='function')window[name]=fn(orig)};
+ wrap('fireFlame',orig=>function(){flameLast=performance.now();flameLoopStart();return orig.apply(this,arguments)});
+ setInterval(flameLoopTick,90);
+ // Bipes antigos dos golpes dos chefes ficam mudos dentro do bossThink (os agudos de aviso continuam).
+ wrap('sound',orig=>function(f){if(sfxMuteLegacy&&f<1000)return;return orig.apply(this,arguments)});
+ wrap('bossThink',orig=>function(e){sfxMuteLegacy++;try{return orig.apply(this,arguments)}finally{sfxMuteLegacy--}});
+ wrap('bossRoar',orig=>function(){sfxMuteLegacy++;try{orig.apply(this,arguments)}finally{sfxMuteLegacy--}sfxBossRoar(mobs.find(m=>m.boss&&!m.count)||null)});
+ wrap('bossGlob',orig=>function(e){const r=orig.apply(this,arguments);sfxBossGlob(e);return r});
+ // A cada quadro: golpe novo de cada chefe, onda de choque nova e chefe que morreu.
+ const alive=new Set();
+ wrap('update',orig=>function(){
+   const wavesBefore=typeof bossWaves!=='undefined'?bossWaves.length:0;
+   const r=orig.apply(this,arguments);
+   if(mode!=='live')return r;
+   for(const e of mobs){
+     if(!e.boss)continue;
+     alive.add(e);
+     if(e.sfxAct!==e.act){const from=e.sfxAct;e.sfxAct=e.act;if(from!==undefined)sfxBossAct(e,e.act)}
+   }
+   for(const e of alive)if(!mobs.includes(e)){alive.delete(e);if(e.hp<=0)sfxBossDeath(e)}
+   if(typeof bossWaves!=='undefined')for(let i=wavesBefore;i<bossWaves.length;i++)if(bossWaves[i].t===0)sfxShockwave(bossWaves[i]);
+   sfxBurnTick();
+   return r;
+ });
+ wrap('reset',orig=>function(){flameLoopStop();alive.clear();return orig.apply(this,arguments)});
+}

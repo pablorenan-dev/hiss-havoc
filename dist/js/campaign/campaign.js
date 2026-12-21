@@ -7,9 +7,12 @@
 // Encontros em campaign/encounters.js, cripta e peça em campaign/crypt.js.
 
 let campaignNext=false;
-// O prólogo (tutorial) roda em toda campanha; dá pra pular no menu de pausa. Os testes desligam com campTutorialOff.
+// O prólogo (tutorial) roda na primeira partida de campanha ou de Solo neste navegador (não no Co-op);
+// dá pra pular no menu de pausa. Os testes desligam com campTutorialOff.
 let campTutorialOff=false;
-function campTutorialWanted(){return !campTutorialOff}
+const campTutorialKey='hissTutorialDone';
+function campTutorialWanted(){if(campTutorialOff)return false;try{return localStorage.getItem(campTutorialKey)!=='1'}catch{return false}}
+function campTutorialSeen(){try{localStorage.setItem(campTutorialKey,'1')}catch{}}
 let camp=campFresh(false);
 function campFresh(on){
  return {on,stage:'waves',threat:null,hinted:false,fragments:new Set(),done:new Set(),current:null,
@@ -252,7 +255,10 @@ function initCampaign(){
  const wrapG=(name,fn)=>{window[name]=fn(window[name])};
  wrapG('reset',orig=>function(){
    if(campCut){campCut=null;document.body.classList.remove('cutscene')}
-   camp=campFresh(campaignNext&&!(typeof coop!=='undefined'&&coop));
+   const inCoop=typeof coop!=='undefined'&&coop;
+   camp=campFresh(campaignNext&&!inCoop);
+   // Solo clássico na primeira vez: liga só o tutorial; no fim dele a campanha desliga e segue o Solo de sempre.
+   if(!camp.on&&!inCoop&&!demoMode&&campTutorialWanted()){camp=campFresh(true);camp.soloTutorial=true}
    camp.started=clock;campCryptReset();$('campChapter').textContent='';
    const r=orig.apply(this,arguments);
    document.body.classList.toggle('campaign',camp.on);

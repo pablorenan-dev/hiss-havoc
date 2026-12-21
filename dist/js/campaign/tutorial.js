@@ -4,7 +4,8 @@
 // pegar a pistola na viatura, mirar e atirar. Cada passo arrebenta a fita de isolamento da frente.
 // No fim, cutscene na placa da vila e a abertura do capítulo I na praça.
 // Como na masmorra, lá só a estrada é desenhada, a colisão é a da estrada e as ondas esperam.
-// O tutorial dá pra pular no menu de pausa ("Pular tutorial").
+// O tutorial dá pra pular no menu de pausa ("Pular tutorial"). Roda só na primeira campanha ou
+// no primeiro Solo deste navegador (campTutorialWanted, em campaign.js); no Co-op nunca.
 
 const tutLimit=-195;
 const tutRoad={x0:-4.2,x1:4.2,z0:-330,z1:-200};
@@ -239,7 +240,7 @@ function tutArrive(){
 }
 function tutFinish(){
  if(!camp.tutorial)return;
- camp.tutorial=false;
+ camp.tutorial=false;campTutorialSeen();
  const armed=camp.tut&&camp.tut.armed;camp.tut=null;
  for(let i=mobs.length-1;i>=0;i--)if(mobs[i].tutKind)mobs.splice(i,1);
  // Chega na praça como começa o Solo: 500 pontos, pistola cheia, nada no chão.
@@ -249,6 +250,8 @@ function tutFinish(){
  slots[active]={weapon:0,ammo:12,reserve:36,packed:false};({weapon,ammo,reserve}=slots[active]);packed=false;
  if(!armed)weaponSwap={index:active,elapsed:.14,swapped:true};
  hp=maxHP;stamina=100;camp.started=clock;
+ // No Solo o tutorial acaba aqui: a campanha desliga e a partida segue como o Solo de sempre.
+ if(camp.soloTutorial){camp=campFresh(false);document.body.classList.remove('campaign');tutPanel();hud();campHud();campObjective();campSyncLabels();tell('ONDA 01',2);return}
  tutPanel();hud();campHud();campObjective();
  campPlayOpening();
 }

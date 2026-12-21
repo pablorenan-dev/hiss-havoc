@@ -12,12 +12,16 @@ A versão aparece no menu inicial e fica em `GAME_VERSION`, no `dist/js/core/bas
 ## [1.25.0] - 2026-12-21
 
 ### Campanha solo (teste): o update grande
-- **Prólogo jogável (tutorial):** a campanha começa numa estrada à noite, um quilômetro antes da vila, com o carro batido e sem arma. Uma lista na tela ensina na ordem: andar, correr, pular um tronco, faca numa cobra presa, chute, dash, slide por baixo de um poste caído, bunny hop (três pulos seguidos), pegar a pistola no porta-malas de uma viatura (cutscene e a arma subindo na mão), mirar e acertar três cobras presas. Cada passo arrebenta a fita de isolamento da frente. A placa da vila fecha com uma cutscene que sobe até a praça e entra o capítulo I com 500 pontos e a pistola cheia. Dá pra pular no menu de pausa (**Pular tutorial**).
+- **Prólogo jogável (tutorial):** a campanha começa numa estrada à noite, um quilômetro antes da vila, com o carro batido e sem arma. Uma lista na tela ensina na ordem: andar, correr, pular um tronco, faca numa cobra presa, chute, dash, slide por baixo de um poste caído, bunny hop (três pulos seguidos), pegar a pistola no porta-malas de uma viatura (cutscene e a arma subindo na mão), mirar e acertar três cobras presas. Cada passo arrebenta a fita de isolamento da frente. A placa da vila fecha com uma cutscene que sobe até a praça e entra o capítulo I com 500 pontos e a pistola cheia. Roda só na primeira partida de campanha ou de Solo neste navegador (no Solo, no fim dele a partida segue como o Solo de sempre; no Co-op nunca). Dá pra pular no menu de pausa (**Pular tutorial**).
 - **Cutscenes e capítulos:** abertura, a Naja subindo, os dois sinais, cada encontro, a masmorra, o guardião e o epílogo. A partida congela, aparecem as faixas pretas e a fala embaixo. E, Enter, Espaço ou clique pulam. Cinco telas de capítulo (I a IV e epílogo).
 - **As Masmorras Esquecidas:** a cripta virou uma masmorra com escada, corredor de oito celas, Ossuário, Capela Esquecida e a Sala dos Totens. Duas alavancas: a primeira abre as celas, a segunda levanta a grade da Sala dos Totens, onde dorme o guardião. Tochas com luz que tremula.
 - **As Encapuzadas:** cobras cegas de capuz e venda costurada que andam pelas celas e salas e caçam pelo barulho: tiro, corrida e alavanca chamam; agachado tu passa quase sem ser ouvido.
 - **Mais coisa na vila:** seis gravações pra achar (duas na masmorra), pichações, peles trocadas de cobra gigante, memorial de velas na fonte, barricada e viatura largada com o giroflex ligado.
 - **Marcador do objetivo:** uma seta no alto da tela com a distância até o próximo ponto.
+
+### Sons (todos os modos)
+- **Lança-chamas:** chiado contínuo enquanto o gatilho está apertado, ignição no começo, estalos do fogo e um "fwump" quando solta. Cobras queimando por perto chiam.
+- **Chefes:** cada golpe tem som próprio, com lado (estéreo) e volume pela distância. Naja Rainha: aviso do bote (chiado e chocalho), bote com mordida, rosnado antes da pancada, estrondo da onda de choque, gorgolejo e cuspe, terra quando ela se enterra e explosão quando ela sai. Conde: grito antes do bote e da investida, asas na investida, morcegos, névoa e chuva de sangue. Chefes da campanha (Imitadora, Mãe-Saltante, guardião) também. Rugido novo na chegada e na fúria e um som de morte com o corpo caindo. Os bipes antigos desses golpes saíram.
 
 ## [1.24.0] - 2026-12-21
 
