@@ -1,0 +1,21 @@
+/* Campanha solo (teste): botão no menu, legenda do rádio, objetivo atual e fragmentos. */
+#startbox #campBtn{display:block;min-width:260px;text-align:left;font-size:22px;color:#2a0d12;background:#d98a8f;margin:4px 4px 14px;box-shadow:0 -4px 0 0 #f2c6c8,0 4px 0 0 #6e1a2c,-4px 0 0 0 #f2c6c8,4px 0 0 0 #6e1a2c,0 10px 0 0 #0007}
+#startbox #campBtn::before{content:"◆ ";color:#6e1a2c}
+#startbox #campBtn:hover,#startbox #campBtn:focus-visible{background:#f0b0b4}
+#startbox #campBtn[hidden]{display:none}
+
+#campRadio{position:absolute;left:16px;top:176px;max-width:min(380px,60%);display:flex;gap:10px;align-items:flex-start;
+ padding:8px 14px;background:#120d10e8;border-left:4px solid #c8384e;color:#f4e6d4;font-size:14px;line-height:1.35;pointer-events:none;opacity:0;transition:opacity .25s}
+#campRadio b{color:#ff8a70;font-size:11px;letter-spacing:.12em;padding-top:2px;animation:campBlink .5s steps(2) infinite}
+#campRadio.on{opacity:1}
+body:not(.campaign) #campRadio,body:not([data-state=live]) #campRadio{display:none}
+@keyframes campBlink{50%{opacity:.35}}
+
+#campGoal{position:absolute;top:98px;left:16px;max-width:300px;padding:5px 10px;background:linear-gradient(90deg,#0a1016c8 70%,transparent);color:#f4e6d4;font-size:13px;border-left:3px solid #c8384e;pointer-events:none}
+#campFrags{position:absolute;top:60px;right:16px;display:flex;gap:6px;align-items:center;padding:5px 10px;background:#0a1016b8;color:#f4e6d4;font-size:16px;pointer-events:none}
+#campFrags small{font-size:10px;letter-spacing:.1em;color:#a9b3b8}
+#campFrags i{font-style:normal;color:#5a4a50}
+#campFrags i.got{color:#ff8a70;text-shadow:0 0 6px #ff5a4a}
+#campFrags em{font-style:normal;font-size:11px;color:#ffe08a;margin-left:6px}
+body:not(.campaign) #campGoal,body:not(.campaign) #campFrags,body:not([data-state=live]):not([data-state=paused]) #campGoal,body:not([data-state=live]):not([data-state=paused]) #campFrags{display:none}
+@media(max-width:800px){#campRadio{top:112px;left:8px;font-size:12px}#campGoal{top:80px;left:8px;font-size:11px}#campFrags{top:48px;right:8px}}

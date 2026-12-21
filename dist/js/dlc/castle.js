@@ -5,7 +5,8 @@
 // portões de ferro para as alas (Biblioteca/Cripta a oeste, Arsenal/Capela a leste) → uma prova em cada ala dá uma relíquia →
 // as quatro relíquias abrem o Portão do Conde → Sala do Trono e a luta com o Conde. As provas e o Conde ficam no vigil.js.
 const vampId=6,daggerId=11,chaliceId=12,leverId=13;
-const ritualGoal=50,ritualRadius=12,castleEdge=64.8;
+// Almas do ritual: 50 no clássico; a campanha solo (teste) pede menos (campaignRitualGoal).
+const ritualGoalClassic=50,ritualNeed=()=>campaignRitualGoal(ritualGoalClassic),ritualRadius=12,castleEdge=64.8;
 const ritualCenter=[0,59.8];
 let castleGate=null,bloodGate=null,ritualSouls=0,souls=[],chaliceRound=0,vampHint=false,castleSpot='';
 let castleInterior=[],interiorStart=0,chandelier=null,gateShut=0,gateDrop=0,gateRound=0,sigils=[],sigilsDone=false,crestFlash=0;
@@ -204,7 +205,7 @@ function castleDoor(name,x,z,w,d,cost,links,style){
  addLight(x,3.2,z,style==='count'?'ff2a40':style==='ritual'?'c02040':'ffb070',5.5,style==='ritual'?.6:.8);
  return door;
 }
-const ritualLabel=()=>'RITUAL DE SANGUE · '+ritualSouls+'/'+ritualGoal+' ALMAS';
+const ritualLabel=()=>'RITUAL DE SANGUE · '+ritualSouls+'/'+ritualNeed()+' ALMAS';
 function buildCastleExpansion(){
  const stone='5d5968',paving='585660',soil='27382e';
  // Keep depth stable on the thin layers of paving.
@@ -446,12 +447,12 @@ function castleKill(e){
  }
 }
 function absorbSoul(){
- ritualSouls=Math.min(ritualGoal,ritualSouls+1);
+ ritualSouls=Math.min(ritualNeed(),ritualSouls+1);
  castleGate.label.text=ritualLabel();
  fx.push({x:0,y:3.4,z:64.2,t:.3,life:.3,r:.7,color:'ff3d5e'});
  sound(620+ritualSouls*9,.08,'triangle');
- if(ritualSouls%10===0&&ritualSouls<ritualGoal)tell('Ritual de Sangue · '+ritualSouls+'/'+ritualGoal,1.4);
- if(ritualSouls>=ritualGoal){
+ if(ritualSouls%10===0&&ritualSouls<ritualNeed())tell('Ritual de Sangue · '+ritualSouls+'/'+ritualNeed(),1.4);
+ if(ritualSouls>=ritualNeed()){
    castleGate.opening=true;castleGate.label.text='CASTELO DA VIGÍLIA';
    tell('O CASTELO DESPERTOU · cuidado com as vampiras',3.4);
    sound(55,1.6,'sawtooth');sound(82,1.2,'triangle');sound(110,1.4,'sine');
@@ -625,8 +626,8 @@ function castleOfferStatus(id){
 function castleDoorOffer(site){
  const status=site.style==='ritual'&&gateShut>0?'Grade baixada · '+Math.ceil(gateShut)+' s':site.open>=1?'Aberto':site.opening?'Abrindo…':'';
  if(site.style==='ritual')return {name:'Ritual de Sangue',cost:0,
-   desc:'O portão não aceita pontos. Mate '+ritualGoal+' cobras perto do círculo de sangue e as almas delas rompem o selo.',
-   status:status||ritualSouls+'/'+ritualGoal+' almas'};
+   desc:'O portão não aceita pontos. Mate '+ritualNeed()+' cobras perto do círculo de sangue e as almas delas rompem o selo.',
+   status:status||ritualSouls+'/'+ritualNeed()+' almas'};
  if(site.style==='count')return {name:'Portão do Conde',cost:0,price:'relíquias',
    desc:site.open>=1?(countSlain?'A Sala do Trono está livre. A adaga espera na parede.':'O portão está aberto. O Conde dorme lá dentro.'):'Coloca as quatro relíquias das alas nos pedestais pra abrir a Sala do Trono. O Conde dorme lá dentro.',
    status:status||(relics.size<4?'Relíquias '+relics.size+'/4':najaAlive()?'A Naja Rainha está acordada':trial?'Termina a prova primeiro':'')};
@@ -730,7 +731,7 @@ function drawCastleDoor(door){
  for(const y of [.7,1.9,3.1])bar(0,y+rise,len,.14,ritual?'3a3540':blood?'7a1020':'c9a048');
  if(ritual){
    // Brasão no centro: brilha mais conforme as almas chegam.
-   const k=ritualSouls/ritualGoal,glow=Math.sin(clock*4)*.5+.5;
+   const k=ritualSouls/ritualNeed(),glow=Math.sin(clock*4)*.5+.5;
    const [x,y,z]=at(0,2.3+rise,-.14);
    blob(x,y,z,.62,.62,.12,k>=1?'ff3d5e':'4a2030',10,4);
    blob(x,y,z-.06,.38*(.35+k),.38*(.35+k),.1,glow>.5?'ff2a48':'c0182e',8,3);
@@ -782,7 +783,7 @@ function castleLights(active){
  vigilLights(active);
  for(const s of souls)active.push({x:s.x,y:s.y,z:s.z,r2:4,inv:1/4,r:1,g:.2,b:.3});
  if(castleGate&&castleGate.open<1&&Math.hypot(cam.x,cam.z-60)<26){
-   const k=.2+ritualSouls/ritualGoal*.8*(.8+.2*Math.sin(clock*4));
+   const k=.2+ritualSouls/ritualNeed()*.8*(.8+.2*Math.sin(clock*4));
    active.push({x:0,y:.6,z:ritualCenter[1],r2:20,inv:1/20,r:1*k,g:.12*k,b:.2*k});
  }
  if(chandelier&&chandelier.drop<=0&&Math.hypot(cam.x,cam.z-80.5)<22)active.push({x:0,y:4.6,z:80.5,r2:64,inv:1/64,r:1,g:.7,b:.38});

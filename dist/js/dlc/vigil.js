@@ -701,7 +701,7 @@ function vigilObjective(){
  }
  if(countFight)return 'DERROTA O CONDE · lanterna nele';
  if(countSlain)return room==='SALA DO TRONO'&&!perks.has(daggerId)?'Pega a Adaga do Drácula na parede':'Vigília concluída';
- if(castleGate&&castleGate.open<1)return 'Ritual: mata cobras no círculo · '+ritualSouls+'/'+ritualGoal;
+ if(castleGate&&castleGate.open<1)return 'Ritual: mata cobras no círculo · '+ritualSouls+'/'+ritualNeed();
  const need=(key,text)=>relics.has(key)?'Relíquia desta ala já é tua':text;
  if(room==='BIBLIOTECA')return need('library','Abre o grimório no púlpito (E)');
  if(room==='CRIPTA')return need('crypt','Abre o sarcófago da Condessa (E)');

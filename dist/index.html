@@ -18,6 +18,7 @@
     <link rel="stylesheet" href="css/screen-gore.css">
     <link rel="stylesheet" href="css/glory.css">
     <link rel="stylesheet" href="css/coop.css">
+    <link rel="stylesheet" href="css/campaign.css">
   </head>
   <body data-state="intro">
     <header hidden><div class="brand"><canvas id="logo" width="27" height="26"></canvas><h1>HISS <i>HAVOC</i></h1></div><span class="tag">VILA VÍBORA</span><div class="tools"><button id="guide" aria-label="Controles" title="Controles">?</button></div></header>
@@ -132,6 +133,10 @@
     </main>
     <!-- Extensões: só declaram funções; o jogo chama os ganchos delas depois que carrega. -->
     <script src="js/ui/hud.js"></script>
+    <!-- Campanha solo (teste): extensão que só declara funções; só age quando a partida começa pelo botão dela. -->
+    <script src="js/campaign/campaign.js"></script>
+    <script src="js/campaign/encounters.js"></script>
+    <script src="js/campaign/crypt.js"></script>
     <script src="js/dlc/castle.js"></script>
     <script src="js/dlc/vigil.js"></script>
     <script src="js/fx/gore.js"></script>

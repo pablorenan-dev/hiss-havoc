@@ -9,6 +9,23 @@ O jogo segue [versionamento semântico](https://semver.org/lang/pt-BR/): `MAIOR.
 
 A versão aparece no menu inicial e fica em `GAME_VERSION`, no `dist/js/core/base.js` (até a 1.9.3 ficava no topo do `dist/game.js`).
 
+## [1.24.0] - 2026-12-21
+
+### Campanha solo (teste)
+- Novo botão **Campanha solo (teste)** no menu. O Solo e o Co-op continuam iguais (a Naja deles segue a cada 10 ondas e o ritual do castelo segue pedindo 50 almas).
+- **Caixa ou castelo (ondas 3 a 5):** no fim da onda 2 o respiro fica maior (18 s) e o rádio velho da praça dá uma pista da ameaça das próximas ondas antes de tu gastar: Cuspidoras (rua aberta perigosa) ou Saltantes (passagem estreita perigosa). A bandeira vinho rasgada do lado do rádio treme e mostra um símbolo (gota ou setas pra cima), com som e legenda junto. A pista fala da ameaça e do terreno, não de onde as cobras nascem.
+- **Economia da campanha (experimento):** nas ondas 1 a 4 os abates rendem 10% menos, então no fim da onda 2 não dá pra pagar a caixa (950) e o portão da Capela (1250) juntos. O ritual do castelo pede 30 almas. O Pack-a-Punch e as alas do castelo ficam selados até a Naja cair.
+- **Naja Rainha na onda 5** (só na campanha), com 70% da vida e 60% do prêmio. Ela dá o primeiro fragmento.
+- **Dois sinais de rádio:** depois da Naja as ondas esperam. Tu escolhe qual antena seguir primeiro:
+  - **A Imitadora (rua oeste):** três rádios tocam a mesma voz; ela está escondida no que treme, pisca vermelho e chia por baixo da voz. Chega perto do certo e ela sai; o errado atrai cobras. Ela volta pros rádios a cada terço da vida.
+  - **Mãe-Saltante (rua leste):** couraçada (tiro quase não entra). Ela marca o chão e salta; se tu sair da marca, ela fica presa no chão e toma dano cheio.
+  - Depois do primeiro encontro: respiro, uma onda e o outro sinal.
+- **Três fragmentos** (Coroa, Voz, Ninho) abrem o alçapão da cripta, perto da fonte. Sem drop aleatório e sem fragmento repetido.
+- **Cripta e guardião:** sala separada ao sul. Três totens deixam o guardião blindado; derruba os três com E e ataca antes que eles reacendam. As ondas esperam enquanto tu estiver lá.
+- **Estabilizador na bancada:** uma peça, um encaixe. Na arma escolhida: cerca de 28% menos recuo e mira cerca de 24% mais lenta (valores provisórios). Só vale com aquela arma na mão; dá pra mover pra outra na bancada. Não passa pra próxima partida.
+- **Lore jogando:** o rádio repete o mesmo pedido de socorro, com as mesmas pausas, até ficar claro que são as cobras imitando a voz.
+- Depois da cripta a partida segue em sobrevivência.
+
 ## [1.23.0] - 2026-12-06
 
 ### Co-op: visual do boneco na sala

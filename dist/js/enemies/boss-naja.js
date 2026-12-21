@@ -5,7 +5,8 @@ const bossEvery=10,bossSize=2.2,bossSpawnDuration=2.4;
 const bossLook={body:'3c4a5e',bodyHurt:'8c9bb3',band:'e2b24a',belly:'f1dfb4',hood:'34304a',hoodFront:'dccb9e',mark:'f6c85a',eye:'ffe66b',rage:'ff4a3d',crown:'f2c04e',fang:'fffaf0'};
 const bossSpeeds=[2.35,2.85,3.45];
 let bossPending=0,bossWaves=[],bossesSlain=0,bossHudKey='',bossKnock=null;
-const bossRound=r=>r>0&&r%bossEvery===0;
+// A campanha solo (teste) põe uma Naja a mais na onda 5; no clássico continua a cada 10.
+const bossRound=r=>r>0&&(r%bossEvery===0||campaignBossRound(r));
 const bossMaxHP=r=>Math.round(1200*1.7**(Math.max(1,r/bossEvery)-1));
 const bossPhase=e=>e.hp>e.maxHp*.6?1:e.hp>e.maxHp*.25?2:3;
 const turnTo=(from,to,step)=>{const d=Math.atan2(Math.sin(to-from),Math.cos(to-from));return from+clamp(d,-step,step)};
