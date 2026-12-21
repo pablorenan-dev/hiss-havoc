@@ -1,0 +1,154 @@
+'use strict';
+// Campanha solo (teste): as Encapuzadas, cobras esquecidas na masmorra. Estão de capuz e com os olhos
+// costurados: não enxergam nada, caçam pelo barulho. Tiro chama todas por perto, correr chama as mais
+// próximas, andar agachado quase não faz som. Quando perdem o barulho, vão até onde ouviram e ficam
+// escutando, balançando a cabeça.
+// Também tem aqui o campo de caminho da masmorra (fora da grade de navegação da vila), usado pelas
+// Encapuzadas e pelo guardião.
+
+const dungeonGrid={x0:-24,z0:-190,step:.75,cols:65,rows:92};
+let dungeonFree=null,dungeonDist=null,dungeonDistAt=-9,dungeonTarget=-1;
+function dungeonId(x,z){
+ const c=Math.round((x-dungeonGrid.x0)/dungeonGrid.step),r=Math.round((z-dungeonGrid.z0)/dungeonGrid.step);
+ return c<0||r<0||c>=dungeonGrid.cols||r>=dungeonGrid.rows?-1:r*dungeonGrid.cols+c;
+}
+const dungeonX=id=>dungeonGrid.x0+(id%dungeonGrid.cols)*dungeonGrid.step;
+const dungeonZ=id=>dungeonGrid.z0+Math.floor(id/dungeonGrid.cols)*dungeonGrid.step;
+function resetDungeonPaths(){dungeonFree=null;dungeonDistAt=-9}
+function dungeonPaths(){
+ const n=dungeonGrid.cols*dungeonGrid.rows;
+ if(!dungeonFree){dungeonFree=new Uint8Array(n);for(let i=0;i<n;i++)dungeonFree[i]=campCryptBlocked(dungeonX(i),dungeonZ(i),.42)?0:1}
+ if(clock-dungeonDistAt<.35&&dungeonDist)return dungeonDist;
+ dungeonDistAt=clock;
+ dungeonDist??=new Int16Array(n);dungeonDist.fill(-1);
+ // Começa no nó livre mais perto do jogador.
+ let start=dungeonId(cam.x,cam.z);
+ if(start<0||!dungeonFree[start]){let best=-1,bd=9;for(let dc=-3;dc<=3;dc++)for(let dr=-3;dr<=3;dr++){const id=start+dc+dr*dungeonGrid.cols;if(id>=0&&id<n&&dungeonFree[id]){const d=Math.hypot(dc,dr);if(d<bd){bd=d;best=id}}}start=best}
+ dungeonTarget=start;
+ if(start<0)return dungeonDist;
+ const queue=new Int32Array(n);let head=0,tail=0;queue[tail++]=start;dungeonDist[start]=0;
+ const cols=dungeonGrid.cols;
+ while(head<tail){
+   const id=queue[head++],c=id%cols,d=dungeonDist[id]+1;
+   for(const [dc,dr] of [[1,0],[-1,0],[0,1],[0,-1]]){
+     if(c+dc<0||c+dc>=cols)continue;
+     const next=id+dc+dr*cols;
+     if(next<0||next>=n||!dungeonFree[next]||dungeonDist[next]>=0)continue;
+     dungeonDist[next]=d;queue[tail++]=next;
+   }
+ }
+ return dungeonDist;
+}
+// Próximo ponto no caminho até o jogador (ou null se não houver).
+function dungeonStep(e){
+ const dist=dungeonPaths(),id=dungeonId(e.x,e.z);
+ if(id<0||dist[id]<0){
+   for(let dc=-2;dc<=2;dc++)for(let dr=-2;dr<=2;dr++){const j=id+dc+dr*dungeonGrid.cols;if(j>=0&&j<dist.length&&dist[j]>=0)return {x:dungeonX(j),z:dungeonZ(j)}}
+   return null;
+ }
+ if(dist[id]<=1)return {x:cam.x,z:cam.z};
+ let best=id;
+ for(const [dc,dr] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){
+   const j=id+dc+dr*dungeonGrid.cols;
+   if(j<0||j>=dist.length||dist[j]<0)continue;
+   if(dc&&dr&&(dist[id+dc]<0||dist[id+dr*dungeonGrid.cols]<0))continue;
+   if(dist[j]<dist[best]-(dc&&dr?.4:0))best=j;
+ }
+ return {x:dungeonX(best),z:dungeonZ(best)};
+}
+function dungeonWalk(e,tx,tz,speed,dt,r=.42){
+ const dx=tx-e.x,dz=tz-e.z,d=Math.hypot(dx,dz);
+ if(d<.04)return;
+ const step=Math.min(d,speed*dt);
+ e.heading=turnTo(e.heading??0,Math.atan2(dx,dz),dt*6);
+ move(e,dx/d*step,dz/d*step,r);
+ e.phase+=dt*speed*3.4;
+}
+// ---- Barulho do jogador ----
+let campNoiseEvents=[];
+function campPlayerNoise(){
+ if(clock-lastShot<.5)return weapon===crossbowId?.45:1;
+ const moving=Math.hypot(velocityX,velocityZ)>.6;
+ if(!moving)return 0;
+ if(crouching())return .05;
+ return sprintBlend>.5||dashTime>0||slideTime>0?.6:.24;
+}
+function campMakeNoise(x,z,radius){campNoiseEvents.push({x,z,radius,t:clock})}
+// ---- Encapuzadas ----
+function campSpawnHooded(x,z,state='idle'){
+ const hpv=Math.round((5+round*.9)*2)/2;
+ const e={x,z,type:0,hooded:true,crypt:true,hp:hpv,maxHp:hpv,phase:Math.random()*6,spit:99,spawnAt:clock,
+   heading:Math.random()*TAU,hState:state,homeX:x,homeZ:z,biteCd:0,listen:Math.random()*3};
+ mobs.push(e);
+ return e;
+}
+function campHoodedThink(e,dt){
+ if(freezeTime>0)return;
+ if(e.burn>0){e.burn-=dt;killStyle='fire';const dead=damage(e,dt*(e.burnDps||1.6));killStyle=null;if(dead)return}
+ if(e.shove>0){const a=Math.min(e.shove,dt*10);move(e,e.pushX*a,e.pushZ*a,.4);e.shove-=a;return}
+ e.biteCd=Math.max(0,e.biteCd-dt);e.slow=(e.slow||0)-dt;e.mark=(e.mark||0)-dt;
+ const d=Math.hypot(cam.x-e.x,cam.z-e.z);
+ // Ouvido: o barulho do jogador e os eventos (alavanca, grade, explosão).
+ const noise=campPlayerNoise(),hear=noise>0?2.2+noise*20:1.6;
+ let heard=d<hear;
+ for(const ev of campNoiseEvents)if(clock-ev.t<.2&&Math.hypot(ev.x-e.x,ev.z-e.z)<ev.radius){heard=true;e.lastX=ev.x;e.lastZ=ev.z}
+ if(heard&&d<hear){e.lastX=cam.x;e.lastZ=cam.z}
+ if(heard){
+   if(e.hState!=='hunt'){e.hState='hunt';e.alert=.6;if(Math.random()<.6)sound(240+Math.random()*60,.3,'sawtooth')}
+   e.huntT=3.5;
+ }
+ e.alert=Math.max(0,(e.alert||0)-dt);
+ if(e.hState==='hunt'){
+   e.huntT-=dt;
+   if(e.huntT<=0){e.hState='search';e.searchT=5}
+   if(e.alert>0){e.phase+=dt*8;return} // levanta a cabeça e sibila antes de avançar
+   const speed=3.1*(e.slow>0?.6:1);
+   const target=d<hear?dungeonStep(e):null;
+   if(target)dungeonWalk(e,target.x,target.z,speed,dt);
+   else if(e.lastX!==undefined)dungeonWalk(e,e.lastX,e.lastZ,speed*.8,dt);
+ }else if(e.hState==='search'){
+   e.searchT-=dt;
+   if(e.lastX!==undefined&&Math.hypot(e.lastX-e.x,e.lastZ-e.z)>.8)dungeonWalk(e,e.lastX,e.lastZ,1.6,dt);
+   else e.heading+=Math.sin(clock*1.7+e.listen)*dt*1.6;
+   if(e.searchT<=0)e.hState='idle';
+ }else{
+   // Parada, escutando: balança a cabeça devagar e às vezes dá uns passos.
+   e.listen-=dt;e.phase+=dt*.8;
+   if(e.listen<=0){e.listen=2+Math.random()*4;e.wander={x:e.homeX+Math.random()*3-1.5,z:e.homeZ+Math.random()*3-1.5}}
+   if(e.wander&&!campCryptBlocked(e.wander.x,e.wander.z,.5)&&Math.hypot(e.wander.x-e.x,e.wander.z-e.z)>.3)dungeonWalk(e,e.wander.x,e.wander.z,.7,dt);
+ }
+ // Mordida: elas não precisam ver, só encostar.
+ if(d<1.7&&!e.biteCd&&Math.abs(jumpHeight-floorHeight(e.x,e.z))<1.3){
+   e.biteCd=1.2;e.hState='hunt';e.huntT=3.5;
+   wound('Mordida de uma Encapuzada',16);
+   sound(150,.18,'sawtooth');
+ }
+}
+// Desenho: corpo pálido de Jiboia, capuz de pano escuro com ponta caída e faixa costurada nos olhos.
+const hoodedLook={body:'8f8a7a',belly:'cfc6ae'};
+function campDrawHoodExtras(e){
+ const {s,p,w,headY}=parts(e),y=headY,listening=e.hState!=='hunt';
+ const sway=listening?Math.sin(clock*1.3+e.listen)*.08:0;
+ const at=(a,yy,z)=>p(a+w+sway,yy,z+.38);
+ blob(...at(0,y+.16,.08),.74*s,.56*s,.7*s,'4a2424',10,5);            // capuz
+ blob(...at(0,y+.5,-.36),.4*s,.3*s,.42*s,'3a1c1c',8,4);               // dobra de trás
+ blob(...at(0,y+.42,-.86),.18*s,.16*s,.3*s,'341818',6,3);             // ponta caída
+ for(const side of [-1,1])blob(...at(side*.42,y-.22,-.02),.14*s,.38*s,.2*s,'3e1e1e',6,3); // abas do pano
+ blob(...at(0,y-.1,-.5),.5*s,.22*s,.4*s,'3a1c1c',8,4);                // pano caindo no pescoço
+ blob(...at(0,y+.06,.47),.5*s,.11*s,.1*s,'b8ab8c',8,4);               // faixa nos olhos
+ for(let k=-2;k<=2;k++)blob(...at(k*.09,y+.06,.56),.012*s,.07*s,.012*s,'4a2a24',4,2); // pontos de costura
+ if(e.alert>0)for(let k=0;k<3;k++)blob(...at((k-1)*.22,y+.7+k*.04,.2),.05*s,.05*s,.05*s,'e8d8b0',4,2);
+}
+function installHoodedHooks(wrapG){
+ wrapG('snake',orig=>function(e){
+   if(!e.hooded)return orig.apply(this,arguments);
+   const b=breeds[0],saved={body:b.body,belly:b.belly};Object.assign(b,hoodedLook);
+   try{orig.apply(this,arguments)}finally{Object.assign(b,saved)}
+   campDrawHoodExtras(e);
+ });
+ wrapG('chase',orig=>function(e,dt){
+   if(e.hooded&&!e.glory&&!e.flight&&!(e.staggered>0)&&spawnProgress(e)>=1){settle(e,dt);campHoodedThink(e,dt);return}
+   return orig.apply(this,arguments);
+ });
+}
+function campHoodedTick(){campNoiseEvents=campNoiseEvents.filter(ev=>clock-ev.t<.25)}

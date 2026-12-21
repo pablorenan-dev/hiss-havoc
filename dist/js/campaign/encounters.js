@@ -44,6 +44,7 @@ function campStartEncounter(id){
  }
  sound(70,1,'sawtooth');sound(105,.8,'triangle');
  campObjective();
+ campPlayEncounterIntro(id);
 }
 // ---- A Imitadora ----
 function campHide(e,index){
@@ -238,7 +239,7 @@ function installEncounterHooks(wrapG){
    const r=orig.apply(this,arguments);
    if(r&&camp.on&&round===5&&!camp.najaDown){
      const e=mobs[mobs.length-1];
-     if(e&&e.boss){e.campNaja=true;e.hp=e.maxHp=Math.round(e.maxHp*.7)}
+     if(e&&e.boss){e.campNaja=true;e.hp=e.maxHp=Math.round(e.maxHp*.7);campPlayNajaRise(e)}
    }
    return r;
  });

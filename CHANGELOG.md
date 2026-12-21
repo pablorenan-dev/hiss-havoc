@@ -9,6 +9,16 @@ O jogo segue [versionamento semântico](https://semver.org/lang/pt-BR/): `MAIOR.
 
 A versão aparece no menu inicial e fica em `GAME_VERSION`, no `dist/js/core/base.js` (até a 1.9.3 ficava no topo do `dist/game.js`).
 
+## [1.25.0] - 2026-12-21
+
+### Campanha solo (teste): o update grande
+- **Prólogo jogável (tutorial):** a campanha começa numa estrada à noite, um quilômetro antes da vila, com o carro batido e sem arma. Uma lista na tela ensina na ordem: andar, correr, pular um tronco, faca numa cobra presa, chute, dash, slide por baixo de um poste caído, bunny hop (três pulos seguidos), pegar a pistola no porta-malas de uma viatura (cutscene e a arma subindo na mão), mirar e acertar três cobras presas. Cada passo arrebenta a fita de isolamento da frente. A placa da vila fecha com uma cutscene que sobe até a praça e entra o capítulo I com 500 pontos e a pistola cheia. Dá pra pular no menu de pausa (**Pular tutorial**).
+- **Cutscenes e capítulos:** abertura, a Naja subindo, os dois sinais, cada encontro, a masmorra, o guardião e o epílogo. A partida congela, aparecem as faixas pretas e a fala embaixo. E, Enter, Espaço ou clique pulam. Cinco telas de capítulo (I a IV e epílogo).
+- **As Masmorras Esquecidas:** a cripta virou uma masmorra com escada, corredor de oito celas, Ossuário, Capela Esquecida e a Sala dos Totens. Duas alavancas: a primeira abre as celas, a segunda levanta a grade da Sala dos Totens, onde dorme o guardião. Tochas com luz que tremula.
+- **As Encapuzadas:** cobras cegas de capuz e venda costurada que andam pelas celas e salas e caçam pelo barulho: tiro, corrida e alavanca chamam; agachado tu passa quase sem ser ouvido.
+- **Mais coisa na vila:** seis gravações pra achar (duas na masmorra), pichações, peles trocadas de cobra gigante, memorial de velas na fonte, barricada e viatura largada com o giroflex ligado.
+- **Marcador do objetivo:** uma seta no alto da tela com a distância até o próximo ponto.
+
 ## [1.24.0] - 2026-12-21
 
 ### Campanha solo (teste)

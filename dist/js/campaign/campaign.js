@@ -7,12 +7,15 @@
 // Encontros em campaign/encounters.js, cripta e peça em campaign/crypt.js.
 
 let campaignNext=false;
+// O prólogo (tutorial) roda em toda campanha; dá pra pular no menu de pausa. Os testes desligam com campTutorialOff.
+let campTutorialOff=false;
+function campTutorialWanted(){return !campTutorialOff}
 let camp=campFresh(false);
 function campFresh(on){
  return {on,stage:'waves',threat:null,hinted:false,fragments:new Set(),done:new Set(),current:null,
    respite:0,najaDown:false,cryptOpen:false,inCrypt:false,guardianDone:false,partOwned:false,partWeapon:-1,
    said:new Set(),radioQueue:[],radioT:0,radioLine:'',flagSign:0,lastPulse:0,back:null,warned:{},
-   speakers:[],totems:[],partDrop:null,guardianWake:0,objective:''};
+   speakers:[],totems:[],partDrop:null,objective:'',tapes:new Set(),levers:new Set(),chapter:0};
 }
 // ---- Números da campanha (experimento, provisórios) ----
 const campRitualSouls=30;          // almas pro portão do castelo na campanha (no clássico são 50)
@@ -26,7 +29,7 @@ function campaignBossRound(r){return camp.on&&r===5&&!camp.najaDown}
 function campaignRitualGoal(classic){return camp.on?campRitualSouls:classic}
 function campaignHoldsWaves(){
  if(!camp.on)return false;
- if(camp.inCrypt)return true;
+ if(camp.inCrypt||camp.tutorial)return true;
  if(camp.stage==='between'&&!spawnLeft&&!mobs.length&&!bossPending){
    // A onda entre os encontros acabou: dá a recompensa de fim de onda e volta pro rádio.
    grenades=Math.min(grenadeLimit(),grenades+1);hp=Math.min(maxHP,hp+15);hud();
@@ -36,7 +39,7 @@ function campaignHoldsWaves(){
  return camp.stage==='signals'||camp.stage==='encounter'||camp.stage==='respite';
 }
 function campaignAimRate(){return campPartOnWeapon()?campStab.aim:1}
-function campaignInCrypt(){return camp.on&&camp.inCrypt}
+function campaignInCrypt(){return camp.on&&(camp.inCrypt||camp.tutorial)}
 function campPartOnWeapon(){return camp.on&&camp.partWeapon>=0&&camp.partWeapon===weapon}
 
 // ---- Rádio: legenda curta na tela + chiado. Nada para a partida. ----
@@ -136,8 +139,8 @@ function campSetStage(stage){
  if(stage==='signals'){
    const left=campBeacons.filter(b=>!camp.done.has(b.id));
    if(left.length===2){
-     campSay('RÁDIO · Dois sinais ao mesmo tempo. Na rua oeste, a mesma voz pedindo socorro. Na rua leste, batidas no chão.',6.5);
-     campSay('Escolhe qual seguir primeiro: vai até a antena e aperta E. As ondas esperam.',5.5);
+     campPlaySignalsChapter();
+     campSay('Dois sinais: rua oeste (a voz) e rua leste (as batidas). Vai até uma antena e aperta E. As ondas esperam.',6);
    }else if(left.length===1){
      campSay('RÁDIO · Resta um sinal: '+left[0].name.toLowerCase()+'. As ondas esperam tu ir.',5.5);
    }
@@ -148,7 +151,8 @@ function campSetStage(stage){
 function campObjective(){
  let text='';
  if(!camp.on)text='';
- else if(camp.inCrypt)text=camp.guardianDone?(camp.partOwned&&camp.partWeapon<0?'Bancada: encaixa o estabilizador numa arma':'Sobe a escada pra voltar à praça'):'Derruba os totens e o guardião';
+ else if(camp.tutorial)text='';
+ else if(camp.inCrypt)text=camp.guardianDone?(camp.partDrop?'Pega a peça que o guardião largou':camp.partOwned&&camp.partWeapon<0?'Bancada: encaixa o estabilizador numa arma':'Sobe a escada pra voltar à praça'):camp.guardianAwake?'Derruba os três totens (E) e o guardião':cryptGate&&cryptGate.open?'A grade subiu · entra na Sala dos Totens':'Acha as duas alavancas ('+(camp.levers?camp.levers.size:0)+'/2) · anda agachado, elas ouvem';
  else if(camp.stage==='waves')text=camp.najaDown?'':round<3?'Sobrevive · o rádio na praça está chiando':round<5?'Caixa ou castelo? A Naja vem na onda 5':'A Naja Rainha';
  else if(camp.stage==='signals')text='Siga um sinal: '+campBeacons.filter(b=>!camp.done.has(b.id)).map(b=>b.id==='voz'?'rua oeste':'rua leste').join(' ou ');
  else if(camp.stage==='encounter')text=camp.current==='voz'?'Acha o rádio que é a cobra (chega perto) e ataca quando ela sair':'Faz ela errar o salto e atira enquanto ela está presa';
@@ -166,6 +170,7 @@ function campGiveFragment(id,name){
  if(camp.fragments.size>=3&&!camp.cryptOpen){
    camp.cryptOpen=true;
    campSay('Os três fragmentos se encaixam. O alçapão perto da fonte, na praça, destrancou. Lá embaixo as ondas esperam.',6.5);
+   camp.cryptChapterDue=true;
  }
 }
 function campHud(){
@@ -174,7 +179,8 @@ function campHud(){
  if(!camp.on)return;
  const names={coroa:'Coroa',voz:'Voz',ninho:'Ninho'};
  el.innerHTML='<small>FRAGMENTOS</small>'+['coroa','voz','ninho'].map(id=>'<i class="'+(camp.fragments.has(id)?'got':'')+'" title="'+names[id]+'">'+(camp.fragments.has(id)?'◆':'◇')+'</i>').join('')+
-   (camp.partOwned?'<em>'+(camp.partWeapon>=0?'ESTAB. · '+guns[camp.partWeapon].name.toUpperCase():'ESTAB. · NA MOCHILA')+'</em>':'');
+   (camp.partOwned?'<em>'+(camp.partWeapon>=0?'ESTAB. · '+guns[camp.partWeapon].name.toUpperCase():'ESTAB. · NA MOCHILA')+'</em>':'')+
+   '<em class="tapes">GRAVAÇÕES '+camp.tapes.size+'/'+campTapes.length+'</em>';
 }
 
 // ---- A cada quadro ----
@@ -183,10 +189,14 @@ function campUpdate(dt){
  campRadioTick(dt);
  camp.flagSign=Math.max(0,camp.flagSign-dt);
  // Lore em falas curtas, sem parar a partida.
+ // Abertura (capítulo I) no primeiro quadro da partida.
+ // Primeiro o prólogo na estrada (tutorial); ele termina na abertura do capítulo I.
+ if(!camp.openingPlayed){camp.openingPlayed=true;if(campTutorialWanted())tutBegin();else campPlayOpening();return}
+ if(camp.tutorial){tutUpdate(dt);return}
  if(round===1&&clock-camp.started>4)campSayOnce('intro','RÁDIO · …kshh… alguém na escuta? Aqui é a praça da Vila Víbora. Elas estão diferentes… espertas.',6);
  if(round===2)campSayOnce('help1','RÁDIO · …socorro… tô perto da fonte… venham… por favor…',5);
  if(round===4)campSayOnce('help2','RÁDIO · …socorro… tô perto da fonte… venham… por favor… (a mesma voz, as mesmas pausas)',5.5);
- if(round===5&&bossPending>0)campSayOnce('naja','RÁDIO · [chiado] …o chão… ela tá embaixo da gente…',4.5);
+ if(round===5&&bossPending>0&&!camp.najaDown&&!camp.said.has('naja')){campSayOnce('naja','RÁDIO · [chiado] …o chão… ela tá embaixo da gente…',4.5);campPlayNajaChapter()}
  // Fim da onda 2: a pista chega no respiro, antes de tu gastar os pontos da onda.
  if(round===2&&!spawnLeft&&!mobs.length&&!camp.hinted)campGiveHint();
  if(camp.stage==='respite'){
@@ -201,6 +211,7 @@ function campUpdate(dt){
  if(camp.partWeapon>=0&&weapon!==camp.partWeapon&&!slots.some((s,i)=>s&&i!==active&&s.weapon===camp.partWeapon)){
    camp.partWeapon=-1;tell('O estabilizador voltou pra mochila · encaixa de novo na bancada da cripta',3);campHud();
  }
+ if(camp.cryptChapterDue&&camp.stage!=='encounter'){camp.cryptChapterDue=false;campPlayCryptChapter()}
  campEncounterUpdate(dt);
  campCryptUpdate(dt);
  campObjective();campSyncLabels();
@@ -209,6 +220,7 @@ function campUpdate(dt){
 // ---- Interação (E): antenas, alçapão, bancada, totens e escada usam o mesmo painel das bancas ----
 function campInteractables(){
  const list=[];
+ if(camp.tutorial){tutInteractables(list);return list}
  if(!camp.inCrypt){
    if(camp.stage==='signals')for(const b of campBeacons)if(!camp.done.has(b.id))
      list.push({x:b.x,z:b.z,r:2.6,name:b.name,desc:b.desc,status:'',act:()=>campStartEncounter(b.id)});
@@ -216,6 +228,7 @@ function campInteractables(){
      desc:camp.guardianDone?'Desce pra bancada da cripta. As ondas esperam enquanto tu estiver lá embaixo.':'Os três fragmentos abriram o alçapão. Lá embaixo dorme o guardião. As ondas esperam enquanto tu estiver lá.',
      status:'',act:campEnterCrypt});
  }else campCryptInteractables(list);
+ campTapeInteractables(list);
  return list;
 }
 function campNearby(){
@@ -238,8 +251,9 @@ function initCampaign(){
  buildCrypt();
  const wrapG=(name,fn)=>{window[name]=fn(window[name])};
  wrapG('reset',orig=>function(){
+   if(campCut){campCut=null;document.body.classList.remove('cutscene')}
    camp=campFresh(campaignNext&&!(typeof coop!=='undefined'&&coop));
-   camp.started=clock;
+   camp.started=clock;campCryptReset();$('campChapter').textContent='';
    const r=orig.apply(this,arguments);
    document.body.classList.toggle('campaign',camp.on);
    $('campRadio').classList.remove('on');campObjective();campHud();campSyncLabels();
@@ -248,7 +262,7 @@ function initCampaign(){
  wrapG('setMode',orig=>function(m){
    const r=orig.apply(this,arguments);
    // Voltar pro menu encerra a campanha: nada dela vaza pra próxima partida (Solo ou Co-op).
-   if(m==='intro'){campaignNext=false;camp=campFresh(false);document.body.classList.remove('campaign');campSyncLabels();campHud();campObjective()}
+   if(m==='intro'){if(campCut){campCut=null;document.body.classList.remove('cutscene')}campaignNext=false;camp=campFresh(false);document.body.classList.remove('campaign');campSyncLabels();campHud();campObjective()}
    $('campBtn').hidden=m!=='intro';
    if(m!=='live')$('campRadio').classList.remove('on');
    return r;
@@ -265,7 +279,7 @@ function initCampaign(){
  wrapG('showNearbyOffer',orig=>function(){
    orig.apply(this,arguments);
    if(!camp.on)return;
-   if(camp.inCrypt){near=null;$('use').style.display='none'}
+   if(camp.inCrypt||camp.tutorial){near=null;$('use').style.display='none'}
    // Pack-a-Punch e alas do castelo ficam selados até a Naja cair.
    if(near&&near.id===3&&!camp.najaDown){$('offer').textContent='Pack-a-Punch · Selado até a Naja Rainha cair';$('desc').textContent='Na campanha, vencer a Naja muda o que tu pode comprar.'}
    const it=campNearby();
@@ -300,11 +314,17 @@ function initCampaign(){
  wrapG('castleLights',orig=>function(active){orig.apply(this,arguments);if(camp.on)campLights(active)});
  installEncounterHooks(wrapG);
  installCryptHooks(wrapG);
+ installHoodedHooks(wrapG);
+ installStoryHooks(wrapG);
+ installTutorialHooks(wrapG);
 }
 
 // ---- Desenho na vila: rádio, bandeira, antenas dos sinais e alçapão ----
 function campDraw(){
+ if(camp.tutorial){tutDraw();return}
+ campDrawTapes();
  if(camp.inCrypt){campDrawCrypt();return}
+ campDrawDecor();
  const [rx,rz]=campRadioPos,y=1.32;
  box(rx,y,rz,.7,.38,.32,'4a3b2c');box(rx,y+.06,rz-.17,.5,.22,.02,'2b2620');
  box(rx-.17,y+.14,rz-.18,.14,.14,.02,camp.radioT>0&&Math.sin(clock*30)>0?'ffcf7a':'7a5a32');
@@ -360,10 +380,12 @@ function campSyncLabels(){
 }
 function campLights(active){
  const add=(x,y,z,hex,r,k)=>{const n=parseInt(hex,16);active.push({x,y,z,r2:r*r,inv:1/(r*r),r:(n>>16&255)/255*k,g:(n>>8&255)/255*k,b:(n&255)/255*k})};
+ if(camp.tutorial){tutLights(add);return}
  if(camp.inCrypt){campCryptLights(add);return}
  if(camp.radioT>0)add(campRadioPos[0],1.6,campRadioPos[1],'ffb060',3.2,.7+.3*Math.sin(clock*20));
  if(camp.flagSign>0&&camp.threat)add(campFlagPos[0]+.8,3.6,campFlagPos[1],campThreats[camp.threat].sign,4.5,.55+.35*Math.sin(clock*8));
  if(camp.stage==='signals')for(const b of campBeacons)if(!camp.done.has(b.id))add(b.x,3.3,b.z,b.id==='voz'?'ff7a6a':'ffd25a',5,.6+.4*Math.sin(clock*6));
  if(camp.cryptOpen)add(campHatch[0],.5,campHatch[1],'a070ff',3,.6);
  campEncounterLights(add);
+ campDecorLights(add);
 }

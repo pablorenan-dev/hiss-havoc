@@ -19,3 +19,45 @@ body:not(.campaign) #campRadio,body:not([data-state=live]) #campRadio{display:no
 #campFrags em{font-style:normal;font-size:11px;color:#ffe08a;margin-left:6px}
 body:not(.campaign) #campGoal,body:not(.campaign) #campFrags,body:not([data-state=live]):not([data-state=paused]) #campGoal,body:not([data-state=live]):not([data-state=paused]) #campFrags{display:none}
 @media(max-width:800px){#campRadio{top:112px;left:8px;font-size:12px}#campGoal{top:80px;left:8px;font-size:11px}#campFrags{top:48px;right:8px}}
+
+/* 1.25: cutscenes (faixas pretas, fala embaixo), telas de capítulo, marcador do objetivo e capítulo atual. */
+#campBars i{position:absolute;left:0;right:0;height:0;background:#000;z-index:30;pointer-events:none;transition:height .45s ease}
+#campBars i:first-child{top:0}#campBars i:last-child{bottom:0}
+body.cutscene #campBars i{height:12%}
+body.cutscene .top,body.cutscene .bottom,body.cutscene #use,body.cutscene #campGoal,body.cutscene #campFrags,body.cutscene #campRadio,body.cutscene #reticle,body.cutscene #bossBar,body.cutscene #perkHud,body.cutscene #powerHud,body.cutscene #touch,body.cutscene #menu,body.cutscene #notice,body.cutscene #campMark,body.cutscene #campChapter{visibility:hidden}
+#campCutLine{position:absolute;left:50%;bottom:calc(12% + 14px);transform:translateX(-50%);width:min(760px,88%);text-align:center;color:#f4e6d4;font-size:17px;line-height:1.4;text-shadow:2px 2px 0 #000;z-index:31;opacity:0;transition:opacity .3s;pointer-events:none}
+#campCutLine.on{opacity:1}
+#campSkip{position:absolute;right:18px;bottom:calc(12% + 12px);font-size:11px;letter-spacing:.12em;color:#a9b3b8;z-index:31;display:none;pointer-events:none}
+body.cutscene #campSkip{display:block}
+#campCard{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;z-index:32;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,#14070acc 0%,#000000f0 70%)}
+#campCard.on{animation:campCard 3.6s ease forwards}
+#campCard small{font-size:13px;letter-spacing:.4em;color:#ff8a70}
+#campCard b{font-size:clamp(26px,5vw,54px);letter-spacing:.06em;color:#f4e6d4;text-shadow:0 0 18px #c8384e88;text-align:center}
+#campCard p{font-size:15px;color:#c9bfb2;max-width:520px;text-align:center;margin:4px 16px 0}
+@keyframes campCard{0%{opacity:0}12%{opacity:1}78%{opacity:1}100%{opacity:0}}
+#campMark{position:absolute;top:14px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:4px 12px;background:#0a1016b8;color:#ffe08a;font-size:12px;letter-spacing:.08em;pointer-events:none;border-bottom:2px solid #c8384e}
+#campMark i{font-style:normal;display:inline-block;color:#ff8a70;font-size:14px}
+#campChapter{position:absolute;bottom:92px;right:18px;font-size:10px;letter-spacing:.18em;color:#a9b3b8aa;pointer-events:none}
+#campFrags em.tapes{color:#c9bfb2}
+body:not(.campaign) #campMark,body:not(.campaign) #campChapter,body:not([data-state=live]) #campMark,body:not([data-state=live]) #campChapter{display:none}
+@media(max-width:800px){#campCutLine{font-size:13px}#campMark{top:8px;font-size:10px}#campChapter{display:none}}
+/* v1.25 · prólogo (tutorial) */
+#campMark[hidden],#tutPanel[hidden]{display:none}
+#tutPanel{position:absolute;left:16px;top:98px;width:min(300px,46%);padding:9px 12px 10px;background:linear-gradient(90deg,#0a1016e0 75%,#0a101690);color:#f4e6d4;font-size:12px;border-left:3px solid #e8c838;pointer-events:none}
+#tutPanel small{display:block;font-size:10px;letter-spacing:.18em;color:#e8c838;margin-bottom:5px}
+#tutPanel ol{list-style:none;margin:0 0 8px;padding:0;display:flex;flex-wrap:wrap;gap:3px 10px;color:#8a9298}
+#tutPanel li.done{color:#89efa1}
+#tutPanel li.now{color:#fff;font-weight:700}
+#tutPanel p{margin:0;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline}
+#tutPanel p b{font-size:15px;color:#fff}
+#tutPanel kbd{padding:1px 6px;border:1px solid #e8c83888;border-bottom-width:2px;border-radius:3px;background:#1a1f24;color:#ffe08a;font-size:11px;font-family:inherit}
+#tutPanel p span{flex-basis:100%;color:#d8d0c4;line-height:1.35}
+#tutPanel em{display:block;margin-top:7px;font-size:10px;color:#8a9298;font-style:normal}
+body.tutorial #campGoal,body.tutorial #campFrags,body.tutorial #campRadio,body.tutorial #campChapter{display:none}
+body.cutscene #tutPanel,body:not([data-state=live]) #tutPanel,body:not(.campaign) #tutPanel{display:none}
+#startbox #tutSkipBtn{display:block;min-width:260px;text-align:left;border:0;font-size:20px;color:var(--cream);background:#16141fcc;margin:10px 4px}
+#startbox #tutSkipBtn::before{content:"▶ ";color:#e8c838}
+#startbox #tutSkipBtn[hidden]{display:none}
+@media(max-width:620px){#startbox #tutSkipBtn{font-size:10px;min-width:200px;margin:8px 4px}}
+@media(max-width:800px){#tutPanel{top:76px;left:8px;font-size:11px;width:min(260px,60%)}#tutPanel ol{display:none}}
+body.tutorial.tut-unarmed .arm{visibility:hidden}

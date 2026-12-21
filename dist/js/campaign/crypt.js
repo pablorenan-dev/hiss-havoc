@@ -1,46 +1,120 @@
 'use strict';
-// Campanha solo (teste): cripta ao sul do mapa, guardião, totens, a peça (estabilizador) e a bancada.
-// A cripta é uma sala separada, longe da vila (z ≈ -150), fora da grade de navegação e da luz assada:
-// o alçapão da praça leva até lá e a escada traz de volta. Lá dentro só a sala é desenhada,
-// a colisão usa as paredes da sala e as luzes das tochas entram como luzes dinâmicas.
+// Campanha solo (teste): as Masmorras Esquecidas, ao sul do mapa (z ≈ -125 a -186), longe da vila.
+// O alçapão da praça leva até a escada; dali um corredor de celas desce até a Sala dos Totens.
+// Do corredor saem o Ossuário (oeste) e a Capela Esquecida (leste), cada um com uma alavanca:
+// as duas juntas levantam a grade da Sala dos Totens, onde dorme o guardião. As Encapuzadas
+// (campaign/hooded.js) andam pelas celas e salas e caçam pelo barulho.
+// Lá dentro só a masmorra é desenhada, a colisão é a das salas e as tochas entram como luzes dinâmicas.
 // Uma bancada, um encaixe: a peça vai numa arma da partida e só vale com ela na mão.
 
-const cryptRoom={x0:-12,x1:12,z0:-161,z1:-139},cryptLimit=-100;
-const cryptArrive=[0,-141.4],cryptExit=[0,-139.9],cryptBench=[8.6,-141.6];
-const cryptTotemSpots=[[-9.4,-146],[9.4,-146],[0,-158.6]];
-const cryptTorches=[[-11.4,-143],[11.4,-143],[-11.4,-152],[11.4,-152],[-6,-160.4],[6,-160.4]];
-let cryptFaces=[],cryptBlockers=[];
+const cryptLimit=-100,cryptH=4.6;
+// Salas e passagens. Salas que se ligam se sobrepõem (a parede some onde uma entra na outra).
+const cryptRooms=[
+ {name:'entrada',x0:-4.5,x1:4.5,z0:-134.5,z1:-125.5},
+ {name:'corredor',x0:-2.2,x1:2.2,z0:-165.2,z1:-133.5},
+ {name:'passagemO',x0:-11,x1:-.4,z0:-160.2,z1:-157.4},
+ {name:'ossuario',x0:-21,x1:-10,z0:-163,z1:-147},
+ {name:'passagemL',x0:.4,x1:11,z0:-160.2,z1:-157.4},
+ {name:'capela',x0:10,x1:21,z0:-163,z1:-147},
+ {name:'totens',x0:-12,x1:12,z0:-187,z1:-164.2}
+];
+// Celas dos dois lados do corredor (entram 1 m no corredor pra porta ficar dentro da parede dele).
+const cryptCells=[];
+for(const side of [-1,1])for(let i=0;i<4;i++){
+ const z1=-135-i*5.2,z0=z1-4.4;
+ cryptCells.push({side,i,z0,z1,x0:side<0?-8:1.2,x1:side<0?-1.2:8,open:side<0?i===1:i===2,door:null});
+}
+const cryptArrive=[0,-127.6],cryptExit=[0,-125.9],cryptBench=[8.6,-166.4];
+const cryptTotemSpots=[[-9.4,-169],[9.4,-169],[0,-184.6]];
+const cryptLevers=[{id:'osso',x:-19.6,z:-161.6,name:'Alavanca do Ossuário'},{id:'capela',x:19.6,z:-161.6,name:'Alavanca da Capela Esquecida'}];
+const cryptGateZ=-164.2;
+const cryptTorches=[[-4,-130],[4,-130],[-1.9,-140],[1.9,-150],[-1.9,-160],[-20.5,-150],[-11,-160],[20.5,-150],[11,-160],[-11.6,-168],[11.6,-168],[-11.6,-180],[11.6,-180],[-6,-186.6],[6,-186.6]];
+let cryptFaces=[],cryptBlockers=[],cryptGate=null;
 
 function buildCrypt(){
  const saved=layer;layer=cryptFaces=[];
- const {x0,x1,z0,z1}=cryptRoom,cx=(x0+x1)/2,cz=(z0+z1)/2,w=x1-x0,d=z1-z0,h=5.2;
- ground(cx,cz,w,d,'26222c',0);
- for(let x=x0+1;x<x1;x+=2)ground(x,cz,.05,d,'1d1a22',.01);
- for(let z=z0+1;z<z1;z+=2)ground(cx,z,w,.05,'1d1a22',.01);
- // Teto e paredes.
- face([[x0,h,z0],[x1,h,z0],[x1,h,z1],[x0,h,z1]],'1a171f',1);
- const wallBox=(x,z,ww,dd,col)=>{box(x,0,z,ww,h,dd,col);cryptBlockers.push(hitbox(x,z,ww,dd,h))};
- wallBox(cx,z0-.3,w+1.2,.6,'3a3542');wallBox(cx,z1+.3,w+1.2,.6,'3a3542');
- wallBox(x0-.3,cz,.6,d,'34303c');wallBox(x1+.3,cz,.6,d,'34303c');
- // Pilares.
- for(const x of [-5,5])for(const z of [-149,-155]){box(x,0,z,1.2,h,1.2,'4a4452');box(x,0,z,1.5,.4,1.5,'3a3542');box(x,h-.4,z,1.5,.4,1.5,'3a3542');cryptBlockers.push(hitbox(x,z,1.2,1.2,h))}
- // Escada de volta (encostada na parede norte) e bancada.
- for(let i=0;i<5;i++)box(cryptExit[0],i*.3,cryptExit[1]+.2+i*.0,3,.3,1.4-i*.25,'4c4652');
+ const all=[...cryptRooms,...cryptCells];
+ const inside=(x,z)=>all.some(r=>x>r.x0&&x<r.x1&&z>r.z0&&z<r.z1);
+ all.forEach((r,idx)=>{
+   const cx=(r.x0+r.x1)/2,cz=(r.z0+r.z1)/2,w=r.x1-r.x0,d=r.z1-r.z0,lift=idx*.0004;
+   const isCell=cryptCells.includes(r),floor=r.name==='totens'?'2a2430':isCell?'231f22':'26222a';
+   ground(cx,cz,w,d,floor,lift);
+   for(let x=Math.ceil(r.x0)+.5;x<r.x1;x+=2)ground(x,cz,.05,d,'1b181e',.006+lift);
+   for(let z=Math.ceil(r.z0)+.5;z<r.z1;z+=2)ground(cx,z,w,.05,'1b181e',.006+lift);
+   const h=isCell?3.2:r.name==='totens'?cryptH+1.2:cryptH;
+   face([[r.x0,h+lift,r.z0],[r.x1,h+lift,r.z0],[r.x1,h+lift,r.z1],[r.x0,h+lift,r.z1]],isCell?'161316':'1a171f',1);
+   // Paredes: em cada borda, só onde do outro lado não tem outra sala.
+   const edges=[[r.x0,r.z0,r.x1,r.z0,0,-1],[r.x0,r.z1,r.x1,r.z1,0,1],[r.x0,r.z0,r.x0,r.z1,-1,0],[r.x1,r.z0,r.x1,r.z1,1,0]];
+   for(const [ax,az,bx,bz,nx,nz] of edges){
+     const len=Math.hypot(bx-ax,bz-az),steps=Math.max(1,Math.round(len/.25));let run=null;
+     const flush=()=>{if(!run)return;const [s,e]=run,mx=mix(ax,bx,(s+e)/2/steps),mz=mix(az,bz,(s+e)/2/steps),seg=(e-s)/steps*len;
+       const ww=nx?.5:seg,dd=nx?seg:.5,col=(Math.abs(mx*3+mz)|0)%3?'3a3542':'34303c';
+       box(mx+nx*.25,0,mz+nz*.25,ww,h+.3,dd,col);
+       box(mx+nx*.2,h-.25,mz+nz*.2,nx?.7:seg,.25,nx?seg:.7,'2e2a36');
+       cryptBlockers.push(hitbox(mx+nx*.25,mz+nz*.25,ww,dd,h));run=null};
+     for(let i=0;i<steps;i++){
+       const u=(i+.5)/steps,px=mix(ax,bx,u)+nx*.06,pz=mix(az,bz,u)+nz*.06;
+       if(!inside(px,pz)){if(run)run[1]=i+1;else run=[i,i+1]}else flush();
+     }
+     flush();
+   }
+ });
+ // Grades das celas: abertas têm um vão no meio (porta arrancada).
+ for(const c of cryptCells){
+   const x=c.side<0?-2.2:2.2,cz=(c.z0+c.z1)/2,d=c.z1-c.z0;
+   for(let k=0;k<=8;k++){
+     const z=c.z0+.2+k*(d-.4)/8;
+     if(c.open&&k>=3&&k<=5)continue;
+     box(x,0,z,.07,3.1,.07,'5a5560');
+   }
+   box(x,3,cz,.1,.12,d,'4a4550');box(x,1.4,cz,.08,.08,d,'4a4550');
+   if(c.open){
+     cryptBlockers.push(hitbox(x,c.z0+d*.17,.2,d*.34,3),hitbox(x,c.z1-d*.17,.2,d*.34,3));
+     box(x+(c.side<0?-.8:.8),0,cz+1.1,.06,2.9,.06,'5a5560');box(x+(c.side<0?-.8:.8),0,cz+.4,.06,2.9,.06,'5a5560');
+   }else{c.door=hitbox(x,cz,.2,d,3);cryptBlockers.push(c.door)}
+   // Restos nas celas: palha, correntes e ossos.
+   const inner=c.side<0?-5:5;
+   ground(inner,cz,3,2.4,'3a3424',.012);
+   box(c.side<0?-7.7:7.7,1.6,cz,.06,1.4,.06,'6a6a72');box(c.side<0?-7.7:7.7,1.5,cz+.3,.06,1.2,.06,'6a6a72');
+   for(let k=0;k<3;k++)blob(inner+Math.sin(k*2+c.i)*.8,.08,cz+Math.cos(k*3+c.i)*.8,.18,.06,.07,'cfc4a8',5,3);
+ }
+ // Escada de volta (encostada na parede norte da entrada).
+ for(let i=0;i<5;i++)box(cryptExit[0],i*.32,cryptExit[1]-.2,3,.32,1.6-i*.28,'4c4652');
+ // Ossuário: montes de ossos e crânios encostados nas paredes.
+ for(const [x,z,s] of [[-19.5,-149,1],[-15,-148.2,.8],[-20,-155,1.2],[-12,-162,.9],[-17,-162.2,1]]){
+   blob(x,.25*s,z,1.1*s,.45*s,.8*s,'b8ad92',8,4);
+   for(let k=0;k<5;k++)blob(x+Math.sin(k*2.3)*.7*s,.5*s+Math.cos(k)*.15,z+Math.cos(k*1.7)*.5*s,.17*s,.16*s,.17*s,'d8ceb4',6,3);
+ }
+ for(let k=0;k<6;k++)box(-21+.3,1+k*.5,-152+k*.9,.2,.12,1.6,'4a4450');
+ // Capela Esquecida: bancos tombados, altar e velas.
+ for(const z of [-150,-153,-156])box(14,0,z,4,.5,.6,'4a3a2c');
+ box(15.5,0,-161.6,4,1,1.2,'5a5462');box(15.5,1,-161.6,4.2,.12,1.4,'6a6472');
+ for(let k=0;k<5;k++){box(14+k*.7,1.12,-161.4,.08,.3,.08,'e8dcc0')}
+ // Sala dos Totens: pilares, sarcófagos e a bancada perto da grade.
+ for(const x of [-5,5])for(const z of [-172,-180]){box(x,0,z,1.2,cryptH+1.2,1.2,'4a4452');box(x,0,z,1.5,.4,1.5,'3a3542');cryptBlockers.push(hitbox(x,z,1.2,1.2,cryptH))}
+ for(const [x,z] of [[-9,-185],[9,-185]]){box(x,0,z,2.4,.8,1.1,'4a4452');box(x,.8,z,2.5,.12,1.2,'5a5462');cryptBlockers.push(hitbox(x,z,2.4,1.1,.9))}
  box(cryptBench[0],0,cryptBench[1],2.2,.9,1,'5a4a38');box(cryptBench[0],.9,cryptBench[1],2.4,.08,1.1,'7a6448');
  box(cryptBench[0]-.7,.98,cryptBench[1]+.1,.35,.25,.25,'6a6a72');box(cryptBench[0]+.6,.98,cryptBench[1]-.2,.5,.05,.3,'8a8a92');
  cryptBlockers.push(hitbox(cryptBench[0],cryptBench[1],2.2,1,1));
- // Tochas e sarcófagos de enfeite nos cantos.
  for(const [x,z] of cryptTorches){box(x,2.2,z,.2,.5,.2,'3a2a1a');blob(x,2.85,z,.16,.24,.16,'ffb050',6,3)}
- for(const [x,z] of [[-9,-159],[9,-159]]){box(x,0,z,2.4,.8,1.1,'4a4452');box(x,.8,z,2.5,.12,1.2,'5a5462');cryptBlockers.push(hitbox(x,z,2.4,1.1,.9))}
- labels.push({x:cryptExit[0],y:2.4,z:cryptExit[1]-.6,text:'ESCADA PRA PRAÇA',range:6},{x:cryptBench[0],y:1.9,z:cryptBench[1],text:'BANCADA',range:6});
+ // Grade da Sala dos Totens (levanta com as duas alavancas, baixa quando o guardião acorda).
+ cryptGate=hitbox(0,cryptGateZ,4.4,.3,4);cryptBlockers.push(cryptGate);
+ labels.push({x:cryptExit[0],y:2.4,z:cryptExit[1]-1.4,text:'ESCADA PRA PRAÇA',range:6},{x:cryptBench[0],y:1.9,z:cryptBench[1],text:'BANCADA',range:6});
+ for(const l of cryptLevers)labels.push({x:l.x,y:2.1,z:l.z,text:l.name.toUpperCase(),range:7});
  layer=saved;
 }
 function campCryptBlocked(x,z,r){
- const {x0,x1,z0,z1}=cryptRoom;
- if(x<x0+r||x>x1-r||z<z0+r||z>z1-r)return true;
+ if(z<tutLimit)return tutBlocked(x,z,r);
+ if(!cryptRooms.some(R=>x>R.x0+r&&x<R.x1-r&&z>R.z0+r&&z<R.z1-r)&&!cryptCells.some(R=>x>R.x0+r&&x<R.x1-r&&z>R.z0+r&&z<R.z1-r))return true;
  return cryptBlockers.some(b=>!b.open&&!b.walkable&&Math.abs(x-b.x)<b.w+r&&Math.abs(z-b.z)<b.d+r);
 }
 function campShieldUp(){return camp.totems.some(t=>t.lit)}
+function campCryptReset(){
+ for(const c of cryptCells)if(c.door)c.door.open=false;
+ if(cryptGate)cryptGate.open=false;
+ resetDungeonPaths();
+}
+function campSetGate(open){if(!cryptGate||cryptGate.open===open)return;cryptGate.open=open;resetDungeonPaths()}
 function campEnterCrypt(){
  if(camp.inCrypt)return;
  camp.back={x:cam.x,z:cam.z,yaw:cam.yaw};
@@ -48,25 +122,46 @@ function campEnterCrypt(){
  Object.assign(cam,{x:cryptArrive[0],z:cryptArrive[1],yaw:Math.PI,pitch:0});
  velocityX=velocityZ=slideTime=dashTime=0;jumpHeight=0;
  sound(110,.8,'triangle');campNoise(1.2,.05,0,400,.6);
- if(!camp.guardianDone&&!mobs.some(m=>m.campKind==='guardian')){
-   camp.guardianWake=3;
-   camp.totems=cryptTotemSpots.map(([x,z])=>({x,z,lit:true,relight:0}));
-   tell('A CRIPTA · algo se mexe no fundo',2.6);
-   campSay('RÁDIO · …kshh… (o sinal some aqui embaixo)',3.5);
- }else tell('A CRIPTA',1.6);
+ if(!camp.dungeonSeeded){
+   camp.dungeonSeeded=true;camp.levers=new Set();camp.totems=[];
+   // Encapuzadas: uma em cada cela, no corredor, no ossuário e na capela. As das celas fechadas saem com a primeira alavanca.
+   for(const c of cryptCells)if((c.i+(c.side>0?1:0))%2===0||c.open)campSpawnHooded(c.side<0?-5:5,(c.z0+c.z1)/2);
+   campSpawnHooded(0,-152);campSpawnHooded(-15,-153);campSpawnHooded(-17,-158);campSpawnHooded(15,-154);campSpawnHooded(18,-150);
+   campPlayDungeonIntro();
+ }else tell('AS MASMORRAS ESQUECIDAS',1.6);
  campObjective();
 }
 function campLeaveCrypt(){
- if(mobs.some(m=>m.campKind==='guardian')||camp.guardianWake>0){tell('A escada está selada enquanto o guardião estiver de pé',1.8);return}
+ if(camp.guardianAwake&&!camp.guardianDone){tell('A escada está selada enquanto o guardião estiver de pé',1.8);return}
  camp.inCrypt=false;
  Object.assign(cam,{x:campHatch[0],z:campHatch[1]-1.6,yaw:0,pitch:0});
  velocityX=velocityZ=slideTime=dashTime=0;jumpHeight=0;
  sound(330,.3,'triangle');tell('De volta à praça',1.4);
+ if(camp.guardianDone&&!camp.epilogue){camp.epilogue=true;campPlayEpilogue()}
+ campObjective();
+}
+function campPullLever(l){
+ if(camp.levers.has(l.id))return;
+ camp.levers.add(l.id);
+ campMakeNoise(l.x,l.z,26);
+ sound(90,.7,'sawtooth');sound(60,1,'square');addPunch(.03,.02,0);
+ if(camp.levers.size===1){
+   tell('A alavanca rangeu alto · as celas abriram',2.4);
+   for(const c of cryptCells)if(c.door)c.door.open=true;
+   resetDungeonPaths();
+   campSay('Correntes caindo lá no corredor. Tudo que estava preso agora está solto. E ouviu.',5);
+ }else{
+   campSetGate(true);
+   tell('AS DUAS ALAVANCAS · A GRADE DA SALA DOS TOTENS SUBIU',2.8);
+   campSay('A grade lá no fundo do corredor subiu. Seja o que for que dorme na Sala dos Totens, agora está acordado.',5.5);
+ }
  campObjective();
 }
 function campCryptInteractables(list){
- list.push({x:cryptExit[0],z:cryptExit[1]-1,r:2.4,name:'Escada pra praça',desc:'Volta pro alçapão da praça. As ondas seguem de onde pararam.',
-   status:mobs.some(m=>m.campKind==='guardian')||camp.guardianWake>0?'Selada':'',act:campLeaveCrypt});
+ list.push({x:cryptExit[0],z:cryptExit[1]-1.6,r:2.4,name:'Escada pra praça',desc:'Volta pro alçapão da praça. As ondas seguem de onde pararam.',
+   status:camp.guardianAwake&&!camp.guardianDone?'Selada':'',act:campLeaveCrypt});
+ for(const l of cryptLevers)if(!camp.levers?.has(l.id))
+   list.push({x:l.x,z:l.z,r:2.2,name:l.name,desc:'Uma alavanca enferrujada. Puxar faz barulho: tudo que estiver por perto vai ouvir.',status:'',act:()=>campPullLever(l)});
  if(mobs.some(m=>m.campKind==='guardian'))for(const t of camp.totems)if(t.lit)
    list.push({x:t.x,z:t.z,r:2.2,name:'Totem do guardião',desc:'Enquanto um totem estiver aceso, o guardião fica blindado. Derruba os três e ataca antes que eles reacendam.',status:'',act:()=>campBreakTotem(t)});
  const holding=guns[weapon].name;
@@ -94,13 +189,18 @@ function campFitPart(){
  sound(880,.12,'square');sound(440,.2,'triangle');
  hud();campHud();
 }
-function campSpawnGuardian(){
- const e=campMakeBoss('guardian',0,-153.5,Math.round(1400*(1+Math.max(0,round-8)*.06)));
+function campWakeGuardian(){
+ camp.guardianAwake=true;
+ campSetGate(false);
+ camp.totems=cryptTotemSpots.map(([x,z])=>({x,z,lit:true,relight:0}));
+ const e=campMakeBoss('guardian',0,-178,Math.round(1400*(1+Math.max(0,round-8)*.06)));
  e.crypt=true;e.cdSpit=999;e.shockT=6;
  fx.push({x:e.x,y:.1,z:e.z,t:1.2,life:1.2,r:6,color:'9a7aff',ring:true});
- tell('O GUARDIÃO DA CRIPTA ACORDOU',2.6);bossRoar();
- campSay('Três totens mantêm a couraça dele. Derruba os três (E) e ataca enquanto estão apagados.',6);
+ sound(60,1.2,'sawtooth');
+ campPlayGuardianIntro(e);
 }
+// Acorda o guardião direto (usado nos testes e se a grade abrir por outro caminho).
+function campSpawnGuardian(){if(!camp.guardianAwake)campWakeGuardian()}
 function campGuardianThink(e,dt){
  e.shockT-=dt;
  if(e.shockT<=0&&e.act==='move'){
@@ -113,15 +213,18 @@ function campGuardianThink(e,dt){
 }
 function campGuardianDown(e){
  camp.guardianDone=true;camp.totems=[];
- camp.partDrop={x:clamp(e.x,-10,10),z:clamp(e.z,-158,-142)};
+ campSetGate(true);
+ camp.partDrop={x:clamp(e.x,-10,10),z:clamp(e.z,-184,-167)};
  const reward=2500*pointScale();points+=reward;hp=maxHP;grenades=grenadeLimit();
  tell('O GUARDIÃO CAIU · +'+reward+' PTS · pega a peça',3.2);
- campSay('Uma peça de arma antiga: um estabilizador. A bancada perto da escada encaixa ela numa arma desta partida.',6);
+ campSay('Uma peça de arma antiga: um estabilizador. A bancada perto da grade encaixa ela numa arma desta partida.',6);
  hud();campObjective();
 }
 function campCryptUpdate(dt){
  if(!camp.inCrypt)return;
- if(camp.guardianWake>0&&(camp.guardianWake-=dt)<=0){camp.guardianWake=0;campSpawnGuardian()}
+ campHoodedTick();
+ // Cruzar a grade aberta pela primeira vez acorda o guardião.
+ if(!camp.guardianAwake&&cryptGate&&cryptGate.open&&cam.z<cryptGateZ-1.6)campWakeGuardian();
  if(mobs.some(m=>m.campKind==='guardian')){
    const allDown=!camp.totems.some(t=>t.lit);
    for(const t of camp.totems){
@@ -139,6 +242,18 @@ function campCryptUpdate(dt){
  }
 }
 function campDrawCrypt(){
+ // Grade da Sala dos Totens (sobe e desce).
+ camp.gateLift=mix(camp.gateLift||0,cryptGate&&cryptGate.open?1:0,.08);
+ const lift=camp.gateLift*3.6;
+ for(let k=0;k<=10;k++)box(-2.1+k*.42,lift,cryptGateZ,.08,4.2,.08,'6a6470');
+ box(0,lift+1.2,cryptGateZ,4.4,.1,.12,'5a5460');box(0,lift+3.4,cryptGateZ,4.4,.1,.12,'5a5460');
+ // Alavancas.
+ for(const l of cryptLevers){
+   const pulled=camp.levers?.has(l.id),a=pulled?-.7:.7;
+   box(l.x,0,l.z,.5,1,.4,'4a4452');
+   for(let k=0;k<5;k++){const t=k/5;box(l.x,1+Math.cos(a)*t*.9,l.z+Math.sin(a)*t*.9,.08,.12,.08,'7a6a5a')}
+   blob(l.x,1+Math.cos(a)*.95,l.z+Math.sin(a)*.95,.1,.1,.1,pulled?'6a6a72':'c04040',5,3);
+ }
  const guard=mobs.find(m=>m.campKind==='guardian');
  for(const t of camp.totems){
    box(t.x,0,t.z,.9,1.6,.9,'3a3542');
@@ -154,22 +269,23 @@ function campDrawCrypt(){
    for(let k=0;k<6;k++)face([[x-.05,.2+k*.6,z],[x+.05,.2+k*.6,z],[x+.05,.7+k*.6,z],[x-.05,.7+k*.6,z]],'ffe08a',.8-k*.12);
  }
  if(camp.partOwned&&camp.partWeapon<0)blob(cryptBench[0],1.2,cryptBench[1],.18,.18,.18,Math.sin(clock*5)>0?'ffe08a':'b09a60',6,3);
+ // Velas da capela.
+ for(let k=0;k<5;k++)blob(14+k*.7,1.48+.02*Math.sin(clock*9+k),-161.4,.04,.07,.04,Math.sin(clock*13+k)>0?'ffd080':'ffb050',4,2);
 }
 function campCryptLights(add){
- for(const [x,z] of cryptTorches)add(x,2.8,z,'ff9a40',6.5,.75+.12*Math.sin(clock*9+x));
+ // Só as tochas mais perto entram (cada luz dinâmica custa em todos os pixels).
+ const near=cryptTorches.map(([x,z])=>({x,z,d:Math.hypot(x-cam.x,z-cam.z)})).sort((a,b)=>a.d-b.d).slice(0,4);
+ for(const t of near)add(t.x,2.8,t.z,'ff9a40',6.5,.75+.12*Math.sin(clock*9+t.x));
  for(const t of camp.totems)if(t.lit)add(t.x,2,t.z,'9a7aff',4,.7);
  if(camp.partDrop)add(camp.partDrop.x,1.2,camp.partDrop.z,'ffe08a',3,.8);
+ if(Math.hypot(cam.x-15.5,cam.z+161.5)<12)add(15.5,1.6,-161.5,'ffc070',4,.7);
 }
 function installCryptHooks(wrapG){
  wrapG('blocked',orig=>function(x,z,r){return z<cryptLimit?campCryptBlocked(x,z,r):orig.apply(this,arguments)});
- // Na cripta não tem grade de navegação: o guardião anda direto até o alvo, contornando os pilares.
+ // Na masmorra não tem grade de navegação da vila: o guardião segue o campo de caminho da masmorra.
  wrapG('slither',orig=>function(e,tx,tz,speed,dt){
    if(!e.crypt)return orig.apply(this,arguments);
-   const dx=tx-e.x,dz=tz-e.z,dist=Math.hypot(dx,dz);
-   if(dist<.05)return;
-   const step=Math.min(dist,speed*dt);
-   e.heading=Math.atan2(dx,dz);
-   move(e,dx/dist*step,dz/dist*step,.9);
-   e.phase+=dt*speed*3.4;
+   const step=dungeonStep(e)||{x:tx,z:tz};
+   dungeonWalk(e,step.x,step.z,speed,dt,.9);
  });
 }
