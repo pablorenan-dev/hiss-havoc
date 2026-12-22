@@ -121,6 +121,7 @@ const campBeacons=[
    desc:'Batidas no chão da rua leste, como algo grande pulando. A Mãe-Saltante tem couraça: só cai de verdade quando erra o salto.'}
 ];
 const campHatch=[-6,-14];
+const campPolice=[19,-3.2]; // viatura largada na rua leste (decoração da campanha, com colisão própria)
 
 // ---- Pista do fim da onda 2: ameaça das ondas 3 a 5 ----
 // spit: Cuspidoras (azuis) pressionam a rua aberta. leap: Saltantes (amarelas) tornam a passagem estreita mais arriscada.

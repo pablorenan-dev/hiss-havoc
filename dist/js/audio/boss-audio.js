@@ -76,7 +76,7 @@ function sfxDizzy(out,t,volume){for(let k=0;k<4;k++)thump(t+k*.16,1200-k*120,900
 // Tipo de chefe pelo jeito que ele foi criado.
 function sfxBossKind(e){return e.count?'count':e.campKind||'naja'}
 // Voz de cada chefe (altura do rosnado).
-const sfxVoice={naja:46,count:70,mimic:58,leaper:40,guardian:34};
+const sfxVoice={naja:46,count:70,mimic:58,leaper:40,guardian:34,croc:30,brain:96,daughter:120,dracula:38};
 function sfxBossAct(e,act){
  if(!sfxReady())return;
  const t=audio.currentTime,kind=sfxBossKind(e),base=sfxVoice[kind]||46;
@@ -98,6 +98,24 @@ function sfxBossAct(e,act){
    case 'stun':case 'campStun':sfxBoom(out,t,.4,.6);sfxDizzy(out,t+.3,.25);break;
    case 'campWind':sfxRattle(out,t,len,.2,30);sfxGrowl(out,t,len,base,.12,26);break;
    case 'campLeap':sfxWhoosh(out,t,.6,.36,180,1800);sfxGrowl(out,t,.5,base*1.3,.1);break;
+   // 1.27: crocodilo, cobra-cérebro, Filha do Drácula e o Conde.
+   case 'crocWind':sfxGrowl(out,t,len,base,.22,9);noiseBurst(t,len,'lowpass',500,240,.12,.8,.1,out);break;
+   case 'crocCharge':sfxRumble(out,t,1.1,.3);for(let k=0;k<7;k++)thump(t+k*.15,90,60,.1,.22,'sine',out);break;
+   case 'crocStun':sfxBoom(out,t,.6,.7);sfxDizzy(out,t+.3,.3);break;
+   case 'crocTail':sfxWhoosh(out,t,.45,.4,150,1400);sfxSnap(out,t+.3,.4);break;
+   case 'crocDive':sfxGurgle(out,t,8,.4);noiseBurst(t,1,'lowpass',700,200,.2,1,.2,out);break;
+   case 'crocUnder':sfxRumble(out,t,1.6,.22);break;
+   case 'brainBlink':thump(t,1800,300,.25,.22,'sine',out);thump(t+.05,2400,600,.2,.14,'triangle',out);noiseBurst(t,.3,'highpass',4000,7000,.12,.5,.05,out);break;
+   case 'brainPulse':for(let k=0;k<3;k++)thump(t+k*.12,220-k*40,90,.5,.18,'sine',out);sfxScreech(out,t+.1,.6,.06);break;
+   case 'dagWind':sfxHiss(out,t,len,.16);thump(t,1200,1800,len,.1,'triangle',out);break;
+   case 'dagDash':sfxWhoosh(out,t,.5,.42,300,3600);sfxFlutter(out,t,.4,.12);break;
+   case 'dagMist':noiseBurst(t,1.4,'bandpass',800,2400,.2,.6,.4,out);thump(t,600,180,1,.08,'sine',out);break;
+   case 'dagStrike':sfxScreech(out,t,.4,.16);sfxSnap(out,t+.35,.45);break;
+   case 'dracHop':case 'dracRise':sfxFlutter(out,t,.9,.24);sfxWhoosh(out,t,.6,.3,120,900);break;
+   case 'dracHover':sfxFlutter(out,t,1.2,.18);sfxGrowl(out,t,1.2,base*1.4,.1,12);break;
+   case 'dracDive':sfxScreech(out,t,.45,.2);sfxWhoosh(out,t,.45,.45,200,3000);break;
+   case 'dracBite':sfxGrowl(out,t,.4,base*1.6,.16,20);sfxSnap(out,t+.3,.5);break;
+   case 'dying':sfxGrowl(out,t,2.4,base*.8,.3,7);break;
  }
 }
 function sfxBossRoar(e){
@@ -128,6 +146,25 @@ function sfxCamp(kind,x,z){
    case 'tongueHit':sfxGlob(out,t,.5);thump(t,140,60,.25,.35,'sawtooth',out);break;
    case 'totemCrack':sfxSnap(out,t,.4);noiseBurst(t,.25,'bandpass',1800,600,.2,2,.004,out);break;
    case 'totemBreak':sfxBoom(out,t,.35,.5);for(let k=0;k<5;k++)noiseBurst(t+k*.05,.12,'bandpass',2400-k*200,900,.16,3,.004,out);break;
+   // 1.27
+   case 'bloodFan':for(let k=0;k<3;k++)sfxWhoosh(out,t+k*.04,.25,.18,900,4200);sfxGlob(out,t,.22);break;
+   case 'psyBolt':thump(t,1400,700,.3,.14,'triangle',out);thump(t,2100,1050,.25,.08,'sine',out);break;
+   case 'fireball':noiseBurst(t,.4,'bandpass',600,1600,.24,.8,.05,out);thump(t,160,80,.3,.18,'sawtooth',out);break;
+   case 'rainCall':for(let k=0;k<5;k++)thump(t+k*.1,1500-k*150,900,.1,.08,'sine',out);break;
+   case 'rainHit':sfxGlob(out,t,.3);break;
+   case 'summon':sfxGrowl(out,t,.8,90,.12,18);sfxHiss(out,t+.1,.6,.12);break;
+   case 'rocket':noiseBurst(t,.6,'bandpass',300,1800,.4,.7,.02,out);thump(t,120,50,.4,.3,'sawtooth',out);break;
+   case 'rocketBoom':sfxBoom(out,t,.9,1);sfxRumble(out,t+.1,1.1,.3);break;
+   case 'coffin':noiseBurst(t,.6,'bandpass',300,180,.24,2,.05,out);thump(t+.5,90,50,.3,.3,'sine',out);sfxHiss(out,t+.4,.4,.1);break;
+   case 'stone':noiseBurst(t,.5,'lowpass',400,160,.22,1.2,.05,out);thump(t,70,50,.4,.2,'sine',out);break;
+   case 'gate':sfxRumble(out,t,1.6,.26);for(let k=0;k<10;k++)thump(t+k*.14,300+k*20,280,.06,.08,'square',out);break;
+   case 'chime':for(let k=0;k<9;k++){thump(t+k*.42,330,329,.9,.12,'sine',out);thump(t+k*.42,660,659,.6,.05,'sine',out)}break;
+   case 'tick':thump(t,2400,2400,.03,.12,'square',out);break;
+   case 'book':noiseBurst(t,.12,'bandpass',1200,600,.18,2,.004,out);thump(t,200,140,.1,.12,'sine',out);break;
+   case 'rune':thump(t,520,780,.4,.1,'sine',out);thump(t,1040,1560,.3,.05,'sine',out);break;
+   case 'ritual':sfxRumble(out,t,2.4,.3);for(let k=0;k<6;k++)thump(t+k*.3,180+k*60,180+k*60,.5,.1,'sine',out);break;
+   case 'transform':sfxGrowl(out,t,2,30,.3,6);sfxBoom(out,t+.6,.5,1);for(let k=0;k<8;k++)sfxSnap(out,t+.2+k*.18,.25);break;
+   case 'silverShot':sfxBoom(out,t,1,1.4);noiseBurst(t,.3,'highpass',3000,8000,.3,.5,.01,out);thump(t+.05,1760,1760,1.2,.12,'sine',out);break;
  }
 }
 const sfxCampAt=(kind,x,z)=>{if(typeof sfxCamp==='function')sfxCamp(kind,x,z)};

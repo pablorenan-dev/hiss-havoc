@@ -42,7 +42,7 @@ function campFireRocket(press){
  const p=cam.pitch,dir=[Math.sin(cam.yaw)*Math.cos(p),Math.sin(p),Math.cos(cam.yaw)*Math.cos(p)];
  const right=[Math.cos(cam.yaw),0,-Math.sin(cam.yaw)];
  campRockets.push({x:cam.x+dir[0]*.7+right[0]*.2,y:cam.y-.12+dir[1]*.7,z:cam.z+dir[2]*.7+right[2]*.2,dir,t:0});
- sound(140,.35,'sawtooth');sound(70,.5,'square');addPunch(.05,0,-.08);
+ sfxCampAt('rocket',cam.x,cam.z);addPunch(.05,0,-.08);
  if(!ammo)reload();hud();
 }
 function campRocketBlast(x,y,z){
@@ -56,7 +56,7 @@ function campRocketBlast(x,y,z){
  killStyle=null;
  for(let i=0;i<6;i++)fx.push({x:x+Math.sin(i*1.1)*.8,y:y+.4+i*.2,z:z+Math.cos(i*1.1)*.8,t:.5+i*.06,life:.5+i*.06,r:1.6,color:i%2?'ffb040':'ff5020',plasma:true});
  fx.push({x,y:floorHeight(x,z)+.1,z,t:.7,life:.7,r:R,color:'ff7030',ring:true});
- sound(55,.9,'sawtooth');sound(90,.6,'square');
+ sfxCampAt('rocketBoom',x,z);
  if(Math.hypot(cam.x-x,cam.z-z)<9)addPunch(.05,.03,-.04);
 }
 function campRocketsUpdate(dt){
@@ -111,7 +111,7 @@ function campDagThink(e,dt){
  const dx=cam.x-e.x,dz=cam.z-e.z,dist=Math.hypot(dx,dz)||.01,frac=e.hp/e.maxHp;
  const face=k=>{e.heading=turnTo(e.heading??0,Math.atan2(dx,dz),dt*k)};
  if(campCut)return;
- if(!e.adds&&frac<.5){e.adds=true;for(const s of [-1,1])scSpawn(vampId,e.x+s*2.5,e.z+1);tell('Ela chama as irmãs',1.6);sound(220,.5,'sawtooth')}
+ if(!e.adds&&frac<.5){e.adds=true;for(const s of [-1,1])scSpawn(vampId,e.x+s*2.5,e.z+1);tell('Ela chama as irmãs',1.6);sfxCampAt('summon',e.x,e.z)}
  switch(e.act){
    case 'dagWind':face(8);e.actT-=dt;if(e.actT<=0){e.act='dagDash';e.actT=.5;e.dir=Math.atan2(dx,dz);sound(300,.25,'sawtooth')}return;
    case 'dagDash':{
@@ -146,6 +146,7 @@ function campDagThink(e,dt){
 }
 function campBloodFan(e,n,color,arc){
  const {h}=bossParts(e),base=Math.atan2(cam.x-e.x,cam.z-e.z),d=Math.hypot(cam.x-e.x,cam.z-e.z);
+ sfxCampAt('bloodFan',e.x,e.z);
  for(let k=0;k<n;k++){
    const a=base+(k-(n-1)/2)*.22,x=e.x+Math.sin(a)*d,z=e.z+Math.cos(a)*d;
    venom.push({src:[h[0],h[1],h[2]],x,z,t:0,duration:clamp(d/18,.35,1),from:e,color,ring:'ff8090',radius:1.1,size:.8,arc});
@@ -185,7 +186,7 @@ function campDracTransition(e,to){
  const lines={2:'Ele se contorce. Os ossos estalam e o corpo dobra de tamanho.',3:'Asas rasgam as costas dele.',4:'Ele sobe e não desce mais.',5:'A pele racha. Por baixo, um dragão cheio de veias.'};
  const titles={2:'FASE 2 · A MUTAÇÃO',3:'FASE 3 · AS ASAS',4:'FASE 4 · O VOO',5:'FASE 5 · O DRAGÃO'};
  const y=e.fly||0;
- campPlay([{from:campLook(e.x+5,2+y,e.z+5,e.x,2.4+y,e.z),to:campLook(e.x+3.4,2.6+y,e.z+3.6,e.x,3+y,e.z),dur:2.6,line:lines[to],shake:.03,sfx:()=>{sound(48,1.8,'sawtooth');sound(96,1.2,'square');campStatic(.5,.03)}}],()=>{tell(titles[to],2);campObjective()});
+ campPlay([{from:campLook(e.x+5,2+y,e.z+5,e.x,2.4+y,e.z),to:campLook(e.x+3.4,2.6+y,e.z+3.6,e.x,3+y,e.z),dur:2.6,line:lines[to],shake:.03,sfx:()=>{sfxCampAt('transform',e.x,e.z);campStatic(.5,.03)}}],()=>{tell(titles[to],2);campObjective()});
  for(const m of [...mobs])if(!m.boss&&m.castle)mobs.splice(mobs.indexOf(m),1);
 }
 function campDracThink(e,dt){
@@ -196,7 +197,7 @@ function campDracThink(e,dt){
  const want=campDracPhaseOf(e);if(want>e.dPhase&&e.act!=='dying'){campDracTransition(e,want);return}
  const fast=e.dPhase>=5?1.5:e.dPhase>=2?1.2:1;
  // Marcas de chuva de sangue no chão: estouram depois de um tempo.
- for(const m of e.marks){m.t-=dt;if(m.t<=0&&!m.done){m.done=true;fx.push({x:m.x,y:.2,z:m.z,t:.45,life:.45,r:1.8,color:'ff2040',ring:true});sound(140,.2,'square');if(Math.hypot(cam.x-m.x,cam.z-m.z)<1.7&&jumpHeight-floorHeight(cam.x,cam.z)<.6)wound('Chuva de sangue',20)}}
+ for(const m of e.marks){m.t-=dt;if(m.t<=0&&!m.done){m.done=true;fx.push({x:m.x,y:.2,z:m.z,t:.45,life:.45,r:1.8,color:'ff2040',ring:true});sfxCampAt('rainHit',m.x,m.z);if(Math.hypot(cam.x-m.x,cam.z-m.z)<1.7&&jumpHeight-floorHeight(cam.x,cam.z)<.6)wound('Chuva de sangue',20)}}
  e.marks=e.marks.filter(m=>!m.done||m.t>-.5);
  switch(e.act){
    case 'dying':return;
@@ -232,16 +233,16 @@ function campDracThink(e,dt){
  e.cdSpit-=dt;e.cdBite-=dt;e.cdSummon-=dt;e.cdWave-=dt;e.cdHop-=dt;e.cdRain-=dt;e.cdVolley-=dt;e.cdDive-=dt;
  if(e.cdSpit<=0&&!flying){e.cdSpit=(e.dPhase>=2?2:2.6)/fast;campBloodFan(e,e.dPhase>=2?5:3,'c01030',.9);sound(180,.25,'sawtooth')}
  if(e.cdBite<=0&&dist<3.6&&!flying){e.cdBite=2.2/fast;e.act='dracBite';e.actT=.5;sound(120,.3,'sawtooth')}
- if(e.cdSummon<=0){e.cdSummon=e.dPhase>=4?9:12;scSpawnAround(e.x,e.z,2,[0,3]);sound(220,.4,'sawtooth')}
+ if(e.cdSummon<=0){e.cdSummon=e.dPhase>=4?9:12;scSpawnAround(e.x,e.z,2,[0,3]);sfxCampAt('summon',e.x,e.z)}
  if(e.dPhase>=2&&e.cdWave<=0&&!flying){e.cdWave=6.5/fast;bossWaves.push({x:e.x,z:e.z,t:0,life:1,r:13,hit:false});sound(60,.8,'sawtooth');tell('PULA!',.7)}
  if((e.dPhase===3||e.dPhase===5)&&!flying&&e.cdHop<=0){e.cdHop=e.dPhase===5?6:7.5;e.act='dracHop';e.actT=.8;sound(90,.5,'square')}
  if(flying){
-   if(e.cdRain<=0){e.cdRain=(e.dPhase===5?3.4:4.2);for(let k=0;k<5;k++){const a=Math.random()*TAU,r=k?1.5+Math.random()*3.5:0,x=cam.x+Math.sin(a)*r,z=cam.z+Math.cos(a)*r;if(!scBlocked(x,z,.3))e.marks.push({x,z,t:1.3+k*.12})}sound(400,.2,'triangle')}
+   if(e.cdRain<=0){e.cdRain=(e.dPhase===5?3.4:4.2);for(let k=0;k<5;k++){const a=Math.random()*TAU,r=k?1.5+Math.random()*3.5:0,x=cam.x+Math.sin(a)*r,z=cam.z+Math.cos(a)*r;if(!scBlocked(x,z,.3))e.marks.push({x,z,t:1.3+k*.12})}sfxCampAt('rainCall',e.x,e.z)}
    if(e.cdVolley<=0){e.cdVolley=3.6/fast;e.volley=6;e.volleyT=0}
    if(e.cdDive<=0){e.cdDive=7/fast;e.act='dracHover';e.actT=.9;e.dive={x:cam.x,z:cam.z};e.marks.push({x:cam.x,z:cam.z,t:99,dive:true});sound(300,.4,'sawtooth')}
  }
  if(e.volley>0){e.volleyT-=dt;if(e.volleyT<=0){e.volleyT=.22;e.volley--;const {h}=bossParts(e);const lead=Math.random()*1.2;
-   venom.push({src:[h[0],h[1],h[2]],x:cam.x+velocityX*lead*.3,z:cam.z+velocityZ*lead*.3,t:0,duration:.75,from:e,color:'ff8a20',ring:'ffd070',radius:1.2,size:1.2,arc:.6});sound(240,.1,'sawtooth')}}
+   venom.push({src:[h[0],h[1],h[2]],x:cam.x+velocityX*lead*.3,z:cam.z+velocityZ*lead*.3,t:0,duration:.75,from:e,color:'ff8a20',ring:'ffd070',radius:1.2,size:1.2,arc:.6});sfxCampAt('fireball',h[0],h[2])}}
 }
 // Dano no Drácula: na fase 5 só a Boomstick anciã tira o último fio de vida (e com ela o tiro dói muito mais).
 function campDracDamageMul(e){
@@ -268,7 +269,7 @@ function campDraculaDown(e){
  campPlay([
    {from:campLook(...near(9,2.4),fx0,2,fz0),to:campLook(...near(6,1.6),fx0,2.2,fz0),dur:2.4,line:'O dragão desaba de joelhos no meio da torre.',shake:.03,sfx:()=>{sound(40,2,'sawtooth');addPunch(.05,.03,0)}},
    {from:[...near(4,2.6),a+Math.PI,-.15],to:[...near(2.2,2.8),a+Math.PI,-.05],dur:1.8,glory:true,sfx:()=>{camp.gloryEnd.at=clock;sound(330,.2,'square')}},
-   {from:[...near(2.2,2.8),a+Math.PI,-.05],to:[...near(1.9,2.85),a+Math.PI,.02],dur:1.2,glory:true,shake:.05,sfx:()=>{camp.gloryEnd.shot=clock;sound(55,1.4,'sawtooth');sound(110,.8,'square');sound(880,.3,'triangle');campDracExplode(e)}},
+   {from:[...near(2.2,2.8),a+Math.PI,-.05],to:[...near(1.9,2.85),a+Math.PI,.02],dur:1.2,glory:true,shake:.05,sfx:()=>{camp.gloryEnd.shot=clock;sfxCampAt('silverShot',cam.x,cam.z);campDracExplode(e)}},
    {from:campLook(0,10,-596,0,0,-612),to:campLook(0,14,-592,0,4,-612),dur:3.6,line:'A prata acerta. O Conde vira cinza e o vento leva o resto pra longe da Vila Víbora.',sfx:()=>sound(523,1.4,'sine')},
    {from:campLook(0,3,-606,0,8,-640),dur:3,card:{kicker:'EPÍLOGO',title:'A VILA ESTÁ QUIETA',sub:'Pela primeira vez em semanas, ninguém chama no rádio.'}}
  ],()=>{camp.gloryEnd=null;const i=mobs.indexOf(e);if(i>=0)mobs.splice(i,1);S.dracDead=true;campShowStats()});

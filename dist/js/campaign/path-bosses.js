@@ -130,7 +130,7 @@ function campBrainBolt(e,fake){
  // Mira onde tu vai estar e puxa pro lado que tu costuma fugir; parado, ela não erra.
  const x=cam.x+velocityX*lead+sideX*bias*1.8,z=cam.z+velocityZ*lead+sideZ*bias*1.8;
  venom.push({src,x,z,t:0,duration:clamp(len/16,.45,1.2),from:e,color:'ff7ae0',ring:'ffb8f0',radius:fake?.9:1.3,size:fake?.8:1.1});
- sound(fake?720:900,.1,'sine');
+ sfxCampAt('psyBolt',e.x,e.z);
 }
 function campBrainThink(e,dt){
  e.shove=0;e.hurt=Math.max(0,e.hurt-dt);e.phase+=dt*4;

@@ -332,7 +332,7 @@ function campaignRitualDone(){
  if(!camp.on)return;
  const S=scState();S.ritualDone=true;S.ritualAnim=Math.max(S.ritualAnim,1);
  campPlay([
-   {from:campLook(10,7,48,0,0,59.8),to:campLook(4,4,52,0,1,62),dur:3,line:'O círculo fecha. O sangue corre pelas runas até o portão.',shake:.02,sfx:()=>{sound(48,2,'sawtooth');sound(72,1.6,'triangle')}},
+   {from:campLook(10,7,48,0,0,59.8),to:campLook(4,4,52,0,1,62),dur:3,line:'O círculo fecha. O sangue corre pelas runas até o portão.',shake:.02,sfx:()=>sfxCampAt('ritual',0,59.8)},
    {from:campLook(0,1.8,56,0,3,64.4),to:campLook(0,2.4,60,0,3.4,64.4),dur:2.6,line:'O portão do castelo sobe.'}
  ],()=>campObjective());
 }
@@ -374,20 +374,20 @@ function scTurnClock(){
  const S=scState();
  if(!S.pendulum){tell('O relógio está parado · falta o pêndulo',2);sound(220,.08,'square');return}
  if(S.items.has('pendulo')){S.items.delete('pendulo');campHud();tell('Tu encaixa o pêndulo · o relógio volta a bater',1.8)}
- S.clock=(S.clock+30)%720;sound(1200,.03,'square');sound(600,.05,'triangle');
+ S.clock=(S.clock+30)%720;sfxCampAt('tick',scClock.x,scClock.z);
  if(S.clock===570&&!S.clockOpen){
    S.clockOpen=.01;scDoors.bookcase.open=true;scResetNav();
-   for(let k=0;k<9;k++)setTimeout(()=>sound(330,.6,'triangle'),k*260);
+   sfxCampAt('chime',scClock.x,scClock.z);sfxCampAt('gate',-21.75,-454.4);
    campPlay([{from:campLook(-17,1.8,-446,-21.75,1.6,-454.4),to:campLook(-19,1.7,-450,-21.75,1.4,-456),dur:3,line:'Nove badaladas. A estante do canto range e desliza.',shake:.01}],()=>tell('A sala secreta abriu',2));
  }
 }
 function scRotateStatue(i){
  const S=scState();if(S.statuesOpen)return;
- S.statues[i]=(S.statues[i]+1)%8;sound(90,.25,'square');addPunch(.006,.004,0);
+ S.statues[i]=(S.statues[i]+1)%8;sfxCampAt('stone',scStatues[i].x,scStatues[i].z);addPunch(.006,.004,0);
  const ok=scStatues.every((s,k)=>{const toMother=Math.atan2(scMother.x-s.x,scMother.z-s.z),want=s.traitor?toMother+Math.PI:toMother;
    const a=S.statues[k]*TAU/8;return Math.cos(a-want)>.95});
  if(ok){
-   S.statuesOpen=.01;sound(55,1.4,'sawtooth');
+   S.statuesOpen=.01;sfxCampAt('stone',scMother.x,scMother.z);sfxCampAt('gate',scMother.x,scMother.z);
    campPlay([{from:campLook(16,3,-438,scMother.x,.8,scMother.z),to:campLook(18,2.4,-441,scMother.x,.8,scMother.z),dur:2.8,line:'As irmãs no lugar. A tampa do caixão da mãe escorrega pro lado.',shake:.015}],()=>{
      scSpawnAround(scMother.x,scMother.z,3,[2,3,0]);tell('Tem algo dentro do caixão',2)});
  }
@@ -402,7 +402,7 @@ function scAltarSlot(i){
  if(S.altar[0]&&S.altar[2]){
    const ok=S.altar[0]==='prata'&&S.altar[2]==='osso';
    if(ok){
-     S.altarOpen=.01;scDoors.blood.open=true;scResetNav();S.stairBudget=Math.max(S.stairBudget,6);S.stairT=1;
+     S.altarOpen=.01;scDoors.blood.open=true;scResetNav();sfxCampAt('gate',0,-471.6);sfxCampAt('ritual',0,scAltar.z);S.stairBudget=Math.max(S.stairBudget,6);S.stairT=1;
      campPlay([
        {from:campLook(0,2.4,-445,0,1,-450),to:campLook(0,2,-447,0,1.1,-450),dur:2.4,line:'Os três cálices enchem de sangue sozinhos.',sfx:()=>sound(110,1.2,'sawtooth')},
        {from:campLook(0,3,-458,0,scLanding.h+1.5,-471.6),to:campLook(0,scLanding.h+1,-466,0,scLanding.h+2,-471.6),dur:2.8,line:'O portão de sangue do patamar se abre. E lá de cima, elas descem.',shake:.02,sfx:()=>sound(55,1.6,'sawtooth')}
@@ -427,14 +427,14 @@ function scPullBook(){
  const S=scState();if(S.booksOpen)return;
  const i=scBookAimed();if(i<0){tell('Mira num dos livros vermelhos',1.4);return}
  if(S.pulled.includes(i))return;
- S.pulled.push(i);sound(260,.08,'square');
+ S.pulled.push(i);sfxCampAt('book',cam.x-1,cam.z);
  const word=S.pulled.map(k=>scBookLetters[k]).join('');
  if(!scWord.startsWith(word)){
    S.pulled=[];sound(60,.6,'sawtooth');tell('Os livros voltam pro lugar com um estalo',2);
    scSpawnAround(-13,-544,3,[0,1,2]);return;
  }
  if(word===scWord){
-   S.booksOpen=.01;scDoors.shelf.open=true;scResetNav();
+   S.booksOpen=.01;scDoors.shelf.open=true;scResetNav();sfxCampAt('gate',-20.75,-556);
    campPlay([{from:campLook(-16,1.8,-550,-20.75,1.6,-556),to:campLook(-18.5,1.7,-552.5,-20.75,1.4,-558),dur:3,line:'S, A, N, G, U, E. A estante do canto se abre. Atrás dela, uma escada de ferro sobe pra torre.',shake:.01}],()=>campObjective());
  }
 }
@@ -465,7 +465,7 @@ function scUpdate(dt){
    // Caixões abrem quando tu passa perto, um de cada vez.
    S.coffins.forEach((c,i)=>{
      const [x,z]=scCoffins[i];
-     if(!c.open&&!c.t&&S.hallActive&&Math.hypot(cam.x-x,cam.z-z)<4.2){c.t=.01;sound(120,.5,'sawtooth');sound(240,.2,'square')}
+     if(!c.open&&!c.t&&S.hallActive&&Math.hypot(cam.x-x,cam.z-z)<4.2){c.t=.01;sfxCampAt('coffin',x,z)}
      if(c.t>0&&c.open<1){c.open=Math.min(1,c.open+dt*1.6);if(c.open>=1){const e=scSpawn(Math.random()<.35?vampId:[0,2,3][i%3],x+(x<0?1.2:-1.2),z);e.spawnAt=clock-.6;if(i%2)scSpawn(0,x+(x<0?1.6:-1.6),z+.9)}}
    });
    // Elas descem a escadaria enquanto o salão estiver acordado.
@@ -656,6 +656,7 @@ function installCastleStoryHooks(wrapG){
    if(z<scLimit)return scBlocked(x,z,r);
    // Na campanha, o castelo do Solo fica fechado: só o portão do adro (que leva pro castelo da história).
    if(camp.on&&!camp.space&&z>castleEdge-.4&&z<120)return true;
+   if(camp.on&&!camp.space&&!camp.tutorial&&Math.abs(x-campPolice[0])<1+r&&Math.abs(z-campPolice[1])<2.15+r)return true;
    return orig.apply(this,arguments);
  });
  wrapG('slither',orig=>function(e,tx,tz,speed,dt){
