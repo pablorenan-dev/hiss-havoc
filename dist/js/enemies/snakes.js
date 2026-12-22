@@ -167,10 +167,11 @@ function snake(e){
    if(j)for(let i=0;i<8;i++){let k=(i+1)%8;face([rings[j-1][i],rings[j-1][k],ring[k],ring[i]],i>4?b.belly:e.type===4&&(j+i)%4===0?'263a2b':e.type===vampId&&(j+i)%4===0?'4a1630':e.type===redId&&(j+i)%3===0?(e.rage&&Math.sin(clock*14+j)>0?'ffb347':'7a1414'):b.body,(j%4===2?.9:1)*(.90+.16*Math.sin((i+.5)*TAU/8)))}
  }
  if(armor(e)){for(let k=-1;k<=1;k++)blob(...p(k*.31,1.38,.15),.19*s,.17*s,.32*s,'80915a',7,4)}
- blob(...h,.6*s,.45*s,.55*s,(e.windup>0||e.fuse>0)&&Math.sin(clock*25)>0?'fff6b9':e.rage&&Math.sin(clock*18)>0?'ff5a1f':b.body,12,6);let y=headY;
+ // e.noHead (campanha, Encapuzadas): a cabeça e o rosto são desenhados por quem pediu, dentro do capuz.
+ if(!e.noHead)blob(...h,.6*s,.45*s,.55*s,(e.windup>0||e.fuse>0)&&Math.sin(clock*25)>0?'fff6b9':e.rage&&Math.sin(clock*18)>0?'ff5a1f':b.body,12,6);let y=headY;
  const detail=(a,yy,z,rx,ry,rz,c)=>blob(...p(a+w,yy,z+.38),rx*s,ry*s,rz*s,c,8,4);
- for(let side of [-1,1]){detail(side*.30,y+.07,.42,.11,.14,.1,e.type===redId?'ffd23a':e.type===vampId?'ff2a3a':'2e2531');detail(side*.30-.025,y+.12,.50,.037,.04,.03,'fff9ef');detail(side*.43,y-.08,.34,.10,.06,.075,'f4a0aa')}
- detail(0,y-.10,.55,.086,.022,.025,'755464');detail(.02,y-.17,.58,.028,.062,.040,'ed839a');
+ if(!e.noHead){for(let side of [-1,1]){detail(side*.30,y+.07,.42,.11,.14,.1,e.type===redId?'ffd23a':e.type===vampId?'ff2a3a':'2e2531');detail(side*.30-.025,y+.12,.50,.037,.04,.03,'fff9ef');detail(side*.43,y-.08,.34,.10,.06,.075,'f4a0aa')}
+ detail(0,y-.10,.55,.086,.022,.025,'755464');detail(.02,y-.17,.58,.028,.062,.040,'ed839a')}
  if(e.type===vampId)vampExtras(e,p,y,w,s);
  if(e.type===2)for(let j=-1;j<=1;j++)detail(j*.23,y+.40,-.04,.10,.13,.10,'e3c1f2');
  if(e.type===redId){

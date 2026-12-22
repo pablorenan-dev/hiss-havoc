@@ -3,7 +3,7 @@
 // Recarga da pump, cartucho por cartucho: entrada, um ciclo por cartucho e a bombada no fim.
 function reload(){
  if(mode!=='live'||weaponSwap||drink||reloading||ammo>=magazineCapacity())return;
- if(!reserve){tell('Sem munição na reserva');playDryFire();return}
+ if(!reserve){playDryFire();return}
  pumpLoad=null;
  if(weapon===7){
    const speed=perks.has(1)?.55:1,shells=Math.min(magazineCapacity()-ammo,reserve);

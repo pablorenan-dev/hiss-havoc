@@ -35,7 +35,7 @@ for(let shot of venom){
  shot.t+=dt;
  if(shot.t>=shot.duration&&shot.reflected){reflectedBlast(shot);continue}
  if(shot.t>=shot.duration){fx.push({x:shot.x,y:floorHeight(shot.x,shot.z)+.22,z:shot.z,t:.48,life:.48,r:2.15,color:'66c6fa'});
- if(hazardDistance(shot.x,floorHeight(shot.x,shot.z)+.35,shot.z)<2.15)wound('Veneno em área',34);sound(165,.18)}
+ if(hazardDistance(shot.x,floorHeight(shot.x,shot.z)+.35,shot.z)<(shot.hitR??2.15))wound('Veneno em área',shot.dmg??34);sound(165,.18)}
 }
 venom=venom.filter(s=>s.t<s.duration);if(mode!=='live')return;
 updateGrenades(dt);

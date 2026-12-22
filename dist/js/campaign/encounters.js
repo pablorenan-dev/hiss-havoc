@@ -52,8 +52,7 @@ function campStartEncounter(id){
  }else{
    const e=campMakeBoss('leaper',17.6,15,Math.round(700*scale)) // 1.26: era 1150, a luta passava de 5 min;
    e.cdLeap=2.4;e.addT=6;e.tier=1;
-   campSay('RÁDIO · O ninho das saltantes. A mãe tem couraça e chama os filhotes.',5);
-   campSay('Quando ela marcar o chão, sai da marca. Se ela errar o salto, fica presa e aí dói.',5.5);
+   campSay('RÁDIO · O ninho das saltantes. A mãe está lá dentro, com os filhotes.',5);
    e.swarmT=5;
    tell('O NINHO · RUA LESTE',2.6);
  }
@@ -179,7 +178,7 @@ function campLeapCfg(e){
  if(e.campKind!=='leaper')return {wind:.7,dur:.55,radius:4.4,stun:1.8,lead:.55,chain:0,speed:3,adds:99};
  const f=e.hp/e.maxHp,tier=f>2/3?1:f>1/3?2:3;
  if(e.tier&&tier>e.tier){
-   tell(tier===2?'A MÃE-SALTANTE FICOU NERVOSA · SALTOS EM DUPLA':'A MÃE-SALTANTE ENLOUQUECEU · TRÊS SALTOS SEGUIDOS',2.4);
+   
    bossRoar();fx.push({x:e.x,y:floorHeight(e.x,e.z)+.1,z:e.z,t:1,life:1,r:7,color:'ff6a20',ring:true});
    if(e.act==='campStun'){e.act='recover';e.actT=.3}
  }
@@ -198,7 +197,7 @@ function campLeaperThink(e,dt){
    e.addT-=dt;
    if(e.addT<=0){e.addT=cfg.adds;if(mobs.filter(m=>m.type===3&&!m.boss).length<2+e.tier)campSpawnNear(e.x,e.z,3)}
    // O enxame: bandos de filhotes rápidos, mais seguidos quanto menos vida ela tem.
-   e.swarmT=(e.swarmT??5)-dt;if(e.swarmT<=0){e.swarmT=9-e.tier*1.6;campSpawnMinis(e.x,e.z,3+e.tier);if(!camp.said.has('swarm')){camp.said.add('swarm');tell('O ENXAME · os filhotes vêm em bando',1.8)}}
+   e.swarmT=(e.swarmT??5)-dt;if(e.swarmT<=0){e.swarmT=9-e.tier*1.6;campSpawnMinis(e.x,e.z,3+e.tier);if(!camp.said.has('swarm')){camp.said.add('swarm');tell('O ENXAME',1.8)}}
  }
  const faceTo=(x,z,k)=>{e.heading=turnTo(e.heading??0,Math.atan2(x-e.x,z-e.z),dt*k)};
  switch(e.act){
@@ -266,9 +265,10 @@ function campSpawnNear(x,z,type){
  return false;
 }
 // ---- Dano e queda dos chefes da campanha ----
+// (1.27) Sem texto: o tiro que não fere bate na couraça com faísca e um "tink" metálico.
 function campArmorHint(e,text){
- if(clock-(camp.warned[e.campKind]||-9)<4)return;
- camp.warned[e.campKind]=clock;tell(text,1.8);sound(1400,.05,'square');
+ const p=bossParts(e).h||[e.x,1.4,e.z];
+ if(clock-(camp.warned[e.campKind]||-9)>.12){camp.warned[e.campKind]=clock;fx.push({x:p[0]+(Math.random()-.5)*.6,y:p[1]+(Math.random()-.5)*.4,z:p[2]+(Math.random()-.5)*.6,t:.14,life:.14,r:.35,color:'e8e0c0'});sound(1900+Math.random()*500,.04,'square');sound(2600,.03,'triangle')}
 }
 function campBossDamage(e,qty,instant,impact){
  if(e.sink>.55||e.act==='under'||e.act==='campHidden')return false;
@@ -278,7 +278,7 @@ function campBossDamage(e,qty,instant,impact){
  if(e.campKind==='croc'||e.campKind==='brain'){mul=campPathDamageMul(e);if(!mul)return false}
  if(e.campKind==='daughter'&&(e.act==='dagMist'||e.mistT>0))return false;
  if(e.campKind==='dracula'){mul=campDracDamageMul(e);if(!mul)return false}
- if(e.campKind==='guardian'&&campShieldUp()){mul=.06;campArmorHint(e,'Blindado pelos totens · quebra os três na faca ('+tutKey('knife')+')')}
+ if(e.campKind==='guardian'&&campShieldUp()){mul=.06;campArmorHint(e,'')}
  if(bloodEnabled&&impact&&mul>=1)emitBlood(e,impact);
  e.hp-=demoMode?e.hp:qty*.65*(instant&&mul>=1?2.5:1)*mul*(e.mark>0?1.32:1);
  e.hurt=mul>=1?.1:.03;
@@ -303,8 +303,7 @@ function campBossDown(e){
  // As cobras que sobraram fogem pros bueiros: o respiro é respiro de verdade.
  for(const m of [...mobs])if(!m.boss){fx.push({x:m.x,y:floorHeight(m.x,m.z)+.3,z:m.z,t:.5,life:.5,r:1.2,color:'8a7a6a'});mobs.splice(mobs.indexOf(m),1)}
  tell(campBossNames[e.campKind]+' CAIU · +'+reward+' PTS',3.2);
- campPathBossDone(id);
- camp.stage='respite';camp.respite=campRespite;
+ campDropKey(e.x,e.z,id);
  hud();campObjective();
 }
 const campCalmTime=26; // calmaria depois da Naja (s)
@@ -313,9 +312,9 @@ function campNajaDown(e){
  camp.najaAt=e?{x:e.x,z:e.z}:{x:0,z:-6};
  // As cobras que sobraram fogem pros bueiros: a calmaria é calmaria de verdade.
  spawnLeft=0;for(const m of [...mobs])if(!m.boss){fx.push({x:m.x,y:floorHeight(m.x,m.z)+.3,z:m.z,t:.5,life:.5,r:1.2,color:'8a7a6a'});mobs.splice(mobs.indexOf(m),1)}
- campSay('Tem alguma coisa de metal brilhando na coroa dela. Quando a terra assentar, vai lá ver.',6);
- // Uns segundos de calmaria antes da chave: dá pra respirar, recarregar e gastar os pontos.
- camp.stage='calm';camp.calm=campCalmTime;campObjective();
+ campSay('RÁDIO · …uma chave. Ela tinha uma chave presa na coroa.',4.5);
+ // (1.27) A chave cai na hora, sem calmaria de espera.
+ campDropKey(camp.najaAt.x,camp.najaAt.z,'naja');
 }
 let campOrigBossThink=null;
 function installEncounterHooks(wrapG){

@@ -129,13 +129,13 @@ function campPlayNajaRise(e){
  camp.quakeT=0;
  campPlay([{shake:.04,from:campLook(cx,4.6,cz,e.x,h+2.5,e.z),to:campLook(mix(cx,e.x,.2),4,mix(cz,e.z,.2),e.x,h+3.4,e.z),dur:2.8,line:'A NAJA RAINHA.',sfx:bossRoar}]);
 }
-function campPlayKeyChapter(){
+function campPlayKeyChapter(onEnd){
  campChapter(3);
  campPlay([
    {from:campLook(0,12,-30,0,2,0),to:campLook(0,10,-22,0,2,0),dur:3.4,card:chapterCards[3],sfx:()=>campStatic(2.4,.05)},
    {from:campLook(0,9,-6,0,1,-17),to:campLook(0,7.5,-9,0,1,-17),dur:3,line:'Posto, rua leste, Escola. Cada lugar trancado guarda um dente da chave.'},
    {from:campLook(-2.6,2.4,-10.8,campHatch[0],0,campHatch[1]),to:campLook(-3.6,1.8,-11.6,campHatch[0],0,campHatch[1]),dur:2.6,line:'E com a chave inteira, o alçapão da praça abre.'}
- ]);
+ ],onEnd);
 }
 function campPlayEncounterIntro(id){
  if(id==='voz')campPlay([
@@ -162,14 +162,14 @@ function campPlayCryptChapter(){
  campChapter(4);
  campPlay([
    {from:campLook(-1,4,-20,campHatch[0],0,campHatch[1]),to:campLook(-3,2.4,-17,campHatch[0],0,campHatch[1]),dur:3.6,card:chapterCards[4],sfx:()=>{sound(80,1.6,'sawtooth');campNoise(1.5,.05,0,300,.6)}},
-   {from:campLook(-4.4,1.8,-15.6,campHatch[0],0,campHatch[1]),dur:2.6,line:'Os três fragmentos destrancaram o alçapão perto da fonte. Tem uma escada descendo.'}
+   {from:campLook(-4.4,1.8,-15.6,campHatch[0],0,campHatch[1]),dur:2.6,line:'A chave inteira destrancou o alçapão perto da fonte. Tem uma escada descendo.'}
  ]);
 }
 function campPlayDungeonIntro(){
  campPlay([
    {from:[0,3.8,-126.6,Math.PI,-.25],to:[0,1.9,-130.5,Math.PI,-.05],dur:3.2,line:'As Masmorras Esquecidas. Aqui embaixo a vila trancou o que não queria ver.',sfx:()=>campNoise(2,.04,0,250,.5)},
    {from:[0,1.9,-133,Math.PI,0],to:[0,1.8,-141,Math.PI,0],dur:3.6,line:'Elas usam capuz e têm os olhos costurados. Não enxergam nada. Mas ouvem tudo.',sfx:()=>sound(240,.4,'sawtooth')},
-   {from:[0,1.8,-141,Math.PI,0],dur:2.6,line:'Anda agachado. Se atirar ou correr, todas vêm. Duas alavancas abrem a grade do fundo.'}
+   {from:[0,1.8,-141,Math.PI,0],dur:2.6,line:'Lá no fundo, uma grade de ferro. E duas correntes que somem pelas paredes, uma pra cada lado.'}
  ]);
 }
 function campPlayGuardianIntro(e){
@@ -192,7 +192,7 @@ const campTapes=[
  {id:3,x:17.5,z:10.5,text:'GRAVAÇÃO 3 · RÁDIO AMADOR: Repeti o pedido de socorro no ar a noite toda. Hoje de manhã alguém respondeu. Com a minha voz.'},
  {id:4,x:-14.6,z:2,text:'GRAVAÇÃO 4 · PADRE DA CAPELA: As primeiras foram levadas pra cripta, encapuzadas, pra não verem a luz. Depois a vila trancou tudo e esqueceu delas.'},
  {id:5,x:-15,z:-151,text:'GRAVAÇÃO 5 · COVEIRO: Cegas, mas não surdas. Anda devagar, de cócoras. Um tiro aqui embaixo e todas vêm.'},
- {id:6,x:17,z:-161.8,y:1.12,text:'GRAVAÇÃO 6 · SEM NOME: O guardião não dorme. Quem dorme por ele são os totens.'}
+ {id:6,x:20.3,z:-154.3,y:1.12,text:'GRAVAÇÃO 6 · SEM NOME: O guardião não dorme. Quem dorme por ele são os totens.'}
 ];
 function campTapeInteractables(list){
  for(const t of campTapes){
@@ -251,6 +251,7 @@ function campDrawLadderHands(t,up){
  }
 }
 function campDrawGrab(){
+ if(camp.grab.key)return campDrawKeyGrab();
  const u=(clock-camp.grab.at)/.9;
  if(u>=1){camp.grab=null;return false}
  const reach=easeMotion(clamp(u/.35,0,1)),back=easeMotion(clamp((u-.5)/.25,0,1)),away=easeMotion(clamp((u-.78)/.22,0,1));
@@ -261,6 +262,22 @@ function campDrawGrab(){
  if(holding){
    box(x,y+.07,z+.07,.17,.1,.03,'2a2a30');box(x,y+.085,z+.054,.12,.035,.005,'e8dcc0');
    for(const s of [-1,1])box(x+s*.035,y+.06,z+.053,.025,.025,.004,'8a8a92');
+ }
+ return true;
+}
+// (1.27) Mão pegando a chave do chão: a luva desce, fecha na chave, sobe girando ela na frente do rosto e guarda.
+function campDrawKeyGrab(){
+ const u=(clock-camp.grab.at)/1.25;
+ if(u>=1){camp.grab=null;return false}
+ const reach=easeMotion(clamp(u/.3,0,1)),lift=easeMotion(clamp((u-.32)/.3,0,1)),away=easeMotion(clamp((u-.8)/.2,0,1));
+ const x=mix(mix(.46,.1,reach),.02,lift),y=mix(mix(-.8,-.5,reach),-.16,lift)-away*.8,z=mix(mix(.5,.7,reach),.5,lift);
+ drawHand([x,y,z],[x+.22,y-.36,z-.3]);
+ if(u>.26){
+   const a=lift*Math.PI*1.4,c=Math.cos(a),s=Math.sin(a),kx=x-.02,ky=y+.1,kz=z+.04,col=camp.key>=4?'ffb07a':'d8b25a';
+   const B=(u0,v0,w,h)=>box(kx+u0*c,ky+v0,kz+u0*s,Math.max(.012,Math.abs(w*c)+.012),h,Math.max(.012,Math.abs(w*s)+.012),col);
+   for(let i=0;i<8;i++){const t=i*TAU/8;B(-.07+Math.cos(t)*.035,Math.sin(t)*.035,.018,.018)}
+   B(0,0,.11,.014);
+   for(let i=0;i<Math.max(1,camp.key);i++)B(.035+i*.022,-.018,.012,.022);
  }
  return true;
 }
@@ -327,7 +344,8 @@ function campMarkTarget(){
  if(camp.inCrypt){
    if(camp.partDrop)return {x:camp.partDrop.x,z:camp.partDrop.z,label:'PEÇA'};
    if(camp.partOwned&&camp.partWeapon<0)return {x:cryptBench[0],z:cryptBench[1],label:'BANCADA'};
-   if(camp.guardianDone)return {x:cryptExit[0],z:cryptExit[1]-1.6,label:'ESCADA'};
+   // (1.27) Depois do guardião a seta vai pra passagem secreta (antes apontava pra escada da praça e o castelo sumia do caminho).
+   if(camp.guardianDone)return camp.sc?.toCastle?{x:cryptExit[0],z:cryptExit[1]-1.6,label:'ESCADA'}:{x:cryptCastleLadder[0]-.9,z:cryptCastleLadder[1],label:'PASSAGEM'};
    if(camp.guardianAwake)return null;
    if(cryptGate&&cryptGate.open)return {x:0,z:cryptGateZ-2,label:'SALA DOS TOTENS'};
    const left=cryptLevers.filter(l=>!camp.levers?.has(l.id));
@@ -338,6 +356,14 @@ function campMarkTarget(){
  if(camp.stage==='key'&&camp.keyDrop)return {x:camp.keyDrop.x,z:camp.keyDrop.z,label:'CHAVE'};
  if(camp.stage==='seek'){const s=campPathStep();if(s)return {x:s.mark[0],z:s.mark[1],label:s.where.split(' ·')[0]}}
  if(camp.cryptOpen&&!camp.guardianDone)return {x:campHatch[0],z:campHatch[1],label:'ALÇAPÃO'};
+ // Voltou pra praça sem pegar a passagem: a seta leva de novo pro alçapão.
+ if(camp.guardianDone&&!camp.sc?.toCastle)return {x:campHatch[0],z:campHatch[1],label:'ALÇAPÃO'};
+ // No adro: livro, depois o círculo, depois o portão.
+ if(camp.sc?.toCastle&&!camp.space){const S=camp.sc;
+   if(!S.book)return {x:scLectern[0],z:scLectern[1],label:'LIVRO'};
+   if(!S.ritualDone)return null;
+   return {x:0,z:63,label:'PORTÃO'};
+ }
  return null;
 }
 function campMarkTick(){
@@ -363,7 +389,7 @@ function installStoryHooks(wrapG){
  wrapG('update',orig=>function(dt){
    if(campCut&&mode==='live'){clock+=dt;campCutTick(dt);if(announcement>0&&(announcement-=dt)<=0)tell('',0);return}
    const r=orig.apply(this,arguments);
-   if(camp.on&&mode==='live')campMarkTick();else $('campMark').hidden=true;
+   if(camp.on&&mode==='live'){campMarkTick();campKeyHudTick()}else $('campMark').hidden=true;
    return r;
  });
  wrapG('drawFirstPerson',orig=>function(){if(campCut&&!campCut.shots[campCut.i]?.ladder&&!campCut.shots[campCut.i]?.glory)return;return orig.apply(this,arguments)});

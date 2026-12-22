@@ -47,7 +47,7 @@ function irradiate(e){
  e.hp=e.maxHp=health;e.rx=e.x;e.rz=e.z;e.radTrail=0;
  radHum();radNoise(1.2,'bandpass',1400,300,.18,.9);radNoise(.9,'highpass',6000,2500,.06,.7,.25);
  sludge.push({x:e.x,z:e.z,t:-.4,life:radRiseTime+4,r:1.15,spin:Math.random()*TAU,vent:true});
- if(!radSeen){radSeen=true;try{localStorage.setItem('hissRadSeen','1')}catch{}tell('☢ Uma cobra radioativa saiu do esgoto! Não pisa no rastro.',2.6)}
+ if(!radSeen){radSeen=true;try{localStorage.setItem('hissRadSeen','1')}catch{}0}
 }
 
 // Lodo tóxico que a cobra deixa por onde passa.
@@ -74,7 +74,7 @@ function sludgeHurts(){
 // Veneno: tira vida aos poucos sem travar a tela nem dar invencibilidade.
 function poisonPlayer(time,dps,message){
  if(mode!=='live')return;
- if(radPoison<=0){tell('☢ '+message+': envenenado!',.9);radClick(.1);sound(140,.25,'sawtooth')}
+ if(radPoison<=0){radClick(.1);sound(140,.25,'sawtooth')}
  radPoison=Math.max(radPoison,time);radPoisonDps=Math.max(radPoison>0?radPoisonDps:0,dps);
 }
 function updatePoison(dt){
@@ -115,7 +115,7 @@ function updateBonds(dt){
    e.bond=Math.min(3,group.size);
    radBondBuff(e);
  }
- if(radBonds.length&&!radBondSeen){radBondSeen=true;try{localStorage.setItem('hissRadBond','1')}catch{}tell('☢ As radioativas criaram um laço: juntas elas cospem radiação!',2.6)}
+ if(radBonds.length&&!radBondSeen){radBondSeen=true;try{localStorage.setItem('hissRadBond','1')}catch{}0}
  if(freezeTime>0)return;
  for(const e of rads){
    if(e.bond<2)continue;

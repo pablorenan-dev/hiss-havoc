@@ -137,24 +137,32 @@ function campHoodedThink(e,dt){
 }
 // Desenho: corpo pálido de Jiboia, capuz de pano escuro com ponta caída e faixa costurada nos olhos.
 const hoodedLook={body:'8f8a7a',belly:'cfc6ae'};
+// (1.27) A cabeça agora é desenhada aqui, menor e por dentro do capuz (antes a cabeça da cobra comum atravessava
+// o pano). O capuz é um sino de pano que cai até o pescoço, com a boca aberta na frente e o rosto no escuro dele.
 function campDrawHoodExtras(e){
  const {s,p,w,headY}=parts(e),y=headY,listening=e.hState!=='hunt';
- const sway=listening?Math.sin(clock*1.3+e.listen)*.08:0;
+ const sway=listening?Math.sin(clock*1.3+e.listen)*.05:0;
  const at=(a,yy,z)=>p(a+w+sway,yy,z+.38);
- blob(...at(0,y+.16,.08),.74*s,.56*s,.7*s,'4a2424',10,5);            // capuz
- blob(...at(0,y+.5,-.36),.4*s,.3*s,.42*s,'3a1c1c',8,4);               // dobra de trás
- blob(...at(0,y+.42,-.86),.18*s,.16*s,.3*s,'341818',6,3);             // ponta caída
- for(const side of [-1,1])blob(...at(side*.42,y-.22,-.02),.14*s,.38*s,.2*s,'3e1e1e',6,3); // abas do pano
- blob(...at(0,y-.1,-.5),.5*s,.22*s,.4*s,'3a1c1c',8,4);                // pano caindo no pescoço
- blob(...at(0,y+.06,.47),.5*s,.11*s,.1*s,'b8ab8c',8,4);               // faixa nos olhos
- for(let k=-2;k<=2;k++)blob(...at(k*.09,y+.06,.56),.012*s,.07*s,.012*s,'4a2a24',4,2); // pontos de costura
+ const cloth=e.burn>0?'6a2a14':'4a2424',dark='2e1414';
+ blob(...at(0,y-.02,.02),.46*s,.36*s,.48*s,'1a1210',10,5);           // cabeça (escura, dentro do capuz)
+ blob(...at(0,y+.18,-.02),.76*s,.6*s,.74*s,cloth,12,6);               // capuz
+ blob(...at(0,y-.18,-.08),.7*s,.32*s,.66*s,dark,12,5);                // barra do capuz, caindo no pescoço
+ blob(...at(0,y+.56,-.42),.36*s,.28*s,.4*s,'3a1c1c',8,4);             // dobra de trás
+ blob(...at(0,y+.44,-.9),.16*s,.15*s,.28*s,'341818',6,3);             // ponta caída
+ for(const side of [-1,1])blob(...at(side*.5,y-.26,.12),.16*s,.38*s,.24*s,'3e1e1e',6,3); // abas do pano
+ blob(...at(0,y+.04,.6),.38*s,.4*s,.12*s,'0c0808',10,4);              // a boca do capuz (o rosto fica no escuro)
+ blob(...at(0,y+.14,.64),.3*s,.05*s,.06*s,'6e6656',8,4);              // faixa suja nos olhos, quase sumindo no escuro
+ blob(...at(-.13,y+.13,.69),.05*s,.07*s,.03*s,'4a2a24',5,2);          // nó da faixa
+ // Língua bífida saindo do escuro quando está caçando ou ouviu alguma coisa.
+ if(e.hState==='hunt'||e.alert>0){const f=.06*Math.sin(clock*18);blob(...at(0,y-.14,.74+f),.03*s,.016*s,.08*s,'c84a5a',4,2);for(const side of [-1,1])blob(...at(side*.025,y-.14,.84+f),.012*s,.01*s,.04*s,'c84a5a',3,2)}
  if(e.alert>0)for(let k=0;k<3;k++)blob(...at((k-1)*.22,y+.7+k*.04,.2),.05*s,.05*s,.05*s,'e8d8b0',4,2);
 }
 function installHoodedHooks(wrapG){
  wrapG('snake',orig=>function(e){
    if(!e.hooded)return orig.apply(this,arguments);
    const b=breeds[0],saved={body:b.body,belly:b.belly};Object.assign(b,hoodedLook);
-   try{orig.apply(this,arguments)}finally{Object.assign(b,saved)}
+   e.noHead=true;
+   try{orig.apply(this,arguments)}finally{Object.assign(b,saved);e.noHead=false}
    campDrawHoodExtras(e);
  });
  wrapG('chase',orig=>function(e,dt){
@@ -170,7 +178,7 @@ function installHoodedHooks(wrapG){
      return orig.call(this,e,99999,true,...rest);
    }
    if(e.hState!=='hunt'){e.hState='hunt';e.huntT=3.5;e.alert=.3;e.lastX=cam.x;e.lastZ=cam.z}
-   if(front&&!camp.said.has('hoodArmor')){camp.said.add('hoodArmor');tell('O capuz segura o tiro · pelas costas dói mais, e a faca agachado mata',2.6)}
+   if(front&&!camp.said.has('hoodArmor')){camp.said.add('hoodArmor');0}
    return orig.call(this,e,qty*(front?.45:1.4),instant,...rest);
  });
 }

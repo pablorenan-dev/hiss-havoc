@@ -16,6 +16,9 @@ body:not(.campaign) #campRadio,body:not([data-state=live]) #campRadio{display:no
 #campFrags small{font-size:10px;letter-spacing:.1em;color:#a9b3b8}
 #campFrags i{font-style:normal;color:#5a4a50}
 #campFrags i.got{color:#ff8a70;text-shadow:0 0 6px #ff5a4a}
+#campKey3d{width:66px;height:66px;image-rendering:pixelated;margin:-10px 2px -10px -6px}
+#campKey3d[hidden]{display:none}
+#campFragsTxt{display:flex;gap:6px;align-items:center}
 #campFrags em{font-style:normal;font-size:11px;color:#ffe08a;margin-left:6px}
 body:not(.campaign) #campGoal,body:not(.campaign) #campFrags,body:not([data-state=live]):not([data-state=paused]) #campGoal,body:not([data-state=live]):not([data-state=paused]) #campFrags{display:none}
 @media(max-width:800px){#campRadio{top:112px;left:8px;font-size:12px}#campGoal{top:80px;left:8px;font-size:11px}#campFrags{top:48px;right:8px}}

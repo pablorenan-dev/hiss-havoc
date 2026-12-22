@@ -232,14 +232,7 @@ function buildStoryCastle(){
  face([[tx-.75,.004,-601.6],[tx+.75,.004,-601.6],[tx+.75,.004,-603],[tx-.75,.004,-603]],'0a080c',1);
  for(const [x,z] of scTowerTorches){box(x,0,z,.4,1.6,.4,'3a3440');box(x,1.6,z,.6,.2,.6,'5a5462')}
  layer=saved;blockers=savedB;
- // A passagem secreta da Sala dos Totens (masmorra): a sala já entra no buildCrypt; aqui vão a escada e a laje.
- const savedL=layer;layer=cryptFaces;
- for(const sx of [-.32,.32])box(sx,0,-190.62,.06,cryptH,.06,'5a5560');
- for(let y=.32;y<cryptH-.1;y+=.34)box(0,y,-190.62,.64,.04,.05,'7a7480');
- face([[-.75,cryptH-.004,-191],[.75,cryptH-.004,-191],[.75,cryptH-.004,-190],[-.75,cryptH-.004,-190]],'050407',1);
- cryptBlockers.push(hitbox(0,-190.75,.9,.3,cryptH));
- scDoors.cryptSecret=hitbox(0,-186.95,3.2,.4,cryptH);cryptBlockers.push(scDoors.cryptSecret);
- layer=savedL;
+ // (1.27) A passagem antiga e a escada pro adro agora são parte da masmorra (campaign/crypt.js).
 }
 
 // ---- Colisão e caminho ----
@@ -298,8 +291,8 @@ function scExitCrypt(){
  const S=scState();camp.stairs=true;
  const [hx,hz]=scCourtHatch;
  campPlay([
-   {from:campLook(0,1.8,-185,0,2,-191),to:[0,1.8,-190.1,Math.PI,-.05],dur:1,sfx:()=>campFootsteps(3,.28)},
-   {from:[0,1.8,-190.1,Math.PI,-.05],to:[0,4.3,-190.1,Math.PI,.1],dur:2.4,ladder:true,sfx:()=>campLadderClank(8,.3)},
+   {from:campLook(cryptCastleLadder[0]-3.6,1.8,cryptCastleLadder[1]+.4,cryptCastleLadder[0],2,cryptCastleLadder[1]),to:[cryptCastleLadder[0]-.5,1.8,cryptCastleLadder[1],Math.PI/2,-.05],dur:1,sfx:()=>campFootsteps(3,.28)},
+   {from:[cryptCastleLadder[0]-.5,1.8,cryptCastleLadder[1],Math.PI/2,-.05],to:[cryptCastleLadder[0]-.5,4.3,cryptCastleLadder[1],Math.PI/2,.1],dur:2.4,ladder:true,sfx:()=>campLadderClank(8,.3)},
    {from:campLook(hx,.3,hz,hx+2,1.8,hz+6),to:campLook(hx,1.75,hz-.4,0,4,64),dur:1.4,sfx:()=>{scLeaveCryptToCourt(true);campLadderClank(2,.3);sound(90,.6,'sawtooth')}},
    {from:campLook(0,3,46,0,6,64),to:campLook(0,5,52,0,7,64.4),dur:3.4,card:chapterCards[5],sfx:()=>{campStatic(1.2,.03);sound(55,2,'sawtooth')}},
    {from:campLook(-2.4,1.7,52.6,0,1.15,54.2),dur:2.6,line:'Um púlpito com um livro aberto, bem na frente do portão. O círculo no chão está seco.'}
@@ -325,7 +318,7 @@ function scReadBook(){
    {from:campLook(0,2.1,52.9,0,1.1,54.3),to:campLook(0,1.75,53.4,0,1.05,54.3),dur:3,line:'"Sangue chama sangue. Quem quiser entrar na casa do Conde, que traga as almas pra dentro do círculo."',sfx:()=>sound(160,.5,'triangle')},
    {from:campLook(9,6,50,0,0,59.8),to:campLook(-9,6,50,0,0,59.8),dur:3.4,line:'"Mata dentro do círculo. Cada alma que entra acende uma runa. Quando o círculo fechar, o portão abre."',sfx:()=>{S.ritualAnim=.01;sound(55,1.4,'sawtooth')}},
    {from:campLook(0,13,48,0,0,59.8),to:campLook(0,12,51,0,0,59.8),dur:2.6,line:'O círculo acendeu no chão.'}
- ],()=>{S.ritualAnim=Math.max(S.ritualAnim,.01);tell('RITUAL DE SANGUE · mata dentro do círculo',2.6);campObjective()});
+ ],()=>{S.ritualAnim=Math.max(S.ritualAnim,.01);tell('RITUAL DE SANGUE',2.6);campObjective()});
 }
 function campaignRitualReady(){return !camp.on||!!camp.sc?.book}
 function campaignRitualDone(){
@@ -411,7 +404,7 @@ function scAltarSlot(i){
      sound(70,.7,'sawtooth');addPunch(.03,.02,0);
      for(const k of [0,2])if(S.altar[k]){S.items.add(S.altar[k]);S.altar[k]=null}
      fx.push({x:0,y:1.4,z:scAltar.z,t:.6,life:.6,r:1.6,color:'ff2040'});
-     tell('Os cálices tremem e caem · não é essa a ordem',2.4);S.stairBudget+=4;S.stairT=.5;campHud();
+     tell('Os cálices tremem e caem',2.4);S.stairBudget+=4;S.stairT=.5;campHud();
    }
  }
 }
@@ -425,7 +418,7 @@ function scBookAimed(){
 }
 function scPullBook(){
  const S=scState();if(S.booksOpen)return;
- const i=scBookAimed();if(i<0){tell('Mira num dos livros vermelhos',1.4);return}
+ const i=scBookAimed();if(i<0)return;
  if(S.pulled.includes(i))return;
  S.pulled.push(i);sfxCampAt('book',cam.x-1,cam.z);
  const word=S.pulled.map(k=>scBookLetters[k]).join('');

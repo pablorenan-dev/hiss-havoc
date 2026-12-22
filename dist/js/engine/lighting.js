@@ -43,7 +43,7 @@ let lightMap=null,fogDensity=0,flashlight=true;
 // Neblina extra por posição no mundo: a partir de extraFogZ (indo pro norte) o que estiver perto do chão some num cinza azulado.
 // A campanha liga isso no prólogo (a placa da vila); null desliga. Vale só pro quadro em que foi ligada.
 let extraFogZ=null;
-function toggleFlashlight(){flashlight=!flashlight;sound(flashlight?1250:900,.04,'square');tell(flashlight?'Lanterna ligada':'Lanterna desligada',.8)}
+function toggleFlashlight(){flashlight=!flashlight;sound(flashlight?1250:900,.04,'square')}
 // Static lights are baked once into a half-metre grid over the ground.
 function bakeLights(){
  const grid=new Float32Array(lightCols*lightRows*3);
@@ -89,8 +89,10 @@ function nightPass(){
  castleLights(active);goreLights(active);
  const xf=extraFogZ;extraFogZ=null; // a campanha liga de novo a cada quadro (dentro do castleLights)
  const roll=Math.cos(cameraRoll),tilt=Math.sin(cameraRoll),inv=1/focal,hw=width*.5,hh=height*.5,dim=castleDim();
- const ambR=(bloodMoon?.50:.30)*dim,ambG=(bloodMoon?.30:.33)*dim,ambB=(bloodMoon?.32:.44)*dim;
- const fogR=bloodMoon?62:27,fogG=bloodMoon?18:31,fogB=bloodMoon?26:49,density=bloodMoon?.034:.04;
+ // A campanha pode trocar o tom do ambiente e da neblina (a masmorra é mais fria e mais escura).
+ const tone=typeof campaignTone==='function'?campaignTone():null;
+ const ambR=tone?tone.amb[0]:(bloodMoon?.50:.30)*dim,ambG=tone?tone.amb[1]:(bloodMoon?.30:.33)*dim,ambB=tone?tone.amb[2]:(bloodMoon?.32:.44)*dim;
+ const fogR=tone?tone.fog[0]:bloodMoon?62:27,fogG=tone?tone.fog[1]:bloodMoon?18:31,fogB=tone?tone.fog[2]:bloodMoon?26:49,density=tone?tone.density:bloodMoon?.034:.04;
  const count=active.length;
  if(fogDensity!==density){fogDensity=density;for(let i=0;i<1024;i++)fogTable[i]=1-Math.exp(-i/6*density)}
  for(let y=0;y<height;y++){

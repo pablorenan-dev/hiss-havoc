@@ -15,15 +15,13 @@ function campStartPathBoss(id,scale){
    const e=campMakeBoss('croc',crocSpot[0],crocSpot[1],Math.round(950*scale));
    Object.assign(e,{cdCharge:3,cdTail:2,cdPuddle:2,dives:0,mouth:0});
    sludge.push({x:crocPool.x,z:crocPool.z,t:.3,life:9999,r:crocPool.r,spin:0,big:true,crocPool:true});
-   campSay('RÁDIO · …um crocodilo. Verde. Brilhando. As costas dele são couraça: atira na boca.',5.5);
-   campSay('Se ele arrancar reto, sai da frente. Se bater na parede, fica tonto.',5.5);
+   campSay('RÁDIO · …um crocodilo. Verde. Brilhando. O couro dele parece pedra.',5.5);
    tell('O POSTO · CROCODILO RADIOATIVO',2.8);
  }else{
-   const e=campMakeBoss('brain',brainSpot[0],brainSpot[1],Math.round(820*scale));
-   Object.assign(e,{cdBolt:2,cdBlink:6,cdPulse:7,blinks:0,clones:false,nextBlink:e.maxHp*.85});
+   const e=campMakeBoss('brain',brainSpot[0],brainSpot[1],Math.round(560*scale)); // (1.27) era 820: bem difícil demais
+   Object.assign(e,{cdBolt:2.5,cdBlink:9,cdPulse:9,blinks:0,clones:false,nextBlink:e.maxHp*.75});
    camp.brainMem={left:1,right:1,still:0,jumps:0,lastSide:0,said:false};
    campSay('RÁDIO · …é pequena. Mas o cérebro dela é maior que a cabeça. E ela está prestando atenção em ti.',5.5);
-   campSay('Ela guarda pra que lado tu foge. Se tu fugir sempre pro mesmo lado, ela acerta.',5.5);
    tell('A ESCOLA · A COBRA-CÉREBRO',2.8);
  }
  sound(70,1,'sawtooth');sound(105,.8,'triangle');
@@ -121,15 +119,16 @@ function campBrainLearn(dt){
  const a=Math.atan2(cam.x-e.x,cam.z-e.z),sideX=Math.cos(a),sideZ=-Math.sin(a),lat=velocityX*sideX+velocityZ*sideZ;
  if(Math.abs(lat)>2){const s=lat>0?1:-1;if(s>0)m.right+=dt;else m.left+=dt;m.lastSide=s}
  if(Math.hypot(velocityX,velocityZ)<1)m.still+=dt;else m.still=Math.max(0,m.still-dt*2);
- if(!m.said&&Math.max(m.left,m.right)>6&&Math.max(m.left,m.right)>Math.min(m.left,m.right)*2.2){m.said=true;campSay('RÁDIO · Ela percebeu: tu sempre foge pro mesmo lado. Muda o jeito de desviar.',4.5)}
+ if(!m.said&&Math.max(m.left,m.right)>6&&Math.max(m.left,m.right)>Math.min(m.left,m.right)*2.2){m.said=true}
 }
 function campBrainBolt(e,fake){
  const m=camp.brainMem||{left:1,right:1,still:0};
  const src=bossParts(e).h,a=Math.atan2(cam.x-e.x,cam.z-e.z),sideX=Math.cos(a),sideZ=-Math.sin(a);
  const bias=(m.right-m.left)/(m.right+m.left+.01),len=Math.hypot(cam.x-src[0],cam.z-src[2]),lead=clamp(len/14,.3,1);
  // Mira onde tu vai estar e puxa pro lado que tu costuma fugir; parado, ela não erra.
- const x=cam.x+velocityX*lead+sideX*bias*1.8,z=cam.z+velocityZ*lead+sideZ*bias*1.8;
- venom.push({src,x,z,t:0,duration:clamp(len/16,.45,1.2),from:e,color:'ff7ae0',ring:'ffb8f0',radius:fake?.9:1.3,size:fake?.8:1.1});
+ // (1.27) Menos certeira (mira menos à frente e puxa menos pro lado) e com dano e área menores que o veneno comum.
+ const x=cam.x+velocityX*lead*.7+sideX*bias*.9,z=cam.z+velocityZ*lead*.7+sideZ*bias*.9;
+ venom.push({src,x,z,t:0,duration:clamp(len/13,.6,1.4),from:e,color:'ff7ae0',ring:'ffb8f0',radius:fake?.8:1.2,size:fake?.8:1.1,dmg:fake?8:16,hitR:fake?1.1:1.5});
  sfxCampAt('psyBolt',e.x,e.z);
 }
 function campBrainThink(e,dt){
@@ -140,8 +139,9 @@ function campBrainThink(e,dt){
    e.actT-=dt;e.sink=Math.min(1,(e.sink||0)+dt*4);
    if(e.actT<=0){
      // Aparece atrás de ti, a uns 9 m, num lugar livre.
-     for(let k=0;k<16;k++){const a=Math.atan2(-Math.sin(cam.yaw),-Math.cos(cam.yaw))+(Math.random()-.5)*1.6,r=8+Math.random()*3,x=cam.x+Math.sin(a)*r,z=cam.z+Math.cos(a)*r;if(!blocked(x,z,.9)){e.x=x;e.z=z;break}}
-     e.sink=0;e.act='move';e.cdBolt=.5;fx.push({x:e.x,y:1,z:e.z,t:.5,life:.5,r:1.6,color:'ff7ae0',ring:true});sound(1200,.15,'sine');sound(400,.2,'triangle');
+     // (1.27) Aparece de lado, onde dá pra ver com o canto do olho (antes era atrás de ti), e espera um pouco antes de atirar.
+     for(let k=0;k<16;k++){const side=Math.random()<.5?-1:1,a=cam.yaw+side*(1+Math.random()*.6),r=8+Math.random()*3,x=cam.x+Math.sin(a)*r,z=cam.z+Math.cos(a)*r;if(!blocked(x,z,.9)){e.x=x;e.z=z;break}}
+     e.sink=0;e.act='move';e.cdBolt=1.4;fx.push({x:e.x,y:1,z:e.z,t:.5,life:.5,r:1.6,color:'ff7ae0',ring:true});sound(1200,.15,'sine');sound(400,.2,'triangle');
    }
    return;
  }
@@ -153,11 +153,11 @@ function campBrainThink(e,dt){
  if(e.act!=='move'){e.actT=(e.actT||0)-dt;if(e.actT<=0)e.act='move';return}
  e.cdBolt-=dt;e.cdBlink-=dt;e.cdPulse-=dt;
  const m=camp.brainMem||{still:0};
- if(frac<.5&&!e.clones){e.clones=true;for(let k=0;k<2;k++){const a=k?1.2:-1.2,x=e.x+Math.sin(a)*3,z=e.z+Math.cos(a)*3;if(!blocked(x,z,.6))mobs.push({x,z,type:0,hp:1,maxHp:1,phase:Math.random()*6,spit:99,spawnAt:clock,brainClone:true,cdBolt:1+k})}tell('ELA FEZ CÓPIAS · SÓ UMA É ELA',2);campSay('RÁDIO · Cópias. As falsas não têm sombra no cérebro: o brilho delas é mais fraco.',4.5)}
+ if(frac<.5&&!e.clones){e.clones=true;for(let k=0;k<2;k++){const a=k?1.2:-1.2,x=e.x+Math.sin(a)*3,z=e.z+Math.cos(a)*3;if(!blocked(x,z,.6))mobs.push({x,z,type:0,hp:1,maxHp:1,phase:Math.random()*6,spit:99,spawnAt:clock,brainClone:true,cdBolt:1+k})}}
  e.losT=rayBlock([e.x,1.4,e.z],[dx/dist,0,dz/dist])<dist-1?(e.losT||0)+dt:0;
- if(e.hp<e.nextBlink||e.cdBlink<=0||e.losT>1.2){e.losT=0;e.nextBlink=Math.min(e.nextBlink,e.hp)-e.maxHp*.15;e.cdBlink=frac<.5?5:7;e.act='brainBlink';e.actT=.35;sound(600,.2,'sine');return}
- if(e.cdPulse<=0&&dist<14){e.act='brainPulse';e.actT=.9;e.cdPulse=frac<.5?6:8;tell('ONDA MENTAL · PULA!',1.2);sound(240,.6,'sine');return}
- if(e.cdBolt<=0){campBrainBolt(e,false);if(frac<.66)setTimeout(()=>{if(mobs.includes(e))campBrainBolt(e,false)},220);e.cdBolt=(m.still>1.2?.9:1.7)*(frac<.33?.75:1)}
+ if(e.hp<e.nextBlink||e.cdBlink<=0||e.losT>2.5){e.losT=0;e.nextBlink=Math.min(e.nextBlink,e.hp)-e.maxHp*.25;e.cdBlink=frac<.5?8:10;e.act='brainBlink';e.actT=.6;sound(600,.2,'sine');sound(900,.3,'sine');return}
+ if(e.cdPulse<=0&&dist<14){e.act='brainPulse';e.actT=1.3;e.cdPulse=frac<.5?9:11;sound(240,.9,'sine');return}
+ if(e.cdBolt<=0){campBrainBolt(e,false);if(frac<.33)setTimeout(()=>{if(mobs.includes(e))campBrainBolt(e,false)},260);e.cdBolt=(m.still>1.6?1.4:2.4)*(frac<.33?.85:1)}
  // Mantém distância (8 a 12 m) andando de lado.
  const want=dist<8?-1:dist>12?1:0,sx=-dz/dist,sz=dx/dist,str=Math.sin(clock*.8+e.phase*.1)>0?1:-1;
  const mvx=(dx/dist*want+sx*str*.7)*3.1*dt,mvz=(dz/dist*want+sz*str*.7)*3.1*dt;
@@ -166,7 +166,7 @@ function campBrainThink(e,dt){
 function campPathBossesUpdate(dt){
  if(camp.brainMem)campBrainLearn(dt);
  // Cópias da cérebro: ficam paradas atirando bolinhas fracas.
- for(const c of mobs)if(c.brainClone){c.cdBolt-=dt;c.heading=Math.atan2(cam.x-c.x,cam.z-c.z);if(c.cdBolt<=0){c.cdBolt=2.4;campBrainBolt(c,true)}}
+ for(const c of mobs)if(c.brainClone){c.cdBolt-=dt;c.heading=Math.atan2(cam.x-c.x,cam.z-c.z);if(c.cdBolt<=0){c.cdBolt=3.4;campBrainBolt(c,true)}}
 }
 // O lodo do Posto: pisar nele queima e deixa lento (usa o mesmo lodo das radioativas).
 function campDrawPathBosses(){}

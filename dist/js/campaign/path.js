@@ -5,7 +5,9 @@
 //  1 · Posto (sudeste): crocodilo radioativo
 //  2 · rua leste: o ninho da Mãe-Saltante e o enxame de filhotes
 //  3 · Escola (sudoeste): a cobra-cérebro
-// Entre um chefe e o próximo lugar: respiro e duas ondas (campaign.js). Os chefes novos ficam em
+// (1.27) O chefe cai e a chave (ou o dente) cai na hora, com tilintar. Ao pegar, a mão aparece segurando a chave,
+// ela vai pro canto da tela (chave 3D girando, campaign/key-hud.js) e o próximo portão já abre. As ondas seguem
+// rodando enquanto tu vai até lá. Os chefes novos ficam em
 // campaign/path-bosses.js e os modelos deles em campaign/boss-models.js.
 
 const campPathSteps=[
@@ -25,10 +27,8 @@ const campPathSteps=[
 const campPathStep=()=>campPathSteps[camp.step]||null;
 function campPathNextPlace(){const s=campPathStep();return s?s.place:'o alçapão'}
 function campPathObjective(){const s=campPathStep();return s?s.seek:'A chave está completa · o alçapão perto da fonte, na praça'}
-function campPathFightHint(){
- if(camp.current==='voz')return 'Acha o rádio que é a cobra (chega perto) e ataca quando ela sair';
- const s=campPathSteps.find(x=>x.id===camp.current);return s?s.fight:'';
-}
+// (1.27) Sem dica de como lutar: o chefe ensina pelo jeito que se mexe, pelo som e pela luz.
+function campPathFightHint(){return ''}
 // Quando as ondas param: o rádio diz pra onde ir e a câmera mostra o lugar.
 function campPathSeek(){
  const s=campPathStep();if(!s)return;
@@ -58,38 +58,65 @@ function campPathInteractables(list){
  const s=campPathStep();
  if(s&&!s.door&&camp.stage==='seek')list.push({x:s.mark[0],z:s.mark[1],r:2.6,name:'Grade do ninho',desc:'A chave abre a grade. Lá dentro, a Mãe-Saltante e os filhotes.',status:'',act:()=>campStartEncounter(s.id)});
 }
-// ---- A chave velha da Naja ----
-function campPathDropKey(){
- const at=camp.najaAt||{x:0,z:-6};
- let x=at.x,z=at.z;if(blocked(x,z,.4)){x=0;z=-6}
- camp.keyDrop={x,z};camp.stage='key';
- campSay('RÁDIO · …uma chave. Ela tinha uma chave presa na coroa. Pega.',4.5);
- tell('A NAJA LARGOU UMA CHAVE',2.6);
+// ---- A chave: cai do chefe na hora, quica no chão e espera tu pegar ----
+function campDropKey(x,z,id){
+ let lx=x,lz=z;
+ for(let r=0;r<6&&blocked(lx,lz,.45);r+=.5)for(let a=0;a<8;a++){const tx=x+Math.sin(a*TAU/8)*r,tz=z+Math.cos(a*TAU/8)*r;if(!blocked(tx,tz,.45)){lx=tx;lz=tz;break}}
+ camp.keyDrop={x:lx,z:lz,fromX:x,fromZ:z,id,at:clock,bounces:0};camp.stage='key';
+ // Tilintar de metal saindo do corpo.
+ sound(2200,.05,'square');sound(1650,.07,'triangle');
  campObjective();
 }
+// Altura e posição da chave caindo (sai do corpo, faz um arco e quica duas vezes).
+function campKeyFall(k){
+ const u=clock-k.at,f=Math.min(1,u/.75),x=mix(k.fromX,k.x,f),z=mix(k.fromZ,k.z,f),g=floorHeight(k.x,k.z);
+ let y;
+ if(u<.75)y=g+2.6*(1-f)+2.2*f*(1-f)*2+.1;
+ else if(u<1.05){const v=(u-.75)/.3;y=g+.1+.45*4*v*(1-v)}
+ else if(u<1.25){const v=(u-1.05)/.2;y=g+.1+.15*4*v*(1-v)}
+ else y=g+.12+(u>1.6?(.06+.06*Math.sin(clock*2.4))*Math.min(1,(u-1.6)/.6):0);
+ return {x,y,z,rest:u>1.25};
+}
 function campPathUpdate(dt){
- if(camp.stage==='key'&&camp.keyDrop&&Math.hypot(cam.x-camp.keyDrop.x,cam.z-camp.keyDrop.z)<1.4){
-   camp.keyDrop=null;camp.key=1;
-   const chapel=doors.find(d=>d.name==='Capela');if(chapel&&chapel.open<1)chapel.opening=true;
-   sound(660,.25,'triangle');sound(990,.35,'triangle');sound(1320,.5,'sine');
-   tell('CHAVE VELHA · a Capela e o Pack-a-Punch abriram',3.4);
-   campSay('A chave abriu o portão da Capela. O Pack-a-Punch e as alas do castelo destravaram.',6);
-   campSay('Ela tem espaço pra mais três dentes. Cada coisa grande desta vila guarda um.',6);
-   camp.stage='respite';camp.respite=campRespite;
-   campHud();campObjective();hud();campPlayKeyChapter();
+ const k=camp.keyDrop;
+ if(camp.stage==='key'&&k){
+   const u=clock-k.at;
+   // Cada quique faz um "tink" diferente.
+   for(const [t,f] of [[.75,1900],[1.05,2300],[1.25,2700]])if(u>=t&&k.bounces<[.75,1.05,1.25].indexOf(t)+1){k.bounces++;sound(f,.05,'square');sound(f*.75,.08,'triangle')}
+   if(u>1&&Math.hypot(cam.x-k.x,cam.z-k.z)<1.7)campPickKey(k);
  }
  campPathBossesUpdate(dt);
 }
+function campPickKey(k){
+ camp.keyDrop=null;
+ camp.grab={at:clock,key:true};camp.keyPulse=clock;
+ sound(660,.25,'triangle');sound(990,.35,'triangle');sound(1320,.5,'sine');
+ hp=maxHP;grenades=Math.min(grenadeLimit(),grenades+1);
+ if(k.id==='naja'){
+   camp.key=1;
+   const chapel=doors.find(d=>d.name==='Capela');if(chapel&&chapel.open<1)chapel.opening=true;
+   tell('CHAVE VELHA',2.4);
+   campSay('A chave abriu o portão da Capela. O Pack-a-Punch e as alas do castelo destravaram.',6);
+   campSay('Ela tem espaço pra mais três dentes. Cada coisa grande desta vila guarda um.',6);
+   camp.stage='seek';campHud();campObjective();hud();
+   // A cena do capítulo vem logo depois da mão guardar a chave; no fim dela, o rádio diz onde ela serve.
+   setTimeout(()=>{if(camp.on&&camp.stage==='seek')campPlayKeyChapter(()=>{if(camp.stage==='seek')campPathSeek()})},900);
+   return;
+ }
+ campPathBossDone(k.id);
+}
 function campPathBossDone(id){
  camp.key=Math.min(4,camp.key+1);camp.step++;
- tell('DENTE NOVO NA CHAVE ('+camp.key+'/4)',3.2);
- sound(660,.25,'triangle');sound(990,.35,'triangle');sound(1320,.5,'sine');
- campHud();
+ tell('DENTE NOVO NA CHAVE',2.4);
+ campHud();hud();
  if(camp.key>=4&&!camp.cryptOpen){
-   camp.cryptOpen=true;
-   campSay('A chave está completa. O alçapão perto da fonte, na praça, tem a mesma fechadura. Lá embaixo as ondas esperam.',6.5);
-   camp.cryptChapterDue=true;
- }else{const s=campPathStep();if(s)campSay('RÁDIO · O dente encaixou. Agora a chave abre '+s.place+'.',5)}
+   camp.cryptOpen=true;camp.stage='survival';
+   campSay('A chave está completa. O alçapão perto da fonte, na praça, tem a mesma fechadura.',6.5);
+   camp.cryptChapterDue=true;campObjective();
+ }else{
+   camp.stage='seek';campObjective();
+   setTimeout(()=>{if(camp.on&&camp.stage==='seek')campPathSeek()},900);
+ }
 }
 // ---- Desenho e luzes ----
 function campDrawKey(x,y,z,spin,col='f2c94c'){
@@ -101,9 +128,10 @@ function campDrawKey(x,y,z,spin,col='f2c94c'){
 }
 function campDrawPath(){
  if(camp.keyDrop){
-   const {x,z}=camp.keyDrop,y=floorHeight(x,z)+.9+Math.sin(clock*2.4)*.12;
-   campDrawKey(x,y,z,clock*1.8);
-   for(let k=0;k<5;k++){const h=1.4+k*1.2;face([[x-.05,h,z],[x+.05,h,z],[x+.05,h+.9,z],[x-.05,h+.9,z]],'ffe08a',.75-k*.12)}
+   const p=campKeyFall(camp.keyDrop);
+   // No chão ela fica deitada e girando devagar; no ar, gira rápido.
+   campDrawKey(p.x,p.y+(p.rest?.08:0),p.z,p.rest?clock*1.2:clock*9);
+   if(p.rest)for(let k=0;k<3;k++){const h=.5+k*.7;face([[p.x-.04,h,p.z],[p.x+.04,h,p.z],[p.x+.04,h+.6,p.z],[p.x-.04,h+.6,p.z]],'ffe08a',.45-k*.12)}
  }
  const s=campPathStep();
  if(s&&camp.stage==='seek'){
@@ -116,7 +144,7 @@ function campDrawPath(){
  campDrawPathBosses();
 }
 function campPathLights(add){
- if(camp.keyDrop)add(camp.keyDrop.x,1.2,camp.keyDrop.z,'ffd27a',4,.8+.2*Math.sin(clock*5));
+ if(camp.keyDrop){const p=campKeyFall(camp.keyDrop);add(p.x,p.y+.6,p.z,'ffd27a',3.6,.7+.2*Math.sin(clock*5))}
  const s=campPathStep();
  if(s&&camp.stage==='seek')add(s.mark[0],3,s.mark[1],'ffd25a',5,.6+.4*Math.sin(clock*6));
  campPathBossLights(add);

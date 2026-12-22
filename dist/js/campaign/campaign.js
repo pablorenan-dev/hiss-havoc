@@ -52,9 +52,13 @@ function campaignHoldsWaves(){
  }
  // Ritmo da história: nas primeiras ondas cabem menos cobras vivas ao mesmo tempo.
  if(camp.stage==='waves'&&round<campNajaRound&&spawnLeft&&mobs.length>=Math.max(6,aliveCap(round)-5))return true;
- return camp.stage==='seek'||camp.stage==='key'||camp.stage==='encounter'||camp.stage==='respite'||camp.stage==='calm';
+ // (1.27) Procurando o próximo lugar as ondas seguem; só param com a chave no chão e na luta com o chefe.
+ return camp.stage==='key'||camp.stage==='encounter'||camp.stage==='respite'||camp.stage==='calm';
 }
 function campaignAimRate(){return campPartOnWeapon()?campStab.aim:1}
+// (1.27) Masmorra: ambiente frio, azulado e escuro, com neblina quase preta (as tochas fazem a luz quente).
+const campCryptTone={amb:[.22,.25,.35],fog:[7,9,16],density:.045};
+function campaignTone(){return camp.on&&camp.inCrypt&&!camp.space&&!camp.tutorial?campCryptTone:null}
 function campaignInCrypt(){return camp.on&&(camp.inCrypt||camp.tutorial||!!camp.space)}
 function campPartOnWeapon(){return camp.on&&camp.partWeapon>=0&&camp.partWeapon===weapon}
 
@@ -161,15 +165,15 @@ function campObjective(){
  if(!camp.on)text='';
  else if(camp.tutorial)text='';
  else if(sc!==null)text=sc;
- else if(camp.inCrypt)text=camp.guardianDone?(camp.partDrop?'Pega a peça que o guardião largou':camp.partOwned&&camp.partWeapon<0?'Bancada: encaixa o estabilizador numa arma':'A passagem secreta atrás da Sala dos Totens sobe pro castelo'):camp.guardianAwake?'Quebra os três totens na faca ('+tutKey('knife')+') · e não corre em linha reta':cryptGate&&cryptGate.open?'A grade subiu · entra na Sala dos Totens':'Acha as duas alavancas ('+(camp.levers?camp.levers.size:0)+'/2) · anda agachado, elas ouvem';
+ else if(camp.inCrypt)text=camp.guardianDone?(camp.partDrop?'Pega a peça que o guardião largou':camp.partOwned&&camp.partWeapon<0?'Bancada: encaixa o estabilizador numa arma':'A passagem secreta atrás da Sala dos Totens sobe pro castelo'):camp.guardianAwake?'O guardião':cryptGate&&cryptGate.open?'A grade subiu · entra na Sala dos Totens':'Acha as duas alavancas ('+(camp.levers?camp.levers.size:0)+'/2)';
  else if(camp.stage==='waves')text=camp.najaDown?'':round<3?'Sobrevive · o rádio na praça está chiando':round<campNajaRound?'Sobrevive · o chão da praça treme cada vez mais':'A Naja Rainha';
- else if(camp.stage==='key')text='Pega a chave que a Naja largou';
+ else if(camp.stage==='key')text='';
  else if(camp.stage==='seek')text=campPathObjective();
  else if(camp.stage==='encounter')text=campPathFightHint();
  else if(camp.stage==='calm')text='Calmaria · a vila ficou quieta ('+Math.ceil(camp.calm)+' s)';
  else if(camp.stage==='respite')text='Respiro · próxima onda em '+Math.ceil(camp.respite)+' s';
  else if(camp.stage==='between')text='Sobrevive '+(camp.betweenLeft>1?'mais '+camp.betweenLeft+' ondas':'a esta onda')+' · depois a chave abre '+campPathNextPlace();
- else if(camp.stage==='survival')text=camp.guardianDone?'Sobrevivência':'A chave está completa · o alçapão perto da fonte, na praça';
+ else if(camp.stage==='survival')text=camp.guardianDone?(camp.sc?.toCastle?'':'Volta pelo alçapão · a passagem atrás da Sala dos Totens sobe pro castelo'):'A chave está completa · o alçapão perto da fonte, na praça';
  if(text!==camp.objective){camp.objective=text;$('campGoal').textContent=text;$('campGoal').hidden=!text}
 }
 function campGiveFragment(id,name){
@@ -188,8 +192,10 @@ function campHud(){
  const el=$('campFrags');
  el.hidden=!camp.on;
  if(!camp.on)return;
- // A chave: um ícone por dente (a chave velha da Naja + um dente por chefe do caminho).
- el.innerHTML='<small>CHAVE</small>'+[0,1,2,3].map(i=>'<i class="'+(camp.key>i?'got':'')+'">'+(camp.key>i?'◆':'◇')+'</i>').join('')+
+ // (1.27) A chave é um modelo 3D girando (campaign/key-hud.js); o resto do painel fica ao lado dela.
+ if(!$('campKey3d'))el.innerHTML='<canvas id="campKey3d" width="44" height="44"></canvas><span id="campFragsTxt"></span>';
+ $('campKey3d').hidden=camp.key<1&&!camp.keyDrop;
+ $('campFragsTxt').innerHTML=
    (camp.partOwned?'<em>'+(camp.partWeapon>=0?'ESTAB. · '+guns[camp.partWeapon].name.toUpperCase():'ESTAB. · NA MOCHILA')+'</em>':'')+
    '<em class="tapes">GRAVAÇÕES '+camp.tapes.size+'/'+campTapes.length+'</em>'+(scItemsText()?'<em class="items">'+scItemsText().toUpperCase()+'</em>':'');
 }
@@ -212,7 +218,7 @@ function campUpdate(dt){
  // Fim da onda 2: a pista chega no respiro, antes de tu gastar os pontos da onda.
  if(round===2&&!spawnLeft&&!mobs.length&&!camp.hinted)campGiveHint();
  // Calmaria depois da Naja: a vila fica quieta um pouco antes dos sinais.
- if(camp.stage==='calm'){camp.calm-=dt;if(camp.calm<campCalmTime-5)campSayOnce('calm','…silêncio. Pela primeira vez em semanas, a vila não faz barulho nenhum.',5);if(camp.calm<=0)campPathDropKey();else if(campQuakeOn()&&Math.random()<dt*4)addPunch(.008,.006,0)}
+ if(camp.stage==='calm'){camp.calm-=dt;if(camp.calm<campCalmTime-5)campSayOnce('calm','…silêncio. Pela primeira vez em semanas, a vila não faz barulho nenhum.',5);if(camp.calm<=0)campDropKey((camp.najaAt||{x:0}).x,(camp.najaAt||{z:-6}).z,'naja');else if(campQuakeOn()&&Math.random()<dt*4)addPunch(.008,.006,0)}
  else if(campQuakeOn()&&Math.random()<dt*4)addPunch(.01,.008,0);
  if(camp.stage==='respite'){
    const before=Math.ceil(camp.respite);

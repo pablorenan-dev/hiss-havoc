@@ -36,7 +36,7 @@ function takeBoxWeapon(){
  boxDraw={phase:'close',t:0,selected,lift:boxDraw.lift};
  if(slot===active){stopReloadSound();weapon=selected;ammo=cap;reserve=startingReserve;packed=false;reloading=reloadTotal=0;weaponSwap={index:slot,elapsed:.14,swapped:true}}
  else {slots[slot]={weapon:selected,ammo:cap,reserve:startingReserve,packed:false};equipSlot(slot)}
- tell(guns[selected].name+' na mão',1.2);sound(660,.08,'triangle');sound(990,.14,'triangle');
+ sound(660,.08,'triangle');sound(990,.14,'triangle');
  hud();
 }
 function boxLift(){

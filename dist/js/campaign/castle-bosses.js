@@ -30,8 +30,7 @@ function campGiveSpecial(kind){
  camp.specials[slot]=kind;
  tell(campSpecialName[kind].toUpperCase()+(dropped?' · tu largou a '+dropped:''),2.6);
  sound(330,.2,'triangle');sound(660,.3,'triangle');sound(990,.4,'sine');
- if(kind==='rpg')campSay('Um foguete por vez, e a recarga é lenta. Mas o estrago é grande, e acerta todo mundo em volta.',5);
- else campSay('Cartuchos de prata. É a única coisa que mata o Conde de verdade.',5);
+ if(kind!=='rpg')campSay('Cartuchos de prata. É a única coisa que mata o Conde de verdade.',5);
  hud();
 }
 function campFireRocket(press){
@@ -103,7 +102,7 @@ function campStartDaughter(){
    {from:campLook(0,1.9,-534,0,1.2,-559.5),to:campLook(0,1.6,-545,0,1.2,-559.5),dur:2.6,line:'A tampa do caixão no fim da galeria cai no chão.',sfx:()=>{sound(80,.8,'sawtooth');sound(160,.3,'square')}},
    {from:campLook(1.8,1.8,-551,0,2,-554),to:campLook(1,1.9,-550.5,0,2.1,-554),dur:2.8,card:chapterCards[7],sfx:()=>{sound(55,2,'triangle');campStatic(.6,.02)}},
    {from:campLook(0,2.2,-542,0,1.8,-554),dur:2.4,line:'"Papai disse que tu ia chegar. Ele disse pra eu brincar contigo primeiro."'}
- ],()=>{campChapter(7);tell('A FILHA DO DRÁCULA',2.4);campSay('Ela joga adagas em leque. Quando ela brilha vermelho, sai da frente: ela arranca reto.',5.5)});
+ ],()=>{campChapter(7);tell('A FILHA DO DRÁCULA',2.4)});
  void S;
 }
 function campDagThink(e,dt){
@@ -172,14 +171,13 @@ function campStartDracula(){
    {from:campLook(0,1.8,-603.4,0,2,-614),to:campLook(0,2.4,-606,0,3,-614),dur:2.6,line:'O vento lá em cima corta. Ele está esperando no meio da torre.',sfx:()=>sound(55,2,'sawtooth')},
    {from:campLook(1.6,2.6,-610.5,0,2.8,-614),to:campLook(1,3,-611.2,0,3.2,-614),dur:3,card:chapterCards[8],sfx:()=>{sound(48,2.4,'triangle');campStatic(.8,.02)}},
    {from:campLook(0,1.4,-607.6,0,1.2,-616.4),to:campLook(0,1.6,-609,0,1.25,-616.4),dur:2.6,line:'No altar atrás dele, uma espingarda velha com cartuchos de prata.'}
- ],()=>{tell('O CONDE',2.4);campChapter(8);campSay('Pega a Boomstick anciã no altar. Só a prata termina com ele.',5);campObjective()});
+ ],()=>{tell('O CONDE',2.4);campChapter(8);campSay('RÁDIO · …a prata. A família dele sempre teve medo da prata.',5);campObjective()});
 }
 function campDracPhaseOf(e){const f=e.hp/e.maxHp;return f>dracPhases[0]?1:f>dracPhases[1]?2:f>dracPhases[2]?3:f>dracPhases[3]?4:5}
 function campDraculaObjective(){
  const e=mobs.find(m=>m.campKind==='dracula');
  if(!e)return camp.sc?.dracDead?'':'O Conde';
- const names={1:'O Conde',2:'O Conde mutou',3:'Ele pula no ar e mergulha · sai do círculo',4:'Voando · fica de olho nas marcas no chão',5:'A forma de dragão · só a prata mata'};
- return names[e.dPhase]+(camp.sc&&!camp.sc.relicTaken?' · pega a Boomstick anciã no altar':'');
+ return 'O Conde';
 }
 function campDracTransition(e,to){
  e.dPhase=to;e.act='roar';e.actT=1.6;e.fly=to===4?4.4:0;e.marks=[];
@@ -234,7 +232,7 @@ function campDracThink(e,dt){
  if(e.cdSpit<=0&&!flying){e.cdSpit=(e.dPhase>=2?2:2.6)/fast;campBloodFan(e,e.dPhase>=2?5:3,'c01030',.9);sound(180,.25,'sawtooth')}
  if(e.cdBite<=0&&dist<3.6&&!flying){e.cdBite=2.2/fast;e.act='dracBite';e.actT=.5;sound(120,.3,'sawtooth')}
  if(e.cdSummon<=0){e.cdSummon=e.dPhase>=4?9:12;scSpawnAround(e.x,e.z,2,[0,3]);sfxCampAt('summon',e.x,e.z)}
- if(e.dPhase>=2&&e.cdWave<=0&&!flying){e.cdWave=6.5/fast;bossWaves.push({x:e.x,z:e.z,t:0,life:1,r:13,hit:false});sound(60,.8,'sawtooth');tell('PULA!',.7)}
+ if(e.dPhase>=2&&e.cdWave<=0&&!flying){e.cdWave=6.5/fast;bossWaves.push({x:e.x,z:e.z,t:0,life:1,r:13,hit:false});sound(60,.8,'sawtooth')}
  if((e.dPhase===3||e.dPhase===5)&&!flying&&e.cdHop<=0){e.cdHop=e.dPhase===5?6:7.5;e.act='dracHop';e.actT=.8;sound(90,.5,'square')}
  if(flying){
    if(e.cdRain<=0){e.cdRain=(e.dPhase===5?3.4:4.2);for(let k=0;k<5;k++){const a=Math.random()*TAU,r=k?1.5+Math.random()*3.5:0,x=cam.x+Math.sin(a)*r,z=cam.z+Math.cos(a)*r;if(!scBlocked(x,z,.3))e.marks.push({x,z,t:1.3+k*.12})}sfxCampAt('rainCall',e.x,e.z)}
@@ -254,7 +252,7 @@ function campDracDamageMul(e){
 function campDracFloor(e){
  if(e.hp>1||campSpecialNow()==='relic')return false;
  e.hp=1;
- if(!e.relicHint||clock-e.relicHint>6){e.relicHint=clock;tell('SÓ A PRATA MATA ELE · usa a Boomstick anciã',2.4);sound(160,.3,'square')}
+ if(!e.relicHint||clock-e.relicHint>6){e.relicHint=clock;sound(160,.3,'square')}
  return true;
 }
 function campDraculaDown(e){
