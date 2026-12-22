@@ -408,6 +408,12 @@ function installCastleBossHooks(wrapG){
    if(e.campKind==='dracula')return campDraculaParts(e);
    return orig.apply(this,arguments);
  });
+ // a barra do chefe mostra as 5 fases do Conde (a conta normal só vai até 3)
+ wrapG('updateBossHud',orig=>function(){
+   orig.apply(this,arguments);
+   const b=mobs.find(m=>m.boss&&m.campKind==='dracula');if(!b||!b.dPhase)return;
+   const t='FASE '+b.dPhase+' DE 5';if($('bossPhase').textContent!==t)$('bossPhase').textContent=t;
+ });
  wrapG('bossThink',orig=>function(e,dt){
    if(e.campKind==='daughter')return campDagThink(e,dt);
    if(e.campKind==='dracula')return campDracThink(e,dt);
