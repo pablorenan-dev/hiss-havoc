@@ -9,6 +9,41 @@ O jogo segue [versionamento semântico](https://semver.org/lang/pt-BR/): `MAIOR.
 
 A versão aparece no menu inicial e fica em `GAME_VERSION`, no `dist/js/core/base.js` (até a 1.9.3 ficava no topo do `dist/game.js`).
 
+## [1.27.0] - 2026-12-22
+
+### Campanha solo: modo história
+- **Ritmo mais calmo:** a Naja Rainha chega na onda 7 (antes na 5). Até lá cabem menos cobras vivas ao mesmo tempo, elas nascem mais espaçadas e o respiro entre as ondas é maior (8 a 12 s).
+- **Caminho com chave, no lugar da escolha entre dois sinais:** a Naja deixa cair uma chave velha que abre a Capela e o Pack-a-Punch. Cada chefe do caminho dá mais um dente pra chave e ela abre o próximo lugar: Posto → rua leste → Escola. Com a chave inteira, o alçapão da praça abre. Entre um chefe e outro tem duas ondas.
+- **Chefes novos do caminho:**
+  - **Crocodilo radioativo** (Posto): couraça nas costas (o tiro só entra na boca, quando ele abre, ou com ele tonto). Arranca em linha reta e fica tonto se bater na parede, varre com a cauda, deixa poças de lodo verde e mergulha no lodo pra sair embaixo de ti.
+  - **Mãe-Saltante com enxame** (rua leste): além dos saltos, chama bandos de filhotes (cobrinhas pequenas e rápidas).
+  - **Cobra-cérebro** (Escola): pequena, com um cérebro enorme. Guarda pra que lado tu foge e mira lá, some e aparece atrás de ti, solta ondas mentais (tem que pular) e cria cópias falsas quando está perdendo.
+- **Masmorra como entrada secreta do castelo:** a escada agora é de ferro, vertical, com as duas luvas subindo degrau por degrau e o som de metal. Quando o guardião cai, a parede atrás dele desliza e outra escada de ferro sobe direto pro adro, na frente do castelo.
+- **Encapuzadas refeitas:** mais duras (o capuz segura o tiro de frente; pelas costas dói mais), duas fazem ronda pelo corredor encostadas cada uma numa parede, e as paradas abrem caminho pra quem passa agachado. Chegar agachado por trás e dar uma facada mata na hora (facada silenciosa).
+- **Ritual:** no adro tem um púlpito com o livro do ritual. Só depois de ler o livro o círculo de sangue aparece (maior, girando, com runas que acendem a cada alma e uma estrela no meio). Quando o círculo fecha, o sangue corre até o portão e ele abre.
+- **Castelo novo, só da campanha** (o castelo do Solo não muda): três lugares separados, desenhados como a masmorra.
+  - **Salão do Conde:** tapete vermelho, mármore, colunas, lustres, velas, vitrais vermelhos, sangue no chão e caixões encostados nas paredes que abrem quando tu passa perto. Uma escadaria de verdade sobe até um patamar, e cobras descem por ela.
+  - **Enigmas no estilo Resident Evil:** o pêndulo do relógio está num caixão da Galeria das Serpentes; com ele no lugar, o relógio tem que marcar a hora do diário da Filha (9:30) pra estante abrir uma sala secreta com o cálice de prata. Na Galeria, quatro irmãs de pedra giram no pedestal: três olham pra mãe no caixão e a que traiu dá as costas pra ela, e aí o caixão abre com o cálice de osso. No altar, os cálices vão na ordem da placa ("o osso onde o sol nasce, a prata onde ele morre"), lida pela rosa dos ventos do chão. Errar a ordem derruba os cálices e chama cobras pela escadaria.
+  - **Andar de cima:** galeria com retratos da família, biblioteca e o quarto da Filha. Na biblioteca, os livros vermelhos têm que ser puxados na ordem da palavra que o diário dela dá (SANGUE); errar faz barulho e chama cobras. A estante abre a escada da torre.
+  - **Torre:** o alto, a céu aberto, com ameias, braseiros e a vila escura lá embaixo.
+- **A Filha do Drácula:** joga adagas de sangue em leque, brilha vermelho e arranca em linha reta, vira névoa e aparece atrás de ti, e chama duas vampiras na metade da vida. Ao cair larga uma **RPG** (pegar troca pela arma da mão, ou ocupa um espaço vazio) e o diário.
+- **RPG:** um foguete por vez, recarga lenta, explosão que acerta todo mundo em volta.
+- **O Conde (Drácula), em cinco fases:** normal (leque de sangue, mordida, chama cobras); mutado e mais forte (onda de sangue pra pular); com asas, em voos curtos e mergulho num círculo marcado; voando o tempo todo em volta da torre (chuva de sangue marcada no chão, rajada de bolas de fogo e rasante); e a forma de **dragão musculoso com veias**, fazendo tudo junto. Cada fase tem uma cena curta.
+- **Boomstick anciã:** fica no altar da torre, com cartuchos de prata. É a única arma que mata o Conde: com qualquer outra ele para com um fio de vida.
+- **Fim:** glory kill com a Boomstick anciã (ele cai de joelhos e tu atira na boca dele), epílogo, tela com as estatísticas da campanha e o convite pra jogar o Solo.
+- **Cutscenes:** cenas novas pra chave, cada chefe, a saída da masmorra, o livro, o ritual, o castelo, a Filha, a torre e as fases do Conde, com câmeras revistas quadro a quadro.
+- **Sons dos chefes novos:** rugido, arrancada e mergulho do crocodilo; zumbido, sumiço e onda mental da cobra-cérebro; adagas, arrancada e névoa da Filha; asas, mergulho, mordida e transformação do Conde; e os sons dos enigmas (relógio, badaladas, pedra girando, caixões, livros, portões), da RPG e do tiro de prata.
+- **Vila evacuada:** tábuas pregadas em algumas janelas, vidros quebrados e mato subindo nas paredes. A viatura largada na rua leste estava dentro de outro carro: agora tem espaço e colisão próprios.
+- Tirado: a escolha entre dois sinais de rádio e a Imitadora como chefe (a voz falsa continua só como história no rádio).
+
+### Vila (todos os modos)
+- **Carros novos:** para-choques, capô e porta-malas, cabine com vidros e colunas, rodas redondas com calota e caixa de roda, faróis, lanternas, grade, placa e retrovisores. A colisão continua a mesma.
+- **Casas:** base de pedra, janelas laterais, beiral com acabamento e calha.
+
+### Revisão do cenário
+- **tools/scene-review.js:** script novo que percorre a vila, o castelo do Solo, a estrada do prólogo, a masmorra e o castelo da campanha, lança raios de onde o jogador consegue ficar e lista buracos (dá pra ver o vazio), chão faltando e lugares onde a câmera entra no desenho, com foto de cada um.
+- Corrigido com ele: frestas em cima das portas do castelo (do Solo e da campanha), uma faixa de 10 cm sem chão atravessando a vila e a soleira do portão do Posto, o acostamento da estrada do prólogo, velas sem colisão no castelo, a câmera entrando na copa das árvores e dos pinheiros.
+
 ## [1.26.0] - 2026-12-21
 
 ### Campanha solo: ajustes depois da primeira zerada
