@@ -1,20 +1,20 @@
 'use strict';
 // Modo história (1.27): os chefes novos do caminho e o enxame de filhotes.
-//  - Crocodilo radioativo (Posto): couraça nas costas, a boca é o ponto fraco. Arranca em linha reta
-//    (se bater na parede fica tonto), varre com a cauda, deixa lodo verde e mergulha no lodo pra sair embaixo de ti.
+//  - Crocodilo radioativo (Posto): couraça nas costas, a boca é o ponto fraco. Arranca em pingue-pongue
+//    (bate na parede, mira e arranca de novo; na última pancada fica tonto), varre com a cauda, deixa lodo
+//    verde e, a cada terço da vida, sobe no mirante e faz chover ácido (abrigo: bombas e toldo da oficina).
 //  - Cobra-cérebro (Escola): pequena e esperta. Guarda pra que lado tu foge e mira lá; some e aparece
 //    atrás de ti, solta ondas mentais (pula!) e cria cópias falsas quando está perdendo.
 //  - Filhotes: cobrinhas pequenas e rápidas que a Mãe-Saltante chama em bando.
 
 const miniId=9; // raça nova (Filhote); entra em breeds no installPathHooks, depois do rules.js
-const crocPool={x:36,z:-12.4,r:3.2};          // poça de lodo do Posto, onde ele mergulha
 const crocSpot=[33,-15.5],brainSpot=[-30,-13]; // (1.27) o crocodilo nascia dentro do carro parado do Posto
 
 function campStartPathBoss(id,scale){
  if(id==='croc'){
    const e=campMakeBoss('croc',crocSpot[0],crocSpot[1],Math.round(950*scale));
-   Object.assign(e,{cdCharge:3,cdTail:2,cdPuddle:2,dives:0,mouth:0});
-   sludge.push({x:crocPool.x,z:crocPool.z,t:.3,life:9999,r:crocPool.r,spin:0,big:true,crocPool:true});
+   Object.assign(e,{cdCharge:3,cdTail:2,cdPuddle:2,dives:0,mouth:0,bounce:0});
+   camp.acid=null;
    campSay('RÁDIO · …um crocodilo. Verde. Brilhando. O couro dele parece pedra.',5.5);
    tell('O POSTO · CROCODILO RADIOATIVO',2.8);
  }else{
@@ -28,7 +28,7 @@ function campStartPathBoss(id,scale){
  campObjective();campPlayEncounterIntro(id);
 }
 function campPathBossCleanup(){
- sludge=sludge.filter(p=>!p.crocPool);
+ camp.acid=null;
  for(const m of [...mobs])if(m.brainClone||m.type===miniId)mobs.splice(mobs.indexOf(m),1);
  camp.brainMem=null;
 }
@@ -36,38 +36,80 @@ function campPathBossCleanup(){
 function campPathDamageMul(e){
  if(e.campKind==='croc'){
    if(e.act==='crocStun')return 1.8;
-   if(e.act==='crocDive'||e.act==='crocUnder')return 0;
+   if(e.act==='crocSpew'||e.act==='crocRear')return .7; // lá em cima, de barriga e boca pro céu
    const a=Math.atan2(cam.x-e.x,cam.z-e.z),front=Math.cos(a-(e.heading??0))>.55;
    if(front&&(e.mouth>.3||e.act==='crocWind'))return 1.5;
-   campArmorHint(e,'A couraça segura · atira na boca quando ele abrir');
+   campArmorHint(e,'');
    return front?.45:.2;
  }
  if(e.campKind==='brain')return e.act==='brainBlink'?0:1;
  return 1;
 }
 const crocFace=(e,x,z,dt,k)=>{e.heading=turnTo(e.heading??0,Math.atan2(x-e.x,z-e.z),dt*k)};
+// (1.27, refeito) Duas coisas grandes:
+//  · Investida em pingue-pongue: ele arranca, bate na parede, mira de novo e arranca outra vez, de três
+//    a cinco vezes seguidas. Só na última pancada ele fica tonto (e aí a couraça abre).
+//  · Chuva ácida: a cada terço da vida ele sobe a rampa do mirante do Posto, se ergue lá em cima e vomita
+//    lodo pro céu. Cai ácido no Posto inteiro e na rua da frente; quem fica no descoberto se queima.
+//    Dá pra se abrigar embaixo da cobertura das bombas ou do toldo da oficina.
+const crocDeck={x:40.5,z:-12.6},crocRamp={x:40.5,z:-27.6};          // alto do mirante (3,2 m) e o pé da rampa
+const crocRain={x0:8.5,x1:46.5,z0:-39.5,z1:2};                     // onde a chuva cai
+const crocShelters=[{x0:14.7,x1:23.3,z0:-16.7,z1:-10.3},{x0:24.2,x1:35.8,z0:-19.2,z1:-16.2}]; // bombas · toldo da oficina
+function crocUnderRoof(x,z){return crocShelters.some(r=>x>r.x0+.15&&x<r.x1-.15&&z>r.z0+.15&&z<r.z1-.15)}
+function crocInRain(x,z){return x>crocRain.x0&&x<crocRain.x1&&z>crocRain.z0&&z<crocRain.z1}
+function crocAim(e,lead){const t=lead?.35:0;return Math.atan2(cam.x+velocityX*t-e.x,cam.z+velocityZ*t-e.z)}
+function crocStartAcid(e){
+ e.act='crocClimb';e.actT=5;e.climb=0;e.bounce=0;e.mouth=0;
+ sound(110,.6,'sawtooth');sfxCampAt('tongueAim',e.x,e.z);
+}
+function campCrocAcidTick(dt){
+ const a=camp.acid;if(!a)return;
+ if(clock>a.until){camp.acid=null;return}
+ a.fade=Math.min(1,(a.fade||0)+dt*1.5);
+ // gotas caindo em volta do jogador (só o desenho) e respingos no chão
+ a.splash=(a.splash||0)-dt;
+ if(a.splash<=0){a.splash=.05;for(let k=0;k<3;k++){const x=cam.x+(Math.random()-.5)*22,z=cam.z+(Math.random()-.5)*22;if(!crocInRain(x,z)||crocUnderRoof(x,z))continue;fx.push({x,y:floorHeight(x,z)+.05,z,t:.25,life:.25,r:.35,color:'8aff4a',ring:true})}}
+ a.hiss=(a.hiss||0)-dt;
+ if(a.hiss<=0){a.hiss=.32;try{if(!muted&&audio&&typeof noiseBurst==='function')noiseBurst(audio.currentTime,.36,'highpass',4200,5600,.05*a.fade,.6,.05)}catch{}}
+ if(Math.random()<dt*2){const x=mix(crocRain.x0+2,crocRain.x1-2,Math.random()),z=mix(crocRain.z0+2,crocRain.z1-2,Math.random());if(!crocUnderRoof(x,z)&&!blocked(x,z,.6))sludge.push({x,z,t:.2,life:6,r:.8,spin:Math.random()*TAU})}
+ // no descoberto, queima
+ const exposed=crocInRain(cam.x,cam.z)&&!crocUnderRoof(cam.x,cam.z)&&!camp.inCrypt&&!camp.space;
+ a.exposed=exposed;
+ if(exposed){a.burnT=(a.burnT||0)-dt;if(a.burnT<=0){a.burnT=.6;wound('',9);damageFlash=Math.max(damageFlash,.25)}}
+}
 function campCrocThink(e,dt){
  e.shove=0;e.hurt=Math.max(0,e.hurt-dt);e.mouth=Math.max(0,e.mouth-dt*1.5);
  const dx=cam.x-e.x,dz=cam.z-e.z,dist=Math.hypot(dx,dz)||.01,frac=e.hp/e.maxHp;
+ const maxBounce=frac<.4?5:frac<.7?4:3;
  switch(e.act){
    case 'crocWind':
-     crocFace(e,cam.x,cam.z,dt,2.2);e.mouth=1;e.phase+=dt*6;e.actT-=dt;
-     if(e.actT<=0){e.act='crocCharge';e.actT=1.1;e.dir=e.heading;sound(90,.6,'sawtooth');sfxCampAt('tongueLash',e.x,e.z)}
+     crocFace(e,cam.x,cam.z,dt,2.6);e.mouth=1;e.phase+=dt*6;e.actT-=dt;
+     if(e.actT<=0){e.act='crocCharge';e.actT=1.9;e.dir=crocAim(e,true);e.heading=e.dir;sound(90,.6,'sawtooth');sfxCampAt('tongueLash',e.x,e.z)}
      return;
    case 'crocCharge':{
      e.actT-=dt;e.phase+=dt*22;
-     const sp=15*dt,nx=e.x+Math.sin(e.dir)*sp,nz=e.z+Math.cos(e.dir)*sp;
-     if(blocked(nx,nz,1.1)){
-       e.act='crocStun';e.actT=2.6;addPunch(.06,.04,.03);sound(60,.7,'sawtooth');
-       fx.push({x:e.x+Math.sin(e.dir)*1.6,y:.8,z:e.z+Math.cos(e.dir)*1.6,t:.5,life:.5,r:1.6,color:'d8d0c0'});
-       tell('ELE BATEU NA PAREDE · ATIRA!',1.4);return;
+     const sp=(15+e.bounce*1.2)*dt,nx=e.x+Math.sin(e.dir)*sp,nz=e.z+Math.cos(e.dir)*sp;
+     const hitWall=blocked(nx,nz,1.1);
+     if(hitWall||e.actT<=0){
+       if(hitWall){addPunch(.05,.035,.025);sound(60,.5,'sawtooth');fx.push({x:e.x+Math.sin(e.dir)*1.6,y:.8,z:e.z+Math.cos(e.dir)*1.6,t:.45,life:.45,r:1.5,color:'d8d0c0'})}
+       if(e.bounce<maxBounce-1){
+         // pingue-pongue: quica, gira pro jogador e arranca de novo
+         e.bounce++;e.act='crocBounce';e.actT=hitWall?.32:.42;e.mouth=1;
+         if(hitWall)e.heading=e.dir+Math.PI;
+       }else if(hitWall){
+         e.act='crocStun';e.actT=2.6;e.bounce=0;sound(50,.8,'sawtooth');addPunch(.07,.05,.03);
+       }else{e.act='move';e.bounce=0;e.cdCharge=frac<.4?2.2:3.2}
+       return;
      }
      e.x=nx;e.z=nz;
      if(Math.random()<dt*8)sludge.push({x:e.x,z:e.z,t:.2,life:5,r:.7,spin:Math.random()*TAU});
-     if(dist<1.9&&jumpHeight<1){wound('Atropelado pelo crocodilo',30);bossKnock={x:Math.sin(e.dir)*1.4,z:Math.cos(e.dir)*1.4,t:.35};e.act='move';e.cdCharge=3;return}
-     if(e.actT<=0){e.act='move';e.cdCharge=frac<.4?2.4:3.6}
+     if(dist<1.9&&jumpHeight<1){wound('',30);bossKnock={x:Math.sin(e.dir)*1.4,z:Math.cos(e.dir)*1.4,t:.35};e.act='move';e.bounce=0;e.cdCharge=3;return}
      return;
    }
+   case 'crocBounce':
+     e.actT-=dt;e.phase+=dt*8;crocFace(e,cam.x,cam.z,dt,9);
+     if(e.actT<=0){e.act='crocCharge';e.actT=1.9;e.dir=crocAim(e,e.bounce%2===0);e.heading=e.dir;sound(95+e.bounce*8,.4,'sawtooth')}
+     return;
    case 'crocStun':
      e.actT-=dt;e.phase+=dt*3;e.mouth=.6;
      if(e.actT<=0){e.act='move';e.cdCharge=2.5}
@@ -80,36 +122,43 @@ function campCrocThink(e,dt){
        sound(70,.5,'sawtooth');addPunch(.04,.03,.02);e.act='move';e.cdTail=3.5;
      }
      return;
-   case 'crocDive':
-     // Vai até a poça e afunda.
-     slither(e,crocPool.x,crocPool.z,4.2,dt);
-     if(Math.hypot(e.x-crocPool.x,e.z-crocPool.z)<1.2){e.sink=Math.min(1,(e.sink||0)+dt*1.5);if(e.sink>=1){e.act='crocUnder';e.actT=3.4;for(let k=0;k<4;k++)campSpawnNear(crocPool.x,crocPool.z,0)}}
-     return;
-   case 'crocUnder':
-     e.actT-=dt;
-     if(e.actT>1.1){e.target={x:cam.x,z:cam.z}}
-     else if(e.target&&!e.marked){e.marked=true;fx.push({x:e.target.x,y:.1,z:e.target.z,t:1.1,life:1.1,r:2.8,color:'7dff2a',ring:true});sound(180,.4,'triangle')}
-     if(e.actT<=0){
-       e.marked=false;e.x=e.target.x;e.z=e.target.z;if(blocked(e.x,e.z,1)){e.x=crocSpot[0];e.z=crocSpot[1]}
-       e.sink=0;e.act='move';e.mouth=1;
-       sludge.push({x:e.x,z:e.z,t:.3,life:6,r:2,spin:0,big:true});
-       sfxCampAt('mineBoom',e.x,e.z);addPunch(.07,.05,.03);
-       if(Math.hypot(cam.x-e.x,cam.z-e.z)<2.6&&jumpHeight<1.2)wound('O crocodilo saiu do chão',34);
+   case 'crocClimb':
+     // Sobe a rampa do mirante correndo.
+     // Primeiro até o pé da rampa (pela grade de navegação); depois rampa acima, em linha reta.
+     e.actT-=dt;e.phase+=dt*10;
+     if(e.climb===0){
+       slither(e,crocRamp.x,crocRamp.z,5.6,dt);
+       if(Math.hypot(e.x-crocRamp.x,e.z-crocRamp.z)<1.4||e.actT<=0)e.climb=1;
+       return;
      }
+     {const tx=e.climb===1?crocRamp.x:crocDeck.x,tz=e.climb===1?crocRamp.z:crocDeck.z,ddx=tx-e.x,ddz=tz-e.z,d=Math.hypot(ddx,ddz)||.01,st=Math.min(d,6*dt);
+      e.x+=ddx/d*st;e.z+=ddz/d*st;e.heading=turnTo(e.heading??0,Math.atan2(ddx,ddz),dt*8);
+      if(d<.3&&e.climb===1)e.climb=2;}
+     if(e.climb===2&&Math.hypot(e.x-crocDeck.x,e.z-crocDeck.z)<.4){e.act='crocRear';e.actT=1.1;sound(70,1.1,'sawtooth');sound(140,.8,'triangle');addPunch(.03,.02,.02)}
+     return;
+   case 'crocRear':
+     e.actT-=dt;e.phase+=dt*4;crocFace(e,cam.x,cam.z,dt,2);e.mouth=1;e.lunge=Math.min(.5,(e.lunge||0)+dt*.6);
+     if(e.actT<=0){e.act='crocSpew';e.actT=8.5;camp.acid={until:clock+9.5,fade:0};sound(60,1.4,'sawtooth');sfxCampAt('mineBoom',e.x,e.z)}
+     return;
+   case 'crocSpew':
+     // Lá em cima, de boca pro céu: o lodo sobe em jato e cai em chuva.
+     e.actT-=dt;e.phase+=dt*3;e.mouth=1;e.lunge=.5;crocFace(e,cam.x,cam.z,dt,1);
+     if(Math.random()<dt*14){const y=floorHeight(e.x,e.z)+2.6+Math.random()*3;fx.push({x:e.x+Math.sin(e.heading)*1.6+(Math.random()-.5)*.6,y,z:e.z+Math.cos(e.heading)*1.6+(Math.random()-.5)*.6,t:.5,life:.5,r:.45,color:'8aff4a',plasma:true})}
+     if(e.actT<=0){e.act='move';e.lunge=0;e.cdCharge=.6}
      return;
    case 'move':break;
    // Qualquer outra pose (rugido da troca de fase, etc.) só espera o tempo dela.
    default:e.actT=(e.actT||0)-dt;e.phase+=dt*4;if(e.actT<=0)e.act='move';return;
  }
  e.cdCharge-=dt;e.cdTail-=dt;e.cdPuddle-=dt;
- // A cada terço da vida ele mergulha na poça e sai embaixo de ti.
- if((e.dives===0&&frac<.66)||(e.dives===1&&frac<.33)){e.dives++;e.act='crocDive';tell('ELE VOLTOU PRO LODO',1.4);return}
+ // A cada terço da vida ele sobe no mirante e faz chover ácido.
+ if(((e.dives===0&&frac<.66)||(e.dives===1&&frac<.33))&&!camp.acid){e.dives++;crocStartAcid(e);return}
  if(e.cdPuddle<=0){e.cdPuddle=2.4;sludge.push({x:e.x,z:e.z,t:.2,life:7,r:1.1,spin:Math.random()*TAU})}
  const side=Math.abs(Math.sin(Math.atan2(dx,dz)-(e.heading??0)))>.6||Math.cos(Math.atan2(dx,dz)-(e.heading??0))<0;
  if(dist<4.2&&e.cdTail<=0&&side){e.act='crocTail';e.actT=.55;sound(200,.3,'triangle');return}
- if(e.cdCharge<=0&&dist>5&&dist<26){e.act='crocWind';e.actT=frac<.4?.6:.85;sound(140,.5,'sawtooth');sfxCampAt('tongueAim',e.x,e.z);return}
+ if(e.cdCharge<=0&&dist>4&&dist<30){e.act='crocWind';e.bounce=0;e.actT=frac<.4?.55:.8;sound(140,.5,'sawtooth');sfxCampAt('tongueAim',e.x,e.z);return}
  if(dist>3)slither(e,cam.x,cam.z,2.3+(1-frac)*1.2,dt);else crocFace(e,cam.x,cam.z,dt,1.5);
- if(dist<2.6&&jumpHeight<1){e.mouth=1;if(!bossKnock)bossKnock={x:dx/dist,z:dz/dist,t:.25};if(dist<2.1)wound('Mordida do crocodilo',22)}
+ if(dist<2.6&&jumpHeight<1){e.mouth=1;if(!bossKnock)bossKnock={x:dx/dist,z:dz/dist,t:.25};if(dist<2.1)wound('',22)}
 }
 // ---- A cobra-cérebro ----
 function campBrainLearn(dt){
@@ -165,14 +214,31 @@ function campBrainThink(e,dt){
 }
 function campPathBossesUpdate(dt){
  if(camp.brainMem)campBrainLearn(dt);
+ campCrocAcidTick(dt);
  // Cópias da cérebro: ficam paradas atirando bolinhas fracas.
  for(const c of mobs)if(c.brainClone){c.cdBolt-=dt;c.heading=Math.atan2(cam.x-c.x,cam.z-c.z);if(c.cdBolt<=0){c.cdBolt=3.4;campBrainBolt(c,true)}}
 }
 // O lodo do Posto: pisar nele queima e deixa lento (usa o mesmo lodo das radioativas).
-function campDrawPathBosses(){}
+function campDrawPathBosses(){
+ if(camp.inCrypt||camp.space||camp.tutorial)return;
+ // Toldo de zinco na frente da oficina do Posto (abrigo da chuva ácida). Fica sempre lá, também fora da luta.
+ const [x0,x1,z0,z1]=[24.2,35.8,-19.2,-16.2],y=3.25;
+ for(let i=0;i<8;i++){const x=mix(x0,x1,(i+.5)/8);box(x,y-(i%2)*.04,(z0+z1)/2,(x1-x0)/8+.02,.06,z1-z0,i%2?'6e7378':'7d8287')}
+ box((x0+x1)/2,y-.1,z1,x1-x0+.1,.12,.12,'4e5257');
+ for(const px of [x0+.25,x1-.25])box(px,0,z1-.12,.12,y,.12,'55595e');
+ // Chuva ácida: riscos verdes caindo em volta do jogador (não debaixo dos abrigos).
+ const a=camp.acid;if(!a)return;
+ const n=Math.round(150*(a.fade||0)*Math.min(1,(a.until-clock)/1.2));
+ for(let k=0;k<n;k++){
+   const h1=Math.sin(k*12.9898)*43758.5453,h2=Math.sin(k*78.233)*12345.678;
+   const rx=(h1-Math.floor(h1))*2-1,rz=(h2-Math.floor(h2))*2-1;
+   const r=k%3?8:3.5,x=cam.x+rx*r,z=cam.z+rz*r;if(!crocInRain(x,z)||crocUnderRoof(x,z))continue;
+   const fall=((clock*1.6+k*.137)%1),top=floorHeight(x,z)+7,yy=top-fall*7;
+   box(x,yy,z,.045,.7,.045,k%3?'7cf03a':'b8ff7a');
+ }
+}
 function campPathBossLights(add){
  const c=mobs.find(m=>m.campKind==='croc');if(c)add(c.x,1,c.z,'7dff2a',4.5,.7);
- if(camp.stage==='encounter'&&camp.current==='croc')add(crocPool.x,.6,crocPool.z,'7dff2a',5,.8);
  const b=mobs.find(m=>m.campKind==='brain');if(b)add(b.x,1.6,b.z,'ff7ae0',4,.6+.3*Math.sin(clock*6));
 }
 // Filhotes da Mãe-Saltante: bando de 4, no máximo 10 vivos.

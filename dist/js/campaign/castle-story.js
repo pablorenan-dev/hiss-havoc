@@ -317,7 +317,7 @@ function scReadBook(){
  campPlay([
    {from:campLook(0,2.1,52.9,0,1.1,54.3),to:campLook(0,1.75,53.4,0,1.05,54.3),dur:3,line:'"Sangue chama sangue. Quem quiser entrar na casa do Conde, que traga as almas pra dentro do círculo."',sfx:()=>sound(160,.5,'triangle')},
    {from:campLook(9,6,50,0,0,59.8),to:campLook(-9,6,50,0,0,59.8),dur:3.4,line:'"Mata dentro do círculo. Cada alma que entra acende uma runa. Quando o círculo fechar, o portão abre."',sfx:()=>{S.ritualAnim=.01;sound(55,1.4,'sawtooth')}},
-   {from:campLook(0,13,48,0,0,59.8),to:campLook(0,12,51,0,0,59.8),dur:2.6,line:'O círculo acendeu no chão.'}
+   {from:campLook(0,13,48,0,0,59.8),to:campLook(0,12,51,0,0,59.8),dur:2.6,line:''}
  ],()=>{S.ritualAnim=Math.max(S.ritualAnim,.01);tell('RITUAL DE SANGUE',2.6);campObjective()});
 }
 function campaignRitualReady(){return !camp.on||!!camp.sc?.book}
@@ -325,8 +325,8 @@ function campaignRitualDone(){
  if(!camp.on)return;
  const S=scState();S.ritualDone=true;S.ritualAnim=Math.max(S.ritualAnim,1);
  campPlay([
-   {from:campLook(10,7,48,0,0,59.8),to:campLook(4,4,52,0,1,62),dur:3,line:'O círculo fecha. O sangue corre pelas runas até o portão.',shake:.02,sfx:()=>sfxCampAt('ritual',0,59.8)},
-   {from:campLook(0,1.8,56,0,3,64.4),to:campLook(0,2.4,60,0,3.4,64.4),dur:2.6,line:'O portão do castelo sobe.'}
+   {from:campLook(10,7,48,0,0,59.8),to:campLook(4,4,52,0,1,62),dur:3,line:'',shake:.02,sfx:()=>sfxCampAt('ritual',0,59.8)},
+   {from:campLook(0,1.8,56,0,3,64.4),to:campLook(0,2.4,60,0,3.4,64.4),dur:2.6,line:''}
  ],()=>campObjective());
 }
 // Portão aberto: entrar leva pro salão (na campanha o castelo do Solo fica fechado).
@@ -371,7 +371,7 @@ function scTurnClock(){
  if(S.clock===570&&!S.clockOpen){
    S.clockOpen=.01;scDoors.bookcase.open=true;scResetNav();
    sfxCampAt('chime',scClock.x,scClock.z);sfxCampAt('gate',-21.75,-454.4);
-   campPlay([{from:campLook(-17,1.8,-446,-21.75,1.6,-454.4),to:campLook(-19,1.7,-450,-21.75,1.4,-456),dur:3,line:'Nove badaladas. A estante do canto range e desliza.',shake:.01}],()=>tell('A sala secreta abriu',2));
+   campPlay([{from:campLook(-17,1.8,-446,-21.75,1.6,-454.4),to:campLook(-19,1.7,-450,-21.75,1.4,-456),dur:3,line:'',shake:.01}],()=>tell('A sala secreta abriu',2));
  }
 }
 function scRotateStatue(i){
@@ -381,7 +381,7 @@ function scRotateStatue(i){
    const a=S.statues[k]*TAU/8;return Math.cos(a-want)>.95});
  if(ok){
    S.statuesOpen=.01;sfxCampAt('stone',scMother.x,scMother.z);sfxCampAt('gate',scMother.x,scMother.z);
-   campPlay([{from:campLook(16,3,-438,scMother.x,.8,scMother.z),to:campLook(18,2.4,-441,scMother.x,.8,scMother.z),dur:2.8,line:'As irmãs no lugar. A tampa do caixão da mãe escorrega pro lado.',shake:.015}],()=>{
+   campPlay([{from:campLook(16,3,-438,scMother.x,.8,scMother.z),to:campLook(18,2.4,-441,scMother.x,.8,scMother.z),dur:2.8,line:'',shake:.015}],()=>{
      scSpawnAround(scMother.x,scMother.z,3,[2,3,0]);tell('Tem algo dentro do caixão',2)});
  }
 }
@@ -397,8 +397,8 @@ function scAltarSlot(i){
    if(ok){
      S.altarOpen=.01;scDoors.blood.open=true;scResetNav();sfxCampAt('gate',0,-471.6);sfxCampAt('ritual',0,scAltar.z);S.stairBudget=Math.max(S.stairBudget,6);S.stairT=1;
      campPlay([
-       {from:campLook(0,2.4,-445,0,1,-450),to:campLook(0,2,-447,0,1.1,-450),dur:2.4,line:'Os três cálices enchem de sangue sozinhos.',sfx:()=>sound(110,1.2,'sawtooth')},
-       {from:campLook(0,3,-458,0,scLanding.h+1.5,-471.6),to:campLook(0,scLanding.h+1,-466,0,scLanding.h+2,-471.6),dur:2.8,line:'O portão de sangue do patamar se abre. E lá de cima, elas descem.',shake:.02,sfx:()=>sound(55,1.6,'sawtooth')}
+       {from:campLook(0,2.4,-445,0,1,-450),to:campLook(0,2,-447,0,1.1,-450),dur:2.4,line:'',sfx:()=>sound(110,1.2,'sawtooth')},
+       {from:campLook(0,3,-458,0,scLanding.h+1.5,-471.6),to:campLook(0,scLanding.h+1,-466,0,scLanding.h+2,-471.6),dur:2.8,line:'',shake:.02,sfx:()=>sound(55,1.6,'sawtooth')}
      ],()=>campObjective());
    }else{
      sound(70,.7,'sawtooth');addPunch(.03,.02,0);
@@ -428,7 +428,7 @@ function scPullBook(){
  }
  if(word===scWord){
    S.booksOpen=.01;scDoors.shelf.open=true;scResetNav();sfxCampAt('gate',-20.75,-556);
-   campPlay([{from:campLook(-16,1.8,-550,-20.75,1.6,-556),to:campLook(-18.5,1.7,-552.5,-20.75,1.4,-558),dur:3,line:'S, A, N, G, U, E. A estante do canto se abre. Atrás dela, uma escada de ferro sobe pra torre.',shake:.01}],()=>campObjective());
+   campPlay([{from:campLook(-16,1.8,-550,-20.75,1.6,-556),to:campLook(-18.5,1.7,-552.5,-20.75,1.4,-558),dur:3,line:'',shake:.01}],()=>campObjective());
  }
 }
 function scSpawnAround(x,z,n,types){

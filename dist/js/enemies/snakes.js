@@ -74,7 +74,6 @@ function enrage(e){
  fx.push({x:e.x,y:floorHeight(e.x,e.z)+.5,z:e.z,t:.45,life:.45,r:1.6,color:'ff6a2a'});
  fx.push({x:e.x,y:floorHeight(e.x,e.z)+.1,z:e.z,t:.5,life:.5,r:2.2,color:'ff8a3a',ring:true});
  sound(120,.55,'sawtooth');sound(240,.3,'square');
- if(Math.hypot(e.x-cam.x,e.z-cam.z)<26)tell('A cobra vermelha entrou em fúria!',1.4);
 }
 function scorch(e,moved){
  e.trail=(e.trail||0)+moved;

@@ -232,7 +232,7 @@ function campUpdate(dt){
  if(camp.partWeapon>=0&&weapon!==camp.partWeapon&&!slots.some((s,i)=>s&&i!==active&&s.weapon===camp.partWeapon)){
    camp.partWeapon=-1;tell('O estabilizador voltou pra mochila · encaixa de novo na bancada da cripta',3);campHud();
  }
- if(camp.cryptChapterDue&&camp.stage!=='encounter'){camp.cryptChapterDue=false;campPlayCryptChapter()}
+ if(camp.cryptChapterDue&&camp.stage!=='encounter'&&!(camp.grab&&camp.grab.key)&&!campCut){camp.cryptChapterDue=false;campPlayCryptChapter()}
  campPathUpdate(dt);
  campEncounterUpdate(dt);
  campCryptUpdate(dt);
@@ -331,6 +331,7 @@ function initCampaign(){
    const o=orig.apply(this,arguments);
    if(camp.on&&site.style==='iron'&&!camp.najaDown&&site.open<1)o.status='Selado até a Naja Rainha cair';
    if(camp.on&&site.fixture==='door')campPathDoorOffer(site,o);
+   if(camp.on&&(site.fixture==='gate'||site.fixture==='trap'||site.fixture==='turret')){const lock=campDistrictLock(site.district);if(lock)o.status=site.fixture==='gate'?lock:'Abra o portão'}
    return o;
  });
  wrapG('applyRecoil',orig=>function(){
@@ -361,7 +362,7 @@ function campDraw(){
  if(camp.inCrypt){campDrawCrypt();return}
  campDrawRockets();
  if(camp.space){scDraw();return}
- scDraw();campDrawDecor();campDrawQuake();
+ scDraw();campDrawDecor();campDrawLocks();campDrawQuake();
  const [rx,rz]=campRadioPos,y=1.32;
  box(rx,y,rz,.7,.38,.32,'4a3b2c');box(rx,y+.06,rz-.17,.5,.22,.02,'2b2620');
  box(rx-.17,y+.14,rz-.18,.14,.14,.02,camp.radioT>0&&Math.sin(clock*30)>0?'ffcf7a':'7a5a32');

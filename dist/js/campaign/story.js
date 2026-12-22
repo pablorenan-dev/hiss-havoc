@@ -103,7 +103,7 @@ function campPlayBossDeath(e){
  const y=floorHeight(e.x,e.z),[cx,cz]=camp.inCrypt?campClearView(e.x,y+2,e.z,8,2.6,Math.atan2(cam.x-e.x,cam.z-e.z)):campViewFromPlayer(e.x,e.z);
  const h=camp.inCrypt?2.6:4.4;
  campPlay([{from:campLook(cx,h,cz,e.x,y+2.2,e.z),to:campLook(mix(cx,e.x,.2),h-.4,mix(cz,e.z,.2),e.x,y+2.4,e.z),dur:bossDeathTime+.7,shake:.03,
-   line:e.campKind==='guardian'?'O guardião racha por dentro.':e.campKind?'Ela incha, fica vermelha e...':'A Rainha incha, fica vermelha e...'}]);
+   line:e.campKind==='guardian'?'':e.campKind?'':''}]);
 }
 // Terra mexendo: montinhos andando em volta de pontos fixos da praça antes da Naja subir.
 const campQuakeSpots=[[-8,-6],[7,-4],[-3,4],[9,8],[-10,10]];
@@ -143,7 +143,7 @@ function campPlayEncounterIntro(id){
  ]);
  else if(id==='croc')campPlay([
    {from:campLook(22,3.2,-9,36,.6,-12.4),to:campLook(25,2.8,-9.4,36,.4,-12.4),dur:2.6,line:'O lodo do tanque vazado. Alguma coisa respira ali dentro.',sfx:()=>sfxCampAt('burrow',36,-12)},
-   {from:campLook(27.6,1.2,-18.6,33,1,-15.5),to:campLook(28.8,1.6,-18,33,1.1,-15.5),dur:2.6,line:'O crocodilo radioativo. A couraça segura tudo. A boca, não.',sfx:bossRoar}
+   {from:campLook(27.6,1.2,-18.6,33,1,-15.5),to:campLook(28.8,1.6,-18,33,1.1,-15.5),dur:2.6,line:'O crocodilo radioativo.',sfx:bossRoar}
  ]);
  else if(id==='cerebro')campPlay([
    {from:campLook(-16,2.4,-10,-30,1.6,-13),to:campLook(-21,2,-11,-30,1.8,-13),dur:2.8,line:'O laboratório da Escola. A voz que imitava a gente saía daqui.'},
@@ -156,7 +156,7 @@ function campPlayEncounterIntro(id){
 // O caminho: quando as ondas param, a câmera mostra o próximo lugar trancado.
 function campPlayPathReveal(s){
  const [x,z]=s.mark,cx=x*.55,cz=z*.55-6;
- campPlay([{from:campLook(cx,5,cz,x,1.6,z),to:campLook(mix(cx,x,.35),3.6,mix(cz,z,.35),x,1.6,z),dur:2.8,line:'A chave serve '+s.at+'.'}]);
+ campPlay([{from:campLook(cx,5,cz,x,1.6,z),to:campLook(mix(cx,x,.35),3.6,mix(cz,z,.35),x,1.6,z),dur:2.8,line:''}]);
 }
 function campPlayCryptChapter(){
  campChapter(4);
@@ -174,8 +174,8 @@ function campPlayDungeonIntro(){
 }
 function campPlayGuardianIntro(e){
  campPlay([
-   {from:campLook(4,2.2,-167,0,1.4,-178),to:campLook(2,3,-169.5,0,2.6,-178),dur:3,line:'A grade desceu atrás de ti. O guardião da cripta acordou.',sfx:()=>{sound(55,1.4,'sawtooth');addPunch(.05,.03,.02)}},
-   {from:campLook(-8,2.2,-170,-9.4,2,-169),to:campLook(8,2.2,-170,9.4,2,-169),dur:3.2,line:'Três totens deixam ele blindado. Quebra na faca e ataca enquanto estão apagados. E cuidado com a língua: ela mira onde tu vai estar.'}
+   {from:campLook(4,2.2,-167,0,1.4,-178),to:campLook(2,3,-169.5,0,2.6,-178),dur:3,line:'',sfx:()=>{sound(55,1.4,'sawtooth');addPunch(.05,.03,.02)}},
+   {from:campLook(-8,2.2,-170,-9.4,2,-169),to:campLook(8,2.2,-170,9.4,2,-169),dur:3.2,line:''}
  ],()=>tell('O GUARDIÃO DA CRIPTA',2));
 }
 function campPlayEpilogue(){

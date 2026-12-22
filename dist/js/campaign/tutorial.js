@@ -286,7 +286,7 @@ function tutTakeGun(){
  const [tx,tz]=tutTrunk;
  campPlay([
    {from:campLook(tx-1.4,1.8,tz-2.6,tx,.9,tz+.3),to:campLook(tx-.8,1.6,tz-1.9,tx,.9,tz+.3),dur:2.6,line:'No porta-malas: uma pistola e dois pentes. Ainda tem o cheiro de quem saiu correndo.',sfx:()=>sound(140,.25,'triangle')},
-   {from:campLook(tx-.5,1.3,tz-1.6,tx,.95,tz+.2),to:campLook(tx-.4,1.2,tz-1.3,tx,1.05,tz+.1),dur:1.6,line:'Agora dá pra se defender.',sfx:()=>{sound(520,.06,'square');sound(260,.1,'triangle')}}
+   {from:campLook(tx-.5,1.3,tz-1.6,tx,.95,tz+.2),to:campLook(tx-.4,1.2,tz-1.3,tx,1.05,tz+.1),dur:1.6,line:'',sfx:()=>{sound(520,.06,'square');sound(260,.1,'triangle')}}
  ],()=>{
    t.armed=true;
    slots[active]={weapon:0,ammo:12,reserve:36,packed:false};({weapon,ammo,reserve}=slots[active]);packed=false;

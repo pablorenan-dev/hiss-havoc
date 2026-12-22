@@ -593,7 +593,7 @@ function inject(){
  $('perkIntro').innerHTML='<canvas class="pi-canvas"></canvas>';
  const go=$('go');
  go.insertAdjacentHTML('afterend','<button id="storyBtn" type="button">História</button><button id="settingsBtn" type="button">Configurações</button>');
- $('demo').insertAdjacentHTML('afterend','<button id="quitBtn" type="button">Sair pro menu</button><p id="menuBest"></p>');
+ ($('skipRound')||$('demo')).insertAdjacentHTML('afterend','<button id="quitBtn" type="button">Sair pro menu</button><p id="menuBest"></p>');
  arena.insertAdjacentHTML('beforeend',
  '<div id="menuCaption" aria-hidden="true"><small>SOBREVOANDO</small><b></b></div>'+
  '<div id="fpsMeter" hidden></div>'+
@@ -611,7 +611,7 @@ function updateMenuButtons(){
  const best=store.get('hissBest',null);
  $('menuBest').textContent=best&&best.games?'★ RECORDE: ONDA '+best.round+' · '+nf(best.kills)+' ABATES':'';
  if(mode==='intro')$('go').textContent='▶ JOGAR';
- $('storyBtn').hidden=mode!=='intro';$('quitBtn').hidden=mode!=='paused';
+ $('storyBtn').hidden=mode!=='intro';$('quitBtn').hidden=mode!=='paused';$('skipRound').hidden=!(mode==='paused'&&demoMode);
 }
 function goPressed(){
  if(mode==='intro'){

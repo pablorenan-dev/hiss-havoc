@@ -522,7 +522,7 @@ function campGuardianDown(e){
  setTimeout(()=>{if(!camp.on)return;sound(55,1.8,'sawtooth');sound(80,1.2,'square');campNoise(1.8,.07,0,260,.7);addPunch(.08,.06,.04);
    for(let k=0;k<10;k++)fx.push({x:cryptPlugAt[0]+Math.sin(k)*1.2,y:.4+k*.25,z:cryptPlugAt[1]+Math.cos(k*1.7)*.8,t:.7,life:.7,r:1.4,color:'8a8478'})},900);
  campPlay([
-   {from:campLook(5.8,2.1,-171.8,cryptPlugAt[0],1.4,cryptPlugAt[1]),to:campLook(6.4,1.9,-175.6,cryptPlugAt[0],1.5,cryptPlugAt[1]),dur:3.2,line:'A parede atrás dele cede. Atrás, um túnel de rocha mais velho que a masmorra.',shake:.03},
+   {from:campLook(5.8,2.1,-171.8,cryptPlugAt[0],1.4,cryptPlugAt[1]),to:campLook(6.4,1.9,-175.6,cryptPlugAt[0],1.5,cryptPlugAt[1]),dur:3.2,line:'',shake:.03},
    {from:campLook(7.1,1.7,-181.8,10.4,1.5,-184.6),to:campLook(9.6,1.6,-183.9,14.6,1.5,-185.8),dur:2.6,line:'O ar que vem de lá tem cheiro de vela e de sangue.'}
  ]);
  camp.partDrop={x:clamp(e.x,-10,10),z:clamp(e.z,-184,-167)};

@@ -29,7 +29,8 @@ function spawn(){
    mobs.push({x,z,type:kind,hp:health,maxHp:health,elite,
      phase:Math.random()*6,spit:1.5+Math.random(),spawnAt:clock});
    if(elite)tell('Uma Condessa saiu do caixão…',2);
-   if(type===redId)sound(150,.4,'sawtooth');
+   // Na onda vermelha toda cobra é vermelha: o zumbido de cada uma nascendo virava um bipe sem fim.
+   if(type===redId&&!redWave)sound(150,.4,'sawtooth');
    return true;
  }
  return false;

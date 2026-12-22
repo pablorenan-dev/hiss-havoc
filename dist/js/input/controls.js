@@ -27,6 +27,7 @@ function handleDevKey(event){
      tell('Modo dev ativado · F3 pontos · F4 onda do chefe',3);
    }
  }
+ if(demoMode&&mode==='live'&&event.code==='F2'){event.preventDefault();if(!event.repeat)skipRound();return true}
  if(!(devEnabled||demoMode)||mode!=='live'||event.code!=='F3'&&event.code!=='F4')return false;
  event.preventDefault();
  if(event.code==='F4'){
@@ -44,7 +45,18 @@ window.onkeydown=e=>{if(handleDevKey(e))return;if(!e.repeat){if(e.code==='KeyP'|
 canvas.oncontextmenu=e=>e.preventDefault();$('menu').onclick=pause;$('instructions').onclick=()=>$('guide').click();$('slot0').onclick=()=>equipSlot(0);$('slot1').onclick=()=>equipSlot(1);$('slot2').onclick=()=>equipSlot(2);$('go').onclick=start;$('pause').onclick=pause;$('use').onclick=buy;$('guide').onclick=()=>{if(mode==='live')setMode('paused');$('help').hidden=false};$('close').onclick=()=>$('help').hidden=true;$('sound').onclick=()=>{muted=!muted;$('sound').textContent=muted?'♩':'♪';$('sound').setAttribute('aria-pressed',String(muted));if(muted)stopReloadSound();else sound(640,.12)};$('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{tell('Tela cheia indisponível')}};
 $('blood-effect').onclick=toggleBlood;updateBloodSetting();
 function setDemo(on){demoMode=on;try{localStorage.setItem('hissDemo',on?'on':'off')}catch{}$('demo').setAttribute('aria-pressed',String(on));$('demo-state').textContent=on?'Ligado':'Desligado';document.body.classList.toggle('demo',on);if(on){hp=maxHP;if(mode!=='intro')points=Math.max(points,DEMO_CASH)}else if(points>=DEMO_CASH)points=500;updateLifeHud();$('score').textContent=on?'∞':points.toLocaleString('pt-BR')}
-$('demo').onclick=()=>{setDemo(!demoMode);sound(demoMode?640:320,.1)};setDemo(demoMode);
+$('demo').onclick=()=>{setDemo(!demoMode);sound(demoMode?640:320,.1);if(typeof updateMenuButtons==='function')updateMenuButtons()};setDemo(demoMode);
+function setRevive(on){infiniteRevive=on;try{localStorage.setItem('hissRevive',on?'on':'off')}catch{}$('revive').setAttribute('aria-pressed',String(on));$('revive-state').textContent=on?'Ligado':'Desligado'}
+$('revive').onclick=()=>{setRevive(!infiniteRevive);sound(infiniteRevive?640:320,.1)};setRevive(infiniteRevive);
+// Pular onda (só no modo demo): some com as cobras comuns e começa a próxima onda. Com chefe vivo, só limpa as comuns.
+function skipRound(){
+ if(!demoMode||mode==='intro'||mode==='over')return;
+ for(const e of [...mobs])if(!e.boss)mobs.splice(mobs.indexOf(e),1);
+ venom=[];bossWaves=[];spawnLeft=0;
+ if(mobs.some(e=>e.boss)||bossPending){tell('Cobras comuns fora · o chefe fica',1.4);return}
+ interlude=0;round++;beginRound();sound(660,.08,'square');
+}
+$('skipRound').onclick=()=>{skipRound();if(mode==='paused')pause()};
 let stickId=null;function joystick(e){let r=$('stick').getBoundingClientRect();stick.x=clamp((e.clientX-r.left-r.width/2)/(r.width*.4),-1,1);stick.z=clamp(-(e.clientY-r.top-r.height/2)/(r.height*.4),-1,1);moveKnob()}
 function moveKnob(){const k=$('stick').firstElementChild;if(k)k.style.transform=`translate(calc(-50% + ${stick.x*32}px),calc(-50% + ${-stick.z*32}px))`}
 $('stick').onpointerdown=e=>{stickId=e.pointerId;e.target.setPointerCapture(e.pointerId);joystick(e)};$('stick').onpointermove=e=>{if(stickId===e.pointerId)joystick(e)};$('stick').onlostpointercapture=()=>{stickId=null;stick={x:0,z:0};moveKnob()};

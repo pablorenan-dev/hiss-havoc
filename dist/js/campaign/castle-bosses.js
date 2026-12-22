@@ -99,7 +99,7 @@ function campStartDaughter(){
  const e=campMakeBoss('daughter',dagSpot[0],dagSpot[1],Math.round(1150*(1+Math.max(0,round-14)*.04)));
  Object.assign(e,{castle:true,cdDagger:2.4,cdDash:6,cdMist:10,adds:false,mistAt:[.7,.4]});
  campPlay([
-   {from:campLook(0,1.9,-534,0,1.2,-559.5),to:campLook(0,1.6,-545,0,1.2,-559.5),dur:2.6,line:'A tampa do caixão no fim da galeria cai no chão.',sfx:()=>{sound(80,.8,'sawtooth');sound(160,.3,'square')}},
+   {from:campLook(0,1.9,-534,0,1.2,-559.5),to:campLook(0,1.6,-545,0,1.2,-559.5),dur:2.6,line:'',sfx:()=>{sound(80,.8,'sawtooth');sound(160,.3,'square')}},
    {from:campLook(1.8,1.8,-551,0,2,-554),to:campLook(1,1.9,-550.5,0,2.1,-554),dur:2.8,card:chapterCards[7],sfx:()=>{sound(55,2,'triangle');campStatic(.6,.02)}},
    {from:campLook(0,2.2,-542,0,1.8,-554),dur:2.4,line:'"Papai disse que tu ia chegar. Ele disse pra eu brincar contigo primeiro."'}
  ],()=>{campChapter(7);tell('A FILHA DO DRÁCULA',2.4)});
@@ -265,7 +265,7 @@ function campDraculaDown(e){
  const fx0=e.x,fz0=e.z,a=e.heading;
  const near=(d,y)=>[fx0+Math.sin(a)*d,y,fz0+Math.cos(a)*d];
  campPlay([
-   {from:campLook(...near(9,2.4),fx0,2,fz0),to:campLook(...near(6,1.6),fx0,2.2,fz0),dur:2.4,line:'O dragão desaba de joelhos no meio da torre.',shake:.03,sfx:()=>{sound(40,2,'sawtooth');addPunch(.05,.03,0)}},
+   {from:campLook(...near(9,2.4),fx0,2,fz0),to:campLook(...near(6,1.6),fx0,2.2,fz0),dur:2.4,line:'',shake:.03,sfx:()=>{sound(40,2,'sawtooth');addPunch(.05,.03,0)}},
    {from:[...near(4,2.6),a+Math.PI,-.15],to:[...near(2.2,2.8),a+Math.PI,-.05],dur:1.8,glory:true,sfx:()=>{camp.gloryEnd.at=clock;sound(330,.2,'square')}},
    {from:[...near(2.2,2.8),a+Math.PI,-.05],to:[...near(1.9,2.85),a+Math.PI,.02],dur:1.2,glory:true,shake:.05,sfx:()=>{camp.gloryEnd.shot=clock;sfxCampAt('silverShot',cam.x,cam.z);campDracExplode(e)}},
    {from:campLook(0,10,-596,0,0,-612),to:campLook(0,14,-592,0,4,-612),dur:3.6,line:'A prata acerta. O Conde vira cinza e o vento leva o resto pra longe da Vila Víbora.',sfx:()=>sound(523,1.4,'sine')},

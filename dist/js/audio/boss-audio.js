@@ -103,8 +103,10 @@ function sfxBossAct(e,act){
    case 'crocCharge':sfxRumble(out,t,1.1,.3);for(let k=0;k<7;k++)thump(t+k*.15,90,60,.1,.22,'sine',out);break;
    case 'crocStun':sfxBoom(out,t,.6,.7);sfxDizzy(out,t+.3,.3);break;
    case 'crocTail':sfxWhoosh(out,t,.45,.4,150,1400);sfxSnap(out,t+.3,.4);break;
-   case 'crocDive':sfxGurgle(out,t,8,.4);noiseBurst(t,1,'lowpass',700,200,.2,1,.2,out);break;
-   case 'crocUnder':sfxRumble(out,t,1.6,.22);break;
+   case 'crocBounce':sfxBoom(out,t,.35,.4);sfxGrowl(out,t+.05,.3,base*1.2,.14,14);break;
+   case 'crocClimb':for(let k=0;k<10;k++)thump(t+k*.2,80,55,.12,.2,'sine',out);sfxGrowl(out,t,1.4,base,.12,8);break;
+   case 'crocRear':sfxGrowl(out,t,1.1,base*.9,.3,7);sfxRumble(out,t,1,.2);break;
+   case 'crocSpew':sfxGurgle(out,t,14,.42);noiseBurst(t,2.4,'bandpass',600,2200,.22,1,.2,out);break;
    case 'brainBlink':thump(t,1800,300,.25,.22,'sine',out);thump(t+.05,2400,600,.2,.14,'triangle',out);noiseBurst(t,.3,'highpass',4000,7000,.12,.5,.05,out);break;
    case 'brainPulse':for(let k=0;k<3;k++)thump(t+k*.12,220-k*40,90,.5,.18,'sine',out);sfxScreech(out,t+.1,.6,.06);break;
    case 'dagWind':sfxHiss(out,t,len,.16);thump(t,1200,1800,len,.1,'triangle',out);break;

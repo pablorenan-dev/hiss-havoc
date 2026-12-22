@@ -100,10 +100,18 @@ function campPickKey(k){
    campSay('Ela tem espaço pra mais três dentes. Cada coisa grande desta vila guarda um.',6);
    camp.stage='seek';campHud();campObjective();hud();
    // A cena do capítulo vem logo depois da mão guardar a chave; no fim dela, o rádio diz onde ela serve.
-   setTimeout(()=>{if(camp.on&&camp.stage==='seek')campPlayKeyChapter(()=>{if(camp.stage==='seek')campPathSeek()})},900);
+   campAfterGrab(()=>{if(camp.on&&camp.stage==='seek')campPlayKeyChapter(()=>{if(camp.stage==='seek')campPathSeek()})});
    return;
  }
  campPathBossDone(k.id);
+}
+// Espera a mão terminar de pegar e girar a chave (e mais um respiro) antes de qualquer cena:
+// assim a animação aparece inteira e a câmera só sai depois.
+function campAfterGrab(fn){
+ const t0=clock;
+ const tick=()=>{if(!camp.on)return;if(camp.grab&&camp.grab.key&&clock-t0<4){setTimeout(tick,80);return}
+   const end=clock+.45;const wait=()=>{if(!camp.on)return;if(clock<end){setTimeout(wait,60);return}fn()};wait()};
+ setTimeout(tick,80);
 }
 function campPathBossDone(id){
  camp.key=Math.min(4,camp.key+1);camp.step++;
@@ -115,7 +123,7 @@ function campPathBossDone(id){
    camp.cryptChapterDue=true;campObjective();
  }else{
    camp.stage='seek';campObjective();
-   setTimeout(()=>{if(camp.on&&camp.stage==='seek')campPathSeek()},900);
+   campAfterGrab(()=>{if(camp.on&&camp.stage==='seek')campPathSeek()});
  }
 }
 // ---- Desenho e luzes ----
@@ -148,4 +156,51 @@ function campPathLights(add){
  const s=campPathStep();
  if(s&&camp.stage==='seek')add(s.mark[0],3,s.mark[1],'ffd25a',5,.6+.4*Math.sin(clock*6));
  campPathBossLights(add);
+}
+
+// ---- Portões trancados (1.27) ----
+// Na história, o Posto e a Escola só se alcançam pelos portões deles: a Oficina (sudeste ↔ norte) fica
+// trancada até o crocodilo cair, e a Subestação (sudoeste ↔ norte) até a cobra-cérebro cair. O Beco segue
+// fechado. Assim não dá pra contornar o portão trancado comprando outro setor.
+function campDistrictLock(district){
+ if(!camp.on||camp.tutorial||!district||district.open>=1||district.opening)return '';
+ const need=district.name==='Oficina'?'croc':district.name==='Subestação'?'cerebro':null;
+ if(need&&!camp.done.has(need))return 'Trancado com corrente';
+ return '';
+}
+// O que está trancado agora, pra desenhar corrente e cadeado: portões da vila e acessos dos setores.
+function campLockedSites(){
+ const out=[];
+ if(!camp.on||camp.tutorial||camp.inCrypt||camp.space)return out;
+ for(const d of doors){
+   if(d.style||d.open>=1||d.opening)continue;
+   const locked=d.name==='Beco'||d.name==='Posto'||d.name==='Escola'||(d.name==='Capela'&&camp.key<1);
+   if(locked)out.push({x:d.x,z:d.z,along:d.w>d.d,len:Math.max(d.w,d.d),h:3});
+ }
+ for(const ds of districts)if(campDistrictLock(ds))for(const g of ds.gates)out.push({x:g.x,z:g.z,along:true,len:g.halfGate*2,h:2.65});
+ return out;
+}
+// Duas correntes em X de um lado ao outro do portão, do lado de quem olha, e um cadeado grande no meio.
+function campDrawLocks(){
+ for(const s of campLockedSites()){
+   const dx=cam.x-s.x,dz=cam.z-s.z;if(dx*dx+dz*dz>30*30)continue;
+   const side=Math.sign(s.along?dz:dx)||1,off=.2*side;
+   const P=(u,y)=>s.along?[s.x+u,y,s.z+off]:[s.x+off,y,s.z+u];
+   const half=s.len*.46,y0=.45,y1=s.h-.5;
+   for(const dir of [-1,1]){
+     const n=Math.max(8,Math.round(Math.hypot(half*2,y1-y0)/.19));
+     for(let i=0;i<=n;i++){
+       const t=i/n,u=(-half+t*half*2)*dir,sag=Math.sin(t*Math.PI)*.16,y=y0+(y1-y0)*t-sag;
+       const [x,yy,z]=P(u,y),odd=i%2;
+       // elos alternados: um deitado, outro em pé, pra ler como corrente
+       box(x,yy-.045,z,s.along?(odd?.13:.05):(odd?.05:.04),.09,s.along?(odd?.04:.05):(odd?.05:.13),odd?'5e5a54':'77736b');
+     }
+   }
+   const [cx,cy,cz]=P(0,1.28);
+   box(cx,cy-.17,cz,s.along?.3:.14,.32,s.along?.14:.3,'8a6a34');           // corpo do cadeado
+   box(cx,cy-.17,cz+(s.along?side*.075:0),s.along?.24:.02,.26,s.along?.02:.24,'6e5228');
+   for(const k of [-1,1]){const [ax,,az]=P(k*.09,0);box(ax,cy+.13,az,.04,.17,.04,'9a9a9e')} // haste
+   const [tx,,tz]=P(0,0);box(tx,cy+.28,tz,s.along?.22:.04,.04,s.along?.04:.22,'9a9a9e');
+   const [kx,,kz]=P(0,0);box(kx+(s.along?0:side*.08),cy-.12,kz+(s.along?side*.08:0),.05,.08,.05,'1a1410');     // fechadura
+ }
 }

@@ -6,6 +6,8 @@ let mobs=[],bombs=[],fx=[];function sound(f,d,w='sine'){if(muted)return;try{audi
 function tell(s,t=1.6){$('notice').textContent=s;announcement=t}
 // Modo demo: vida infinita e todo acerto mata (inclusive chefe e vampiras). Fica salvo no navegador.
 const DEMO_CASH=999999;let demoMode=false;try{demoMode=localStorage.getItem('hissDemo')==='on'}catch{}
+// Revive infinito (opção do menu, ao lado do modo demo): a vida acaba e tu levanta na hora.
+let infiniteRevive=false;try{infiniteRevive=localStorage.getItem('hissRevive')==='on'}catch{}
 function updateLifeHud(){
  const shown=Math.ceil(hp);
  $('lifeFill').style.width=(hp/maxHP*100)+'%';
