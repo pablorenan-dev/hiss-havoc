@@ -8,7 +8,7 @@
 
 const miniId=9; // raça nova (Filhote); entra em breeds no installPathHooks, depois do rules.js
 const crocPool={x:36,z:-12.4,r:3.2};          // poça de lodo do Posto, onde ele mergulha
-const crocSpot=[30,-14],brainSpot=[-30,-13];
+const crocSpot=[33,-15.5],brainSpot=[-30,-13]; // (1.27) o crocodilo nascia dentro do carro parado do Posto
 
 function campStartPathBoss(id,scale){
  if(id==='croc'){

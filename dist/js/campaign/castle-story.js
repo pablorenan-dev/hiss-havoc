@@ -324,7 +324,7 @@ function scReadBook(){
  campPlay([
    {from:campLook(0,2.1,52.9,0,1.1,54.3),to:campLook(0,1.75,53.4,0,1.05,54.3),dur:3,line:'"Sangue chama sangue. Quem quiser entrar na casa do Conde, que traga as almas pra dentro do círculo."',sfx:()=>sound(160,.5,'triangle')},
    {from:campLook(9,6,50,0,0,59.8),to:campLook(-9,6,50,0,0,59.8),dur:3.4,line:'"Mata dentro do círculo. Cada alma que entra acende uma runa. Quando o círculo fechar, o portão abre."',sfx:()=>{S.ritualAnim=.01;sound(55,1.4,'sawtooth')}},
-   {from:campLook(0,2.4,56,0,4,64.4),dur:2.2,line:'O círculo acendeu no chão.'}
+   {from:campLook(0,13,48,0,0,59.8),to:campLook(0,12,51,0,0,59.8),dur:2.6,line:'O círculo acendeu no chão.'}
  ],()=>{S.ritualAnim=Math.max(S.ritualAnim,.01);tell('RITUAL DE SANGUE · mata dentro do círculo',2.6);campObjective()});
 }
 function campaignRitualReady(){return !camp.on||!!camp.sc?.book}
@@ -354,7 +354,7 @@ function scGoUpstairs(){
  const S=scState();if(camp.stairs)return;
  camp.stairs=true;
  campPlay([
-   {from:campLook(0,scLanding.h+1.8,-469.6,0,scLanding.h+2,-474),to:campLook(0,scLanding.h+1.8,-471.2,0,scLanding.h+2.2,-476),dur:1.2,sfx:()=>{sound(80,.8,'sawtooth');campFootsteps(3,.3)}},
+   {from:campLook(0,2.6,-459,0,scLanding.h+2,-472),to:campLook(0,scLanding.h+1.9,-468.6,0,scLanding.h+2.2,-472),dur:1.8,line:'O portão de sangue aberto. Lá em cima, alguém cantarola.',sfx:()=>{sfxCampAt('gate',0,-471.6);campFootsteps(5,.3)}},
    {from:campLook(0,2,-521,0,1.6,-540),to:campLook(0,1.8,-523,0,1.4,-556),dur:2.2,sfx:()=>scGo('upper',true)}
  ],()=>{camp.stairs=false;if(camp.space!=='upper')scGo('upper',true);S.stage='upper';if(!S.dagDone&&!S.dagStarted){S.dagStarted=true;campStartDaughter()}campObjective()});
 }

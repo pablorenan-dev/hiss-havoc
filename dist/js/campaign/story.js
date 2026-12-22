@@ -133,8 +133,8 @@ function campPlayKeyChapter(){
  campChapter(3);
  campPlay([
    {from:campLook(0,12,-30,0,2,0),to:campLook(0,10,-22,0,2,0),dur:3.4,card:chapterCards[3],sfx:()=>campStatic(2.4,.05)},
-   {from:campLook(8,3.4,-20,12.3,1.6,-16.5),to:campLook(10,2.6,-19,12.3,1.6,-16.5),dur:2.8,line:'Posto, rua leste, Escola. Cada lugar trancado guarda um dente da chave.'},
-   {from:campLook(-8,3.4,-20,-12.3,1.6,-16.5),to:campLook(-10,2.6,-19,-12.3,1.6,-16.5),dur:2.6,line:'E com a chave inteira, o alçapão da praça abre.'}
+   {from:campLook(0,9,-6,0,1,-17),to:campLook(0,7.5,-9,0,1,-17),dur:3,line:'Posto, rua leste, Escola. Cada lugar trancado guarda um dente da chave.'},
+   {from:campLook(-2.6,2.4,-10.8,campHatch[0],0,campHatch[1]),to:campLook(-3.6,1.8,-11.6,campHatch[0],0,campHatch[1]),dur:2.6,line:'E com a chave inteira, o alçapão da praça abre.'}
  ]);
 }
 function campPlayEncounterIntro(id){
@@ -142,8 +142,8 @@ function campPlayEncounterIntro(id){
    {from:campLook(-17.6,3,-6,-18,1.3,8),to:campLook(-17.4,2.4,-2,-18,1.3,10),dur:3,line:'Cinco rádios na rua. A mesma voz em todos. Um deles chega atrasado.'}
  ]);
  else if(id==='croc')campPlay([
-   {from:campLook(16,2.2,-10.5,36,.6,-12.4),to:campLook(20,2.6,-9.6,36,.4,-12.4),dur:2.6,line:'O lodo do tanque vazado. Alguma coisa respira ali dentro.',sfx:()=>sfxCampAt('burrow',36,-12)},
-   {from:campLook(24,1.2,-10,30,.8,-14),to:campLook(25.5,1.6,-11,30,.9,-14),dur:2.6,line:'O crocodilo radioativo. A couraça segura tudo. A boca, não.',sfx:bossRoar}
+   {from:campLook(22,3.2,-9,36,.6,-12.4),to:campLook(25,2.8,-9.4,36,.4,-12.4),dur:2.6,line:'O lodo do tanque vazado. Alguma coisa respira ali dentro.',sfx:()=>sfxCampAt('burrow',36,-12)},
+   {from:campLook(27.6,1.2,-18.6,33,1,-15.5),to:campLook(28.8,1.6,-18,33,1.1,-15.5),dur:2.6,line:'O crocodilo radioativo. A couraça segura tudo. A boca, não.',sfx:bossRoar}
  ]);
  else if(id==='cerebro')campPlay([
    {from:campLook(-16,2.4,-10,-30,1.6,-13),to:campLook(-21,2,-11,-30,1.8,-13),dur:2.8,line:'O laboratório da Escola. A voz que imitava a gente saía daqui.'},
