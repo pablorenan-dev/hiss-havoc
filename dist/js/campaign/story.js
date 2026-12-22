@@ -252,6 +252,8 @@ function campDrawLadderHands(t,up){
 }
 function campDrawGrab(){
  if(camp.grab.key)return campDrawKeyGrab();
+ if(camp.grab.bottle)return campDrawBottleGrab();
+ if(camp.grab.heart)return campDrawHeartGrab();
  const u=(clock-camp.grab.at)/.9;
  if(u>=1){camp.grab=null;return false}
  const reach=easeMotion(clamp(u/.35,0,1)),back=easeMotion(clamp((u-.5)/.25,0,1)),away=easeMotion(clamp((u-.78)/.22,0,1));

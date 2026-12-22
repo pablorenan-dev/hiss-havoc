@@ -157,7 +157,47 @@ function campDrawHoodExtras(e){
  if(e.hState==='hunt'||e.alert>0){const f=.06*Math.sin(clock*18);blob(...at(0,y-.14,.74+f),.03*s,.016*s,.08*s,'c84a5a',4,2);for(const side of [-1,1])blob(...at(side*.025,y-.14,.84+f),.012*s,.01*s,.04*s,'c84a5a',3,2)}
  if(e.alert>0)for(let k=0;k<3;k++)blob(...at((k-1)*.22,y+.7+k*.04,.2),.05*s,.05*s,.05*s,'e8d8b0',4,2);
 }
+// ---- Morte das Encapuzadas (1.27) ----
+// No lugar do corpo comum: o corpo vira cristal (do rabo até o capuz, rachando e clareando), tomba no chão
+// em pedaços e os pedaços se desfazem em pó.
+let campHoodDeaths=[];
+function campHoodDeath(e){
+ const {s,p,spine,headY}=parts(e),pts=[];
+ for(let k=0;k<=9;k++){const q=spine(k/9);pts.push({x:q[0],y:q[1],z:q[2],r:(.17-.08*k/9)*s*2.2,k})}
+ const h=p(0,headY+.18,.38);pts.push({x:h[0],y:h[1],z:h[2],r:.36*s,k:-1,hood:true});
+ const floor=floorHeight(e.x,e.z);
+ for(const q of pts){q.floor=floor+q.r*.55;q.vx=(Math.random()-.5)*1.1;q.vz=(Math.random()-.5)*1.1;q.spin=Math.random()*TAU}
+ campHoodDeaths.push({t0:clock,pts,heading:e.heading??0,x:e.x,z:e.z,dusted:false});
+ // estalo de cristal: agudos curtos, depois o farelo
+ for(let k=0;k<5;k++)setTimeout(()=>sound(2200+Math.random()*1400,.05,'triangle'),k*90);
+ setTimeout(()=>{if(camp.on){sound(180,.25,'triangle');sound(90,.35,'sine')}},1300);
+ setTimeout(()=>{if(camp.on)try{if(!muted&&audio&&typeof noiseBurst==='function')noiseBurst(audio.currentTime,.9,'bandpass',1800,600,.12,.8,.02)}catch{}},1850);
+}
+function campDrawHoodDeaths(){
+ if(!campHoodDeaths.length)return;
+ const crystal=['5a7486','48616f','6e8a9c','3e5462'];
+ campHoodDeaths=campHoodDeaths.filter(d=>clock-d.t0<3.3);
+ for(const d of campHoodDeaths){
+   const t=clock-d.t0;
+   for(const q of d.pts){
+     // 0 a 1 s: o cristal sobe do rabo pro capuz
+     const reach=(t/1)*11-(q.k<0?10:q.k);
+     const c=Math.max(0,Math.min(1,reach));
+     let x=q.x,y=q.y,z=q.z,r=q.r;
+     // 1 a 1,7 s: tomba (cada pedaço cai com um empurrãozinho)
+     if(t>1.05){const u=Math.min(1,(t-1.05)/.6),ease=u*u;y=mix(q.y,q.floor,ease);x+=q.vx*u*.6;z+=q.vz*u*.6}
+     // 1,8 s em diante: farela
+     if(t>1.8){const u=Math.min(1,(t-1.8)/1.4);r*=1-u;if(!d.dusted&&u>.05){d.dusted=true;for(const w of d.pts)for(let k=0;k<3;k++)fx.push({x:w.x+(Math.random()-.5)*.6,y:w.floor+.05+Math.random()*.3,z:w.z+(Math.random()-.5)*.6,t:.9,life:.9,r:.5+Math.random()*.4,color:'a8a49a'})}}
+     if(r<.02)continue;
+     const col=c<1?(q.hood?'3a2020':'8f8a7a'):crystal[(q.k+5)%4];
+     // pedaço facetado: losango de cristal (blob com poucas faces) e um brilho
+     blob(x,y,z,r*(c<1?1:1.12),r*(c<1?.9:1.25),r*(c<1?1:1.05),c>=1&&Math.sin(clock*20+q.k)>.85?'ffffff':col,c<1?8:5,c<1?4:2);
+     if(c>.3&&c<1)blob(x,y+r*.6,z,r*.5,r*.7,r*.5,crystal[(q.k+7)%4],4,2);
+   }
+ }
+}
 function installHoodedHooks(wrapG){
+ wrapG('addCorpse',orig=>function(e){if(camp.on&&e&&e.hooded){campHoodDeath(e);return}return orig.apply(this,arguments)});
  wrapG('snake',orig=>function(e){
    if(!e.hooded)return orig.apply(this,arguments);
    const b=breeds[0],saved={body:b.body,belly:b.belly};Object.assign(b,hoodedLook);

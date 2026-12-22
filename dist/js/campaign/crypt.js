@@ -28,9 +28,12 @@ const cryptShapes=[
  {n:'passagemL',k:'path',pts:[[1.6,-158.8],[5.6,-160],[9.9,-157.6]],w:1.35,wallH:3.2,rise:.5,ceil:'vaultPath',st:'brick',pri:1},
  {n:'capela',k:'rect',x0:9.6,x1:18,z0:-160.6,z1:-150.4,wallH:4,rise:1.8,ceil:'vaultZ',st:'brick',pri:2},
  {n:'abside',k:'circle',x:18,z:-155.5,r:4.2,wallH:4,rise:1.8,ceil:'dome',st:'brick',pri:3},
- {n:'totens',k:'circle',x:0,z:-174.6,r:11,wallH:5.2,rise:3.2,ceil:'dome',st:'brick',pri:4},
- {n:'antiga',k:'path',pts:[[6.6,-181.4],[10.4,-184.6],[14.6,-185.8],[17.6,-184.8]],w:1.3,wallH:2.9,rise:.5,ceil:'vaultPath',st:'rough',pri:1,secret:true},
- {n:'criptaVelha',k:'circle',x:20,z:-183.2,r:4,wallH:3.6,rise:1.6,ceil:'dome',st:'rough',pri:3,secret:true}
+ // (1.27) Sala dos Totens maior (era raio 11 com centro em -174,6), sem nada no meio que prenda o jogador.
+ {n:'totens',k:'circle',x:0,z:-177,r:13.6,wallH:5.6,rise:3.4,ceil:'dome',st:'brick',pri:4},
+ {n:'antiga',k:'path',pts:[[12.1,-180.6],[15.1,-182.2],[17.6,-183]],w:1.3,wallH:2.9,rise:.5,ceil:'vaultPath',st:'rough',pri:1,secret:true},
+ {n:'criptaVelha',k:'circle',x:20,z:-183.2,r:4,wallH:3.6,rise:1.6,ceil:'dome',st:'rough',pri:3,secret:true},
+ // (1.27) Nicho secreto atrás do fundo da terceira cela da direita (abre com a pedra solta, crypt-extras.js).
+ {n:'nicho',k:'rect',x0:8.0,x1:10.5,z0:-147.9,z1:-146.2,wallH:2.4,rise:.2,ceil:'flat',st:'rough',pri:1,secret:'nicho'}
 ];
 // Celas: entram 1,2 m no corredor (pra dar passagem com folga) e o fundo é de rocha bruta.
 const cryptCells=[];
@@ -40,12 +43,12 @@ for(const side of [-1,1])for(let i=0;i<4;i++){
    n:'cela',k:'rect',wallH:3.2,rise:.3,ceil:'flat',st:'rough',pri:1});
 }
 const cryptAllShapes=[...cryptShapes,...cryptCells];
-const cryptArrive=[0,-128.2],cryptExit=[0,-126.3],cryptBench=[6.6,-168];
-const cryptTotemSpots=[[-8.6,-173.6],[8.6,-173.6],[0,-183.4]];
+const cryptArrive=[0,-128.2],cryptExit=[0,-126.3],cryptBench=[9.2,-168.6];
+const cryptTotemSpots=[[-8.4,-175],[8.4,-175],[0,-186.2]];
 const cryptLevers=[{id:'osso',x:-20,z:-157.6,name:'Alavanca do Ossuário'},{id:'capela',x:20.8,z:-157.4,name:'Alavanca da Capela Esquecida'}];
-const cryptGateZ=-164.2;
+const cryptGateZ=-162.8; // (1.27) a sala cresceu: a grade recuou pro corredor
 const cryptCastleLadder=[23.3,-183.2]; // escada de ferro da cripta velha, na parede leste
-const cryptPlugAt=[7.6,-182.1];         // onde a parede desmorona (boca da passagem antiga)
+const cryptPlugAt=[13,-181.1];          // onde a parede desmorona (boca da passagem antiga)
 let cryptTorches=[],cryptBraziers=[],cryptFaces=[],cryptBlockers=[],cryptGate=null,cryptPlug=[],cryptRubble=[];
 
 // ---- Formas: distância assinada (negativa dentro) ----
@@ -55,7 +58,7 @@ function cryptSdf(s,x,z){
  if(s.k==='rect'){const dx=Math.max(s.x0-x,x-s.x1),dz=Math.max(s.z0-z,z-s.z1);return Math.hypot(Math.max(dx,0),Math.max(dz,0))+Math.min(Math.max(dx,dz),0)}
  let d=1e9;for(let i=0;i<s.pts.length-1;i++)d=Math.min(d,cryptSegDist(x,z,s.pts[i][0],s.pts[i][1],s.pts[i+1][0],s.pts[i+1][1]));return d-s.w;
 }
-const cryptOpen=s=>!s.secret||camp.guardianDone;
+const cryptOpen=s=>!s.secret||(s.secret==='nicho'?!!camp.nicheOpen:camp.guardianDone);
 // Folga até a parede mais perto (positiva dentro da masmorra).
 function cryptInside(x,z){let best=-1e9;for(const s of cryptAllShapes)if(cryptOpen(s)){const v=-cryptSdf(s,x,z);if(v>best)best=v}return best}
 // Altura do teto de uma forma num ponto (abóbada, domo ou reto).
@@ -160,7 +163,7 @@ function buildCrypt(){
          const top=cryptCeil(other,mx,mz);
          if(top<s.wallH+s.rise-.05)cryptWallStrip(s,A,B,top-.35,s.wallH+s.rise+.3,u,u+len,quads);
          // A boca da passagem antiga fica tapada por um pedaço de parede até o guardião cair.
-         if(other.secret&&!s.secret){const plug=[];cryptWallStrip(Object.assign({},s,{st:'brick'}),A,B,0,Math.min(top,s.wallH),u,u+len,plug);cryptPlug.push(...plug)}
+         if(other.secret&&!s.secret){const plug=[];cryptWallStrip(Object.assign({},s,{st:other.n==='nicho'?s.st:'brick'}),A,B,0,Math.min(top,s.wallH),u,u+len,plug);(other.n==='nicho'?cryptNichePlug:cryptPlug).push(...plug)}
        }
        u+=len;
      }
@@ -170,7 +173,7 @@ function buildCrypt(){
  }
  for(const q of quads)face(q.v,q.col,q.k);
  // Chão e teto: grade de lajes; cada laje é desenhada só pela forma dona do ponto.
- const xs=[-23,25],zs=[-189,-124.5],T=.9;
+ const xs=[-23,25],zs=[-191.5,-124.5],T=.9;
  for(let gx=xs[0];gx<xs[1];gx+=T)for(let gz=zs[0];gz<zs[1];gz+=T){
    const cx=gx+T/2,cz=gz+T/2,s=cryptOwner(cx,cz,.8);if(!s)continue;
    const brick=s.st==='brick',ji=(a,b)=>(cryptHash(a,b,1.7)-.5)*(brick?.05:.18);
@@ -186,13 +189,13 @@ function buildCrypt(){
  }
  cryptDecor();
  // Casca de rocha escura em volta de tudo: qualquer fresta mínima mostra pedra, nunca o céu.
- {const X0=-25,X1=26,Z0=-191,Z1=-123.5,Y0=-.35,Y1=9.6,c='0d0c0f';
+ {const X0=-25,X1=26,Z0=-193,Z1=-123.5,Y0=-.35,Y1=9.6,c='0d0c0f';
   face([[X0,Y0,Z0],[X1,Y0,Z0],[X1,Y0,Z1],[X0,Y0,Z1]],c,1);face([[X0,Y1,Z0],[X1,Y1,Z0],[X1,Y1,Z1],[X0,Y1,Z1]],c,1);
   face([[X0,Y0,Z0],[X1,Y0,Z0],[X1,Y1,Z0],[X0,Y1,Z0]],c,1);face([[X0,Y0,Z1],[X1,Y0,Z1],[X1,Y1,Z1],[X0,Y1,Z1]],c,1);
   face([[X0,Y0,Z0],[X0,Y0,Z1],[X0,Y1,Z1],[X0,Y1,Z0]],c,1);face([[X1,Y0,Z0],[X1,Y0,Z1],[X1,Y1,Z1],[X1,Y1,Z0]],c,1)}
  // Grade da Sala dos Totens (levanta com as duas alavancas, baixa quando o guardião acorda).
  cryptGate=hitbox(0,cryptGateZ,5.4,.3,4);cryptBlockers.push(cryptGate);
- labels.push({x:cryptExit[0],y:2.4,z:cryptExit[1]-1.2,text:'ESCADA DE FERRO',range:6},{x:cryptBench[0],y:1.9,z:cryptBench[1],text:'BANCADA',range:6});
+ labels.push({x:cryptExit[0],y:2.4,z:cryptExit[1]-1.2,text:'ESCADA DE FERRO',range:6});
  for(const l of cryptLevers)labels.push({x:l.x,y:2.1,z:l.z,text:l.name.toUpperCase(),range:7});
  layer=saved;
 }
@@ -222,12 +225,12 @@ function cryptDecor(){
  // Grades das celas: as abertas têm um vão no meio (porta arrancada).
  for(const c of cryptCells){
    const x=c.side<0?-2.6:2.6,cz=(c.z0+c.z1)/2,d=c.z1-c.z0;
-   for(let k=0;k<=9;k++){const z=c.z0+.25+k*(d-.5)/9;if(c.open&&k>=4&&k<=5)continue;box(x,0,z,.07,3.15,.07,'4e4a54')}
-   box(x,3.05,cz,.1,.12,d,'3e3a44');box(x,1.3,cz,.08,.08,d,'3e3a44');
-   if(c.open){
-     cryptBlockers.push(hitbox(x,c.z0+d*.2,.2,d*.4,3),hitbox(x,c.z1-d*.2,.2,d*.4,3));
-     box(x+(c.side<0?-.9:.9),0,cz+.9,.06,2.9,.06,'4e4a54');box(x+(c.side<0?-.9:.9),0,cz+.25,.06,2.9,.06,'4e4a54');
-   }else{c.door=hitbox(x,cz,.2,d,3);cryptBlockers.push(c.door)}
+   // (1.27) Grade fixa dos dois lados (com colisão) e, no meio, a porta de grade com dobradiça (crypt-extras.js).
+   const {za,zb}=cryptCellGap(c);
+   for(let k=0;k<=9;k++){if(k>=3&&k<=6)continue;const z=c.z0+.25+k*(d-.5)/9;box(x,0,z,.07,3.15,.07,'4e4a54')}
+   for(const [a,b] of [[c.z0,za],[zb,c.z1]]){box(x,3.05,(a+b)/2,.1,.12,b-a,'3e3a44');box(x,1.3,(a+b)/2,.08,.08,b-a,'3e3a44');cryptBlockers.push(hitbox(x,(a+b)/2,.2,(b-a)+.1,3))}
+   box(x,3.05,(za+zb)/2,.12,.14,zb-za,'34303a');
+   if(!c.open){c.door=hitbox(x,(za+zb)/2,.2,zb-za,3);cryptBlockers.push(c.door)}
    // Restos: palha, corrente na parede do fundo, ossos e um balde.
    const inner=c.side<0?-5.8:5.8,back=c.side<0?-8.6:8.6;
    ground(inner,cz,2.6,2.2,'3a3424',.014);
@@ -252,26 +255,28 @@ function cryptDecor(){
  for(let k=0;k<12;k++){const t=k/11,y=.6+t*3.1,z=-155.5+Math.sin(t*TAU*1.3)*1.2;blob(22.05,y,z,.12,.22,.3,'4a4652',6,3)}
  blob(22.05,3.9,-155.5+Math.sin(TAU*1.3)*1.2,.16,.24,.4,'4a4652',6,3);
  cryptSconce(9.6,-151.6,-1,0);cryptSconce(9.6,-160,-1,0);
- // Sala dos Totens: quatro pilares grossos, braseiros, um sarcófago, a bancada e uma lápide perto da parede que cai.
- for(const a of [.7,2.44,3.84,5.58]){
-   const x=tot.x+Math.sin(a)*6,z=tot.z+Math.cos(a)*6;
-   for(let k=0;k<10;k++){const y0=k*.55,w=1.25+(k===0||k===9?.35:0);box(x,y0,z,w,.55,w,cryptPick(cryptPal.brick,Math.round(x),k,Math.round(z)))}
-   box(x,5.5,z,1.8,.35,1.8,'3a3c44');cryptBlockers.push(hitbox(x,z,1.4,1.4,cryptH));
+ // Sala dos Totens (1.27): pilares meio enterrados na parede, braseiros e o sarcófago encostados na borda,
+ // e o meio livre pra correr da língua. Os barris explosivos ficam em crypt-extras.js.
+ const ring=(a,d)=>({x:tot.x+Math.sin(a)*(tot.r-d),z:tot.z+Math.cos(a)*(tot.r-d)});
+ for(const a of [.62,1.35,2.6,3.45,4.25,5.05,5.72]){
+   const {x,z}=ring(a,.35);
+   for(let k=0;k<11;k++){const y0=k*.55,w=1.25+(k===0||k===10?.35:0);box(x,y0,z,w,.55,w,cryptPick(cryptPal.brick,Math.round(x),k,Math.round(z)))}
+   box(x,6.05,z,1.8,.35,1.8,'3a3c44');cryptBlockers.push(hitbox(x,z,1.3,1.3,cryptH));
  }
- for(const [x,z] of [[-4.6,-166.6],[4.6,-166.6],[-9.4,-179],[9.2,-177.4],[-3.4,-184.4],[3.4,-184.4]]){
-   box(x,0,z,.5,.9,.5,'3a3640');box(x,.9,z,.9,.2,.9,'2a2830');blob(x,1.22,z,.32,.22,.32,'ff8a30',6,3);cryptBraziers.push([x,z]);cryptBlockers.push(hitbox(x,z,.8,.8,1.1));
+ for(const a of [.98,2.2,3.05,3.85,4.65,5.4]){
+   const {x,z}=ring(a,1.25);
+   box(x,0,z,.5,.9,.5,'3a3640');box(x,.9,z,.9,.2,.9,'2a2830');blob(x,1.22,z,.32,.22,.32,'ff8a30',6,3);cryptBraziers.push([x,z]);cryptBlockers.push(hitbox(x,z,.6,.6,1.1));
  }
  // Rachadura no alto do domo e o feixe de luz fria descendo (poeira no ar).
- face([[-.5,tot.wallH+tot.rise-.05,-175.4],[.6,tot.wallH+tot.rise-.05,-174.9],[.3,tot.wallH+tot.rise-.05,-173.7],[-.4,tot.wallH+tot.rise-.05,-174.1]],'8aa0c8',1.2);
- for(let k=0;k<5;k++){const y=1+k*1.4;face([[-.45,y,-174.6],[.45,y,-174.6],[.6,y+1.3,-174.6],[-.6,y+1.3,-174.6]],'5a6a8a',.22+k*.03);face([[0,y,-175.05],[0,y,-174.15],[0,y+1.3,-174],[0,y+1.3,-175.2]],'5a6a8a',.22+k*.03)}
- box(-6.8,0,-181.2,2.4,.8,1.1,'4a4452');box(-6.8,.8,-181.2,2.5,.12,1.2,'5a5462');cryptBlockers.push(hitbox(-6.8,-181.2,2.4,1.1,.9));
- box(cryptBench[0],0,cryptBench[1],2.2,.9,1,'5a4a38');box(cryptBench[0],.9,cryptBench[1],2.4,.08,1.1,'7a6448');
- box(cryptBench[0]-.7,.98,cryptBench[1]+.1,.35,.25,.25,'6a6a72');box(cryptBench[0]+.6,.98,cryptBench[1]-.2,.5,.05,.3,'8a8a92');
- cryptBlockers.push(hitbox(cryptBench[0],cryptBench[1],2.2,1,1));
- // Lápide: pedra com letras riscadas (dá pra ler).
- box(4.4,0,-182.4,1.1,1.05,.22,'55565e');for(let r=0;r<4;r++)for(let k=0;k<6;k++)if(cryptHash(k,r,1)>.3)box(3.95+k*.17,.35+r*.17,-182.28,.1,.04,.02,'2a2a30');
- cryptBlockers.push(hitbox(4.4,-182.4,1.1,.3,1.1));
- for(const a of [.25,2.9,3.9,4.6]){const p=cryptOnCircle(tot,a,.02);cryptSconce(p.x,p.z,p.nx,p.nz)}
+ {const cz=tot.z,top=tot.wallH+tot.rise-.05;
+  face([[-.5,top,cz-.8],[.6,top,cz-.3],[.3,top,cz+.9],[-.4,top,cz+.5]],'8aa0c8',1.2);
+  for(let k=0;k<5;k++){const y=1+k*1.5;face([[-.45,y,cz],[.45,y,cz],[.6,y+1.4,cz],[-.6,y+1.4,cz]],'5a6a8a',.22+k*.03);face([[0,y,cz-.45],[0,y,cz+.45],[0,y+1.4,cz+.6],[0,y+1.4,cz-.6]],'5a6a8a',.22+k*.03)}}
+ {const {x,z}=ring(4.95,1.6);box(x,0,z,1.1,.8,2.4,'4a4452');box(x,.8,z,1.2,.12,2.5,'5a5462');cryptBlockers.push(hitbox(x,z,1.1,2.4,.9))}
+ // Lápide perto da parede que cai (dá pra ler).
+ box(10.6,0,-184.2,1.1,1.05,.22,'55565e');for(let r=0;r<4;r++)for(let k=0;k<6;k++)if(cryptHash(k,r,1)>.3)box(10.15+k*.17,.35+r*.17,-184.08,.1,.04,.02,'2a2a30');
+ cryptBlockers.push(hitbox(10.6,-184.2,1.1,.3,1.1));
+ for(const a of [.25,2.05,2.9,3.9,4.6,6.0]){const p=cryptOnCircle(tot,a,.02);cryptSconce(p.x,p.z,p.nx,p.nz)}
+ cryptBuildBarrels(tot);
  // Cripta velha: a escada de ferro na parede leste, sarcófagos velhos, velas acesas (alguém ainda usa) e sangue no chão até a escada.
  const [lx,lz]=cryptCastleLadder;
  for(const dz of [-.32,.32]){box(lx,0,lz+dz,.06,velha.wallH+velha.rise,.06,'5a5560')}
@@ -373,32 +378,43 @@ function campLeaveCryptNow(fromStairs=false){
  if(fromStairs&&campCut)Object.assign(campCut.saved,{x:campHatch[0],z:campHatch[1]-1.6,yaw:0,pitch:0});
  campObjective();
 }
+// (1.27) O braço desce em 0,7 s (crypt-extras.js desenha), a corrente corre pela parede e aí acontece:
+// a primeira alavanca solta as portas das celas, a segunda sobe a grade da Sala dos Totens. Nos dois casos
+// a tela treme e uma cena curta mostra o que abriu.
 function campPullLever(l){
  if(camp.levers.has(l.id))return;
- camp.levers.add(l.id);
+ camp.levers.add(l.id);(camp.leverAt||={})[l.id]=clock;
  campMakeNoise(l.x,l.z,26);
- sound(90,.7,'sawtooth');sound(60,1,'square');addPunch(.03,.02,0);
- if(camp.levers.size===1){
-   tell('A alavanca rangeu alto · as celas abriram',2.4);
-   for(const c of cryptCells)if(c.door)c.door.open=true;
-   resetDungeonPaths();
-   campSay('Correntes caindo lá no corredor. Tudo que estava preso agora está solto. E ouviu.',5);
- }else{
-   campSetGate(true);
-   tell('AS DUAS ALAVANCAS · A GRADE DA SALA DOS TOTENS SUBIU',2.8);
-   campSay('A grade lá no fundo do corredor subiu. Seja o que for que dorme na Sala dos Totens, agora está acordado.',5.5);
- }
+ sound(160,.25,'square');setTimeout(()=>{if(!camp.on)return;sound(70,.6,'sawtooth');addPunch(.03,.02,0)},450);
+ const first=camp.levers.size===1;
+ setTimeout(()=>{
+   if(!camp.on||!camp.inCrypt)return;
+   sound(55,1.4,'sawtooth');sound(90,1,'square');addPunch(.09,.06,.04);campNoise(1.6,.06,0,240,.7);
+   campMakeNoise(0,-150,40);
+   if(first){
+     camp.cellsAt=clock;
+     for(const c of cryptCells)if(c.door)c.door.open=true;
+     resetDungeonPaths();
+     for(let k=0;k<8;k++)setTimeout(()=>{if(camp.on)sound(1500+Math.random()*600,.05,'square')},k*110);
+     campPlay([{from:campLook(0,1.8,-135.6,-.6,1.2,-150),to:campLook(0,1.7,-138.4,.6,1.2,-152),dur:2.6,line:'',shake:.025}]);
+   }else{
+     camp.gateAt=clock;campSetGate(true);
+     campPlay([{from:campLook(0,1.9,-154.6,0,1.6,cryptGateZ-2),to:campLook(0,1.6,-157.8,0,1.8,cryptGateZ-3),dur:2.8,line:'',shake:.035}]);
+   }
+   campObjective();
+ },780);
  campObjective();
 }
 function campCryptInteractables(list){
  if(camp.guardianDone)list.push({x:cryptCastleLadder[0]-.9,z:cryptCastleLadder[1],r:1.8,name:'Escada de ferro',desc:'Uma escada velha presa na rocha. Lá em cima, um cheiro de vela e de sangue.',status:'',act:scExitCrypt});
- list.push({x:4.4,z:-181.6,r:1.6,name:'Lápide',desc:'Uma pedra com letras riscadas.',status:'',act:()=>campSay(camp.guardianDone?'"…e quando ele cair, a parede cai com ele, e o caminho do Conde se abre."':'"Aqui dorme o guardião da passagem. Enquanto ele respirar, a parede não cede."',6)});
+ list.push({x:10.6,z:-183.4,r:1.6,name:'Lápide',desc:'Uma pedra com letras riscadas.',status:'',act:()=>campSay(camp.guardianDone?'"…e quando ele cair, a parede cai com ele, e o caminho do Conde se abre."':'"Aqui dorme o guardião da passagem. Enquanto ele respirar, a parede não cede."',6)});
  list.push({x:cryptExit[0],z:cryptExit[1]-1.6,r:2.4,name:'Escada pra praça',desc:'Volta pro alçapão da praça. As ondas seguem de onde pararam.',
    status:camp.guardianAwake&&!camp.guardianDone?'Selada':'',act:campLeaveCrypt});
+ campBottleInteractables(list);
  for(const l of cryptLevers)if(!camp.levers?.has(l.id))
    list.push({x:l.x,z:l.z,r:2.2,name:l.name,desc:'Uma alavanca enferrujada. Puxar faz barulho: tudo que estiver por perto vai ouvir.',status:'',act:()=>campPullLever(l)});
  const holding=guns[weapon].name;
- list.push({x:cryptBench[0],z:cryptBench[1],r:2.4,name:camp.partOwned?'Bancada · estabilizador na '+holding:'Bancada',
+ if(camp.partOwned)list.push({x:cryptBench[0],z:cryptBench[1],r:2.4,name:camp.partOwned?'Bancada · estabilizador na '+holding:'Bancada',
    desc:camp.partOwned?'Um encaixe só. Encaixa o estabilizador na arma da mão: cerca de 28% menos recuo, mas a mira demora cerca de 24% mais pra entrar. Só vale com essa arma na mão. Dá pra mover pra outra arma aqui.':'Uma bancada velha com um encaixe vazio. A peça está com o guardião.',
    status:!camp.partOwned?'Sem peça':camp.partWeapon===weapon?'Já está nessa arma':'',act:campFitPart});
 }
@@ -419,6 +435,7 @@ function campKnifeTotems(){
 // (1.27) Tiro também racha o cristal do totem (três tiros valem um golpe de faca), com faísca roxa e estalo:
 // o jogador descobre o totem atirando nele, sem texto na tela.
 function campShootTotems(){
+ if(campShootBarrels())return;
  if(!camp.inCrypt||!camp.totems.length)return;
  const o=[cam.x,cam.y,cam.z],dir=[Math.sin(cam.yaw)*Math.cos(cam.pitch),Math.sin(cam.pitch),Math.cos(cam.yaw)*Math.cos(cam.pitch)];
  const wall=rayBlock(o,dir);
@@ -456,7 +473,8 @@ function campWakeGuardian(){
  camp.guardianAwake=true;
  campSetGate(false);
  camp.totems=cryptTotemSpots.map(([x,z])=>({x,z,lit:true,relight:0}));
- const e=campMakeBoss('guardian',0,-178,Math.round(1400*(1+Math.max(0,round-8)*.06)));
+ campResetBarrels();
+ const e=campMakeBoss('guardian',0,-178,Math.round(1150*(1+Math.max(0,round-8)*.05))); // (1.27) era 1400
  e.crypt=true;e.cdSpit=999;e.shockT=6;
  fx.push({x:e.x,y:.1,z:e.z,t:1.2,life:1.2,r:6,color:'9a7aff',ring:true});
  sound(60,1.2,'sawtooth');
@@ -466,16 +484,17 @@ function campWakeGuardian(){
 function campSpawnGuardian(){if(!camp.guardianAwake)campWakeGuardian()}
 // Linguada: mira onde tu VAI estar (posição + velocidade × tempo da língua), trava a mira no último
 // instante e estica. Quem só faz bunny hop em linha reta toma; tem que mudar de direção.
-const campTongueReach=13;
+const campTongueReach=11; // (1.27) era 13
 function campGuardianTongue(e,dt){
  const T=e.tongue;
  e.tongueCd=(e.tongueCd??3)-dt;
  if(!T){
    const d=Math.hypot(cam.x-e.x,cam.z-e.z);
    if(e.tongueCd<=0&&d<campTongueReach&&e.act==='move'){
+     // (1.27, nerf) uma linguada por vez (eram duas seguidas abaixo da metade) e mais tempo entre elas.
      const fast=e.hp<e.maxHp*.5;
-     e.tongue={phase:'aim',t:fast?.55:.8,shots:fast?2:1};e.tongueCd=fast?2.8:4;
-     sound(300,.3,'sawtooth');sfxCampAt('tongueAim',e.x,e.z);
+     e.tongue={phase:'aim',t:fast?.7:.85,shots:1};e.tongueCd=fast?3.8:4.8;
+     sfxCampAt('guardTongue',e.x,e.z);
    }
    return false;
  }
@@ -495,8 +514,10 @@ function campGuardianTongue(e,dt){
    const ax=h[0],az=h[2],bx=ex-ax,bz=ez-az,L2=bx*bx+bz*bz||1,k=clamp(((cam.x-ax)*bx+(cam.z-az)*bz)/L2,0,1);
    const dist=Math.hypot(cam.x-(ax+bx*k),cam.z-(az+bz*k));
    if(dist<.85&&jumpHeight<2){
-     T.hit=true;wound('Língua do guardião',26);
-     const a=Math.atan2(e.x-cam.x,e.z-cam.z);bossKnock={x:Math.sin(a)*1.4,z:Math.cos(a)*1.4,t:.3};
+     T.hit=true;wound('',22);
+     // Puxa menos e dá uma janela pra fugir: sem dano por 1,5 s e sem bote logo em seguida.
+     const a=Math.atan2(e.x-cam.x,e.z-cam.z);bossKnock={x:Math.sin(a)*.7,z:Math.cos(a)*.7,t:.3};
+     inv=Math.max(inv,1.5);e.tongueCd=Math.max(e.tongueCd,4);e.cdStrike=Math.max(e.cdStrike||0,2);e.cdSlam=Math.max(e.cdSlam||0,2.5);
      sound(140,.3,'sawtooth');sfxCampAt('tongueHit',cam.x,cam.z);
    }
  }
@@ -507,12 +528,15 @@ function campGuardianThink(e,dt){
  if(campGuardianTongue(e,dt)){e.phase+=dt*3;return}
  e.shockT-=dt;
  if(e.shockT<=0&&e.act==='move'){
-   e.shockT=campShieldUp()?7:9;
-   bossWaves.push({x:e.x,z:e.z,t:0,life:.9,r:10,hit:false});
+   e.shockT=campShieldUp()?8.5:10.5;
+   bossWaves.push({x:e.x,z:e.z,t:0,life:.9,r:7,hit:false}); // (1.27) raio era 10
    sound(70,.55,'sawtooth');addPunch(.03,.02,0);
    if(!camp.said.has('shock')){camp.said.add('shock')}
  }
+ const was=e.act;
  campOrigBossThink(e,dt);
+ // Som próprio do bote (pedra e osso, grave), bem diferente do chiado molhado da língua.
+ if(e.act!==was&&(e.act==='windStrike'||e.act==='windSlam'))sfxCampAt(e.act==='windSlam'?'guardSlam':'guardBite',e.x,e.z);
 }
 function campGuardianDown(e){
  camp.guardianDone=true;camp.totems=[];
@@ -525,15 +549,14 @@ function campGuardianDown(e){
    {from:campLook(5.8,2.1,-171.8,cryptPlugAt[0],1.4,cryptPlugAt[1]),to:campLook(6.4,1.9,-175.6,cryptPlugAt[0],1.5,cryptPlugAt[1]),dur:3.2,line:'',shake:.03},
    {from:campLook(7.1,1.7,-181.8,10.4,1.5,-184.6),to:campLook(9.6,1.6,-183.9,14.6,1.5,-185.8),dur:2.6,line:'O ar que vem de lá tem cheiro de vela e de sangue.'}
  ]);
- camp.partDrop={x:clamp(e.x,-10,10),z:clamp(e.z,-184,-167)};
+ campDropHeart(e.x,e.z);
  const reward=2500*pointScale();points+=reward;hp=maxHP;grenades=grenadeLimit();
  tell('O GUARDIÃO CAIU · +'+reward+' PTS',3.2);
- campSay('Uma peça de arma antiga: um estabilizador.',4.5);
  hud();campObjective();
 }
 function campCryptUpdate(dt){
  if(!camp.inCrypt)return;
- campHoodedTick();
+ campHoodedTick();campBarrelsTick();campHeartTick();
  // Cruzar a grade aberta pela primeira vez acorda o guardião.
  if(!camp.guardianAwake&&cryptGate&&cryptGate.open&&cam.z<cryptGateZ-1.6)campWakeGuardian();
  if(mobs.some(m=>m.campKind==='guardian')){
@@ -568,21 +591,19 @@ function campDrawTongue(e){
    if(k===7)blob(mix(h[0],ex,w),y1,mix(h[2],ez,w),.22,.14,.22,'e86a90',6,3)}
 }
 function campDrawCrypt(){
+ campDrawHoodDeaths();
  const g=mobs.find(m=>m.campKind==='guardian');if(g)campDrawTongue(g);
  // Grade da Sala dos Totens (sobe e desce).
- camp.gateLift=mix(camp.gateLift||0,cryptGate&&cryptGate.open?1:0,.08);
+ if(cryptGate&&cryptGate.open&&camp.gateAt!==undefined&&clock-camp.gateAt<3)camp.gateLift=easeMotion(clamp((clock-camp.gateAt)/2.4,0,1)); // sobe devagar
+ else camp.gateLift=mix(camp.gateLift||0,cryptGate&&cryptGate.open?1:0,.08);
  // A laje da passagem secreta desliza pro lado quando o guardião cai.
  campDrawPlug();
  const lift=camp.gateLift*3.3;
  for(let k=0;k<=12;k++)box(-2.52+k*.42,lift,cryptGateZ,.08,3.4,.08,'5a5660');
  box(0,lift+1.1,cryptGateZ,5.2,.1,.12,'4a4650');box(0,lift+3.1,cryptGateZ,5.2,.1,.12,'4a4650');
- // Alavancas.
- for(const l of cryptLevers){
-   const pulled=camp.levers?.has(l.id),a=pulled?-.7:.7;
-   box(l.x,0,l.z,.5,1,.4,'4a4452');
-   for(let k=0;k<5;k++){const t=k/5;box(l.x,1+Math.cos(a)*t*.9,l.z+Math.sin(a)*t*.9,.08,.12,.08,'7a6a5a')}
-   blob(l.x,1+Math.cos(a)*.95,l.z+Math.sin(a)*.95,.1,.1,.1,pulled?'6a6a72':'c04040',5,3);
- }
+ // Alavancas, portas das celas, barris, garrafas, nicho e o coração (crypt-extras.js).
+ for(const l of cryptLevers)campDrawLever(l);
+ campDrawCellDoors();campDrawBarrels();campDrawBottles();campDrawNiche();campDrawHeartDrop();
  const guard=mobs.find(m=>m.campKind==='guardian');
  for(const t of camp.totems){
    box(t.x,0,t.z,.9,1.6,.9,'3a3542');

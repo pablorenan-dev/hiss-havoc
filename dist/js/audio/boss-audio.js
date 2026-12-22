@@ -146,6 +146,10 @@ function sfxCamp(kind,x,z){
    case 'tongueAim':sfxRattle(out,t,.6,.14,32);sfxHiss(out,t,.5,.1);break;
    case 'tongueLash':sfxWhoosh(out,t,.2,.4,800,4000);sfxSnap(out,t+.15,.35);break;
    case 'tongueHit':sfxGlob(out,t,.5);thump(t,140,60,.25,.35,'sawtooth',out);break;
+   // Guardião (1.27): a língua avisa com um chiado molhado que sobe de tom; o bote, com pedra raspando e osso.
+   case 'guardTongue':sfxRattle(out,t,.75,.16,34);for(let k=0;k<6;k++)thump(t+k*.11,700+k*220,900+k*260,.1,.12,'sine',out);sfxGurgle(out,t+.1,6,.25);break;
+   case 'guardBite':sfxGrowl(out,t,.55,30,.3,6);for(let k=0;k<3;k++)thump(t+.05+k*.09,160,70,.08,.3,'square',out);noiseBurst(t,.5,'lowpass',500,140,.22,.8,.02,out);break;
+   case 'guardSlam':sfxRumble(out,t,.9,.3);sfxGrowl(out,t,.8,26,.28,5);break;
    case 'totemCrack':sfxSnap(out,t,.4);noiseBurst(t,.25,'bandpass',1800,600,.2,2,.004,out);break;
    case 'totemBreak':sfxBoom(out,t,.35,.5);for(let k=0;k<5;k++)noiseBurst(t+k*.05,.12,'bandpass',2400-k*200,900,.16,3,.004,out);break;
    // 1.27

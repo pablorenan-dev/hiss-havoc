@@ -197,6 +197,8 @@ function campHud(){
  $('campKey3d').hidden=camp.key<1&&!camp.keyDrop;
  $('campFragsTxt').innerHTML=
    (camp.partOwned?'<em>'+(camp.partWeapon>=0?'ESTAB. · '+guns[camp.partWeapon].name.toUpperCase():'ESTAB. · NA MOCHILA')+'</em>':'')+
+   (campBottlesHave()?'<em class="bottles" title="Garrafas de sangue">'+[0,1,2].map(i=>'<i class="cb'+(i<campBottlesLeft()?' full':i<campBottlesHave()?' used':'')+'"></i>').join('')+'</em>':'')+
+   (camp.heart?'<em class="heart'+(clock>=(camp.heartReady||0)?' ready':'')+'" title="Coração do Guardião"><i></i></em>':'')+
    '<em class="tapes">GRAVAÇÕES '+camp.tapes.size+'/'+campTapes.length+'</em>'+(scItemsText()?'<em class="items">'+scItemsText().toUpperCase()+'</em>':'');
 }
 
@@ -211,6 +213,7 @@ function campUpdate(dt){
  if(!camp.openingPlayed){camp.openingPlayed=true;if(campTutorialWanted())tutBegin();else campPlayOpening();return}
  if(camp.tutorial){tutUpdate(dt);return}
  campBossAmmoTick(dt);
+ if(camp.heart){const r=clock>=(camp.heartReady||0);if(r!==camp.heartLit){camp.heartLit=r;campHud()}}
  if(round===1&&clock-camp.started>4)campSayOnce('intro','RÁDIO · …kshh… alguém na escuta? Aqui é a praça da Vila Víbora. Elas estão diferentes… espertas.',6);
  if(round===2)campSayOnce('help1','RÁDIO · …socorro… tô perto da fonte… venham… por favor…',5);
  if(round===4)campSayOnce('help2','RÁDIO · …socorro… tô perto da fonte… venham… por favor… (a mesma voz, as mesmas pausas)',5.5);
@@ -335,6 +338,8 @@ function initCampaign(){
    if(camp.on&&(site.fixture==='gate'||site.fixture==='trap'||site.fixture==='turret')){const lock=campDistrictLock(site.district);if(lock)o.status=site.fixture==='gate'?lock:'Abra o portão'}
    return o;
  });
+ // (1.27) Coração do Guardião: segura uma pancada a cada 12 s.
+ wrapG('wound',orig=>function(message,amount=32){if(inv<=0&&mode==='live'&&!demoMode&&campHeartBlock(amount))return;return orig.apply(this,arguments)});
  wrapG('applyRecoil',orig=>function(){
    if(!campPartOnWeapon())return orig.apply(this,arguments);
    const p=cam.pitch,y=cam.yaw,vp=punch.vp,vr=punch.vr;

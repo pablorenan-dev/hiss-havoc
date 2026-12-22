@@ -108,3 +108,12 @@ body.campaign #vigil{display:none!important}
 #campStats button+button{background:#3a2a34;color:#f4e6d4;box-shadow:0 4px 0 #1a0a10}
 #campStats{position:fixed}
 body.campEnd #bossBar,body.campEnd #campGoal,body.campEnd #campFrags,body.campEnd #campRadio{display:none!important}
+/* 1.27: garrafas de sangue (revive) e o Coração do Guardião no painel da campanha */
+#campFragsTxt .bottles{display:flex;gap:3px;align-items:flex-end;padding:0 2px}
+#campFragsTxt .cb{position:relative;display:block;width:9px;height:13px;margin-top:4px;background:#2a1418;box-shadow:inset 0 0 0 1px #5a2a30}
+#campFragsTxt .cb::before{content:'';position:absolute;left:3px;top:-4px;width:3px;height:4px;background:#5a2a30}
+#campFragsTxt .cb.full{background:#a01828;box-shadow:inset 0 0 0 1px #ff6a7a,inset -2px 0 0 #6a0c16}
+#campFragsTxt .cb.full::before{background:#b08a5a}
+#campFragsTxt .cb.used{opacity:.45}
+#campFragsTxt .heart i{display:block;width:10px;height:10px;transform:rotate(45deg);background:#3a2a5a;box-shadow:inset 0 0 0 1px #6a5a9a}
+#campFragsTxt .heart.ready i{background:#9a7aff;box-shadow:0 0 6px #b89aff,inset 0 0 0 1px #e0d0ff}
