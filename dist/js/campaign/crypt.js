@@ -59,6 +59,12 @@ function buildCrypt(){
      flush();
    }
  });
+ // Escada da entrada: três degraus encostados na parede norte e uma passagem escura subindo pra praça.
+ for(let k=0;k<3;k++){const z=-125.5-(3-k)*.37+.185,top=(k+1)*.4;box(0,0,z,2.6,top,.37,k%2?'3a3542':'413b4a');box(0,top-.03,z-.15,2.6,.04,.08,'4e4858')}
+ face([[-1.1,1.2,-125.48],[1.1,1.2,-125.48],[1.1,3.7,-125.48],[-1.1,3.7,-125.48]],'07060a',1);
+ for(const s of [-1,1]){box(s*1.25,1.2,-125.6,.2,2.6,.24,'2e2a36');box(s*1.4,.9,-126.3,.05,.05,1.6,'5a5560')}
+ box(0,3.7,-125.6,2.7,.25,.24,'2e2a36');
+ cryptBlockers.push(hitbox(0,-126.05,2.6,1.1,1.2));
  // Vergas: onde uma sala baixa encosta numa alta, fecha o vão de cima (senão dá pra ver o céu por ali).
  for(const c of cryptCells){const x=c.side<0?-2.2:2.2,cz=(c.z0+c.z1)/2,d=c.z1-c.z0;box(x+(c.side<0?-.05:.05),3.15,cz,.6,cryptH+.35-3.15,d+.2,'34303c')}
  box(0,cryptH-.05,cryptGateZ,4.9,1.65,.5,'34303c');
@@ -132,7 +138,7 @@ function campEnterCrypt(){
  const [hx,hz]=campHatch;
  sound(110,.8,'triangle');
  campPlay([
-   {from:campLook(hx,1.75,hz-1.3,hx,-.4,hz+.1),to:campLook(hx,.2,hz-.15,hx,-1.6,hz+.2),dur:1.1,sfx:()=>{campNoise(.9,.05,0,500,.6);campFootsteps(3,.32)}},
+   {from:campLook(hx,2.3,hz-2.4,hx,0,hz),to:campLook(hx,1.4,hz-1,hx,-.4,hz+.1),dur:1.1,sfx:()=>{campNoise(.9,.05,0,500,.6);campFootsteps(3,.32)}},
    {from:campLook(0,3.3,cryptExit[1]+.1,0,1.2,-131),to:campLook(0,1.8,cryptArrive[1],0,1.7,-136),dur:1.5,sfx:()=>{campEnterCryptNow(true);campFootsteps(5,.28)}}
  ],()=>{camp.stairs=false;if(!camp.inCrypt)campEnterCryptNow(true);if(camp.introDue){camp.introDue=false;campPlayDungeonIntro()}});
 }
@@ -161,7 +167,7 @@ function campLeaveCrypt(){
  camp.stairs=true;
  const [hx,hz]=campHatch;
  campPlay([
-   {from:campLook(0,1.8,cryptExit[1]-1.6,0,3,cryptExit[1]+1),to:campLook(0,3.4,cryptExit[1]-.2,0,4.4,cryptExit[1]+1),dur:1.3,sfx:()=>campFootsteps(5,.25)},
+   {from:campLook(0,2.2,cryptExit[1]-5.5,0,2.6,cryptExit[1]),to:campLook(0,2.6,cryptExit[1]-3.4,0,3.1,cryptExit[1]),dur:1.3,sfx:()=>campFootsteps(5,.25)},
    {from:campLook(hx,-.2,hz,hx,1.6,hz-3),to:campLook(hx,1.75,hz-1.6,hx,1.6,hz-6),dur:1.1,sfx:()=>{campLeaveCryptNow(true);campFootsteps(3,.3)}}
  ],()=>{camp.stairs=false;if(camp.inCrypt)campLeaveCryptNow(true);if(camp.epilogueDue){camp.epilogueDue=false;campPlayEpilogue()}});
 }

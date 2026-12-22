@@ -11,7 +11,8 @@ const campEase=t=>t<.5?2*t*t:1-(-2*t+2)**2/2;
 function campPlay(shots,onEnd){
  if(!camp.on)return;
  if(campCut)campCutEnd(true);
- campCut={shots,i:-1,t:0,onEnd,saved:{x:cam.x,y:cam.y,z:cam.z,yaw:cam.yaw,pitch:cam.pitch},roll:cameraRoll};
+ campCut={shots,i:-1,t:0,onEnd,saved:{x:cam.x,y:cam.y,z:cam.z,yaw:cam.yaw,pitch:cam.pitch},roll:cameraRoll,light:flashlight};
+ flashlight=false; // a lanterna estourava em parede e chão perto da câmera
  held=touchFire=false;keys={};aimed=false;
  document.body.classList.add('cutscene');
  campNextShot();
@@ -39,7 +40,7 @@ function campCutTick(dt){
 function campCutEnd(skipped){
  const c=campCut;if(!c)return;
  campCut=null;
- Object.assign(cam,c.saved);cameraRoll=c.roll;
+ Object.assign(cam,c.saved);cameraRoll=c.roll;flashlight=c.light;
  document.body.classList.remove('cutscene');
  $('campCutLine').classList.remove('on');$('campCard').classList.remove('on');
  keys={};held=false;
@@ -165,7 +166,7 @@ function campPlayEpilogue(){
  campChapter(5);
  campPlay([
    {from:campLook(0,10,-24,0,0,-12),to:campLook(0,16,-34,0,2,0),dur:4,card:chapterCards[5],sfx:()=>campStatic(2,.03)},
-   {from:campLook(8,2,-12.5,campRadioPos[0],1.4,campRadioPos[1]),dur:3,line:'O rádio da praça ficou mudo. Mas lá fora, elas continuam vindo.'}
+   {from:campLook(9.6,2.1,-13.8,campRadioPos[0],1.4,campRadioPos[1]),dur:3,line:'O rádio da praça ficou mudo. Mas lá fora, elas continuam vindo.'}
  ],()=>{tell('SOBREVIVÊNCIA',2.4)});
 }
 // ---- Gravações: fitas espalhadas que contam a história quando tu acha ----
@@ -198,14 +199,14 @@ function campDrawTapes(){
 let campDecor=[];
 // Letras de 3x5 pra pichação.
 const campGlyphs={A:'010101111101101',B:'110101110101110',C:'011100100100011',D:'110101101101110',E:'111100110100111',I:'111010010010111',L:'100100100100111',M:'101111111101101',N:'101111111111101',O:'010101101101010',P:'110101110100100',R:'110101110101101',S:'011100010001110',T:'111010010010010',U:'101101101101111',V:'101101101101010',Ã:'011110010101111',Ç:'011100100011010',' ':'000000000000000','.':'000000000000010','!':'010010010000010'};
-function campText(text,ox,oy,oz,rx,rz,size,color){
+function campText(text,ox,oy,oz,rx,rz,size,color,plain=false){
  let pen=0;
  for(const ch of text){
    const g=campGlyphs[ch]||campGlyphs[' '];
    for(let row=0;row<5;row++)for(let col=0;col<3;col++){
      if(g[row*3+col]!=='1')continue;
      const u=(pen+col)*size,v=-row*size,x=ox+rx*u,z=oz+rz*u,y=oy+v;
-     const j=Math.sin((pen+col)*7.3+row*3.1)*size*.15;
+     const j=plain?0:Math.sin((pen+col)*7.3+row*3.1)*size*.15; // pichação treme; placa fica reta
      face([[x,y+j,z],[x+rx*size,y+j,z+rz*size],[x+rx*size,y-size+j,z+rz*size],[x,y-size+j,z]],color,1);
    }
    pen+=4;
@@ -231,14 +232,11 @@ function campDrawGrab(){
  const reach=easeMotion(clamp(u/.35,0,1)),back=easeMotion(clamp((u-.5)/.25,0,1)),away=easeMotion(clamp((u-.78)/.22,0,1));
  const x=mix(mix(.5,.06,reach),.12,back),y=mix(mix(-.75,-.36,reach),-.2,back)-away*.7,z=mix(mix(.5,.78,reach),.56,back);
  const holding=u>.38;
- // Manga e mão.
- box(x+.12,y-.16,z-.22,.12,.12,.34,'2a3040');box(x+.05,y-.07,z-.06,.13,.11,.1,'3a4458');
- box(x,y,z,.12,.05,.13,'e0a882');
- for(let k=0;k<4;k++){const fx=x-.045+k*.03;box(fx,y+(holding?.04:-.005),z+.075,.022,.03,holding?.03:.06,'d89a74')}
- box(x+.07,y+.02,z+.02,.025,.03,.06,'d89a74');
+ // A mesma mão de luva cinza das armas (drawHand), vindo da direita.
+ drawHand([x,y,z],[x+.2,y-.34,z-.3]);
  if(holding){
-   box(x,y+.06,z+.08,.17,.1,.03,'2a2a30');box(x,y+.075,z+.064,.12,.035,.005,'e8dcc0');
-   for(const s of [-1,1])box(x+s*.035,y+.05,z+.063,.025,.025,.004,'8a8a92');
+   box(x,y+.07,z+.07,.17,.1,.03,'2a2a30');box(x,y+.085,z+.054,.12,.035,.005,'e8dcc0');
+   for(const s of [-1,1])box(x+s*.035,y+.06,z+.053,.025,.025,.004,'8a8a92');
  }
  return true;
 }

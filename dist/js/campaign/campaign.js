@@ -258,7 +258,7 @@ function initCampaign(){
  buildCrypt();
  const wrapG=(name,fn)=>{window[name]=fn(window[name])};
  wrapG('reset',orig=>function(){
-   if(campCut){campCut=null;document.body.classList.remove('cutscene')}
+   if(campCut){flashlight=campCut.light;campCut=null;document.body.classList.remove('cutscene')}
    const inCoop=typeof coop!=='undefined'&&coop;
    camp=campFresh(campaignNext&&!inCoop);
    // Solo clássico na primeira vez: liga só o tutorial; no fim dele a campanha desliga e segue o Solo de sempre.
@@ -272,7 +272,7 @@ function initCampaign(){
  wrapG('setMode',orig=>function(m){
    const r=orig.apply(this,arguments);
    // Voltar pro menu encerra a campanha: nada dela vaza pra próxima partida (Solo ou Co-op).
-   if(m==='intro'){if(campCut){campCut=null;document.body.classList.remove('cutscene')}campaignNext=false;camp=campFresh(false);document.body.classList.remove('campaign');campSyncLabels();campHud();campObjective()}
+   if(m==='intro'){if(campCut){flashlight=campCut.light;campCut=null;document.body.classList.remove('cutscene')}campaignNext=false;camp=campFresh(false);document.body.classList.remove('campaign');campSyncLabels();campHud();campObjective()}
    $('campBtn').hidden=m!=='intro';
    if(m!=='live')$('campRadio').classList.remove('on');
    return r;

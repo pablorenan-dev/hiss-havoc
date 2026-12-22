@@ -65,7 +65,7 @@ function buildTutorial(){
  }
  // Fundo sul (atrás do carro) e fundo norte (curva da estrada com o brilho da vila lá longe).
  box(0,0,z0-.3,10,5.5,.6,'0e140e');
- box(0,0,z1+.3,10,8,.6,'7a848e');
+ box(0,0,z1+.3,40,24,.6,'10141c'); // fundo escuro e alto: a neblina pinta ele por baixo e some no céu, sem borda
  // Carro batido no começo.
  const c=tutCrash;
  box(c.x,.25,c.z,1.8,.75,4,'3a4a5a');box(c.x,1,c.z-.2,1.6,.6,2,'2a3a48');
@@ -109,15 +109,15 @@ function buildTutorial(){
  // Placa grande da vila (de estrada, atravessando a pista) e a neblina logo depois dela.
  const sz=tutSignZ+1.6;
  for(const sx of [-3.4,3.4]){box(sx,0,sz,.22,4.6,.22,'6a6a72');box(sx,0,sz,.4,.3,.4,'4a4a52')}
- box(0,3.2,sz,7.4,2.3,.12,'1f4a30');box(0,3.28,sz-.07,7.1,2.12,.02,'e8e8e0');box(0,3.36,sz-.09,6.86,1.96,.02,'1f4a30');
- box(0,3.05,sz-.1,6.6,.04,.02,'e8e8e0');
- campText('VILA',-1.4,5.0,sz-.11,1,0,.22,'f4f4ec');
- campText('VIBORA',-2.6,3.75,sz-.11,1,0,.22,'f4f4ec');
- face([[-1.1,5.18,sz-.12],[-.64,5.18,sz-.12],[-.64,5.08,sz-.12],[-1.1,5.08,sz-.12]],'f4f4ec',1); // acento do Í
- campText('VILA VIBORA',2.1,4.3,sz+.08,-1,0,.11,'e8e8e0');
- // Neblina: camadas claras atravessando a estrada, cada vez mais densas.
- for(let k=0;k<6;k++){const z=tutSignZ+2.4+k*.55,c=['3a4050','46505e','525c6a','5e6876','6a7482','76808c'][k];
-   face([[tutRoad.x0-.6,0,z],[tutRoad.x1+.6,0,z],[tutRoad.x1+.6,7.5,z],[tutRoad.x0-.6,7.5,z]],c,.55+k*.08)}
+ // Placa: 7,4 x 2,8 (y 2,8 a 5,6). As letras ficam 4 cm na frente da moldura, sem tremer, centradas.
+ box(0,2.8,sz,7.4,2.8,.12,'1f4a30');box(0,2.9,sz-.07,7.16,2.6,.02,'e8e8e0');box(0,2.98,sz-.09,6.96,2.44,.02,'1f4a30');
+ const tw=(s,size)=>(s.length*4-1)*size; // largura do texto na fonte 3x5
+ campText('VILA',-tw('VILA',.2)/2,5.36,sz-.14,1,0,.2,'f4f4ec',true);
+ campText('VIBORA',-tw('VIBORA',.2)/2,4.0,sz-.14,1,0,.2,'f4f4ec',true);
+ {const ix=-tw('VIBORA',.2)/2+4*.2; // acento em cima do I de VÍBORA
+  face([[ix+.2,4.16,sz-.14],[ix+.44,4.3,sz-.14],[ix+.44,4.22,sz-.14],[ix+.2,4.08,sz-.14]],'f4f4ec',1)}
+ campText('VILA VIBORA',tw('VILA VIBORA',.1)/2,4.6,sz+.1,-1,0,.1,'e8e8e0',true);
+ // A neblina depois da placa é feita por pixel no nightPass (extraFogZ), não com paredes.
  for(const [x,z] of tutLamps){box(x,0,z,.14,4.2,.14,'4a4a52');box(x-Math.sign(x)*.5,4.1,z,1,.08,.1,'4a4a52');box(x-Math.sign(x)*.95,3.95,z,.3,.12,.22,'d8d0a8')}
  // Pichação no muro da curva: o mesmo aviso da vila.
  layer=saved;
@@ -297,9 +297,10 @@ function tutTakeGun(){
 
 // ---- Chegada: placa → câmera sobe → capítulo I na praça ----
 function tutArrive(){
+ for(let i=mobs.length-1;i>=0;i--)if(mobs[i].tutKind)mobs.splice(i,1);
  campPlay([
-   {from:campLook(1.4,1.7,tutSignZ+4,0,1.6,tutSignZ-6),to:campLook(1,1.8,tutSignZ+3,0,1.7,tutSignZ-8),dur:2.8,line:'Vila Víbora. Depois da curva, a praça.',sfx:()=>campNoise(1.8,.025,0,600,.5)},
-   {from:campLook(0,2.4,tutSignZ+1,0,3,tutSignZ+40),to:campLook(0,9,tutSignZ+4,0,6,tutSignZ+60),dur:3,line:'E o rádio da praça ainda chamando por alguém.',sfx:()=>campVoice(0,.04)}
+   {from:campLook(1.8,1.7,tutSignZ-5.5,0,3.9,tutSignZ+1.6),to:campLook(.9,1.8,tutSignZ-3.8,0,4.1,tutSignZ+1.6),dur:2.8,line:'Vila Víbora. Depois da curva, a praça.',sfx:()=>campNoise(1.8,.025,0,600,.5)},
+   {from:campLook(0,2.2,tutSignZ-4.5,0,4,tutSignZ+4),to:campLook(0,6.5,tutSignZ-9,0,4.4,tutSignZ+9),dur:3,line:'E o rádio da praça ainda chamando por alguém.',sfx:()=>campVoice(0,.04)}
  ],()=>tutFinish());
 }
 function tutFinish(){
@@ -321,7 +322,7 @@ function tutFinish(){
 }
 function tutSkip(){
  if(!camp.on||!camp.tutorial)return;
- if(campCut){campCut=null;document.body.classList.remove('cutscene');$('campCutLine').classList.remove('on');$('campCard').classList.remove('on')}
+ if(campCut){flashlight=campCut.light;campCut=null;document.body.classList.remove('cutscene');$('campCutLine').classList.remove('on');$('campCard').classList.remove('on')}
  tutFinish();
 }
 
@@ -402,12 +403,12 @@ function tutDraw(){
  if(!t.done.has('gun!')){const bob=.12*Math.sin(clock*4),x0=tutTrunk[0],y0=2.3+bob,z0=tutTrunk[1]+.3,px=.13;
    for(const [r,c] of [[0,0],[1,0],[2,0],[3,0],[5,0]]){box(x0,y0-r*px,z0,px,px,px,Math.sin(clock*8)>0?'ff2030':'d01020')}
    box(x0,y0-6.2*px,z0,.5,.03,.03,'5a1018');}
- // Neblina mexendo na frente da placa.
- for(let k=0;k<7;k++){const x=-4+k*1.35+Math.sin(clock*.4+k)*.6,y=.8+Math.sin(k*1.7)*.4+Math.sin(clock*.6+k*2)*.15;blob(x,y,tutSignZ+2.2+Math.sin(k)*.4,1.6,1,.5,(k%2)?'4a5462':'56606e',6,3)}
  // Fumaça do carro batido.
  for(let k=0;k<5;k++){const u=(clock*.35+k/5)%1;blob(tutCrash.x+Math.sin(k*2+clock*.5)*.3,1.2+u*3.2,tutCrash.z+1.8+u*.6,.3+u*.6,.25+u*.5,.3+u*.6,u>.6?'3a3a3e':'4a4a50',6,3)}
 }
 function tutLights(add){
+ // Neblina de verdade: depois da placa tudo vai sumindo aos poucos (ver nightPass).
+ extraFogZ=tutSignZ+1.8; // a estrada acaba 4 m depois da placa: a neblina fecha tudo nesse trecho
  const near=tutLamps.map(([x,z])=>({x,z,d:Math.hypot(x-cam.x,z-cam.z)})).sort((a,b)=>a.d-b.d).slice(0,3);
  for(const l of near)add(l.x-Math.sign(l.x)*.95,3.8,l.z,'ffd8a0',8,.7+.18*Math.sin(clock*13+l.z)*(Math.sin(clock*1.3+l.z)>.8?1:0));
  if(Math.hypot(cam.x-tutCrash.x,cam.z-tutCrash.z)<20)add(tutCrash.x,.7,tutCrash.z+3,'fff0c0',6,.8);

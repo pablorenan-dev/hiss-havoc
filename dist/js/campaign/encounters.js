@@ -49,7 +49,7 @@ function campStartEncounter(id){
    campSay('Os falsos tocam juntos. O dela toca um tiquinho atrasado, como um eco. E quando ela troca de rádio, a terra mexe.',6.5);
    tell('A VOZ · RUA OESTE',2.6);
  }else{
-   const e=campMakeBoss('leaper',17.6,15,Math.round(1150*scale));
+   const e=campMakeBoss('leaper',17.6,15,Math.round(700*scale)) // 1.26: era 1150, a luta passava de 5 min;
    e.cdLeap=2.4;e.addT=6;e.tier=1;
    campSay('RÁDIO · O ninho das saltantes. A mãe tem couraça: tiro quase não entra.',5);
    campSay('Quando ela marcar o chão, sai da marca. Se ela errar o salto, fica presa e aí dói.',5.5);
@@ -170,9 +170,9 @@ function campMinesTick(dt){
 // ---- A Mãe-Saltante ----
 // Fases da Mãe-Saltante pela vida: quanto menos vida, mais rápido e mais longe o salto, e emenda saltos.
 const campLeapTiers=[null,
- {wind:.78,dur:.62,radius:4.2,stun:2.1,lead:.5,chain:0,speed:2.9,adds:7},
- {wind:.58,dur:.5,radius:4.8,stun:1.6,lead:.65,chain:1,speed:3.4,adds:5.5},
- {wind:.4,dur:.42,radius:5.4,stun:1.2,lead:.8,chain:2,speed:4,adds:4}];
+ {wind:.78,dur:.62,radius:4.2,stun:2.4,lead:.5,chain:0,speed:2.9,adds:7},
+ {wind:.58,dur:.5,radius:4.8,stun:1.9,lead:.65,chain:1,speed:3.4,adds:5.5},
+ {wind:.4,dur:.42,radius:5.4,stun:1.5,lead:.8,chain:2,speed:4,adds:4}];
 function campLeapCfg(e){
  if(e.campKind!=='leaper')return {wind:.7,dur:.55,radius:4.4,stun:1.8,lead:.55,chain:0,speed:3,adds:99};
  const f=e.hp/e.maxHp,tier=f>2/3?1:f>1/3?2:3;
@@ -269,7 +269,7 @@ function campArmorHint(e,text){
 function campBossDamage(e,qty,instant,impact){
  if(e.sink>.55||e.act==='under'||e.act==='campHidden')return false;
  let mul=1;
- if(e.campKind==='leaper'){if(e.act==='campStun')mul=1.35;else{mul=.1;campArmorHint(e,'A couraça segura o tiro · faz ela errar o salto')}}
+ if(e.campKind==='leaper'){if(e.act==='campStun')mul=1.6;else{mul=.3;campArmorHint(e,'A couraça segura o tiro · faz ela errar o salto')}}
  if(e.campKind==='mimic'&&e.power==='shell'&&Math.hypot(cam.x-e.x,cam.z-e.z)>6){mul=.2;campArmorHint(e,'Casca da Couraçada · chega perto pra ferir')}
  if(e.campKind==='guardian'&&campShieldUp()){mul=.06;campArmorHint(e,'Blindado pelos totens · quebra os três na faca ('+tutKey('knife')+')')}
  if(bloodEnabled&&impact&&mul>=1)emitBlood(e,impact);
@@ -346,7 +346,9 @@ function installEncounterHooks(wrapG){
    if(e.campKind==='leaper'&&(e.act==='campWind'||e.act==='campStun')&&Math.sin(clock*24)>0)bossLook.body=e.act==='campStun'?'fff2a8':'ffe066';
    if(e.campKind==='leaper'&&e.tier===3&&Math.sin(clock*11)>.4)bossLook.body='ff7a3a';
    if(e.campKind==='mimic'&&e.power)Object.assign(bossLook,campMimicPowers[e.power].look);
-   try{return orig.apply(this,arguments)}finally{Object.assign(bossLook,saved)}
+   // Cada chefe da campanha tem o próprio modelo (campaign/boss-models.js); embaixo da terra segue o desenho da Naja.
+   const model=e.act!=='under'&&campBossModel(e.campKind);
+   try{return model?model(e):orig.apply(this,arguments)}finally{Object.assign(bossLook,saved)}
  });
  // Na cripta, as cobras da vila ficam paradas onde estavam (as ondas também esperam).
  wrapG('chase',orig=>function(e){if(camp.on&&camp.inCrypt&&!e.crypt)return;return orig.apply(this,arguments)});
