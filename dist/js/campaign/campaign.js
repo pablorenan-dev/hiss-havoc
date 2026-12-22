@@ -210,6 +210,7 @@ function campUpdate(dt){
  // Primeiro o prólogo na estrada (tutorial); ele termina na abertura do capítulo I.
  if(!camp.openingPlayed){camp.openingPlayed=true;if(campTutorialWanted())tutBegin();else campPlayOpening();return}
  if(camp.tutorial){tutUpdate(dt);return}
+ campBossAmmoTick(dt);
  if(round===1&&clock-camp.started>4)campSayOnce('intro','RÁDIO · …kshh… alguém na escuta? Aqui é a praça da Vila Víbora. Elas estão diferentes… espertas.',6);
  if(round===2)campSayOnce('help1','RÁDIO · …socorro… tô perto da fonte… venham… por favor…',5);
  if(round===4)campSayOnce('help2','RÁDIO · …socorro… tô perto da fonte… venham… por favor… (a mesma voz, as mesmas pausas)',5.5);

@@ -195,9 +195,10 @@ function campLeaperThink(e,dt){
  const cfg=campLeapCfg(e),dx=cam.x-e.x,dz=cam.z-e.z,dist=Math.hypot(dx,dz)||.01;
  if(e.campKind==='leaper'){
    e.addT-=dt;
-   if(e.addT<=0){e.addT=cfg.adds;if(mobs.filter(m=>m.type===3&&!m.boss).length<2+e.tier)campSpawnNear(e.x,e.z,3)}
-   // O enxame: bandos de filhotes rápidos, mais seguidos quanto menos vida ela tem.
-   e.swarmT=(e.swarmT??5)-dt;if(e.swarmT<=0){e.swarmT=9-e.tier*1.6;campSpawnMinis(e.x,e.z,3+e.tier);if(!camp.said.has('swarm')){camp.said.add('swarm');tell('O ENXAME',1.8)}}
+   if(e.addT<=0){e.addT=cfg.adds;if(mobs.filter(m=>m.type===3&&!m.boss).length<1+e.tier)campSpawnNear(e.x,e.z,3)}
+   // O enxame: bandos pequenos de filhotes, um pouco mais seguidos quanto menos vida ela tem.
+   // (1.27, nerf) eram 4 a 6 a cada 4 a 7 s e cada mordida tirava 32: um bando matava de uma vez.
+   e.swarmT=(e.swarmT??8)-dt;if(e.swarmT<=0){e.swarmT=14-e.tier*2;campSpawnMinis(e.x,e.z,1+e.tier)}
  }
  const faceTo=(x,z,k)=>{e.heading=turnTo(e.heading??0,Math.atan2(x-e.x,z-e.z),dt*k)};
  switch(e.act){
@@ -316,8 +317,34 @@ function campNajaDown(e){
  // (1.27) A chave cai na hora, sem calmaria de espera.
  campDropKey(camp.najaAt.x,camp.najaAt.z,'naja');
 }
+// (1.27) Munição nas lutas de chefe da campanha, como a Naja faz: com pouca bala, o chefe derruba uma caixa
+// de munição perto dele (a cada 18 s, ou 3 s se a bala acabou de vez), e as cobras que ele traz têm
+// boa chance de largar munição ao morrer. Assim nenhuma luta deixa o jogador sem bala.
+function campAmmoLow(){return ammo+reserve<magazineCapacity()*2.5}
+function campBossAmmoTick(dt){
+ const e=mobs.find(m=>m.boss&&m.campKind&&!m.brainClone);if(!e){camp.ammoCd=4;return}
+ if(!campAmmoLow()||drops.some(d=>d.bossAmmo))return;
+ if(ammo+reserve===0)camp.ammoCd=Math.min(camp.ammoCd??3,3);
+ if((camp.ammoCd=(camp.ammoCd??4)-dt)>0)return;
+ const y=floorHeight(cam.x,cam.z),start=Math.atan2(cam.x-e.x,cam.z-e.z)+Math.PI*.5;
+ for(let i=0;i<14;i++){
+   // perto do chefe (meio caminho entre ele e o jogador), senão perto do jogador
+   const near=i<10,a=start+i*TAU/10,r=near?3.4+Math.random():2+Math.random();
+   const ox=near?mix(e.x,cam.x,.35):cam.x,oz=near?mix(e.z,cam.z,.35):cam.z,x=ox+Math.sin(a)*r,z=oz+Math.cos(a)*r;
+   if(blocked(x,z,.5)||Math.abs(floorHeight(x,z)-y)>.6)continue;
+   drops.push({x,z,time:16,kind:'ammo',bossAmmo:true});
+   fx.push({x,y:floorHeight(x,z)+.1,z,t:.7,life:.7,r:1.6,color:'89efa1',ring:true});
+   sound(1320,.09,'triangle');sound(660,.25,'triangle');
+   camp.ammoCd=18;return;
+ }
+ camp.ammoCd=1;
+}
 let campOrigBossThink=null;
 function installEncounterHooks(wrapG){
+ wrapG('rollDrop',orig=>function(e){
+   if(camp.on&&mobs.some(m=>m.boss)&&campAmmoLow()&&!drops.some(d=>d.kind==='ammo')&&Math.random()<.4){drops.push({x:e.x,z:e.z,time:20,kind:'ammo'});return}
+   return orig.apply(this,arguments);
+ });
  wrapG('bossThink',orig=>{campOrigBossThink=orig;return function(e,dt){
    if(e.campKind==='mimic')return campMimicThink(e,dt);
    if(e.campKind==='leaper')return campLeaperThink(e,dt);

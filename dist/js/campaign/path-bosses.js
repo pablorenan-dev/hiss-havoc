@@ -241,19 +241,19 @@ function campPathBossLights(add){
  const c=mobs.find(m=>m.campKind==='croc');if(c)add(c.x,1,c.z,'7dff2a',4.5,.7);
  const b=mobs.find(m=>m.campKind==='brain');if(b)add(b.x,1.6,b.z,'ff7ae0',4,.6+.3*Math.sin(clock*6));
 }
-// Filhotes da Mãe-Saltante: bando de 4, no máximo 10 vivos.
+// Filhotes da Mãe-Saltante: bandos de 2 a 4, no máximo 5 vivos, mordida fraca.
 function campSpawnMinis(x,z,n=4){
  let made=0;
  for(let k=0;k<n*3&&made<n;k++){
-   if(mobs.filter(m=>m.type===miniId).length>=10)break;
+   if(mobs.filter(m=>m.type===miniId).length>=5)break;
    const a=Math.random()*TAU,r=1.5+Math.random()*2,px=x+Math.sin(a)*r,pz=z+Math.cos(a)*r;
    if(blocked(px,pz,.4)||Math.hypot(px-cam.x,pz-cam.z)<3)continue;
-   mobs.push({x:px,z:pz,type:miniId,hp:1,maxHp:1,phase:Math.random()*6,spit:99,spawnAt:clock});made++;
+   mobs.push({x:px,z:pz,type:miniId,hp:1,maxHp:1,phase:Math.random()*6,spit:99,spawnAt:clock,biteMul:.2});made++; // mordida de 6
  }
  if(made)sound(880,.06,'square');
 }
 function installPathHooks(wrapG){
- breeds[miniId]={name:'Filhote',body:'f5ce52',belly:'fff0a1',hp:1,speed:3.9,size:.55};
+ breeds[miniId]={name:'Filhote',body:'f5ce52',belly:'fff0a1',hp:1,speed:3.3,size:.42};
  campLooks.croc={body:'3f7a3a',bodyHurt:'9adf8a',band:'7dff2a',belly:'c8d890',hood:'2a4a26',hoodFront:'a8c070',mark:'7dff2a',eye:'ffe66b',crown:'7dff2a'};
  campLooks.brain={body:'5a4a88',bodyHurt:'b8a8e8',band:'4a3a7a',belly:'e8d8f0',hood:'3a2a5a',hoodFront:'d8c8f0',mark:'ff7ae0',eye:'ff7ae0',crown:'ffb8f0'};
  // Formas dos chefes novos: o crocodilo é baixo e comprido; a cérebro é pequena.
