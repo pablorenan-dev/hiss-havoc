@@ -74,17 +74,57 @@ function campDrawRockets(){
    for(let k=1;k<5;k++)blob(r.x-dx*k*.22,r.y-dy*k*.22,r.z-dz*k*.22,.09-k*.015,.09-k*.015,.09-k*.015,k<2?'ffd070':'ff7030',4,2);
  }
 }
-// RPG na primeira pessoa: tubo no ombro, mira de ferro, ogiva verde na boca quando carregada.
+// RPG na primeira pessoa, refeito do zero no jeito de um RPG-7: tubo de aço, guarda de madeira no meio,
+// cone de escape atrás, punho de pistola com guarda-mato, empunhadura da frente, luneta do lado esquerdo,
+// alça de lona pendurada por baixo e a ogiva verde encaixada na boca quando está carregado.
+function rpgDisc(x,y,z,d,col,sides=10){face(Array.from({length:sides},(_,i)=>{const a=TAU*(i+.5)/sides;return [x+Math.cos(a)*d/2,y+Math.sin(a)*d/2,z]}),col,1)}
+// Peça de perfil (no plano y-z) com espessura em x: lados e contorno, pra punhos inclinados e guarda-mato.
+function rpgSlab(x,w,pts,col){
+ const L=pts.map(([y,z])=>[x-w/2,y,z]),R=pts.map(([y,z])=>[x+w/2,y,z]);
+ face(L,col,.8);face(R.slice().reverse(),col,1);
+ for(let i=0;i<pts.length;i++){const j=(i+1)%pts.length;face([L[i],L[j],R[j],R[i]],col,.9)}
+}
 function campDrawRpgModel(age){
- const x=.32,loaded=ammo>0&&!(reloading>0&&reloadTotal&&1-reloading/reloadTotal<.7);
- const y=-.1;
- // Tubo no ombro, curto o bastante pra caber na tela, com a mira de ferro em cima e as duas empunhaduras embaixo.
- tube(x,y,.28,.98,.07,.07,'4a5a3a',10);tube(x,y,.94,1,.085,.085,'3a4430',10);tube(x,y,.26,.32,.085,.085,'2a3020',10);
- for(const z of [.5,.74])box(x,y-.03,z,.15,.02,.02,'2a3020');
- box(x,y-.15,.52,.05,.14,.07,'2a2a2a');box(x,y-.15,.7,.05,.15,.07,'2a2a2a');box(x+.05,y+.09,.62,.02,.07,.04,'1a1a1a');box(x+.05,y+.09,.86,.02,.05,.03,'1a1a1a');
- if(loaded){tube(x,y,1,1.12,.055,.055,'6a7a4a',8);blob(x,y,1.16,.055,.055,.08,'5a6a3a',6,3)}
- drawHand([x-.01,y-.2,.53]);drawHand([x-.04,y-.2,.7],[x-.25,y-.5,.45]);
- if(age<.12)for(let k=0;k<4;k++)blob(x,y,.22-k*.12,.1+k*.04,.1+k*.04,.08,'d8d0c0',5,3);
+ const k=.6,x=.31,y=-.12,loaded=ammo>0&&!(reloading>0&&reloadTotal&&1-reloading/reloadTotal<.7);
+ const steel='3c4436',dark='22261e',wood='7a4a28',woodD='5a3418';
+ // Cone de escape atrás (abre pra trás) e o anel que segura ele.
+ tube(x,y,.12,.27,.2*k,.13*k,dark,12);tube(x,y,.27,.31,.15*k,.15*k,'2e3428',12);rpgDisc(x,y,.12,.17*k,'0a0a08',12);
+ // Tubo principal e o anel da boca.
+ tube(x,y,.31,.98,.13*k,.13*k,steel,12);tube(x,y,.96,1.01,.155*k,.155*k,'2e3428',12);
+ // Guarda de madeira no meio, com as cintas de metal.
+ tube(x,y,.46,.72,.17*k,.17*k,wood,12);for(const z of [.46,.59,.72])tube(x,y,z-.012,z+.012,.18*k,.18*k,woodD,12);
+ // Mira de ferro: alça de mira atrás e massa de mira na frente.
+ rpgSlab(x,.012*k,[[y+.06*k,.44],[y+.12*k,.44],[y+.12*k,.47],[y+.06*k,.47]],dark);box(x,y+.11*k,.455,.05*k,.012*k,.02,dark);
+ rpgSlab(x,.012*k,[[y+.06*k,.92],[y+.11*k,.925],[y+.11*k,.94],[y+.06*k,.945]],dark);
+ // Luneta do lado esquerdo: suporte, caixa, ocular de borracha virada pra trás e lente na frente.
+ box(x-.07*k,y+.005*k,.62,.05*k,.03*k,.06,dark);box(x-.105*k,y+.035*k,.64,.045*k,.07*k,.15,'2a2a26');
+ tube(x-.105*k,y+.06*k,.53,.565,.045*k,.04*k,'121210',10);tube(x-.105*k,y+.06*k,.565,.57,.03*k,.03*k,'5a7a9a',8);tube(x-.105*k,y+.055*k,.715,.73,.03*k,.03*k,'3a5a7a',8);
+ // Punho de pistola inclinado pra trás, guarda-mato e gatilho.
+ rpgSlab(x,.045*k,[[y-.065*k,.5],[y-.065*k,.56],[y-.22*k,.535],[y-.225*k,.47],[y-.2*k,.465]],'262622');
+ rpgSlab(x,.014*k,[[y-.065*k,.565],[y-.065*k,.64],[y-.13*k,.64],[y-.13*k,.565],[y-.12*k,.565],[y-.12*k,.628],[y-.077*k,.628],[y-.077*k,.565]],dark);
+ rpgSlab(x,.012*k,[[y-.068*k,.585],[y-.068*k,.6],[y-.11*k,.594],[y-.11*k,.582]],'8a8a80');
+ // Empunhadura da frente, embaixo do tubo.
+ rpgSlab(x,.04*k,[[y-.065*k,.8],[y-.065*k,.85],[y-.19*k,.84],[y-.19*k,.805]],'262622');
+ // Alça de lona: argolas embaixo, atrás e na frente, e a tira caída entre elas.
+ box(x,y-.075*k,.36,.03*k,.02*k,.02,'8a8a80');box(x,y-.075*k,.92,.03*k,.02*k,.02,'8a8a80');
+ const strap=[];for(let i=0;i<=10;i++){const t=i/10,z=.36+(.92-.36)*t,sag=Math.sin(t*Math.PI)*.12*k;strap.push([y-.085*k-sag,z])}
+ for(let i=0;i<10;i++){const [y0,z0]=strap[i],[y1,z1]=strap[i+1];face([[x-.016*k,y0,z0],[x+.016*k,y0,z0],[x+.016*k,y1,z1],[x-.016*k,y1,z1]],'4a3a24',1);face([[x+.016*k,y0,z0],[x-.016*k,y0,z0],[x-.016*k,y1,z1],[x+.016*k,y1,z1]],'3a2c1a',1)}
+ // Ogiva: haste fina saindo da boca, corpo verde abaulado e a ponta em cone.
+ if(loaded){
+   tube(x,y,1.01,1.07,.07*k,.07*k,'4a5a34',8);tube(x,y,1.07,1.12,.09*k,.17*k,'5a6a3a',10);tube(x,y,1.12,1.2,.17*k,.17*k,'5a6a3a',10);
+   tube(x,y,1.2,1.31,.17*k,.05*k,'4e5e34',10);tube(x,y,1.31,1.35,.05*k,.02*k,'8a8a80',8);
+   for(const z of [1.08,1.19])tube(x,y,z-.006,z+.006,.172*k,.172*k,'2e3420',10);
+ }else rpgDisc(x,y,1.0,.12*k,'0a0a08',12);
+ drawHand([x-.005*k,y-.18*k,.52]);drawHand([x-.03*k,y-.17*k,.82],[x-.26*k,y-.48*k,.52]);
+ if(age<.12)for(let k=0;k<4;k++)blob(x,y,.1-k*.12,.1+k*.04,.1+k*.04,.08,'d8d0c0',5,3);
+}
+// O RPG caído no chão, depois da Filha: a mesma arma, deitada e girando devagar.
+function campDrawRpgWorld(x,y,z){
+ const a=clock*.8,c=Math.cos(a),s=Math.sin(a),P=(u,v,w)=>[x+u*c-w*s,y+v,z+u*s+w*c];
+ const seg=(u0,u1,r0,r1,col,n=10)=>{for(let i=0;i<n;i++){const t0=TAU*i/n,t1=TAU*(i+1)/n;face([P(u0,Math.sin(t0)*r0,Math.cos(t0)*r0),P(u0,Math.sin(t1)*r0,Math.cos(t1)*r0),P(u1,Math.sin(t1)*r1,Math.cos(t1)*r1),P(u1,Math.sin(t0)*r1,Math.cos(t0)*r1)],col,.75+.25*Math.sin(t0))}};
+ seg(-.62,-.48,.12,.075,'22261e');seg(-.48,.5,.075,.075,'3c4436');seg(-.28,.12,.1,.1,'7a4a28');seg(.5,.58,.09,.09,'2e3428');
+ seg(.58,.66,.04,.04,'4a5a34');seg(.66,.82,.1,.1,'5a6a3a');seg(.82,.98,.1,.02,'4e5e34');
+ const g=(u,v)=>P(u,v,0);face([g(-.1,-.07),g(-.02,-.07),g(-.06,-.28),g(-.14,-.28)],'262622',1);face([g(.22,-.07),g(.28,-.07),g(.27,-.22),g(.22,-.22)],'262622',1);
 }
 function campRelicTint(start){
  // A Boomstick anciã é a mesma arma por dentro, recolorida: prata gravada e madeira escura.

@@ -391,7 +391,7 @@ function necroFrame(){
  if(!necro)return;
  const cv=$('necroCv'),g=cv.getContext('2d');g.imageSmoothingEnabled=false;
  const f=necro.flip,now=performance.now();
- let k=f?Math.min(1,(now-f.t)/480):1;
+ let k=f?Math.min(1,(now-f.t)/(480*(window.necroSlow||1))):1;
  if(f&&k>=1){necro.spread=f.to;necro.flip=null;necro.read.add(f.to)}
  const cur=necro.flip?necro.flip.from:necro.spread;
  nkRect(g,0,0,necroW,necroH,'0c0808');

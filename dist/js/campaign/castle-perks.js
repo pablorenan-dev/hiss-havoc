@@ -82,3 +82,34 @@ function scDrawPerkShrines(){
    }
  }
 }
+
+// ---- Garrafas de sangue no castelo (antes da Filha) ----
+// Duas a mais, no mesmo jeito das da masmorra: uma na sala secreta atrás do relógio, outra na Galeria das Serpentes.
+const scBottleSpots=[
+ {id:'segredo',x:-24.1,y:.62,z:-461.9},
+ {id:'galeria',x:26.2,y:.86,z:-433.1}
+];
+function scBottleInteractables(list){
+ if(camp.space!=='hall')return;
+ const have=camp.bottleIds||=new Set(),S=scState();
+ for(const s of scBottleSpots){
+   if(have.has(s.id))continue;
+   if(s.id==='segredo'&&!(S.clockOpen>=1))continue;
+   list.push({x:s.x,z:s.z,r:1.5,name:'Garrafa de sangue',desc:'Uma garrafinha de vidro grosso, quente na mão.',status:'',act:()=>campTakeBottle(s)});
+ }
+}
+function scBuildBottleStands(){
+ // Banquinho na sala secreta e mesinha no canto da Galeria, onde as garrafas ficam.
+ for(const s of scBottleSpots){box(s.x,0,s.z,.5,s.y,.5,'3a2418');box(s.x,s.y-.06,s.z,.62,.06,.62,'5a3a28');hitbox(s.x,s.z,.55,.55,s.y)}
+}
+function scDrawBottles(){
+ if(camp.space!=='hall')return;
+ const have=camp.bottleIds||=new Set();
+ for(const s of scBottleSpots){
+   if(have.has(s.id))continue;
+   const {x,y,z}=s;
+   blob(x,y+.16,z,.1,.15,.1,'7a0c18',8,4);blob(x+.03,y+.2,z-.04,.025,.06,.025,'e06070',4,2);
+   box(x,y+.3,z,.05,.1,.05,'5a0c14');box(x,y+.37,z,.06,.04,.06,'b08a5a');
+   if(Math.sin(clock*3+x)>.6)blob(x,y+.22,z,.13,.17,.13,'c02030',6,3);
+ }
+}

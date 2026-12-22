@@ -48,7 +48,7 @@ const scStatues=[{x:17.2,z:-440.6,name:'MIRELA'},{x:23.8,z:-440.6,name:'LÍVIA �
 const scMother={x:20.5,z:-445};
 const scBookLetters=['G','V','E','S','R','A','U','N'],scWord='SANGUE';
 const scShelf={x:-23.6,z0:-549.5,step:1.5};
-const scCandles=[[-3,-433.5],[3,-433.5],[-6.2,-460],[6.2,-460],[-1.8,-448.6],[1.8,-448.6],[-24,-450],[-14.4,-437.5],[24.6,-433.5],[26,-456],
+const scCandles=[[-3,-433.5],[3,-433.5],[-6.2,-460],[6.2,-460],[-1.8,-448.6],[1.8,-448.6],[-24,-450],[-14.4,-437.5],[24.6,-433.5],[26.2,-452.4],
  [-21.5,-461.8],[-7,-524],[7,-524],[-7,-540],[7,-540],[-7,-556],[7,-556],[-22.6,-534],[-11.6,-554],[22.6,-536],[22.6,-552],[-20.5,-564.5]];
 const scTowerTorches=[];for(let k=0;k<8;k++){const a=(k+.5)*Math.PI/4;scTowerTorches.push([Math.sin(a)*8.4,-610+Math.cos(a)*8.4])}
 const scChandeliers=[{sp:'hall',x:0,y:6.6,z:-445,r:15},{sp:'hall',x:-19,y:4.2,z:-445,r:9},{sp:'hall',x:20.5,y:5.2,z:-445,r:11},{sp:'upper',x:0,y:5.4,z:-536,r:12},{sp:'upper',x:0,y:5.4,z:-552,r:12},{sp:'upper',x:-17,y:4.6,z:-544,r:10},{sp:'upper',x:17,y:3.8,z:-544,r:9}];
@@ -171,7 +171,7 @@ function buildStoryCastle(){
  for(const [x,z] of scCandles)if(scSpaceOf(z)==='hall')scCandle(x,z);
  for(const c of scChandeliers)if(c.sp==='hall')scChandelier(c);
  // Sala do Relógio: estantes, relógio de pêndulo (o vidro mostra se o pêndulo está lá) e a estante que esconde a sala secreta.
- for(const [x,z,w,d] of [[-24.6,-447,.7,5],[-19,-453.6,4,.7],[-16,-436.4,4,.7],[-24.6,-436.8,.7,1.2]]){box(x,0,z,w,3.6,d,'3a2418');for(let k=0;k<4;k++)box(x,.5+k*.82,z,w*.98+.02,.06,d*.98+.02,'2a1810');blockers.push(hitbox(x,z,w,d,3.6))}
+ for(const [x,z,w,d] of [[-24.6,-447,.7,5],[-18.7,-453.6,3.4,.7],[-16,-436.4,4,.7],[-24.6,-436.8,.7,1.2]]){box(x,0,z,w,3.6,d,'3a2418');for(let k=0;k<4;k++)box(x,.5+k*.82,z,w*.98+.02,.06,d*.98+.02,'2a1810');blockers.push(hitbox(x,z,w,d,3.6))}
  box(scClock.x,0,scClock.z,.7,3.5,1.2,'4a2a1c');box(scClock.x+.02,3.5,scClock.z,.8,.16,1.3,'5a3a28');
  // Mostrador grande: aro dourado, fundo claro, doze marcas (as do 12, 3, 6 e 9 maiores) e o miolo de latão.
  {const fx=scClock.x+.36,fy=2.65,fz=scClock.z;
@@ -197,7 +197,7 @@ function buildStoryCastle(){
  labels.push({x:-21,y:2.6,z:-444,text:'SALA DO RELÓGIO',range:7},{x:20.5,y:3,z:-436,text:'GALERIA DAS SERPENTES',range:8});
  for(const s of scStatues)labels.push({x:s.x,y:2.9,z:s.z,text:s.name,range:4.5});
 
- scBuildPerkShrines('hall');
+ scBuildPerkShrines('hall');scBuildBottleStands();
 
  // ---- Andar de cima ----
  layer=scFaces.upper=[];blockers=scBlockers.upper=[];
@@ -212,7 +212,13 @@ function buildStoryCastle(){
  box(0,0,-559.5,4,.4,3,'3a2a30');box(0,.4,-559.5,1.2,.8,2.4,'1a0a10');box(0,1.2,-559.5,1.3,.1,2.5,'5a0a14');blockers.push(hitbox(0,-559.5,1.6,2.6,1.3));
  // Biblioteca: estantes altas, mesa de leitura e a estante dos livros vermelhos (parede oeste).
  for(const [x,z,w,d] of [[-23.7,-543.75,.6,12.5],[-17,-532.5,5,.6],[-13.4,-555.4,4,.6],[-17,-547,4,.5],[-17,-538,4,.5]]){box(x,0,z,w,4.6,d,'3a2418');for(let k=0;k<5;k++)box(x,.4+k*.85,z,w+.02,.06,d+.02,'2a1810');blockers.push(hitbox(x,z,w,d,4.6))}
- for(const [x,z,d] of [[-17,-547,4],[-17,-538,4]])for(let k=0;k<14;k++){const c=['4a2a1c','2a3a4a','3a4a2a','5a4a2a'][k%4];box(x+(k%2?.18:-.18),.48+((k/2|0)%4)*.85,z-d/2+.3+k*.25,.25,.5,.18,c)}
+ // Livros nas estantes do meio da sala: deitados ao longo da prateleira, um do lado do outro, com alturas variadas.
+ for(const [x,z,d] of [[-17,-547,4],[-17,-538,4]])for(let row=0;row<4;row++){let bx=x-d/2+.12;const r=(row*7+z)|0;
+   while(bx<x+d/2-.15){const w=.07+((bx*31+r)%3+3)%3*.02,h=.36+((bx*17+row)%4+4)%4*.05,c=['4a2a1c','2a3a4a','3a4a2a','5a4a2a','3a2a3a','5a2a1c'][((((bx*13+row*3)|0)%6)+6)%6];
+     for(const s of [-1,1])box(bx+w/2,.46+row*.85,z+s*.19,w,h,.14,c);bx+=w+.012}}
+ // Prateleira da parede oeste: livros comuns em volta dos oito vermelhos (que ficam no meio da fileira, um a cada 1,5 m).
+ for(let z=scShelf.z0-1.3;z<scShelf.z0+7*scShelf.step+1.3;z+=.1){const near=scBookLetters.some((_,i)=>Math.abs(z-(scShelf.z0+i*scShelf.step))<.17);if(near)continue;
+   const h=.34+((z*37)%4+4)%4*.05;box(scShelf.x+.3,1.37,z,.2,h,.085,['4a2a1c','2a3a4a','3a4a2a','5a4a2a','3a2a3a'][((((z*10)|0)%5)+5)%5])}
  box(-14,0,-545,2.2,.8,1.1,'4a2a1c');blockers.push(hitbox(-14,-545,2.2,1.1,.9));
  scDoors.shelf=hitbox(-20.75,-556,2.5,.4,3);blockers.push(scDoors.shelf);
  // Escada da torre (de ferro, presa na parede norte da sala escondida).
@@ -448,9 +454,9 @@ function scBookAimed(){
  const z=cam.z+dirZ*t,i=Math.round((z-scShelf.z0)/scShelf.step);
  return i>=0&&i<scBookLetters.length?i:-1;
 }
-function scPullBook(){
+function scPullBook(i=scBookAimed()){
  const S=scState();if(S.booksOpen)return;
- const i=scBookAimed();if(i<0)return;
+ if(i<0)return;
  if(S.pulled.includes(i))return;
  S.pulled.push(i);sfxCampAt('book',cam.x-1,cam.z);
  const word=S.pulled.map(k=>scBookLetters[k]).join('');
@@ -514,7 +520,7 @@ function scInteractables(list){
    if(S.toCastle&&!S.necroTaken)list.push({x:scLectern[0],z:scLectern[1],r:2,name:'Necronomicon',desc:'Um livro de pele costurada, caído no chão do adro.',status:'',act:scReadBook});
    return;
  }
-scPerkInteractables(list);
+scPerkInteractables(list);scBottleInteractables(list);
  if(camp.space==='hall'){
    list.push({x:-21.4,z:-438.2,r:1.6,name:'Página solta do diário',desc:'Uma folha arrancada, com letra de menina.',status:'',act:()=>{S.items.add('pagina');campSay('"Papai diz que eu nasci quando o sino bateu nove vezes, e a lua já ia pela metade da hora. Por isso o relógio dele nunca mais andou."',8);campHud()}});
    list.push({x:scClock.x+1.1,z:scClock.z,r:1.9,name:'Relógio de pêndulo · '+scClockText(S.clock),desc:S.pendulum?'Cada vez que tu mexe, os ponteiros andam meia hora.':'O vidro de baixo está vazio. Falta o pêndulo.',status:S.clockOpen?'Parado nas 9:30':'',act:scTurnClock});
@@ -527,8 +533,9 @@ scPerkInteractables(list);
    scAltar.slots.forEach((dx,i)=>list.push({x:scAltar.x+dx,z:scAltar.z+.95,r:.9,name:'Altar · '+['oeste','meio','leste'][i],desc:S.altar[i]?'Aqui está o cálice de '+S.altar[i]+'. E de novo tira ele.':'Um lugar vazio pra um cálice.',status:S.altarOpen?'Cheio de sangue':'',act:()=>scAltarSlot(i)}));
    if(S.altarOpen>=1)list.push({x:0,z:-470.4,r:2,name:'Portão de sangue',desc:'Sobe pro andar de cima.',status:'',act:scGoUpstairs});
  }else if(camp.space==='upper'){
-   const aim=scBookAimed();
-   list.push({x:-22.6,z:-544,r:2.4,name:'Livros vermelhos'+(aim>=0?' · '+scBookLetters[aim]:''),desc:'Oito livros com a lombada vermelha e uma letra dourada em cada. Puxar o errado faz barulho.',status:S.booksOpen?'Aberto':'',act:scPullBook});
+   // Cada livro vermelho é o seu próprio ponto de E, na frente da lombada (antes só os do meio da estante pegavam).
+   scBookLetters.forEach((L,i)=>{const z=scShelf.z0+i*scShelf.step;
+     list.push({x:scShelf.x+1.1,z,r:.85,name:'Livro vermelho · '+L,desc:'Uma lombada vermelha com uma letra dourada.',status:S.booksOpen?'Aberto':S.pulled.includes(i)?'Puxado':'',act:()=>scPullBook(i)})});
    if(S.rpgDrop)list.push({x:S.rpgDrop.x,z:S.rpgDrop.z,r:1.6,name:'RPG',desc:'O lança-foguetes que ela guardava. Pegar troca pela arma da mão (ou ocupa um espaço vazio).',status:'',act:()=>{S.rpgDrop=null;campGiveSpecial('rpg')}});
    if(S.diaryDrop&&!S.diary)list.push({x:S.diaryDrop.x,z:S.diaryDrop.z,r:1.6,name:'Diário da Filha',desc:'Um diário de capa vermelha.',status:'',act:()=>{S.diary=true;S.items.add('diario');campSay('"Papai esconde a escada da torre atrás daquilo que eu bebo toda noite. Ele acha que eu não sei ler as lombadas."',8);campHud()}});
    if(S.booksOpen>=1)list.push({x:-20.5,z:-564.6,r:1.8,name:'Escada da torre',desc:'Sobe pro alto da torre.',status:'',act:scGoTower});
@@ -539,10 +546,21 @@ scPerkInteractables(list);
 }
 
 // ---- Desenho ----
+// Letras de 3×5 pontos pras lombadas dos livros vermelhos.
+const scGlyphs={G:['111','100','101','101','111'],V:['101','101','101','101','010'],E:['111','100','110','100','111'],S:['111','100','111','001','111'],R:['110','101','110','101','101'],A:['010','101','111','101','101'],U:['101','101','101','101','111'],N:['101','111','111','111','101']};
+function scDrawRedBook(i,L,S){
+ const z=scShelf.z0+i*scShelf.step,pulled=S.pulled.includes(i)||S.booksOpen,out=pulled?.2:0,x=scShelf.x+.3+out,y=1.37,h=.6,w=.2,d=.15;
+ // Capa de couro vinho, cantos mais escuros, faixas douradas e a letra em relevo dourado na lombada.
+ box(x,y,z,w,h,d,pulled?'9a1424':'6a0c18');box(x+.002,y+.03,z,w+.004,.02,d+.004,'c9a048');box(x+.002,y+h-.05,z,w+.004,.02,d+.004,'c9a048');
+ box(x+.002,y+.06,z,w+.004,.008,d+.004,'8a6a2a');box(x+.002,y+h-.07,z,w+.004,.008,d+.004,'8a6a2a');
+ const fx=x+w/2+.003,g=scGlyphs[L],px=.022;
+ g.forEach((row,r)=>[...row].forEach((c,k)=>{if(c==='1')box(fx,y+h-.17-r*px,z+(k-1)*px,.006,px*.9,px*.9,'e8c860')}));
+ if(pulled)face([[x+w/2+.004,y+.12,z-d/2],[x+w/2+.004,y+.12,z+d/2],[x+w/2+.004,y+h-.12,z+d/2],[x+w/2+.004,y+h-.12,z-d/2]],'ff6070',.12+.08*Math.sin(clock*4));
+}
 function scDraw(){
  const S=scState();
  if(!camp.space){scDrawCourt(S);return}
- scDrawPerkShrines();
+ scDrawPerkShrines();scDrawBottles();
  for(const c of scChandeliers)if(c.sp===camp.space)for(let i=0;i<8;i++){const a=i*TAU/8;blob(c.x+Math.cos(a)*1.1,c.y+.28+.02*Math.sin(clock*9+i),c.z+Math.sin(a)*1.1,.04,.08,.04,Math.sin(clock*13+i)>0?'ffd080':'ffb050',4,2)}
  if(camp.space==='hall'){
    S.coffins.forEach((c,i)=>scCoffinMesh(scCoffins[i][0],scCoffins[i][1],0,c.open));
@@ -567,7 +585,10 @@ function scDraw(){
    // Tampa do caixão da mãe.
    const lid=S.motherLid;box(scMother.x+lid*1.3,.8,scMother.z,1.5,.14,2.7,'3a2428');
    if(lid>=1&&!S.gotOsso)scDrawChalice(scMother.x,.95,scMother.z,'e8dcc0',true);
-   if(!S.pendulum)box(25.8,.7,-455.5,1,.1,2.2,'3a2016');else box(26.6,.1,-455,1,.1,2.2,'3a2016');
+   // Caixãozinho do pêndulo: a tampa pregada pela metade deixa uma fresta, e o latão brilha lá dentro.
+   if(!S.pendulum){box(25.8,.7,-455.1,1,.1,1.6,'3a2016');box(25.62,.7,-456.35,.6,.1,.5,'3a2016');for(const z of [-455.6,-454.5])box(25.8,.8,z,.04,.04,.04,'8a8478');
+     const gl=.45+.35*Math.sin(clock*2.6);face([[25.4,.81,-456.55],[26.25,.81,-456.55],[26.25,.81,-456.0],[25.4,.81,-456.0]],'0a0604',1);face([[25.92,.815,-456.45],[26.2,.815,-456.45],[26.2,.815,-456.1],[25.92,.815,-456.1]],'ffd060',gl);blob(26.06,.74,-456.3,.07,.02,.07,'d8b858',6,2)}
+   else box(26.6,.1,-455,1,.1,2.2,'3a2016');
    // Cálices no altar.
    S.altar.forEach((c,i)=>{if(c)scDrawChalice(scAltar.x+scAltar.slots[i],1.06,scAltar.z,c==='ouro'?'d8b858':c==='prata'?'c8ccd8':'e8dcc0',false,S.altarOpen>0)});
    // Portão de sangue (grade) sobe quando o altar está certo.
@@ -580,10 +601,9 @@ function scDraw(){
  }else if(camp.space==='upper'){
    const sh=S.booksOpen;box(-20.75-sh*2.4,0,-555.9,2.5,3,.45,'3a2418');
    // Livros vermelhos: os puxados ficam pra fora.
-   scBookLetters.forEach((L,i)=>{const z=scShelf.z0+i*scShelf.step,out=S.pulled.includes(i)||S.booksOpen?.18:0;
-     box(scShelf.x+.32+out,1.6,z,.24,.62,.16,S.pulled.includes(i)?'c02030':'8a1020');box(scShelf.x+.45+out,1.86,z,.01,.12,.1,'d8b858')});
+   scBookLetters.forEach((L,i)=>scDrawRedBook(i,L,S));
    const q=easeMotion(S.quartoOpen);box(9.75,0,-544-q*1.9,.3,3,2*(1-q)+.05,'3a1a14');
-   if(S.rpgDrop){const {x,z}=S.rpgDrop,y=.9+.12*Math.sin(clock*3);box(x,y,z,1.1,.16,.16,'4a5a3a');blob(x+.6,y,z,.12,.12,.12,'6a7a4a',6,3);for(let k=0;k<5;k++)face([[x-.04,.2+k*.6,z],[x+.04,.2+k*.6,z],[x+.04,.7+k*.6,z],[x-.04,.7+k*.6,z]],'ff6060',.8-k*.14)}
+   if(S.rpgDrop){const {x,z}=S.rpgDrop,y=.9+.12*Math.sin(clock*3);campDrawRpgWorld(x,y,z);for(let k=0;k<5;k++)face([[x-.04,.2+k*.6,z],[x+.04,.2+k*.6,z],[x+.04,.7+k*.6,z],[x-.04,.7+k*.6,z]],'ff6060',.8-k*.14)}
    if(S.diaryDrop&&!S.diary){const {x,z}=S.diaryDrop;box(x,.05,z,.4,.08,.3,'7a1020')}
    for(const [x,z] of scCandles)if(scSpaceOf(z)==='upper'){const f=Math.sin(clock*13+x*3)>0;for(const dx of [-.16,0,.16])blob(x+dx,1.66+Math.abs(dx),z,.035,.07,.035,f?'ffd080':'ffb050',4,2)}
  }else if(camp.space==='tower'){
@@ -639,7 +659,7 @@ function scLights(add){
    // Lustres acesos no meio de cada salão (luz quente e larga) e o luar entrando pelos vitrais.
    const ch=scChandeliers.filter(c=>c.sp===camp.space).map(c=>({...c,d:Math.hypot(c.x-cam.x,c.z-cam.z)})).sort((a,b)=>a.d-b.d)[0];
    if(ch)add(ch.x,ch.y-.6,ch.z,'ffc890',ch.r,.9);
-   if(camp.space==='hall'){add(0,7,-445,'b03040',18,.45);if(S.altarOpen>0)add(0,2,scAltar.z,'ff2040',4,.8)}
+   if(camp.space==='hall'){add(0,7,-445,'b03040',18,.45);if(!S.pendulum)add(25.8,1.2,-455.5,'ffc060',3.2,.35+.15*Math.sin(clock*2.2));if(S.altarOpen>0)add(0,2,scAltar.z,'ff2040',4,.8)}
    if(camp.space==='upper')add(0,5,-540,'8a3050',16,.4);
  }
  campBossCastleLights(add);
