@@ -446,7 +446,7 @@ function castleKill(e){
    drops.push({x:e.x,z:e.z,time:26,kind:Math.random()<.5?'insta':'double'});
    tell('A CONDESSA CAIU · +500',2);sound(196,.5,'sawtooth');sound(392,.4,'triangle');
  }
- if(castleGate&&castleGate.open<1&&!castleGate.opening&&Math.hypot(e.x-ritualCenter[0],e.z-ritualCenter[1])<ritualRadius){
+ if(castleGate&&castleGate.open<1&&!castleGate.opening&&campaignRitualReady()&&Math.hypot(e.x-ritualCenter[0],e.z-ritualCenter[1])<ritualRadius){
    const y=(e.y??0)+.9;
    souls.push({x:e.x,y,z:e.z,sx:e.x,sy:y,sz:e.z,t:0});
  }
@@ -462,6 +462,7 @@ function absorbSoul(){
    tell('O CASTELO DESPERTOU · cuidado com as vampiras',3.4);
    sound(55,1.6,'sawtooth');sound(82,1.2,'triangle');sound(110,1.4,'sine');
    fx.push({x:0,y:.2,z:ritualCenter[1],t:1.2,life:1.2,r:9,color:'ff3d5e',ring:true});
+   campaignRitualDone();
  }
 }
 function updateCastle(dt){
@@ -756,12 +757,13 @@ function drawCastleDoor(door){
    blob(x,y,z-.06,.38*(.35+k),.38*(.35+k),.1,glow>.5?'ff2a48':'c0182e',8,3);
    // Círculo de sangue no chão, aceso proporcionalmente ao ritual.
    const [cx,cz]=ritualCenter,segs=30,lit=Math.floor(k*segs);
-   for(let i=0;i<segs;i++){
+   // Na campanha o círculo é outro (maior e animado, desenhado pela campanha depois do livro do ritual).
+   if(!campaignOwnsRitualCircle())for(let i=0;i<segs;i++){
      const a=i*TAU/segs,b=(i+.8)*TAU/segs,pt=(ang,r)=>[cx+Math.cos(ang)*r,.06,cz+Math.sin(ang)*r];
      face([pt(a,3.4),pt(b,3.4),pt(b,3.05),pt(a,3.05)],i<lit?(Math.sin(clock*6+i*.4)>0?'ff3d5e':'d81c3c'):'3a1820',1.2);
    }
    const star=[0,2,4,1,3,0].map(i=>{const a=-Math.PI/2+i*TAU/5;return [cx+Math.cos(a)*2.9,cz+Math.sin(a)*2.9]});
-   for(let i=1;i<star.length;i++){
+   if(!campaignOwnsRitualCircle())for(let i=1;i<star.length;i++){
      const [ax,az]=star[i-1],[bx,bz]=star[i],dx=bx-ax,dz=bz-az,l=Math.hypot(dx,dz),nx=-dz/l*.06,nz=dx/l*.06;
      face([[ax+nx,.065,az+nz],[bx+nx,.065,bz+nz],[bx-nx,.065,bz-nz],[ax-nx,.065,az-nz]],k>=.5?'b0142c':'2e1418',1.2);
    }

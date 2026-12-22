@@ -53,7 +53,11 @@ const chapterCards={
  2:{kicker:'CAPÍTULO II',title:'A RAINHA DEBAIXO DO CHÃO',sub:'O chão da vila está tremendo de baixo pra cima.'},
  3:{kicker:'CAPÍTULO III',title:'A CHAVE DA VILA',sub:'Cada coisa grande desta vila guarda um dente.'},
  4:{kicker:'CAPÍTULO IV',title:'AS ESQUECIDAS',sub:'Debaixo da praça tem uma masmorra que a vila preferiu esquecer.'},
- 5:{kicker:'EPÍLOGO',title:'A VILA AINDA ESCUTA',sub:'A peça está na tua arma. Agora é sobreviver o quanto der.'}
+ 5:{kicker:'CAPÍTULO V',title:'O CASTELO',sub:'A masmorra era só a porta dos fundos.'},
+ 6:{kicker:'CAPÍTULO VI',title:'O SALÃO DO CONDE',sub:'Tudo aqui dentro está esperando alguém.'},
+ 7:{kicker:'CAPÍTULO VII',title:'A FILHA',sub:'Ela não gosta de visita.'},
+ 8:{kicker:'CAPÍTULO VIII',title:'O CONDE',sub:'Ele já viu muita gente subir aquela escada.'},
+ 9:{kicker:'EPÍLOGO',title:'A VILA AINDA ESCUTA',sub:'A peça está na tua arma. Agora é sobreviver o quanto der.'}
 };
 function campChapter(n){camp.chapter=n;$('campChapter').textContent=chapterCards[n].kicker+' · '+chapterCards[n].title}
 function campPlayOpening(){
@@ -175,9 +179,9 @@ function campPlayGuardianIntro(e){
  ],()=>tell('O GUARDIÃO DA CRIPTA',2));
 }
 function campPlayEpilogue(){
- campChapter(5);
+ campChapter(9);
  campPlay([
-   {from:campLook(0,10,-24,0,0,-12),to:campLook(0,16,-34,0,2,0),dur:4,card:chapterCards[5],sfx:()=>campStatic(2,.03)},
+   {from:campLook(0,10,-24,0,0,-12),to:campLook(0,16,-34,0,2,0),dur:4,card:chapterCards[9],sfx:()=>campStatic(2,.03)},
    {from:campLook(9.6,2.1,-13.8,campRadioPos[0],1.4,campRadioPos[1]),dur:3,line:'O rádio da praça ficou mudo. Mas lá fora, elas continuam vindo.'}
  ],()=>{tell('SOBREVIVÊNCIA',2.4)});
 }
@@ -347,8 +351,8 @@ function installStoryHooks(wrapG){
    if(camp.on&&mode==='live')campMarkTick();else $('campMark').hidden=true;
    return r;
  });
- wrapG('drawFirstPerson',orig=>function(){if(campCut&&!campCut.shots[campCut.i]?.ladder)return;return orig.apply(this,arguments)});
- wrapG('drawWeapon',orig=>function(){if(camp.on&&campCut&&campCut.shots[campCut.i]?.ladder){const geom=[];layer=geom;campDrawLadderHands(campCut.t,campCut.shots[campCut.i].to[1]>campCut.shots[campCut.i].from[1]);projectLayer(geom);return}if(camp.on&&camp.grab){const geom=[];layer=geom;if(campDrawGrab()){projectLayer(geom);return}}return orig.apply(this,arguments)});
+ wrapG('drawFirstPerson',orig=>function(){if(campCut&&!campCut.shots[campCut.i]?.ladder&&!campCut.shots[campCut.i]?.glory)return;return orig.apply(this,arguments)});
+ wrapG('drawWeapon',orig=>function(){if(camp.on&&campCut&&campCut.shots[campCut.i]?.glory){const geom=[];layer=geom;campDrawGloryEnd();projectLayer(geom);return}if(camp.on&&campCut&&campCut.shots[campCut.i]?.ladder){const geom=[];layer=geom;campDrawLadderHands(campCut.t,campCut.shots[campCut.i].to[1]>campCut.shots[campCut.i].from[1]);projectLayer(geom);return}if(camp.on&&camp.grab){const geom=[];layer=geom;if(campDrawGrab()){projectLayer(geom);return}}return orig.apply(this,arguments)});
  // Sem etiquetas de preço flutuando durante a cutscene.
  wrapG('render',orig=>function(){if(!campCut)return orig.apply(this,arguments);const saved=labels;labels=[];try{return orig.apply(this,arguments)}finally{labels=saved}});
  const skip=e=>{

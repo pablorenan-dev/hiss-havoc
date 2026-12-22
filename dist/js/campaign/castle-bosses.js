@@ -1,0 +1,433 @@
+'use strict';
+// Campanha solo (teste), 1.27: os chefes do castelo, as duas armas especiais e o fim da campanha.
+//  - A Filha do Drácula (andar de cima): rápida, joga adagas de sangue em leque, arranca em linha reta,
+//    vira névoa e aparece atrás de ti. Ao cair, larga a RPG e o diário.
+//  - O Drácula (torre), em cinco fases: 1 normal; 2 muta e fica mais forte (onda de sangue); 3 voos curtos
+//    com mergulho; 4 voando o tempo todo (chuva de sangue, rajada de fogo, rasante); 5 tudo junto, na forma
+//    de dragão musculoso com veias. Só a Boomstick anciã (bala de prata, achada na torre) mata ele:
+//    com outra arma ele para com um fio de vida.
+//  - RPG e Boomstick anciã são marcas por espaço do inventário em cima de armas que já existem
+//    (a Besta e a Boomstick), então o resto do jogo (caixa, PaP, recarga) não muda.
+//  - Fim: glory kill animado com a Boomstick anciã, tela de estatísticas e o convite pro Solo.
+
+const dagSpot=[0,-554],dracSpot=[0,-614],dracPhases=[.8,.6,.4,.2];
+let campRockets=[];
+
+// ---- Armas especiais ----
+const campSpecialBase={rpg:9,relic:2},campSpecialName={rpg:'RPG',relic:'Boomstick anciã'};
+function campSpecialNow(){
+ const k=camp.specials?.[active];if(!k)return null;
+ if(weapon!==campSpecialBase[k]&&!weaponSwap){delete camp.specials[active];return null}
+ return k;
+}
+function campGiveSpecial(kind){
+ camp.specials??={};
+ const base=campSpecialBase[kind],cap=kind==='rpg'?1:4,res=kind==='rpg'?8:28;
+ const empty=Array.from({length:slotLimit()},(_,i)=>i).find(i=>i!==active&&!slots[i]);
+ const slot=empty??active,dropped=empty===undefined?guns[weapon].name:null;
+ if(slot===active){stopReloadSound();weapon=base;ammo=cap;reserve=res;packed=false;reloading=reloadTotal=0;weaponSwap={index:slot,elapsed:.14,swapped:true}}
+ else{slots[slot]={weapon:base,ammo:cap,reserve:res,packed:false};equipSlot(slot)}
+ camp.specials[slot]=kind;
+ tell(campSpecialName[kind].toUpperCase()+(dropped?' · tu largou a '+dropped:''),2.6);
+ sound(330,.2,'triangle');sound(660,.3,'triangle');sound(990,.4,'sine');
+ if(kind==='rpg')campSay('Um foguete por vez, e a recarga é lenta. Mas o estrago é grande, e acerta todo mundo em volta.',5);
+ else campSay('Cartuchos de prata. É a única coisa que mata o Conde de verdade.',5);
+ hud();
+}
+function campFireRocket(press){
+ if(mode!=='live'||cool>0||weaponSwap||drink)return;
+ if(reloading){if(press&&ammo<=0)playDryFire();return}
+ if(ammo<=0){if(press)playDryFire();reload();return}
+ ammo--;cool=1.1;kick=1;
+ const p=cam.pitch,dir=[Math.sin(cam.yaw)*Math.cos(p),Math.sin(p),Math.cos(cam.yaw)*Math.cos(p)];
+ const right=[Math.cos(cam.yaw),0,-Math.sin(cam.yaw)];
+ campRockets.push({x:cam.x+dir[0]*.7+right[0]*.2,y:cam.y-.12+dir[1]*.7,z:cam.z+dir[2]*.7+right[2]*.2,dir,t:0});
+ sound(140,.35,'sawtooth');sound(70,.5,'square');addPunch(.05,0,-.08);
+ if(!ammo)reload();hud();
+}
+function campRocketBlast(x,y,z){
+ const R=4.6;killStyle='blast';
+ for(const e of [...mobs]){
+   const d=Math.hypot(e.x-x,e.z-z,((e.y??floorHeight(e.x,e.z))+(e.boss?1.2:.4))-y);
+   if(d>R+(e.boss?1.5:0)||spawnProgress(e)<1)continue;
+   const k=1-clamp(d/(R+1.5),0,.8);
+   damage(e,(e.boss?70:45)*k*(1+Math.max(0,round-14)*.04),false,true,{x,z},null);
+ }
+ killStyle=null;
+ for(let i=0;i<6;i++)fx.push({x:x+Math.sin(i*1.1)*.8,y:y+.4+i*.2,z:z+Math.cos(i*1.1)*.8,t:.5+i*.06,life:.5+i*.06,r:1.6,color:i%2?'ffb040':'ff5020',plasma:true});
+ fx.push({x,y:floorHeight(x,z)+.1,z,t:.7,life:.7,r:R,color:'ff7030',ring:true});
+ sound(55,.9,'sawtooth');sound(90,.6,'square');
+ if(Math.hypot(cam.x-x,cam.z-z)<9)addPunch(.05,.03,-.04);
+}
+function campRocketsUpdate(dt){
+ for(const r of campRockets){
+   r.t+=dt;const step=26*dt;
+   r.x+=r.dir[0]*step;r.y+=r.dir[1]*step-dt*dt*2;r.z+=r.dir[2]*step;
+   let hit=r.t>3||blocked(r.x,r.z,.1)||r.y<floorHeight(r.x,r.z)+.05;
+   if(!hit)for(const e of mobs){const top=(e.y??floorHeight(e.x,e.z))+(e.boss?3:1.2);if(Math.hypot(e.x-r.x,e.z-r.z)<(e.boss?1.6:.8)&&r.y<top+.5&&r.y>(e.y??floorHeight(e.x,e.z))-.3){hit=true;break}}
+   if(hit){r.dead=true;campRocketBlast(r.x,r.y,r.z)}
+ }
+ campRockets=campRockets.filter(r=>!r.dead);
+}
+function campDrawRockets(){
+ for(const r of campRockets){
+   const [dx,dy,dz]=r.dir;box(r.x,r.y-.05,r.z,.12,.1,.12,'4a5a3a');blob(r.x+dx*.12,r.y,r.z+dz*.12,.06,.06,.06,'8a9a6a',5,3);
+   for(let k=1;k<5;k++)blob(r.x-dx*k*.22,r.y-dy*k*.22,r.z-dz*k*.22,.09-k*.015,.09-k*.015,.09-k*.015,k<2?'ffd070':'ff7030',4,2);
+ }
+}
+// RPG na primeira pessoa: tubo no ombro, mira de ferro, ogiva verde na boca quando carregada.
+function campDrawRpgModel(age){
+ const x=.32,loaded=ammo>0&&!(reloading>0&&reloadTotal&&1-reloading/reloadTotal<.7);
+ const y=-.1;
+ // Tubo no ombro, curto o bastante pra caber na tela, com a mira de ferro em cima e as duas empunhaduras embaixo.
+ tube(x,y,.28,.98,.07,.07,'4a5a3a',10);tube(x,y,.94,1,.085,.085,'3a4430',10);tube(x,y,.26,.32,.085,.085,'2a3020',10);
+ for(const z of [.5,.74])box(x,y-.03,z,.15,.02,.02,'2a3020');
+ box(x,y-.15,.52,.05,.14,.07,'2a2a2a');box(x,y-.15,.7,.05,.15,.07,'2a2a2a');box(x+.05,y+.09,.62,.02,.07,.04,'1a1a1a');box(x+.05,y+.09,.86,.02,.05,.03,'1a1a1a');
+ if(loaded){tube(x,y,1,1.12,.055,.055,'6a7a4a',8);blob(x,y,1.16,.055,.055,.08,'5a6a3a',6,3)}
+ drawHand([x-.01,y-.2,.53]);drawHand([x-.04,y-.2,.7],[x-.25,y-.5,.45]);
+ if(age<.12)for(let k=0;k<4;k++)blob(x,y,.22-k*.12,.1+k*.04,.1+k*.04,.08,'d8d0c0',5,3);
+}
+function campRelicTint(start){
+ // A Boomstick anciã é a mesma arma por dentro, recolorida: prata gravada e madeira escura.
+ const map={'45505a':'a8b0bc','727e87':'d8dee8','9a6141':'3a2418','6e4530':'2a180e','c7a981':'e8f0ff','222832':'4a4a56'};
+ for(let i=start;i<layer.length;i++){const f=layer[i];if(!f||!f.col)continue;
+   for(const [from,to] of Object.entries(map))if(typeof f.col==='string'&&f.col.toLowerCase()===from){f.col=to;break}}
+}
+
+// ---- A Filha do Drácula ----
+function campStartDaughter(){
+ const S=scState();
+ const e=campMakeBoss('daughter',dagSpot[0],dagSpot[1],Math.round(1150*(1+Math.max(0,round-14)*.04)));
+ Object.assign(e,{castle:true,cdDagger:2.4,cdDash:6,cdMist:10,adds:false,mistAt:[.7,.4]});
+ campPlay([
+   {from:campLook(0,1.9,-534,0,1.2,-559.5),to:campLook(0,1.6,-545,0,1.2,-559.5),dur:2.6,line:'A tampa do caixão no fim da galeria cai no chão.',sfx:()=>{sound(80,.8,'sawtooth');sound(160,.3,'square')}},
+   {from:campLook(1.8,1.8,-551,0,2,-554),to:campLook(1,1.9,-550.5,0,2.1,-554),dur:2.8,card:chapterCards[7],sfx:()=>{sound(55,2,'triangle');campStatic(.6,.02)}},
+   {from:campLook(0,2.2,-542,0,1.8,-554),dur:2.4,line:'"Papai disse que tu ia chegar. Ele disse pra eu brincar contigo primeiro."'}
+ ],()=>{campChapter(7);tell('A FILHA DO DRÁCULA',2.4);campSay('Ela joga adagas em leque. Quando ela brilha vermelho, sai da frente: ela arranca reto.',5.5)});
+ void S;
+}
+function campDagThink(e,dt){
+ e.hurt=Math.max(0,e.hurt-dt);e.phase+=dt*4;e.shove=0;
+ const dx=cam.x-e.x,dz=cam.z-e.z,dist=Math.hypot(dx,dz)||.01,frac=e.hp/e.maxHp;
+ const face=k=>{e.heading=turnTo(e.heading??0,Math.atan2(dx,dz),dt*k)};
+ if(campCut)return;
+ if(!e.adds&&frac<.5){e.adds=true;for(const s of [-1,1])scSpawn(vampId,e.x+s*2.5,e.z+1);tell('Ela chama as irmãs',1.6);sound(220,.5,'sawtooth')}
+ switch(e.act){
+   case 'dagWind':face(8);e.actT-=dt;if(e.actT<=0){e.act='dagDash';e.actT=.5;e.dir=Math.atan2(dx,dz);sound(300,.25,'sawtooth')}return;
+   case 'dagDash':{
+     e.actT-=dt;const sp=22*dt,nx=e.x+Math.sin(e.dir)*sp,nz=e.z+Math.cos(e.dir)*sp;
+     if(!blocked(nx,nz,.7)){e.x=nx;e.z=nz}else e.actT=0;
+     fx.push({x:e.x,y:.6,z:e.z,t:.3,life:.3,r:.5,color:'a01020'});
+     if(dist<1.7&&!e.hitDash){e.hitDash=true;wound('Arrancada da Filha do Drácula',22)}
+     if(e.actT<=0){e.act='move';e.hitDash=false}
+     return;
+   }
+   case 'dagMist':{
+     e.actT-=dt;e.mistT=1;
+     if(e.actT<=0){
+       const back=cam.yaw+Math.PI,tx=cam.x+Math.sin(back)*2.4,tz=cam.z+Math.cos(back)*2.4;
+       if(!blocked(tx,tz,.7)){e.x=tx;e.z=tz}
+       e.act='dagStrike';e.actT=.55;e.mistT=0;sound(500,.12,'square');sound(250,.3,'sawtooth');tell('ATRÁS DE TI',.8);
+     }
+     return;
+   }
+   case 'dagStrike':face(10);e.actT-=dt;if(e.actT<=0){if(dist<2.8)wound('Garras da Filha do Drácula',18);e.act='move';fx.push({x:e.x+Math.sin(e.heading)*1.2,y:1.2,z:e.z+Math.cos(e.heading)*1.2,t:.25,life:.25,r:.9,color:'ff3048'})}return;
+   case 'roar':e.actT-=dt;if(e.actT<=0)e.act='move';return;
+ }
+ // Andando: fica a uns 7 m, de lado, e joga adagas.
+ face(5);
+ const want=dist>9?1:dist<5?-1:0,side=Math.sin(clock*.7)>0?1:-1;
+ const mx=(dx/dist)*want+(-dz/dist)*side*.8,mz=(dz/dist)*want+(dx/dist)*side*.8,ml=Math.hypot(mx,mz)||1;
+ dungeonWalk(e,e.x+mx/ml,e.z+mz/ml,3.6+(1-frac)*1.4,dt,.7);
+ e.cdDagger-=dt;e.cdDash-=dt;e.cdMist-=dt;
+ if(e.cdDagger<=0){e.cdDagger=frac<.5?1.7:2.4;campBloodFan(e,frac<.5?5:3,'ff2040',.5);sound(700,.08,'square')}
+ if(e.cdDash<=0&&dist<16){e.cdDash=frac<.5?4.5:6;e.act='dagWind';e.actT=.75;sound(160,.4,'sawtooth');if(!camp.said.has('dagDash')){camp.said.add('dagDash');tell('Ela brilhou · sai da frente',1.2)}}
+ if(e.cdMist<=0||e.mistAt.length&&frac<e.mistAt[0]){if(e.mistAt.length&&frac<e.mistAt[0])e.mistAt.shift();e.cdMist=frac<.5?8:11;e.act='dagMist';e.actT=1.6;sound(120,.6,'triangle')}
+}
+function campBloodFan(e,n,color,arc){
+ const {h}=bossParts(e),base=Math.atan2(cam.x-e.x,cam.z-e.z),d=Math.hypot(cam.x-e.x,cam.z-e.z);
+ for(let k=0;k<n;k++){
+   const a=base+(k-(n-1)/2)*.22,x=e.x+Math.sin(a)*d,z=e.z+Math.cos(a)*d;
+   venom.push({src:[h[0],h[1],h[2]],x,z,t:0,duration:clamp(d/18,.35,1),from:e,color,ring:'ff8090',radius:1.1,size:.8,arc});
+ }
+}
+function campDaughterDown(e){
+ const S=scState();S.dagDone=true;
+ S.rpgDrop={x:clamp(e.x,-7,7),z:clamp(e.z,-558,-524)};S.diaryDrop={x:clamp(e.x+1.4,-7,7),z:clamp(e.z,-558,-524)};
+ for(const m of [...mobs])if(!m.boss&&m.castle){fx.push({x:m.x,y:.4,z:m.z,t:.5,life:.5,r:1.2,color:'8a7a6a'});mobs.splice(mobs.indexOf(m),1)}
+ const reward=3000*pointScale();points+=reward;hp=maxHP;grenades=grenadeLimit();hud();
+ tell('A FILHA DO DRÁCULA CAIU · +'+reward+' PTS',3.2);
+ campSay('Ela largou uma RPG e um diário. Pegar a RPG troca pela arma da mão se tu não tiver espaço.',6);
+ campObjective();
+}
+
+// ---- O Drácula ----
+function campStartDracula(){
+ const S=scState();if(S.dracStarted)return;S.dracStarted=true;
+ const e=campMakeBoss('dracula',dracSpot[0],dracSpot[1],Math.round(2400*(1+Math.max(0,round-14)*.04)));
+ Object.assign(e,{castle:true,dPhase:1,cdSpit:2.6,cdBite:2,cdSummon:10,cdWave:6,cdHop:7,cdRain:4,cdVolley:3,cdDive:6,orbit:0,fly:0,marks:[],relicHint:false});
+ camp.dracula={start:clock};
+ campPlay([
+   {from:campLook(0,1.8,-603.4,0,2,-614),to:campLook(0,2.4,-606,0,3,-614),dur:2.6,line:'O vento lá em cima corta. Ele está esperando no meio da torre.',sfx:()=>sound(55,2,'sawtooth')},
+   {from:campLook(1.6,2.6,-610.5,0,2.8,-614),to:campLook(1,3,-611.2,0,3.2,-614),dur:3,card:chapterCards[8],sfx:()=>{sound(48,2.4,'triangle');campStatic(.8,.02)}},
+   {from:campLook(0,1.4,-607.6,0,1.2,-616.4),to:campLook(0,1.6,-609,0,1.25,-616.4),dur:2.6,line:'No altar atrás dele, uma espingarda velha com cartuchos de prata.'}
+ ],()=>{tell('O CONDE',2.4);campChapter(8);campSay('Pega a Boomstick anciã no altar. Só a prata termina com ele.',5);campObjective()});
+}
+function campDracPhaseOf(e){const f=e.hp/e.maxHp;return f>dracPhases[0]?1:f>dracPhases[1]?2:f>dracPhases[2]?3:f>dracPhases[3]?4:5}
+function campDraculaObjective(){
+ const e=mobs.find(m=>m.campKind==='dracula');
+ if(!e)return camp.sc?.dracDead?'':'O Conde';
+ const names={1:'O Conde',2:'O Conde mutou',3:'Ele pula no ar e mergulha · sai do círculo',4:'Voando · fica de olho nas marcas no chão',5:'A forma de dragão · só a prata mata'};
+ return names[e.dPhase]+(camp.sc&&!camp.sc.relicTaken?' · pega a Boomstick anciã no altar':'');
+}
+function campDracTransition(e,to){
+ e.dPhase=to;e.act='roar';e.actT=1.6;e.fly=to===4?4.4:0;e.marks=[];
+ const lines={2:'Ele se contorce. Os ossos estalam e o corpo dobra de tamanho.',3:'Asas rasgam as costas dele.',4:'Ele sobe e não desce mais.',5:'A pele racha. Por baixo, um dragão cheio de veias.'};
+ const titles={2:'FASE 2 · A MUTAÇÃO',3:'FASE 3 · AS ASAS',4:'FASE 4 · O VOO',5:'FASE 5 · O DRAGÃO'};
+ const y=e.fly||0;
+ campPlay([{from:campLook(e.x+5,2+y,e.z+5,e.x,2.4+y,e.z),to:campLook(e.x+3.4,2.6+y,e.z+3.6,e.x,3+y,e.z),dur:2.6,line:lines[to],shake:.03,sfx:()=>{sound(48,1.8,'sawtooth');sound(96,1.2,'square');campStatic(.5,.03)}}],()=>{tell(titles[to],2);campObjective()});
+ for(const m of [...mobs])if(!m.boss&&m.castle)mobs.splice(mobs.indexOf(m),1);
+}
+function campDracThink(e,dt){
+ e.hurt=Math.max(0,e.hurt-dt);e.phase+=dt*(e.dPhase>=3?6:3);e.shove=0;
+ if(campCut)return;
+ const dx=cam.x-e.x,dz=cam.z-e.z,dist=Math.hypot(dx,dz)||.01;
+ const face=k=>{e.heading=turnTo(e.heading??0,Math.atan2(dx,dz),dt*k)};
+ const want=campDracPhaseOf(e);if(want>e.dPhase&&e.act!=='dying'){campDracTransition(e,want);return}
+ const fast=e.dPhase>=5?1.5:e.dPhase>=2?1.2:1;
+ // Marcas de chuva de sangue no chão: estouram depois de um tempo.
+ for(const m of e.marks){m.t-=dt;if(m.t<=0&&!m.done){m.done=true;fx.push({x:m.x,y:.2,z:m.z,t:.45,life:.45,r:1.8,color:'ff2040',ring:true});sound(140,.2,'square');if(Math.hypot(cam.x-m.x,cam.z-m.z)<1.7&&jumpHeight-floorHeight(cam.x,cam.z)<.6)wound('Chuva de sangue',20)}}
+ e.marks=e.marks.filter(m=>!m.done||m.t>-.5);
+ switch(e.act){
+   case 'dying':return;
+   case 'roar':e.actT-=dt;if(e.actT<=0)e.act='move';return;
+   case 'dracHop':{e.actT-=dt;e.fly=Math.min(4,e.fly+dt*6);face(4);if(e.actT<=0){e.act='dracHover';e.actT=1.2;e.dive={x:cam.x,z:cam.z};e.marks.push({x:cam.x,z:cam.z,t:99,dive:true})}return}
+   case 'dracHover':{e.actT-=dt;face(6);const m=e.marks.find(k=>k.dive);if(m){m.x=e.dive.x=mix(e.dive.x,cam.x,dt*2);m.z=e.dive.z=mix(e.dive.z,cam.z,dt*2)}if(e.actT<=0){e.act='dracDive';e.actT=.45;e.from={x:e.x,z:e.z,y:e.fly};sound(260,.4,'sawtooth')}return}
+   case 'dracDive':{
+     e.actT-=dt;const u=1-clamp(e.actT/.45,0,1);
+     e.x=mix(e.from.x,e.dive.x,u);e.z=mix(e.from.z,e.dive.z,u);
+     if(scBlocked(e.x,e.z,.9)){const a=Math.atan2(e.x-scTower.x,e.z-scTower.z),r=scTower.R-1.4;e.x=scTower.x+Math.sin(a)*r;e.z=scTower.z+Math.cos(a)*r}
+     e.fly=mix(e.from.y,e.dPhase===4?2.2:0,u);
+     if(e.actT<=0){
+       e.marks=e.marks.filter(k=>!k.dive);
+       bossWaves.push({x:e.x,z:e.z,t:0,life:.8,r:7,hit:false});sound(55,.7,'sawtooth');addPunch(.04,.02,0);
+       if(Math.hypot(cam.x-e.x,cam.z-e.z)<2.6)wound('Mergulho do Conde',26);
+       e.act=e.dPhase===4?'dracRise':'move';e.actT=.6;
+     }
+     return;
+   }
+   case 'dracRise':e.actT-=dt;e.fly=Math.min(4.4,e.fly+dt*5);if(e.actT<=0)e.act='move';return;
+   case 'dracBite':{e.actT-=dt;e.lunge=Math.sin(clamp(1-e.actT/.5,0,1)*Math.PI)*.9;if(e.actT<=0){e.lunge=0;if(dist<3.4)wound('Mordida do Conde',24);e.act='move'}return}
+ }
+ // Fases 4 e 5 (no ar): dá voltas em volta da torre, alto.
+ const flying=e.dPhase===4||e.dPhase===5&&Math.sin(clock*.35)>0;
+ if(flying){
+   e.orbit+=dt*.55*fast;e.fly=mix(e.fly,4.4,dt*2);
+   const tx=scTower.x+Math.sin(e.orbit)*6.2,tz=scTower.z+Math.cos(e.orbit)*6.2;
+   e.x=mix(e.x,tx,dt*2);e.z=mix(e.z,tz,dt*2);face(5);
+ }else{
+   e.fly=Math.max(0,e.fly-dt*4);face(4);
+   if(dist>4.6)dungeonWalk(e,cam.x,cam.z,(2.4+e.dPhase*.35)*fast,dt,1.1);
+ }
+ e.cdSpit-=dt;e.cdBite-=dt;e.cdSummon-=dt;e.cdWave-=dt;e.cdHop-=dt;e.cdRain-=dt;e.cdVolley-=dt;e.cdDive-=dt;
+ if(e.cdSpit<=0&&!flying){e.cdSpit=(e.dPhase>=2?2:2.6)/fast;campBloodFan(e,e.dPhase>=2?5:3,'c01030',.9);sound(180,.25,'sawtooth')}
+ if(e.cdBite<=0&&dist<3.6&&!flying){e.cdBite=2.2/fast;e.act='dracBite';e.actT=.5;sound(120,.3,'sawtooth')}
+ if(e.cdSummon<=0){e.cdSummon=e.dPhase>=4?9:12;scSpawnAround(e.x,e.z,2,[0,3]);sound(220,.4,'sawtooth')}
+ if(e.dPhase>=2&&e.cdWave<=0&&!flying){e.cdWave=6.5/fast;bossWaves.push({x:e.x,z:e.z,t:0,life:1,r:13,hit:false});sound(60,.8,'sawtooth');tell('PULA!',.7)}
+ if((e.dPhase===3||e.dPhase===5)&&!flying&&e.cdHop<=0){e.cdHop=e.dPhase===5?6:7.5;e.act='dracHop';e.actT=.8;sound(90,.5,'square')}
+ if(flying){
+   if(e.cdRain<=0){e.cdRain=(e.dPhase===5?3.4:4.2);for(let k=0;k<5;k++){const a=Math.random()*TAU,r=k?1.5+Math.random()*3.5:0,x=cam.x+Math.sin(a)*r,z=cam.z+Math.cos(a)*r;if(!scBlocked(x,z,.3))e.marks.push({x,z,t:1.3+k*.12})}sound(400,.2,'triangle')}
+   if(e.cdVolley<=0){e.cdVolley=3.6/fast;e.volley=6;e.volleyT=0}
+   if(e.cdDive<=0){e.cdDive=7/fast;e.act='dracHover';e.actT=.9;e.dive={x:cam.x,z:cam.z};e.marks.push({x:cam.x,z:cam.z,t:99,dive:true});sound(300,.4,'sawtooth')}
+ }
+ if(e.volley>0){e.volleyT-=dt;if(e.volleyT<=0){e.volleyT=.22;e.volley--;const {h}=bossParts(e);const lead=Math.random()*1.2;
+   venom.push({src:[h[0],h[1],h[2]],x:cam.x+velocityX*lead*.3,z:cam.z+velocityZ*lead*.3,t:0,duration:.75,from:e,color:'ff8a20',ring:'ffd070',radius:1.2,size:1.2,arc:.6});sound(240,.1,'sawtooth')}}
+}
+// Dano no Drácula: na fase 5 só a Boomstick anciã tira o último fio de vida (e com ela o tiro dói muito mais).
+function campDracDamageMul(e){
+ if(e.act==='roar'||e.act==='dying')return 0;
+ const relic=campSpecialNow()==='relic';
+ if(e.dPhase===5)return relic?6:.35;
+ return relic?2.2:1;
+}
+function campDracFloor(e){
+ if(e.hp>1||campSpecialNow()==='relic')return false;
+ e.hp=1;
+ if(!e.relicHint||clock-e.relicHint>6){e.relicHint=clock;tell('SÓ A PRATA MATA ELE · usa a Boomstick anciã',2.4);sound(160,.3,'square')}
+ return true;
+}
+function campDraculaDown(e){
+ // Glory kill: ele cai de joelhos, tu enfia a Boomstick anciã na boca dele e atira.
+ const S=scState();
+ mobs.push(e);e.hp=1;e.act='dying';e.hurt=0;e.fly=0;e.y=undefined;e.heading=Math.atan2(cam.x-e.x,cam.z-e.z);
+ for(const m of [...mobs])if(!m.boss)mobs.splice(mobs.indexOf(m),1);
+ venom=[];bossWaves=[];e.marks=[];
+ camp.gloryEnd={at:0,e};
+ const fx0=e.x,fz0=e.z,a=e.heading;
+ const near=(d,y)=>[fx0+Math.sin(a)*d,y,fz0+Math.cos(a)*d];
+ campPlay([
+   {from:campLook(...near(9,2.4),fx0,2,fz0),to:campLook(...near(6,1.6),fx0,2.2,fz0),dur:2.4,line:'O dragão desaba de joelhos no meio da torre.',shake:.03,sfx:()=>{sound(40,2,'sawtooth');addPunch(.05,.03,0)}},
+   {from:[...near(4,2.6),a+Math.PI,-.15],to:[...near(2.2,2.8),a+Math.PI,-.05],dur:1.8,glory:true,sfx:()=>{camp.gloryEnd.at=clock;sound(330,.2,'square')}},
+   {from:[...near(2.2,2.8),a+Math.PI,-.05],to:[...near(1.9,2.85),a+Math.PI,.02],dur:1.2,glory:true,shake:.05,sfx:()=>{camp.gloryEnd.shot=clock;sound(55,1.4,'sawtooth');sound(110,.8,'square');sound(880,.3,'triangle');campDracExplode(e)}},
+   {from:campLook(0,10,-596,0,0,-612),to:campLook(0,14,-592,0,4,-612),dur:3.6,line:'A prata acerta. O Conde vira cinza e o vento leva o resto pra longe da Vila Víbora.',sfx:()=>sound(523,1.4,'sine')},
+   {from:campLook(0,3,-606,0,8,-640),dur:3,card:{kicker:'EPÍLOGO',title:'A VILA ESTÁ QUIETA',sub:'Pela primeira vez em semanas, ninguém chama no rádio.'}}
+ ],()=>{camp.gloryEnd=null;const i=mobs.indexOf(e);if(i>=0)mobs.splice(i,1);S.dracDead=true;campShowStats()});
+}
+function campDracExplode(e){
+ const i=mobs.indexOf(e);if(i>=0)mobs.splice(i,1);
+ const y=1.4;
+ for(let k=0;k<14;k++)fx.push({x:e.x+Math.sin(k*1.3)*1.6,y:y+k*.25,z:e.z+Math.cos(k*1.3)*1.6,t:.6+k*.06,life:.6+k*.06,r:1.8,color:k%3?'a01020':'e8e0d0',plasma:true});
+ fx.push({x:e.x,y:.1,z:e.z,t:1.4,life:1.4,r:12,color:'ff2040',ring:true});
+ addPunch(.08,.04,-.06);
+}
+function campDrawGloryEnd(){
+ // Primeira pessoa no glory kill final: as duas luvas empurrando a Boomstick anciã pra frente; no tiro, coice.
+ const G=camp.gloryEnd;if(!G)return;
+ const t=G.at?clock-G.at:0,push=easeMotion(clamp(t/1.4,0,1)),kick=G.shot?Math.max(0,1-(clock-G.shot)/.5):0;
+ const start=layer.length,x=.0,z=.55+push*.25-kick*.3,y=-.32+kick*.08;
+ tube(x,y,z,z+.95,.05,.05,'a8b0bc',8);tube(x+.11,y,z,z+.95,.05,.05,'a8b0bc',8);
+ box(x+.055,y-.06,z-.15,.24,.16,.4,'3a2418');box(x+.055,y-.02,z+.5,.18,.06,.5,'2a180e');
+ drawHand([x+.06,y-.1,z+.45],[x+.3,y-.5,z+.1]);drawHand([x+.05,y-.12,z-.05],[x-.25,y-.5,z-.2]);
+ if(kick>.6)for(let k=0;k<4;k++)blob(x+.055,y,z+1.05+k*.15,.18+k*.05,.18+k*.05,.12,k<2?'fff0c0':'ffa040',5,3);
+ void start;
+}
+
+// ---- Modelos ----
+function campDaughterParts(e){
+ const s=1.15,angle=e.heading??Math.atan2(cam.x-e.x,cam.z-e.z),w=Math.sin(e.phase)*.06;
+ const floor=e.y??floorHeight(e.x,e.z),headY=1.72+.05*Math.sin(e.phase*.7);
+ const p=(a,y,b)=>[e.x+(a*Math.cos(angle)+b*Math.sin(angle))*s,floor+y*s,e.z+(-a*Math.sin(angle)+b*Math.cos(angle))*s];
+ const spine=t=>{const lift=Math.exp(-t*6);return p(w*(1-t)+Math.sin(e.phase-t*6)*(.05+.4*t),.22+1.5*lift,.2-3*t)};
+ return {s,p,h:p(w,headY,.32),spine,w,headY,lunge:0};
+}
+function campDraculaParts(e){
+ const ph=e.dPhase||1,s=ph>=5?2.3:ph>=2?1.85:1.55,angle=e.heading??Math.atan2(cam.x-e.x,cam.z-e.z),w=Math.sin(e.phase)*.06;
+ const floor=(e.y??floorHeight(e.x,e.z))+(e.fly||0),lunge=e.lunge||0,headY=1.7+.05*Math.sin(e.phase*.7)-(e.act==='dying'?.9:0);
+ const p=(a,y,b)=>[e.x+(a*Math.cos(angle)+b*Math.sin(angle))*s,floor+y*s,e.z+(-a*Math.sin(angle)+b*Math.cos(angle))*s];
+ const spine=t=>{const lift=Math.exp(-t*6);return p(w*(1-t)+Math.sin(e.phase-t*5)*(.05+.45*t),.24+(headY-.3)*lift,.2-3.3*t+lunge*lift)};
+ return {s,p,h:p(w,headY,.36+lunge),spine,w,headY,lunge};
+}
+function campDrawDaughter(e){
+ const {s,p,h,spine,w,headY}=bossParts(e),hurt=e.hurt>0;
+ if(e.act==='dagMist'){for(let k=0;k<7;k++){const q=spine(k/7);blob(q[0]+Math.sin(clock*3+k)*.2,q[1],q[2],.5*s,.3*s,.5*s,'6a2030',6,3)}return}
+ const glow=e.act==='dagWind';
+ campBossBody(e,spine,s,t=>.2*(1-t**1.6)+.03,(j,i)=>i>5&&i<9?'f0e4e0':j<4?'1a0a10':hurt?'ffd0d8':j%3===0?'5a0a14':'e8dcd8',16,9);
+ blob(...h,.4*s,.36*s,.44*s,hurt?'ffe8ec':'eee2de',10,5);
+ const at=(a,y,z)=>p(a+w,y,z+.32),d=(a,y,z,rx,ry,rz,c,n=8,m=4)=>blob(...at(a,y,z),rx*s,ry*s,rz*s,c,n,m);
+ // Cabelo preto comprido caindo pelas costas, tiara de prata com rubi.
+ d(0,headY+.22,-.12,.44,.24,.42,'14080c',10,5);for(let k=0;k<4;k++)d((k%2?-1:1)*.22,headY-.1-k*.18,-.32-k*.06,.16,.24,.12,'14080c',6,3);
+ for(let k=-2;k<=2;k++)d(k*.12,headY+.4-Math.abs(k)*.04,.12,.03,.08,.03,'c8ccd8',4,2);d(0,headY+.46,.14,.05,.05,.03,'c01020',5,3);
+ // Gola alta de vestido e asas pequenas de morcego nas costas.
+ for(const side of [-1,1]){d(side*.34,headY-.38,-.05,.2,.34,.1,'1a0a10',6,3);
+   const flap=Math.sin(clock*(glow?16:6))*.3,b=spine(.18);
+   const wp=(u,v)=>[b[0]+(side*(.3+u*1.1)*Math.cos(e.heading)+(-.2-v*.3)*Math.sin(e.heading))*s,b[1]+(.2+u*.5+flap*u)*s,b[2]+(-side*(.3+u*1.1)*Math.sin(e.heading)+(-.2-v*.3)*Math.cos(e.heading))*s];
+   face([wp(0,0),wp(1,0),wp(.7,1),wp(.2,.8)],'2a0a14',1);face([wp(.2,.8),wp(.7,1),wp(.45,1.4)],'3a0e18',1)}
+ // Olhos vermelhos e presas.
+ for(const side of [-1,1]){d(side*.17,headY+.06,.33,.08,.05,.04,glow?'ffffff':'ff2030',6,3);d(side*.06,headY-.2,.38,.015,.06,.015,'ffffff',4,2)}
+ d(0,headY-.16,.38,.1,.015,.02,'6a0a14',6,2);
+}
+function campDrawDracula(e){
+ const ph=e.dPhase||1,{s,p,h,spine,w,headY}=bossParts(e),hurt=e.hurt>0,dragon=ph>=5;
+ const skin=dragon?(hurt?'d86070':'6a1a24'):ph>=2?(hurt?'b8a0b0':'3a2a3a'):(hurt?'c8c0c8':'2a2030');
+ const vein=Math.sin(clock*6)>0?'ff2040':'c01030';
+ campBossBody(e,spine,s,t=>(dragon?.34:ph>=2?.27:.22)*(1-t**1.5)+.04,(j,i)=>i>5&&i<9?(dragon?'8a3a3a':'5a4a5a'):(ph>=2&&(j*3+i)%7===0)?vein:skin,18,10);
+ const at=(a,y,z)=>p(a+w,y,z+.36),d=(a,y,z,rx,ry,rz,c,n=8,m=4)=>blob(...at(a,y,z),rx*s,ry*s,rz*s,c,n,m);
+ if(!dragon){
+   // Cabeça do Conde: rosto pálido, cabelo pra trás, gola alta e capa (vermelha por dentro).
+   blob(...h,.42*s,.4*s,.46*s,hurt?'f8f0f0':'e8dcd8',10,5);
+   d(0,headY+.24,-.08,.44,.2,.44,'101014',10,5);d(0,headY+.3,.22,.12,.08,.1,'101014',6,3);
+   for(const side of [-1,1]){d(side*.18,headY+.05,.36,.08,.05,.04,ph>=2?'ffff60':'ff2030',6,3);d(side*.07,headY-.22,.42,.02,.08,.02,'ffffff',4,2);
+     d(side*.42,headY-.3,-.08,.12,.5,.22,'1a0a10',6,3)}
+   const b=spine(.12),c=spine(.7);
+   for(const side of [-1,1]){const q=(u,v)=>[mix(b[0],c[0],v)+side*(.4+v*.5)*s*Math.cos(e.heading),mix(b[1],c[1],v)+(.1-v*.2)*s,mix(b[2],c[2],v)-side*(.4+v*.5)*s*Math.sin(e.heading)];
+     face([q(0,0),q(0,.5),q(0,1),[mix(b[0],c[0],1),mix(b[1],c[1],1)-.1,mix(b[2],c[2],1)]],'8a0a14',1);face([q(0,0),q(0,1),[b[0],b[1]+.3*s,b[2]]],'14080c',.9)}
+   if(ph>=2)for(let k=0;k<6;k++){const q=spine(.15+k*.12);blob(q[0],q[1]+.3*s,q[2],.06*s,.22*s,.06*s,'4a3a4a',5,3)}
+ }else{
+   // Dragão: cabeça comprida com chifres, mandíbula com dentes, peito musculoso e braços com garras.
+   blob(...h,.5*s,.4*s,.62*s,skin,12,6);d(0,headY-.1,.5,.34,.2,.4,skin,10,5);
+   const open=e.act==='dying'?1:.4+.4*Math.max(0,Math.sin(clock*3));
+   d(0,headY-.32-open*.1,.42,.3,.08,.38,'4a0a10',8,3);
+   for(let k=0;k<5;k++)for(const side of [-1,1])d(side*.2,headY-.22,.3+k*.1,.02,.06,.02,'f0e8d8',4,2);
+   for(const side of [-1,1]){for(let k=0;k<4;k++)d(side*(.26+k*.06),headY+.32+k*.14,-.12-k*.12,.06-k*.01,.12,.06-k*.01,'d8c8a8',5,3);
+     d(side*.22,headY+.08,.42,.08,.05,.04,'ffe040',6,3)}
+   const chest=spine(.1);
+   for(const side of [-1,1]){
+     blob(chest[0]+side*.3*s*Math.cos(e.heading),chest[1]-.2*s,chest[2]-side*.3*s*Math.sin(e.heading),.34*s,.3*s,.28*s,skin,8,4);
+     const arm=[chest[0]+side*.6*s*Math.cos(e.heading)+Math.sin(e.heading)*.3*s,chest[1]-.6*s,chest[2]-side*.6*s*Math.sin(e.heading)+Math.cos(e.heading)*.3*s];
+     blob(...arm,.16*s,.36*s,.16*s,skin,6,3);for(let k=0;k<3;k++)blob(arm[0]+(k-1)*.08*s,arm[1]-.42*s,arm[2]+.1*s,.03*s,.08*s,.03*s,'f0e8d8',4,2);
+     // Veias pulsando no peito e nos braços.
+     for(let k=0;k<3;k++)blob(chest[0]+side*(.2+k*.1)*s*Math.cos(e.heading),chest[1]-.1*s-k*.12*s,chest[2]-side*(.2+k*.1)*s*Math.sin(e.heading)+.25*s,.02*s,.1*s,.02*s,vein,4,2);
+   }
+ }
+ // Asas a partir da fase 3 (no dragão, enormes).
+ if(ph>=3){
+   const big=dragon?1.7:1.1,flap=Math.sin(clock*(e.fly>1?7:3))*.45,b=spine(.16);
+   for(const side of [-1,1]){
+     const wp=(u,v)=>[b[0]+(side*(.3+u*1.6*big)*Math.cos(e.heading)+(-.2-v*.5*big)*Math.sin(e.heading))*s,b[1]+(.3+u*.7*big+flap*u*big)*s,b[2]+(-side*(.3+u*1.6*big)*Math.sin(e.heading)+(-.2-v*.5*big)*Math.cos(e.heading))*s];
+     face([wp(0,0),wp(.5,-.1),wp(.45,.9),wp(.1,.7)],'2a0a12',1);face([wp(.5,-.1),wp(1,0),wp(.8,1),wp(.45,.9)],'3a0e16',1);face([wp(.45,.9),wp(.8,1),wp(.55,1.5)],'2a0a12',.9);
+     for(const u of [.5,1])blob(...wp(u,u<1?-.1:0),.04*s,.04*s,.04*s,'d8c8a8',4,2);
+   }
+ }
+ // Marcas no chão (chuva de sangue e onde ele vai mergulhar).
+ for(const m of e.marks){const r=m.dive?2.4:1.6,k=m.dive?1:clamp(1-m.t/1.3,0,1);
+   for(let i=0;i<12;i++){const a=i*TAU/12,b2=(i+1)*TAU/12;face([[m.x+Math.sin(a)*r,.05,m.z+Math.cos(a)*r],[m.x+Math.sin(b2)*r,.05,m.z+Math.cos(b2)*r],[m.x+Math.sin(b2)*r*.82,.05,m.z+Math.cos(b2)*r*.82],[m.x+Math.sin(a)*r*.82,.05,m.z+Math.cos(a)*r*.82]],Math.sin(clock*12)>0?'ff2040':'8a0a14',1)}
+   if(!m.dive)face(Array.from({length:10},(_,i)=>[m.x+Math.sin(i*TAU/10)*r*.82*k,.045,m.z+Math.cos(i*TAU/10)*r*.82*k]),'5a0810',1);
+ }
+ // Sombra no chão quando ele voa.
+ if(e.fly>.5){const fl=floorHeight(e.x,e.z)+.03;face(Array.from({length:10},(_,i)=>[e.x+Math.sin(i*TAU/10)*1.6,fl,e.z+Math.cos(i*TAU/10)*1.6]),'0a080c',1)}
+}
+function campBossCastleLights(add){
+ const e=mobs.find(m=>m.campKind==='dracula');
+ if(e){const {h}=bossParts(e);add(h[0],h[1],h[2],e.dPhase>=5?'ff4020':'ff2040',5,.6)}
+ const d=mobs.find(m=>m.campKind==='daughter');
+ if(d&&d.act==='dagWind')add(d.x,1.4,d.z,'ff2040',5,.9);
+ for(const r of campRockets)add(r.x,r.y,r.z,'ffa040',4,.9);
+}
+
+// ---- Estatísticas e convite pro Solo ----
+function campStatsTrack(dt){if(camp.on&&mode==='live'&&!camp.tutorial)camp.playTime=(camp.playTime||0)+dt}
+function campShowStats(){
+ const t=Math.round(camp.playTime||0),mm=Math.floor(t/60),ss=String(t%60).padStart(2,'0');
+ const rows=[['Tempo de campanha',mm+':'+ss],['Cobras mortas',String(kills)],['Chefes derrotados',String(bossesSlain)],['Onda alcançada',String(round)],['Gravações achadas',camp.tapes.size+' de '+campTapes.length],['Pontos',points.toLocaleString('pt-BR')]];
+ let el=$('campStats');
+ if(!el){document.body.insertAdjacentHTML('beforeend','<div id="campStats" hidden><small>FIM DA CAMPANHA</small><b>A VILA VÍBORA ESTÁ SALVA</b><dl></dl><div class="row"><button id="campSolo" type="button">Jogar o Solo</button><button id="campMenu" type="button">Voltar ao menu</button></div></div>');el=$('campStats')}
+ el.querySelector('dl').innerHTML=rows.map(([k,v])=>'<dt>'+k+'</dt><dd>'+v+'</dd>').join('');
+ el.hidden=false;document.body.classList.add('campEnd');
+ if(document.pointerLockElement)document.exitPointerLock();
+ held=touchFire=false;keys={};mode='over';document.body.dataset.state='campEnd';
+ $('campSolo').onclick=()=>{el.hidden=true;document.body.classList.remove('campEnd');setMode('intro');campaignNext=false;$('go').click()};
+ $('campMenu').onclick=()=>{el.hidden=true;document.body.classList.remove('campEnd');setMode('intro')};
+}
+function installCastleBossHooks(wrapG){
+ campLooks.daughter={body:'e8dcd8',bodyHurt:'ffd0d8',band:'5a0a14',belly:'f0e4e0',hood:'1a0a10',hoodFront:'5a0a14',mark:'ff2030',eye:'ff2030',crown:'c8ccd8'};
+ campLooks.dracula={body:'2a2030',bodyHurt:'c8c0c8',band:'8a0a14',belly:'5a4a5a',hood:'14080c',hoodFront:'8a0a14',mark:'ff2040',eye:'ff2040',crown:'c9a048'};
+ campBossNames.daughter='A FILHA DO DRÁCULA';campBossNames.dracula='O CONDE';
+ wrapG('bossParts',orig=>function(e){
+   if(e.campKind==='daughter')return campDaughterParts(e);
+   if(e.campKind==='dracula')return campDraculaParts(e);
+   return orig.apply(this,arguments);
+ });
+ wrapG('bossThink',orig=>function(e,dt){
+   if(e.campKind==='daughter')return campDagThink(e,dt);
+   if(e.campKind==='dracula')return campDracThink(e,dt);
+   return orig.apply(this,arguments);
+ });
+ wrapG('fire',orig=>function(press){if(camp.on&&campSpecialNow()==='rpg')return campFireRocket(press);return orig.apply(this,arguments)});
+ wrapG('reload',orig=>function(){const before=reloading,r=orig.apply(this,arguments);if(camp.on&&campSpecialNow()==='rpg'&&reloading>0&&!before){reloading*=2.6;reloadTotal*=2.6}return r});
+ wrapG('makeWeaponModel',orig=>function(age){
+   if(camp.on&&campSpecialNow()==='rpg'){campDrawRpgModel(age);return}
+   const start=layer.length,r=orig.apply(this,arguments);
+   if(camp.on&&campSpecialNow()==='relic')campRelicTint(start);
+   return r;
+ });
+ wrapG('hud',orig=>function(){
+   const r=orig.apply(this,arguments);
+   if(camp.on&&camp.specials)for(const [i,k] of Object.entries(camp.specials)){
+     const idx=+i,base=campSpecialBase[k],holds=idx===active?weapon===base:slots[idx]?.weapon===base;
+     if(!holds){if(idx!==active)delete camp.specials[i];continue}
+     if($('slot'+idx))$('slot'+idx).innerHTML='<kbd>'+(idx+1)+'</kbd>'+campSpecialName[k];
+     if(idx===active)$('weapon').textContent=campSpecialName[k].toUpperCase();
+   }
+   return r;
+ });
+}

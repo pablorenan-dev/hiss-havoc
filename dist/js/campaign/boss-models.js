@@ -163,4 +163,4 @@ function campDrawBrain(e){
  for(const side of [-1,1]){d(side*.22,headY+.06,.32,.11,.12,.08,'fffaf0',8,4);d(side*.22,headY+.06,.39,.05,.07,.03,dim?'3a3a4a':'4a2a6a',6,3);d(side*.2,headY+.1,.41,.02,.02,.01,'ffffff',4,2)}
  d(0,headY-.14,.4,.12,.02,.03,'3a2030',6,2);
 }
-function campBossModel(kind){return kind==='mimic'?campDrawMimic:kind==='leaper'?campDrawLeaper:kind==='guardian'?campDrawGuardian:kind==='croc'?campDrawCroc:kind==='brain'?campDrawBrain:null}
+function campBossModel(kind){return kind==='mimic'?campDrawMimic:kind==='leaper'?campDrawLeaper:kind==='guardian'?campDrawGuardian:kind==='croc'?campDrawCroc:kind==='brain'?campDrawBrain:kind==='daughter'?campDrawDaughter:kind==='dracula'?campDrawDracula:null}

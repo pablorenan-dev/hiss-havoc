@@ -16,7 +16,8 @@ const cryptRooms=[
  {name:'ossuario',x0:-21,x1:-10,z0:-163,z1:-147},
  {name:'passagemL',x0:.4,x1:11,z0:-160.2,z1:-157.4},
  {name:'capela',x0:10,x1:21,z0:-163,z1:-147},
- {name:'totens',x0:-12,x1:12,z0:-187,z1:-164.2}
+ {name:'totens',x0:-12,x1:12,z0:-187,z1:-164.2},
+ {name:'saida',x0:-1.6,x1:1.6,z0:-191,z1:-186.6} // passagem secreta (1.27): abre quando o guardião cai e sobe pro adro do castelo
 ];
 // Celas dos dois lados do corredor (entram 1 m no corredor pra porta ficar dentro da parede dele).
 const cryptCells=[];
@@ -68,6 +69,7 @@ function buildCrypt(){
  // Vergas: onde uma sala baixa encosta numa alta, fecha o vão de cima (senão dá pra ver o céu por ali).
  for(const c of cryptCells){const x=c.side<0?-2.2:2.2,cz=(c.z0+c.z1)/2,d=c.z1-c.z0;box(x+(c.side<0?-.05:.05),3.15,cz,.6,cryptH+.35-3.15,d+.2,'34303c')}
  box(0,cryptH-.05,cryptGateZ,4.9,1.65,.5,'34303c');
+ box(0,cryptH,-187,3.6,1.55,.5,'34303c');
  // Grades das celas: abertas têm um vão no meio (porta arrancada).
  for(const c of cryptCells){
    const x=c.side<0?-2.2:2.2,cz=(c.z0+c.z1)/2,d=c.z1-c.z0;
@@ -186,7 +188,6 @@ function campLeaveCryptNow(fromStairs=false){
  velocityX=velocityZ=slideTime=dashTime=0;jumpHeight=0;
  sound(330,.3,'triangle');tell('De volta à praça',1.4);
  if(fromStairs&&campCut)Object.assign(campCut.saved,{x:campHatch[0],z:campHatch[1]-1.6,yaw:0,pitch:0});
- if(camp.guardianDone&&!camp.epilogue){camp.epilogue=true;if(fromStairs)camp.epilogueDue=true;else campPlayEpilogue()}
  campObjective();
 }
 function campPullLever(l){
@@ -207,6 +208,7 @@ function campPullLever(l){
  campObjective();
 }
 function campCryptInteractables(list){
+ if(camp.guardianDone)list.push({x:0,z:-188.4,r:1.8,name:'Passagem secreta',desc:'Outra escada de ferro, atrás da parede que o guardião guardava. Sobe pro adro, na frente do castelo.',status:'',act:scExitCrypt});
  list.push({x:cryptExit[0],z:cryptExit[1]-1.6,r:2.4,name:'Escada pra praça',desc:'Volta pro alçapão da praça. As ondas seguem de onde pararam.',
    status:camp.guardianAwake&&!camp.guardianDone?'Selada':'',act:campLeaveCrypt});
  for(const l of cryptLevers)if(!camp.levers?.has(l.id))
@@ -315,6 +317,8 @@ function campGuardianThink(e,dt){
 function campGuardianDown(e){
  camp.guardianDone=true;camp.totems=[];
  campSetGate(true);
+ if(scDoors.cryptSecret)scDoors.cryptSecret.open=true;
+ campSay('A parede atrás do guardião desliza. Atrás dela, outra escada de ferro sobe. O ar que desce tem cheiro de vela e de sangue.',6.5);
  camp.partDrop={x:clamp(e.x,-10,10),z:clamp(e.z,-184,-167)};
  const reward=2500*pointScale();points+=reward;hp=maxHP;grenades=grenadeLimit();
  tell('O GUARDIÃO CAIU · +'+reward+' PTS · pega a peça',3.2);
@@ -361,6 +365,9 @@ function campDrawCrypt(){
  const g=mobs.find(m=>m.campKind==='guardian');if(g)campDrawTongue(g);
  // Grade da Sala dos Totens (sobe e desce).
  camp.gateLift=mix(camp.gateLift||0,cryptGate&&cryptGate.open?1:0,.08);
+ // A laje da passagem secreta desliza pro lado quando o guardião cai.
+ camp.secretSlide=mix(camp.secretSlide||0,camp.guardianDone?1:0,.04);
+ box(camp.secretSlide*3.3,0,-186.95,3.3,cryptH,.35,'3e3846');for(let k=0;k<3;k++)box(camp.secretSlide*3.3,.8+k*1.3,-186.76,2.6,.08,.04,'2e2a36');
  const lift=camp.gateLift*3.6;
  for(let k=0;k<=10;k++)box(-2.1+k*.42,lift,cryptGateZ,.08,4.2,.08,'6a6470');
  box(0,lift+1.2,cryptGateZ,4.4,.1,.12,'5a5460');box(0,lift+3.4,cryptGateZ,4.4,.1,.12,'5a5460');

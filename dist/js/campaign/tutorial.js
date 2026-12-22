@@ -417,7 +417,7 @@ function tutLights(add){
  if(Math.abs(cam.z-tutCar.z)<14&&!camp.tut?.done.has('gun!'))add(tutTrunk[0],2.2,tutTrunk[1]+.3,'ff2030',3,.6+.3*Math.sin(clock*8));
  if(camp.tut&&camp.tut.treeHit&&clock-camp.tut.treeHit<.25)add(tutDummySpots.knife[0],1,tutDummySpots.knife[1],'ffe0a0',5,1.2);
 }
-function campaignFaces(){return camp.on&&camp.tutorial?tutFaces:cryptFaces}
+function campaignFaces(){return camp.on&&camp.tutorial?tutFaces:camp.on&&camp.space?scFaces[camp.space]:cryptFaces}
 
 // ---- Ganchos ----
 function installTutorialHooks(wrapG){

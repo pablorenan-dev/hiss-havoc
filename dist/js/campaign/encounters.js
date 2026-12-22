@@ -276,10 +276,13 @@ function campBossDamage(e,qty,instant,impact){
  if(e.campKind==='leaper'){if(e.act==='campStun')mul=1.6;else{mul=.3;campArmorHint(e,'A couraça segura o tiro · faz ela errar o salto')}}
  if(e.campKind==='mimic'&&e.power==='shell'&&Math.hypot(cam.x-e.x,cam.z-e.z)>6){mul=.2;campArmorHint(e,'Casca da Couraçada · chega perto pra ferir')}
  if(e.campKind==='croc'||e.campKind==='brain'){mul=campPathDamageMul(e);if(!mul)return false}
+ if(e.campKind==='daughter'&&(e.act==='dagMist'||e.mistT>0))return false;
+ if(e.campKind==='dracula'){mul=campDracDamageMul(e);if(!mul)return false}
  if(e.campKind==='guardian'&&campShieldUp()){mul=.06;campArmorHint(e,'Blindado pelos totens · quebra os três na faca ('+tutKey('knife')+')')}
  if(bloodEnabled&&impact&&mul>=1)emitBlood(e,impact);
  e.hp-=demoMode?e.hp:qty*.65*(instant&&mul>=1?2.5:1)*mul*(e.mark>0?1.32:1);
  e.hurt=mul>=1?.1:.03;
+ if(e.campKind==='dracula'&&campDracFloor(e))return false;
  if(e.hp>0)return false;
  mobs.splice(mobs.indexOf(e),1);bossesSlain++;kills++;
  campBossDown(e);
@@ -291,6 +294,8 @@ function campBossDown(e){
  fx.push({x:e.x,y:y+.1,z:e.z,t:1,life:1,r:9,color:campLooks[e.campKind].eye,ring:true});
  sound(523,.5);sound(659,.6);sound(784,.9);sound(55,1.2,'sawtooth');
  if(e.campKind==='guardian'){campGuardianDown(e);return}
+ if(e.campKind==='daughter'){campDaughterDown(e);return}
+ if(e.campKind==='dracula'){campDraculaDown(e);return}
  const id=camp.current||(e.campKind==='mimic'?'voz':'ninho');
  camp.done.add(id);camp.current=null;camp.speakers=[];camp.mines=[];camp.mimicTravel=null;campPathBossCleanup();
  const reward=2000*pointScale();points+=reward;hp=maxHP;grenades=grenadeLimit();

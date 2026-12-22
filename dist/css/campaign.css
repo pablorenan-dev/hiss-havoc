@@ -89,3 +89,19 @@ body.cutscene #tutPanel,body:not([data-state=live]) #tutPanel,body:not(.campaign
 #campCard,#campCard *,#campChapter,#campChapter *,#campCutLine,#campCutLine *,#campSkip,#campRadio,#campRadio *,#campGoal,#campGoal *,#campFrags,#campFrags *,#campMark,#campMark *,#tutPanel,#tutPanel *{font-family:"Vibora Pixel",monospace!important;-webkit-font-smoothing:none;font-smooth:never;font-style:normal!important;font-weight:400!important}
 /* No prólogo o aviso desce pra baixo da mira, pra não cobrir o painel do tutorial. */
 body.tutorial #notice{top:58%}
+/* v1.27 · castelo da história e fim da campanha */
+body.campaign #vigil{display:none!important}
+#campFrags em.items{color:#ffd27a}
+#campStats{position:absolute;inset:0;z-index:40;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:radial-gradient(ellipse at center,#1a070bee 0%,#000000f6 75%);color:#f4e6d4;pointer-events:auto}
+#campStats[hidden]{display:none}
+#campStats,#campStats *{font-family:"Vibora Pixel",monospace!important;-webkit-font-smoothing:none;font-weight:400!important}
+#campStats small{font-size:13px;letter-spacing:.4em;color:#ff8a70}
+#campStats b{font-size:clamp(24px,4.4vw,46px);letter-spacing:.05em;text-shadow:0 0 18px #c8384e88;text-align:center;margin:0 16px 8px}
+#campStats dl{display:grid;grid-template-columns:auto auto;gap:6px 28px;margin:0 0 14px;padding:16px 22px;background:#0b0a12e8;box-shadow:0 -4px 0 0 #c8384e,0 4px 0 0 #5a0a14,-4px 0 0 0 #c8384e,4px 0 0 0 #5a0a14}
+#campStats dt{color:#c9bfb2;font-size:15px}
+#campStats dd{margin:0;text-align:right;color:#ffe08a;font-size:15px}
+#campStats .row{display:flex;gap:14px;flex-wrap:wrap;justify-content:center}
+#campStats button{padding:12px 20px;font-size:15px;color:#0b0a12;background:#ffe08a;border:0;cursor:pointer;box-shadow:0 4px 0 #7a5a10}
+#campStats button+button{background:#3a2a34;color:#f4e6d4;box-shadow:0 4px 0 #1a0a10}
+#campStats{position:fixed}
+body.campEnd #bossBar,body.campEnd #campGoal,body.campEnd #campFrags,body.campEnd #campRadio{display:none!important}
