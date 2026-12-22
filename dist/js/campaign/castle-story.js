@@ -217,7 +217,7 @@ function buildStoryCastle(){
    while(bx<x+d/2-.15){const w=.07+((bx*31+r)%3+3)%3*.02,h=.36+((bx*17+row)%4+4)%4*.05,c=['4a2a1c','2a3a4a','3a4a2a','5a4a2a','3a2a3a','5a2a1c'][((((bx*13+row*3)|0)%6)+6)%6];
      for(const s of [-1,1])box(bx+w/2,.46+row*.85,z+s*.19,w,h,.14,c);bx+=w+.012}}
  // Prateleira da parede oeste: livros comuns em volta dos oito vermelhos (que ficam no meio da fileira, um a cada 1,5 m).
- for(let z=scShelf.z0-1.3;z<scShelf.z0+7*scShelf.step+1.3;z+=.1){const near=scBookLetters.some((_,i)=>Math.abs(z-(scShelf.z0+i*scShelf.step))<.17);if(near)continue;
+ for(let z=-549.85;z<-537.6;z+=.1){const near=scBookLetters.some((_,i)=>Math.abs(z-(scShelf.z0+i*scShelf.step))<.17);if(near)continue;
    const h=.34+((z*37)%4+4)%4*.05;box(scShelf.x+.3,1.37,z,.2,h,.085,['4a2a1c','2a3a4a','3a4a2a','5a4a2a','3a2a3a'][((((z*10)|0)%5)+5)%5])}
  box(-14,0,-545,2.2,.8,1.1,'4a2a1c');blockers.push(hitbox(-14,-545,2.2,1.1,.9));
  scDoors.shelf=hitbox(-20.75,-556,2.5,.4,3);blockers.push(scDoors.shelf);
