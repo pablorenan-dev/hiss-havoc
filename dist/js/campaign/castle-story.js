@@ -22,7 +22,9 @@ const scRoomsBySpace={
    {name:'passS',x0:-23,x1:-20.5,z0:-456,z1:-453.5,h:3.4},
    {name:'segredo',x0:-25,x1:-18,z0:-463,z1:-455.5,h:3.6},
    {name:'passL',x0:11,x1:14,z0:-447,z1:-443,h:3.6},
-   {name:'galeria',x0:13.5,x1:27,z0:-458,z1:-432,h:6}
+   {name:'galeria',x0:13.5,x1:27,z0:-458,z1:-432,h:6},
+   // Atrás do Portão de Sangue: a escada de pedra que sobe pro andar de cima (só se vê pelas grades).
+   {name:'escadaria',x0:-2,x1:2,z0:-481,z1:-472,h:13}
  ],
  upper:[
    {name:'galeria2',x0:-9,x1:9,z0:-562,z1:-520,h:6.5},
@@ -138,9 +140,15 @@ function buildStoryCastle(){
    face([[s*4.15,1,scRamp.z1],[s*4.15,1,scRamp.z1-.1],[s*4.15,scLanding.h+1,scRamp.z0],[s*4.15,scLanding.h+1,scRamp.z0+.1]],'7a5a4a',1);
    box(s*4.15,0,(scRamp.z0+scRamp.z1)/2,.3,.6,8,'3a2c34');
  }
- // Retrato do Conde em cima do portão do patamar.
- box(0,scLanding.h+3.2,-471.7,3.4,2.6,.1,'c9a048');box(0,scLanding.h+3.35,-471.62,3,2.3,.06,'2a1418');
- blob(0,scLanding.h+4.6,-471.55,.55,.7,.05,'d8c8b8',8,3);box(0,scLanding.h+3.5,-471.55,1.6,.9,.05,'5a0a14');
+ // Atrás do Portão de Sangue: escada de pedra subindo, com tochas, até o retrato do Conde lá no alto.
+ {const top=scLanding.h+12*.4;
+   box(0,0,-476.5,4,scLanding.h,9,'2a2026');
+   for(let k=0;k<12;k++){const z0=-472-k*.6,y=scLanding.h+(k+1)*.4;box(0,scLanding.h+k*.4,z0-.3,4,.4,.6,k%2?'3a2c34':'342830');face([[-1.3,y+.01,z0],[1.3,y+.01,z0],[1.3,y+.01,z0-.6],[-1.3,y+.01,z0-.6]],'6a0a16',1)}
+   box(0,scLanding.h,-480.1,4,top-scLanding.h,1.8,'342830');face([[-1.3,top+.01,-479.2],[1.3,top+.01,-479.2],[1.3,top+.01,-481],[-1.3,top+.01,-481]],'6a0a16',1);
+   for(const s of [-1,1])for(const z of [-474.5,-478.5]){const y=scLanding.h+(-472-z)/.6*.4+1.6;box(s*1.82,y,z,.16,.12,.4,'2a2018');box(s*1.8,y+.12,z,.1,.3,.1,'3a2a20');blob(s*1.8,y+.55,z,.07,.14,.07,'ffb040',5,2)}
+   box(0,top+.8,-480.85,2.6,2,.1,'c9a048');box(0,top+.92,-480.78,2.3,1.75,.06,'2a1418');
+   blob(0,top+1.95,-480.72,.42,.55,.05,'d8c8b8',8,3);box(0,top+1.05,-480.72,1.2,.7,.05,'5a0a14');
+   blockers.push(hitbox(0,-476.6,4,9.2,13));}
  // Colunas, caixões, bandeiras, janelas góticas com vitral vermelho e o lustre.
  for(const [x,z] of scColumns){box(x,0,z,1.1,scH,1.1,'3e3038');box(x,0,z,1.5,.5,1.5,'2e2228');box(x,scH-.6,z,1.4,.4,1.4,'4a3a40');blockers.push(hitbox(x,z,1.1,1.1,scH))}
  for(const [x,z] of scCoffins)blockers.push(hitbox(x,z,.6,1,2.2));
@@ -158,15 +166,23 @@ function buildStoryCastle(){
  // Rosa dos ventos no piso: as letras vêm como placas (N aponta pra escadaria, L pra Galeria).
  for(let k=0;k<16;k++){const a=k*TAU/16,b=(k+1)*TAU/16;face([[Math.sin(a)*2.2,.013,-440+Math.cos(a)*2.2],[Math.sin(b)*2.2,.013,-440+Math.cos(b)*2.2],[Math.sin(b)*2.5,.013,-440+Math.cos(b)*2.5],[Math.sin(a)*2.5,.013,-440+Math.cos(a)*2.5]],'c9a048',1)}
  for(const [dx,dz,c] of [[0,-1,'d8b858'],[1,0,'9a8a6a'],[0,1,'9a8a6a'],[-1,0,'9a8a6a']])face([[dx*2.1,.016,-440+dz*2.1],[dz*.35,.016,-440-dx*.35],[-dz*.35,.016,-440+dx*.35]],c,1);
- // Púlpito da entrada com a página solta do diário.
- box(-3.4,0,-434,.5,1.1,.5,'3a2418');box(-3.4,1.1,-434,.8,.08,.6,'5a3a28');box(-3.4,1.2,-434,.5,.02,.36,'d8ccb0');
  // Sangue no chão e nos degraus.
  for(const [x,z,w,d] of [[-9.6,-446.4,1.4,.9],[9.4,-438.6,1.1,.7],[.6,-463,.8,2.2],[-1.2,-457,.9,.6],[2.4,-452.5,.6,.5]])ground(x,z,w,d,'4a0810',.014);
  for(const [x,z] of scCandles)if(scSpaceOf(z)==='hall')scCandle(x,z);
  for(const c of scChandeliers)if(c.sp==='hall')scChandelier(c);
  // Sala do Relógio: estantes, relógio de pêndulo (o vidro mostra se o pêndulo está lá) e a estante que esconde a sala secreta.
  for(const [x,z,w,d] of [[-24.6,-447,.7,5],[-19,-453.6,4,.7],[-16,-436.4,4,.7],[-24.6,-436.8,.7,1.2]]){box(x,0,z,w,3.6,d,'3a2418');for(let k=0;k<4;k++)box(x,.5+k*.82,z,w*.98+.02,.06,d*.98+.02,'2a1810');blockers.push(hitbox(x,z,w,d,3.6))}
- box(scClock.x,0,scClock.z,.7,3.2,1,'4a2a1c');box(scClock.x+.36,2.2,scClock.z,.04,.8,.8,'d8ccb0');box(scClock.x+.2,.4,scClock.z,.3,1.4,.6,'1a100c');blockers.push(hitbox(scClock.x,scClock.z,.7,1,3.2));
+ box(scClock.x,0,scClock.z,.7,3.5,1.2,'4a2a1c');box(scClock.x+.02,3.5,scClock.z,.8,.16,1.3,'5a3a28');
+ // Mostrador grande: aro dourado, fundo claro, doze marcas (as do 12, 3, 6 e 9 maiores) e o miolo de latão.
+ {const fx=scClock.x+.36,fy=2.65,fz=scClock.z;
+   face(Array.from({length:16},(_,k)=>[fx,fy+Math.cos(k*TAU/16)*.55,fz-Math.sin(k*TAU/16)*.55]),'c9a048',1);
+   face(Array.from({length:16},(_,k)=>[fx+.01,fy+Math.cos(k*TAU/16)*.48,fz-Math.sin(k*TAU/16)*.48]),'e8dcc0',1);
+   for(let k=0;k<12;k++){const a=k*TAU/12,big=k%3===0,r0=big?.33:.38,r1=.45,w=big?.035:.018,ca=Math.cos(a),sa=Math.sin(a);
+     face([[fx+.02,fy+ca*r0-sa*w,fz-sa*r0-ca*w],[fx+.02,fy+ca*r0+sa*w,fz-sa*r0+ca*w],[fx+.02,fy+ca*r1+sa*w,fz-sa*r1+ca*w],[fx+.02,fy+ca*r1-sa*w,fz-sa*r1-ca*w]],'1a1410',1)}
+ }
+ // Mesinha ao lado do relógio com a página solta do diário.
+ box(-21.4,0,-437.4,.55,1.05,.55,'3a2418');box(-21.4,1.05,-437.4,.8,.08,.7,'5a3a28');box(-21.4,1.14,-437.4,.42,.02,.32,'d8ccb0');
+ box(-21.4,1.14,-437.4,.3,.021,.02,'5a4a3a');box(-21.4,1.14,-437.33,.3,.021,.02,'5a4a3a');box(-21.4,1.14,-437.47,.24,.021,.02,'5a4a3a');blockers.push(hitbox(-21.4,-437.4,.6,.6,1.1));box(scClock.x+.2,.4,scClock.z,.3,1.4,.6,'1a100c');blockers.push(hitbox(scClock.x,scClock.z,.7,1.2,3.5));
  scDoors.bookcase=hitbox(-21.75,-454.4,2.5,.4,3);blockers.push(scDoors.bookcase);
  // Sala secreta: pedestal do cálice de prata e um baú.
  box(-21.5,0,-460,.8,1,.8,'4a3a40');box(-24,0,-462,1.2,.7,.7,'4a2a1c');blockers.push(hitbox(-21.5,-460,.8,.8,1));
@@ -180,6 +196,8 @@ function buildStoryCastle(){
  labels.push({x:0,y:2.2,z:-440,text:'N ↑ · L →',range:5});
  labels.push({x:-21,y:2.6,z:-444,text:'SALA DO RELÓGIO',range:7},{x:20.5,y:3,z:-436,text:'GALERIA DAS SERPENTES',range:8});
  for(const s of scStatues)labels.push({x:s.x,y:2.9,z:s.z,text:s.name,range:4.5});
+
+ scBuildPerkShrines('hall');
 
  // ---- Andar de cima ----
  layer=scFaces.upper=[];blockers=scBlockers.upper=[];
@@ -209,6 +227,8 @@ function buildStoryCastle(){
  for(const [x,z] of scCandles)if(scSpaceOf(z)==='upper')scCandle(x,z);
  for(const c of scChandeliers)if(c.sp==='upper')scChandelier(c);
  labels.push({x:-17,y:3,z:-534,text:'BIBLIOTECA',range:7});
+
+ scBuildPerkShrines('upper');
 
  // ---- Torre ----
  layer=scFaces.tower=[];blockers=scBlockers.tower=[];
@@ -487,8 +507,9 @@ function scInteractables(list){
    if(S.toCastle&&!S.book)list.push({x:scLectern[0],z:scLectern[1],r:2.2,name:'Livro do ritual',desc:'Um livro de couro aberto num púlpito, na frente do portão do castelo.',status:'',act:scReadBook});
    return;
  }
+scPerkInteractables(list);
  if(camp.space==='hall'){
-   list.push({x:-3.4,z:-434,r:2,name:'Página solta do diário',desc:'Uma folha arrancada, com letra de menina.',status:'',act:()=>{S.items.add('pagina');campSay('"Papai diz que eu nasci quando o sino bateu nove vezes, e a lua já ia pela metade da hora. Por isso o relógio dele nunca mais andou."',8);campHud()}});
+   list.push({x:-21.4,z:-438.2,r:1.6,name:'Página solta do diário',desc:'Uma folha arrancada, com letra de menina.',status:'',act:()=>{S.items.add('pagina');campSay('"Papai diz que eu nasci quando o sino bateu nove vezes, e a lua já ia pela metade da hora. Por isso o relógio dele nunca mais andou."',8);campHud()}});
    list.push({x:scClock.x+1.1,z:scClock.z,r:1.9,name:'Relógio de pêndulo · '+scClockText(S.clock),desc:S.pendulum?'Cada vez que tu mexe, os ponteiros andam meia hora.':'O vidro de baixo está vazio. Falta o pêndulo.',status:S.clockOpen?'Parado nas 9:30':'',act:scTurnClock});
    if(!S.pendulum)list.push({x:25.8,z:-455.5,r:1.8,name:'Caixão pequeno',desc:'A tampa está pregada pela metade. Tem algo de metal lá dentro.',status:'',act:()=>{
      S.pendulum=true;S.items.add('pendulo');sound(90,.6,'sawtooth');tell('PÊNDULO DO RELÓGIO',2);campHud();scSpawnAround(25,-452,2,[3,0])}});
@@ -514,12 +535,16 @@ function scInteractables(list){
 function scDraw(){
  const S=scState();
  if(!camp.space){scDrawCourt(S);return}
+ scDrawPerkShrines();
  for(const c of scChandeliers)if(c.sp===camp.space)for(let i=0;i<8;i++){const a=i*TAU/8;blob(c.x+Math.cos(a)*1.1,c.y+.28+.02*Math.sin(clock*9+i),c.z+Math.sin(a)*1.1,.04,.08,.04,Math.sin(clock*13+i)>0?'ffd080':'ffb050',4,2)}
  if(camp.space==='hall'){
    S.coffins.forEach((c,i)=>scCoffinMesh(scCoffins[i][0],scCoffins[i][1],0,c.open));
    // Ponteiros do relógio e o pêndulo balançando quando está no lugar.
-   const cx=scClock.x+.39,cy=2.6,cz=scClock.z,h=(S.clock/60)%12,m=S.clock%60;
-   for(const [ang,len,w] of [[h/12*TAU,.24,.05],[m/60*TAU,.34,.03]])face([[cx,cy,cz],[cx,cy+Math.cos(ang)*len,cz-Math.sin(ang)*len],[cx,cy+Math.cos(ang)*len+w,cz-Math.sin(ang)*len+w]],'1a1410',1);
+   const cx=scClock.x+.4,cy=2.65,cz=scClock.z,h=(S.clock/60)%12,m=S.clock%60;
+   // Ponteiro das horas curto e grosso, o dos minutos comprido e fino, com uma pontinha atrás do eixo.
+   for(const [ang,len,w,col] of [[h/12*TAU,.26,.045,'1a1410'],[m/60*TAU,.42,.022,'2a1a14']]){const ca=Math.cos(ang),sa=Math.sin(ang),bx=-.07;
+     face([[cx,cy+ca*bx-sa*w,cz+sa*bx-ca*w],[cx,cy+ca*bx+sa*w,cz+sa*bx+ca*w],[cx,cy+ca*len+sa*w*.4,cz+sa*len+ca*w*.4],[cx,cy+ca*(len+.05),cz+sa*(len+.05)],[cx,cy+ca*len-sa*w*.4,cz+sa*len-ca*w*.4]],col,1)}
+   blob(cx+.005,cy,cz,.012,.045,.045,'c9a048',6,2);
    if(S.pendulum){const sw=Math.sin(clock*3)*.18;box(scClock.x+.37,.7,scClock.z+sw,.03,.7,.03,'c9a048');blob(scClock.x+.38,.65,scClock.z+sw*1.4,.03,.12,.12,'d8b858',6,3)}
    // A estante desliza pro lado.
    const bo=S.clockOpen;box(-21.75-bo*2.4,0,-454.3,2.5,3,.45,'3a2418');for(let k=0;k<4;k++)box(-21.75-bo*2.4,.5+k*.7,-454.08,2.4,.06,.04,'2a1810');
