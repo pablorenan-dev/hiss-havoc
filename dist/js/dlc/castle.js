@@ -8,6 +8,7 @@ const vampId=6,daggerId=11,chaliceId=12,leverId=13;
 // Almas do ritual: 50 no clássico; a campanha solo (teste) pede menos (campaignRitualGoal).
 const ritualGoalClassic=50,ritualNeed=()=>campaignRitualGoal(ritualGoalClassic),ritualRadius=12,castleEdge=64.8;
 const ritualCenter=[0,59.8];
+let chaliceBlessing=-1;
 let castleGate=null,bloodGate=null,ritualSouls=0,souls=[],chaliceRound=0,vampHint=false,castleSpot='';
 let castleInterior=[],interiorStart=0,chandelier=null,gateShut=0,gateDrop=0,gateRound=0,sigils=[],sigilsDone=false,crestFlash=0;
 
@@ -293,8 +294,8 @@ function buildCastleExpansion(){
  chandelier={x:0,z:80.5,y:5.1,drop:0,round:0};
  // Alavanca do portão, na parede oeste do vestíbulo: baixa a grade de ferro e deixa as cobras da vila do lado de fora.
  shops.push({x:-3.55,z:69.6,id:leverId});
- box(-3.93,1,69.6,.15,.6,.4,'3b3845');box(-3.8,1.3,69.6,.08,.5,.08,'c9a048');blob(-3.8,1.58,69.6,.07,.07,.07,'ff3048',5,3);
- labels.push({x:-3.6,y:2.4,z:69.6,text:'ALAVANCA DO PORTÃO • 750',range:7});
+ box(-3.93,1,69.6,.15,.6,.4,'3b3845'); // a haste da alavanca mexe: é desenhada no drawGate
+ labels.push({x:-3.6,y:2.4,z:69.6,text:'ALAVANCA DO PORTÃO',range:7});
 
  // ---- Galerias: corredores compridos dos dois lados ----
  for(const s of [-1,1]){
@@ -388,20 +389,23 @@ function drawSigilStatic(s){
 function initCastle(){
  breeds[vampId]={name:'Vampira',body:'2b2238',belly:'a31a33',hp:5,speed:3.15,size:1.08};
  offers[daggerId]={name:'Adaga do Drácula',cost:3000,desc:'Troca a faca (V) por uma adaga longa: quase o dobro do alcance, dano que cresce com as ondas e +5 de vida por acerto. Fere vampiras em dobro.'};
- offers[chaliceId]={name:'Cálice de Sangue',cost:1500,desc:'Depois da Oferenda de Sangue, o cálice aceita pontos e devolve um power-up na hora. Uma vez por onda.'};
- offers[leverId]={name:'Alavanca do Portão',cost:750,desc:'Baixa a grade de ferro do portão por '+gateTime+' s. As cobras da vila ficam do lado de fora e nenhuma nova entra: tu luta só com as que já estão no castelo. Puxa de novo pra abrir antes. Uma vez por onda.'};
+ offers[chaliceId]={name:'Cálice de Sangue',cost:1500,desc:'Depois da Oferenda de Sangue, o cálice dá a Bênção de Sangue até o fim da onda: cada abate cura 4 de vida, teu dano sobe 20% e as granadas enchem. Uma vez por onda.'};
+ offers[leverId]={name:'Alavanca do Portão',cost:0,desc:'Abre e fecha a grade de ferro do portão, de graça. Quando tu entra no castelo a grade desce sozinha e as cobras da vila ficam lá fora (nenhuma nova entra: só as que já estão aqui dentro). Chega perto da grade por dentro e ela sobe pra tu sair.'};
  gateHooks();
  brews[daggerId]={color:'c8102e',deep:'5a0712',icon:'†',tag:'Alcance e dano de faca muito maiores'};
  // A adaga tem o próprio golpe: um swing largo da direita pra esquerda, diferente da facada.
  for(const [name,fn] of [['drawKnife',orig=>function(){return perks.has(daggerId)?drawDaggerSwing():orig.apply(this,arguments)}],
-   ['knifeView',orig=>function(){return perks.has(daggerId)?daggerView():orig.apply(this,arguments)}]]){
+   ['knifeView',orig=>function(){return perks.has(daggerId)?daggerView():orig.apply(this,arguments)}],
+   // Bênção de Sangue do cálice: +20% de dano em tudo até o fim da onda.
+   ['damage',orig=>function(e,qty,...rest){return orig.call(this,e,chaliceBlessing===round&&!e.boss?qty*1.2:qty,...rest)}],
+   ['damageBoss',orig=>function(e,qty,...rest){return orig.call(this,e,chaliceBlessing===round?qty*1.2:qty,...rest)}]]){
    const orig=window[name];if(typeof orig==='function')window[name]=fn(orig);
  }
  boxSites.push([31,81.4,0,'castleE']);
  initVigil();
 }
 function resetCastle(){
- ritualSouls=0;souls=[];chaliceRound=0;vampHint=false;sigilsDone=false;crestFlash=0;
+ ritualSouls=0;souls=[];chaliceRound=0;chaliceBlessing=-1;gateAuto=false;gateHold=false;vampHint=false;sigilsDone=false;crestFlash=0;
  for(const s of sigils)s.hit=false;
  if(castleGate)castleGate.label.text=ritualLabel();
  gateShut=0;gateDrop=0;gateRound=0;
@@ -432,6 +436,7 @@ const castleDim=()=>inCastle(cam.x,cam.z)?.72:1;
 // Chamado por damage() quando uma cobra morre.
 function castleKill(e){
  vigilKill(e);
+ if(chaliceBlessing===round&&!e.nuked){hp=Math.min(maxHP,hp+4);fx.push({x:e.x,y:.8,z:e.z,t:.35,life:.35,r:.6,color:'ff3048'})}
  if(!e.nuked&&inCastle(e.x,e.z)){
    // Mais perigo, mais recompensa: abates no castelo valem 50% a mais.
    points+=Math.round((44+e.type*10)*pointScale()*.5);
@@ -553,36 +558,51 @@ function gateHooks(){
    return slide.apply(this,arguments);
  };
 }
-function shutGate(){
- gateShut=gateTime;gateRound=round;
+// auto: grade baixada sozinha quando tu entra no castelo (fica baixada até tu chegar perto dela por dentro).
+let gateAuto=false,gateHold=false;
+const gateLabelFor=()=>gateAuto?'PORTÃO FECHADO · chega perto pra abrir':'PORTÃO FECHADO · '+Math.max(0,Math.ceil(gateShut))+' s';
+function shutGate(auto=false){
+ gateAuto=auto;gateShut=auto?Infinity:gateTime;gateRound=round;
  // Quem estiver embaixo do arco é empurrado pro lado mais perto; o jogador sempre pra dentro.
  for(const e of mobs){
    if(Math.abs(e.x)<4.6&&Math.abs(e.z-64.4)<1.3)e.z=e.z<64.4?62.9:65.9;
  }
  if(Math.abs(cam.x)<4.6&&Math.abs(cam.z-64.4)<1.1)cam.z=65.9;
  castleGate.bounds.open=false;resetNavigation();
- castleGate.label.text='PORTÃO FECHADO';
+ castleGate.label.text=gateLabelFor();
  sound(80,.9,'sawtooth');sound(160,.5,'square');sound(1200,.15,'square');addPunch(.04,.03,.02);
- tell('PORTÃO FECHADO · as cobras da vila ficaram lá fora · '+gateTime+' s',2.6);
+ tell(auto?'A GRADE DESCEU ATRÁS DE TI · as cobras da vila ficaram lá fora':'PORTÃO FECHADO · as cobras da vila ficaram lá fora · '+gateTime+' s',2.6);
 }
 function openGate(early){
- gateShut=0;
+ gateShut=0;gateAuto=false;
  if(castleGate){castleGate.bounds.open=true;castleGate.label.text='CASTELO DA VIGÍLIA'}
  resetNavigation();
  sound(140,.8,'sawtooth');sound(420,.3,'triangle');
  tell(early?'Tu ergueu a grade do portão':'A GRADE SUBIU · as cobras da vila voltaram',2);
 }
 function updateGate(dt){
+ // Entrou no castelo (com o ritual feito): a grade desce sozinha. Chegou perto dela por dentro: ela sobe.
+ // No Co-op fica como antes (só a alavanca), pra não desencontrar a grade entre os dois jogadores.
+ const solo=!document.body.classList.contains('coop'); // a classe 'coop' entra no body quando a partida em dupla começa
+ if(solo&&castleGate&&castleGate.open>=1){
+   const deep=cam.z>68.5&&cam.z<96,atGate=cam.z>64.6&&cam.z<67.4&&Math.abs(cam.x)<4.6;
+   if(cam.z<63)gateHold=false;
+   if(!gateShut&&deep&&!gateHold)shutGate(true);
+   else if(gateShut>0&&gateAuto&&atGate){openGate(true);gateHold=true}
+ }
  if(gateShut>0){
-   const before=gateShut;gateShut-=dt;
-   if(Math.ceil(before)!==Math.ceil(gateShut))castleGate.label.text='PORTÃO FECHADO · '+Math.max(0,Math.ceil(gateShut))+' s';
+   const before=gateShut;if(!gateAuto)gateShut-=dt;
+   if(!gateAuto&&Math.ceil(before)!==Math.ceil(gateShut))castleGate.label.text=gateLabelFor();
    if(before>5&&gateShut<=5)tell('A grade vai subir · 5 s',1.4);
    if(gateShut<=0)openGate(false);
  }
  gateDrop=gateShut>0?Math.min(1,gateDrop+dt*3):Math.max(0,gateDrop-dt*.8);
 }
 function drawGate(){
- if(gateDrop<=0||Math.abs(cam.x)>48||cam.z<30)return;
+ if(Math.abs(cam.x)>48||cam.z<30)return;
+ // Haste da alavanca: em cima com a grade aberta, embaixo com ela baixada.
+ {const a=mix(-.75,.75,easeMotion(gateDrop)),x=-3.8,y=1.3,z=69.6;for(let k=0;k<5;k++){const t=k/5;box(x,y+Math.cos(a)*t*.5,z+Math.sin(a)*t*.5,.08,.1,.08,'c9a048')}blob(x,y+Math.cos(a)*.55,z+Math.sin(a)*.55,.07,.07,.07,'ff3048',5,3)}
+ if(gateDrop<=0)return;
  const top=4.3,bottom=top*(1-easeMotion(gateDrop)),z=64.4,h=top-bottom;
  for(let x=-3.75;x<=3.76;x+=.5){
    box(x,bottom,z,.1,h,.1,'2e2c36');
@@ -598,33 +618,32 @@ function castleBuy(id){
    const cost=offers[chaliceId].cost;
    if(points<cost){tell('Faltam '+(cost-points)+' pontos');return true}
    points-=cost;chaliceRound=round;
-   const pool=Object.entries(dropKinds).filter(([kind])=>kind!==lastDropKind);
-   let roll=Math.random()*pool.reduce((sum,[,info])=>sum+info.weight,0),kind=pool[0][0];
-   for(const [name,info] of pool){roll-=info.weight;if(roll<=0){kind=name;break}}
-   drops.push({x:31,z:96.6,time:26,kind});lastDropKind=kind;
-   tell('O cálice transbordou…',1.6);sound(330,.4,'triangle');sound(990,.3,'sine');hud();
+   // Bênção de Sangue até o fim da onda: abate cura, dano +20% e granadas cheias (não é power-up comum, que já cai das cobras).
+   chaliceBlessing=round;grenades=grenadeLimit();hp=Math.min(maxHP,hp+25);
+   fx.push({x:cam.x,y:.2,z:cam.z,t:.8,life:.8,r:3,color:'ff3048',ring:true});
+   tell('BÊNÇÃO DE SANGUE · abate cura, dano +20% até o fim da onda',2.6);sound(330,.4,'triangle');sound(990,.3,'sine');sound(165,.8,'sawtooth');hud();
    return true;
  }
  if(id===leverId){
-   if(gateShut>0){openGate(true);return true}
+   if(gateShut>0){openGate(true);gateHold=true;return true}
    if(!castleGate||castleGate.open<1){tell('O portão ainda está selado pelo ritual');return true}
-   if(gateRound===round){tell('A alavanca volta na próxima onda');return true}
-   const cost=offers[leverId].cost;
-   if(points<cost){tell('Faltam '+(cost-points)+' pontos');return true}
-   points-=cost;shutGate();hud();
+   // No Co-op a grade segue com tempo (40 s), pra os dois jogadores verem a mesma coisa.
+   const inCoop=document.body.classList.contains('coop');
+   shutGate(!inCoop);gateHold=false;hud();
    return true;
  }
  return false;
 }
 function castleOfferStatus(id){
  const vigil=vigilStatus(id);if(vigil)return vigil;
+ if(id===chaliceId&&chaliceBlessing===round)return 'Bênção ativa até o fim da onda';
  if(id===chaliceId&&chaliceRound===round)return 'Seco até a próxima onda';
- if(id===leverId){if(gateShut>0)return 'Fechado · '+Math.ceil(gateShut)+' s · E abre';if(gateRound===round)return 'Volta na próxima onda'}
+ if(id===leverId){if(gateShut>0)return gateAuto?'Fechado · E abre':'Fechado · '+Math.ceil(gateShut)+' s · E abre';return 'Aberto · E fecha'}
  if(id===daggerId&&perks.has(daggerId))return 'Na tua mão';
  return '';
 }
 function castleDoorOffer(site){
- const status=site.style==='ritual'&&gateShut>0?'Grade baixada · '+Math.ceil(gateShut)+' s':site.open>=1?'Aberto':site.opening?'Abrindo…':'';
+ const status=site.style==='ritual'&&gateShut>0?(gateAuto?'Grade baixada':'Grade baixada · '+Math.ceil(gateShut)+' s'):site.open>=1?'Aberto':site.opening?'Abrindo…':'';
  if(site.style==='ritual')return {name:'Ritual de Sangue',cost:0,
    desc:'O portão não aceita pontos. Mate '+ritualNeed()+' cobras perto do círculo de sangue e as almas delas rompem o selo.',
    status:status||ritualSouls+'/'+ritualNeed()+' almas'};

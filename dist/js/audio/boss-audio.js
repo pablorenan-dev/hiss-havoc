@@ -115,6 +115,22 @@ function sfxBossDeath(e){
  sfxGrowl(out,t,2.2,base*1.3,.3,9);
  sfxBoom(out,t+1.1,.55,1.2);sfxRumble(out,t+1.3,1.4,.25);
 }
+// Sons da 1.26: minas da Imitadora, ela andando por baixo da terra e a língua do guardião.
+function sfxCamp(kind,x,z){
+ if(!sfxReady())return;
+ const t=audio.currentTime,out=sfxOut(x,z,1,8);
+ switch(kind){
+   case 'mineSet':for(let k=0;k<3;k++)thump(t+k*.28,900+k*240,900+k*240,.07,.16,'square',out);break;
+   case 'mineBoom':sfxBoom(out,t,.5,.6);sfxGlob(out,t+.02,.3);break;
+   case 'burrow':sfxRumble(out,t,2.4,.16);for(let k=0;k<8;k++)noiseBurst(t+k*.3,.18,'bandpass',420,220,.09,2,.02,out);break;
+   case 'tongueAim':sfxRattle(out,t,.6,.14,32);sfxHiss(out,t,.5,.1);break;
+   case 'tongueLash':sfxWhoosh(out,t,.2,.4,800,4000);sfxSnap(out,t+.15,.35);break;
+   case 'tongueHit':sfxGlob(out,t,.5);thump(t,140,60,.25,.35,'sawtooth',out);break;
+   case 'totemCrack':sfxSnap(out,t,.4);noiseBurst(t,.25,'bandpass',1800,600,.2,2,.004,out);break;
+   case 'totemBreak':sfxBoom(out,t,.35,.5);for(let k=0;k<5;k++)noiseBurst(t+k*.05,.12,'bandpass',2400-k*200,900,.16,3,.004,out);break;
+ }
+}
+const sfxCampAt=(kind,x,z)=>{if(typeof sfxCamp==='function')sfxCamp(kind,x,z)};
 function sfxShockwave(w){if(!sfxReady())return;sfxBoom(sfxOut(w.x,w.z,1,10),audio.currentTime,.85)}
 function sfxBossGlob(e){if(!sfxReady())return;const h=bossParts(e).h;sfxGlob(sfxOut(h[0],h[2],.9),audio.currentTime,.48)}
 

@@ -2,10 +2,14 @@
 // Campanha solo (teste): Naja da onda 5 e os dois encontros dos sinais de rádio.
 // Os chefes usam o corpo da Naja Rainha (mesma colisão de tiro, desenho e barra de vida) com cores e
 // regras próprias. A diferença entre as lutas está no que tu precisa fazer, não só no dano e na vida:
-// - A Imitadora (rua oeste): três rádios tocam a mesma voz. Ela está escondida num deles (o que treme,
-//   pisca vermelho e chia por baixo da voz). Chega perto do certo e ela sai; chega no errado e vem cobra.
+// - A Imitadora (rua oeste e praça): cinco rádios tocam a mesma voz ao mesmo tempo. Ela está num deles,
+//   e o dela toca um pouco atrasado (o eco). Quando ela troca de rádio, dá pra ver a terra mexendo por baixo
+//   no caminho. Chega no certo e ela sai; no errado vem cobra e ela foge pra outro. Cada vez que sai, ela
+//   imita o poder de outra cobra: cuspe da Cuspidora, salto da Saltante, casca da Couraçada, minas da
+//   Creeper ou a fúria da Vermelha.
 // - A Mãe-Saltante (rua leste): couraçada. Ela marca o chão e salta; se tu sair da marca, ela fica presa
-//   no chão uns segundos e aí toma dano cheio.
+//   no chão uns segundos e aí toma dano cheio. Quanto menos vida, mais rápido e mais longe ela pula, e
+//   emenda dois ou três saltos seguidos.
 
 const campLooks={
  mimic:{body:'7f8c86',bodyHurt:'c8d4ce',band:'3a4a44',belly:'d8d0b8',hood:'4a5550',hoodFront:'b8b0a0',mark:'ff4a5a',eye:'ff4a5a',crown:'5a6660'},
@@ -13,7 +17,15 @@ const campLooks={
  guardian:{body:'b8ab92',bodyHurt:'eee4cc',band:'5a4a7a',belly:'e8dcc0',hood:'4a3f5a',hoodFront:'cfc2a4',mark:'9a7aff',eye:'9a7aff',crown:'cfc2a4'}
 };
 const campBossNames={mimic:'A IMITADORA',leaper:'MÃE-SALTANTE',guardian:'GUARDIÃO DA CRIPTA'};
-const campSpeakerSpots=[[-20.4,.5],[-14.4,8],[-19.8,17.6]];
+const campSpeakerSpots=[[-20,-10],[-28,-4],[-14.4,8],[-19.8,17.6],[-9,-4]];
+// Poderes que a Imitadora copia (um por vez que ela sai do rádio, sem repetir).
+const campMimicPowers={
+ spit:{name:'A CUSPIDORA',look:{body:'69c0f0',band:'2a5a7a',hood:'3a6a8a'}},
+ leap:{name:'A SALTANTE',look:{body:'f5ce52',band:'7a5a14',hood:'8a6a1a'}},
+ shell:{name:'A COURAÇADA',look:{body:'b891d1',band:'5a3a7a',hood:'6a4a8a'}},
+ mines:{name:'A CREEPER',look:{body:'385b36',band:'1a2a1a',hood:'2a4a2a'}},
+ rage:{name:'A VERMELHA',look:{body:'b3222a',band:'5a0a0a',hood:'7a1414'}}
+};
 
 function campMakeBoss(kind,x,z,hp){
  const e={x,z,type:0,boss:true,campKind:kind,hp,maxHp:hp,phase:0,spit:99,spawnAt:clock,
@@ -28,16 +40,17 @@ function campStartEncounter(id){
  const scale=1+Math.max(0,round-6)*.08;
  if(id==='voz'){
    camp.speakers=campSpeakerSpots.map(([x,z])=>({x,z,silent:false,ping:0}));
-   const e=campMakeBoss('mimic',0,0,Math.round(900*scale));
+   const e=campMakeBoss('mimic',0,0,Math.round(1150*scale));
    delete e.spawnAt;
    e.nextHp=e.maxHp*2/3;e.addT=4;
-   campHide(e,Math.floor(Math.random()*3));
-   campSay('RÁDIO · Três rádios na rua oeste tocando a mesma voz. Um deles não é rádio.',5.5);
-   campSay('Escuta de que lado o chiado vem e olha qual rádio treme. Chega perto dele pra ela sair.',5.5);
+   e.powers=Object.keys(campMimicPowers).sort(()=>Math.random()-.5);
+   campHide(e,Math.floor(Math.random()*camp.speakers.length));
+   campSay('RÁDIO · Cinco rádios entre a rua oeste e a praça, todos com a mesma voz. Um deles não é rádio.',6);
+   campSay('Os falsos tocam juntos. O dela toca um tiquinho atrasado, como um eco. E quando ela troca de rádio, a terra mexe.',6.5);
    tell('A VOZ · RUA OESTE',2.6);
  }else{
-   const e=campMakeBoss('leaper',17.6,15,Math.round(760*scale));
-   e.cdLeap=3;e.addT=6;
+   const e=campMakeBoss('leaper',17.6,15,Math.round(1150*scale));
+   e.cdLeap=2.4;e.addT=6;e.tier=1;
    campSay('RÁDIO · O ninho das saltantes. A mãe tem couraça: tiro quase não entra.',5);
    campSay('Quando ela marcar o chão, sai da marca. Se ela errar o salto, fica presa e aí dói.',5.5);
    tell('O NINHO · RUA LESTE',2.6);
@@ -47,54 +60,58 @@ function campStartEncounter(id){
  campPlayEncounterIntro(id);
 }
 // ---- A Imitadora ----
-function campHide(e,index){
+function campHide(e,index,from=null){
  const s=camp.speakers[index];
- e.real=index;e.act='campHidden';e.sink=1;e.pulse=1.2;
+ e.real=index;e.act='campHidden';e.sink=1;e.pulse=1.6;e.power=null;
  const side=s.x<-17?1.3:-1.3;
+ for(const sp of camp.speakers){sp.silent=false;sp.ping=0;sp.late=0}
+ // Ela vai por baixo da terra até o rádio novo (dá pra seguir com os olhos).
+ if(from){camp.mimicTravel={x0:from.x,z0:from.z,x1:s.x+side,z1:s.z,t:0,dur:2.6};e.pulse=2.8;sfxCampAt('burrow',(from.x+s.x)/2,(from.z+s.z)/2)}
  e.x=s.x+side;e.z=s.z;e.y=undefined;
- for(const sp of camp.speakers){sp.silent=false;sp.ping=0}
 }
 function campMimicThink(e,dt){
  e.hurt=Math.max(0,e.hurt-dt);
+ const tr=camp.mimicTravel;
+ if(tr){tr.t+=dt;if(tr.t>=tr.dur)camp.mimicTravel=null}
  if(e.act==='campHidden'){
    e.sink=1;
    e.pulse-=dt;
-   if(e.pulse<=0){
-     e.pulse=3.6;
+   if(e.pulse<=0&&!camp.mimicTravel){
+     e.pulse=3.4;
+     // Os falsos tocam juntos; o dela vem atrasado (o eco).
      camp.speakers.forEach((s,i)=>{
        if(s.silent)return;
-       s.ping=1;
-       const delay=i*.5;
-       setTimeout(()=>{if(camp.on&&mode==='live')campVoice(campPanTo(s.x,s.z),campGainAt(s.x,s.z),i===e.real)},delay*1000);
+       const late=i===e.real?.55:0;s.late=late;s.ping=late?0:1;
+       setTimeout(()=>{if(camp.on&&mode==='live'&&!s.silent){if(late)s.ping=1;campVoice(campPanTo(s.x,s.z),campGainAt(s.x,s.z)*.8,false)}},late*1000);
      });
-     if(!camp.said.has('mimicVoice'+(e.cycle||0))){camp.said.add('mimicVoice'+(e.cycle||0));campSay('RÁDIOS · "…socorro… tô aqui… venham…" (a mesma voz nos três)',3.4)}
+     if(!camp.said.has('mimicVoice'+(e.cycle||0))){camp.said.add('mimicVoice'+(e.cycle||0));campSay('RÁDIOS · "…socorro… tô aqui… venham…" (a mesma voz em todos)',3.4)}
    }
    for(const s of camp.speakers)s.ping=Math.max(0,s.ping-dt*.8);
-   // Chegar perto decide: no rádio certo ela sai; no errado a gravação atrai cobras.
-   camp.speakers.forEach((s,i)=>{
-     if(s.silent||Math.hypot(cam.x-s.x,cam.z-s.z)>2.5)return;
-     if(i===e.real){
-       e.act='rise';e.actT=.55;e.heading=Math.atan2(cam.x-e.x,cam.z-e.z);e.exposeT=10;e.cycle=(e.cycle||0)+1;
-       fx.push({x:e.x,y:floorHeight(e.x,e.z)+.1,z:e.z,t:.8,life:.8,r:4,color:'ff4a5a',ring:true});
-       tell('A IMITADORA SAIU DO RÁDIO · ATACA!',2.2);bossRoar();
-       if(e.cycle===1)campSay('Não era gente. Elas aprenderam a imitar a nossa voz pra atrair quem sobrou.',6);
-     }else{
+   // Chegar perto decide: no rádio certo ela sai; no errado a gravação atrai cobras e ela foge pra outro.
+   if(!camp.mimicTravel)camp.speakers.forEach((s,i)=>{
+     if(s.silent||Math.hypot(cam.x-s.x,cam.z-s.z)>2.5||e.act!=='campHidden')return;
+     if(i===e.real)campMimicOut(e);
+     else{
        s.silent=true;
        campNoise(.6,.09,campPanTo(s.x,s.z),700,1.5);
-       tell('Rádio velho · a gravação atraiu cobras',1.8);
-       for(let k=0;k<3;k++)campSpawnNear(s.x,s.z,k===2?1:0);
+       tell('Rádio velho · a gravação atraiu cobras · ela trocou de rádio',2);
+       const type=e.lastPower==='spit'?1:e.lastPower==='leap'?3:e.lastPower==='mines'?4:0;
+       for(let k=0;k<3;k++)campSpawnNear(s.x,s.z,k===2?type:0);
+       const live=camp.speakers.map((sp,k)=>k).filter(k=>!camp.speakers[k].silent&&k!==e.real);
+       if(live.length){const from={x:e.x,z:e.z};campHide(e,live[Math.floor(Math.random()*live.length)],from);camp.speakers[i].silent=true}
      }
    });
    // Pressão enquanto ela está escondida: cobras comuns vão chegando.
    e.addT-=dt;
-   if(e.addT<=0){e.addT=4.5;if(mobs.filter(m=>!m.boss).length<5)spawn()}
+   if(e.addT<=0){e.addT=4.5;if(mobs.filter(m=>!m.boss).length<6)spawn()}
    return;
  }
  if(e.act==='under'){
-   // Afundou: volta pra outro rádio.
-   let next=Math.floor(Math.random()*3);if(next===e.real)next=(next+1+Math.floor(Math.random()*2))%3;
-   campHide(e,next);
-   tell('Ela voltou pros rádios',1.6);
+   // Afundou: vai por baixo da terra pra outro rádio.
+   let next=Math.floor(Math.random()*camp.speakers.length);if(next===e.real)next=(next+1+Math.floor(Math.random()*(camp.speakers.length-1)))%camp.speakers.length;
+   e.lastPower=e.power;
+   campHide(e,next,{x:e.x,z:e.z});
+   tell('Ela voltou pra baixo da terra · procura o eco',1.8);
    return;
  }
  if(e.act==='move'||e.act==='recover'){
@@ -105,61 +122,131 @@ function campMimicThink(e,dt){
      return;
    }
  }
+ campMimicPower(e,dt);
+}
+function campMimicOut(e){
+ e.act='rise';e.actT=.55;e.heading=Math.atan2(cam.x-e.x,cam.z-e.z);e.exposeT=9;e.cycle=(e.cycle||0)+1;
+ e.power=e.powers[(e.cycle-1)%e.powers.length];e.cdSpit=e.power==='spit'?1:5;e.cdLeap=1.2;e.mineT=1.5;e.cdStrike=1;
+ fx.push({x:e.x,y:floorHeight(e.x,e.z)+.1,z:e.z,t:.8,life:.8,r:4,color:'ff4a5a',ring:true});
+ tell('A IMITADORA SAIU · ELA IMITA '+campMimicPowers[e.power].name+'!',2.6);bossRoar();
+ if(e.cycle===1)campSay('Não era gente. Elas aprenderam a imitar a nossa voz. E essa aprendeu a imitar as outras cobras.',6);
+}
+// O que ela faz enquanto está fora, conforme o poder copiado.
+function campMimicPower(e,dt){
+ const dist=Math.hypot(cam.x-e.x,cam.z-e.z);
+ switch(e.power){
+   case 'leap':
+     if(e.act==='campWind'||e.act==='campLeap'||e.act==='campStun'||e.act==='move')return campLeaperThink(e,dt);
+     break;
+   case 'mines':
+     // Minas: marca o chão embaixo de ti e estoura depois de um instante.
+     e.mineT-=dt;
+     if(e.mineT<=0&&e.act==='move'){e.mineT=2.2;camp.mines=camp.mines||[];camp.mines.push({x:cam.x+velocityX*.3,z:cam.z+velocityZ*.3,t:1});sfxCampAt('mineSet',cam.x,cam.z)}
+     break;
+   case 'rage':
+     e.slow=-1;e.cdStrike=Math.min(e.cdStrike,1.1);
+     if(e.act==='move'&&dist>3)slither(e,cam.x,cam.z,3.6,dt);
+     break;
+   case 'spit':
+     e.cdSpit=Math.min(e.cdSpit,2.4);
+     break;
+ }
  campOrigBossThink(e,dt);
 }
+function campMinesTick(dt){
+ if(!camp.mines)return;
+ for(const m of camp.mines){
+   m.t-=dt;
+   if(m.t<=0&&!m.done){
+     m.done=true;
+     bossWaves.push({x:m.x,z:m.z,t:0,life:.4,r:2.6,hit:true});
+     fx.push({x:m.x,y:.6,z:m.z,t:.5,life:.5,r:2.4,color:'7aff6a',plasma:true});
+     sound(90,.4,'sawtooth');sfxCampAt('mineBoom',m.x,m.z);addPunch(.03,.02,0);
+     if(Math.hypot(cam.x-m.x,cam.z-m.z)<2.4&&jumpHeight<1.2)wound('Mina da Imitadora',22);
+   }
+ }
+ camp.mines=camp.mines.filter(m=>!m.done);
+}
 // ---- A Mãe-Saltante ----
+// Fases da Mãe-Saltante pela vida: quanto menos vida, mais rápido e mais longe o salto, e emenda saltos.
+const campLeapTiers=[null,
+ {wind:.78,dur:.62,radius:4.2,stun:2.1,lead:.5,chain:0,speed:2.9,adds:7},
+ {wind:.58,dur:.5,radius:4.8,stun:1.6,lead:.65,chain:1,speed:3.4,adds:5.5},
+ {wind:.4,dur:.42,radius:5.4,stun:1.2,lead:.8,chain:2,speed:4,adds:4}];
+function campLeapCfg(e){
+ if(e.campKind!=='leaper')return {wind:.7,dur:.55,radius:4.4,stun:1.8,lead:.55,chain:0,speed:3,adds:99};
+ const f=e.hp/e.maxHp,tier=f>2/3?1:f>1/3?2:3;
+ if(e.tier&&tier>e.tier){
+   tell(tier===2?'A MÃE-SALTANTE FICOU NERVOSA · SALTOS EM DUPLA':'A MÃE-SALTANTE ENLOUQUECEU · TRÊS SALTOS SEGUIDOS',2.4);
+   bossRoar();fx.push({x:e.x,y:floorHeight(e.x,e.z)+.1,z:e.z,t:1,life:1,r:7,color:'ff6a20',ring:true});
+   if(e.act==='campStun'){e.act='recover';e.actT=.3}
+ }
+ e.tier=tier;
+ return campLeapTiers[tier];
+}
+function campLeapStart(e,cfg,wind){
+ let tx=cam.x+velocityX*cfg.lead,tz=cam.z+velocityZ*cfg.lead;
+ if(blocked(tx,tz,.9)||Math.abs(floorHeight(tx,tz)-floorHeight(e.x,e.z))>.3){tx=cam.x;tz=cam.z}
+ e.target={x:tx,z:tz};e.leapR=cfg.radius;e.act='campWind';e.actT=wind;sound(330,.35,'triangle');
+}
 function campLeaperThink(e,dt){
  e.shove=0;e.hurt=Math.max(0,e.hurt-dt);
- const dx=cam.x-e.x,dz=cam.z-e.z,dist=Math.hypot(dx,dz)||.01;
- e.addT-=dt;
- if(e.addT<=0){e.addT=7;if(mobs.filter(m=>m.type===3&&!m.boss).length<3)campSpawnNear(e.x,e.z,3)}
+ const cfg=campLeapCfg(e),dx=cam.x-e.x,dz=cam.z-e.z,dist=Math.hypot(dx,dz)||.01;
+ if(e.campKind==='leaper'){
+   e.addT-=dt;
+   if(e.addT<=0){e.addT=cfg.adds;if(mobs.filter(m=>m.type===3&&!m.boss).length<3+e.tier)campSpawnNear(e.x,e.z,3)}
+ }
  const faceTo=(x,z,k)=>{e.heading=turnTo(e.heading??0,Math.atan2(x-e.x,z-e.z),dt*k)};
  switch(e.act){
    case 'campWind':
-     faceTo(e.target.x,e.target.z,6);e.dip=mix(e.dip,-.45,Math.min(1,dt*6));e.lunge=mix(e.lunge,-.35,Math.min(1,dt*6));e.phase+=dt*10;
+     faceTo(e.target.x,e.target.z,8);e.dip=mix(e.dip,-.45,Math.min(1,dt*8));e.lunge=mix(e.lunge,-.35,Math.min(1,dt*8));e.phase+=dt*(10+e.tier*4||10);
      e.actT-=dt;
-     if(e.actT<=0){e.act='campLeap';e.actT=.8;e.from={x:e.x,z:e.z};sound(260,.25,'sawtooth')}
+     if(e.actT<=0){e.act='campLeap';e.leapDur=cfg.dur;e.actT=cfg.dur;e.from={x:e.x,z:e.z};sound(260,.25,'sawtooth')}
      return;
    case 'campLeap':{
      e.actT-=dt;
-     const u=clamp(1-e.actT/.8,0,1);
+     const u=clamp(1-e.actT/e.leapDur,0,1);
      e.x=mix(e.from.x,e.target.x,u);e.z=mix(e.from.z,e.target.z,u);
-     e.y=floorHeight(e.x,e.z)+Math.sin(Math.PI*u)*4.2;
+     e.y=floorHeight(e.x,e.z)+Math.sin(Math.PI*u)*(3.4+cfg.radius*.2);
      e.dip=mix(e.dip,.2,Math.min(1,dt*5));e.lunge=mix(e.lunge,.4,Math.min(1,dt*5));
      if(e.actT>0)return;
      delete e.y;
-     bossWaves.push({x:e.x,z:e.z,t:0,life:.5,r:4.6,hit:true});
-     fx.push({x:e.x,y:floorHeight(e.x,e.z)+.1,z:e.z,t:.6,life:.6,r:3.3,color:'f2c94c',ring:true});
+     const R=e.leapR||cfg.radius;
+     bossWaves.push({x:e.x,z:e.z,t:0,life:.5,r:R+1.4,hit:true});
+     fx.push({x:e.x,y:floorHeight(e.x,e.z)+.1,z:e.z,t:.6,life:.6,r:R,color:'f2c94c',ring:true});
      sound(60,.6,'sawtooth');addPunch(.05,.03,.02);
      const gap=Math.hypot(cam.x-e.x,cam.z-e.z);
-     if(gap<3.3&&jumpHeight<1.3){
-       wound('Salto da Mãe-Saltante',40);
-       const a=Math.atan2(cam.x-e.x,cam.z-e.z);bossKnock={x:Math.sin(a),z:Math.cos(a),t:.35};
-       e.act='recover';e.actT=.9;e.cdLeap=3.4;
-     }else{
-       e.act='campStun';e.actT=2.8;e.cdLeap=3.8;
-       tell('ELA ERROU O SALTO · ATIRA AGORA!',1.8);sound(420,.2,'square');sound(630,.25,'square');
-     }
      e.target=null;
+     if(gap<R&&jumpHeight<1.3){
+       wound('Salto da Mãe-Saltante',32+(e.tier||1)*6);
+       const a=Math.atan2(cam.x-e.x,cam.z-e.z);bossKnock={x:Math.sin(a),z:Math.cos(a),t:.35};
+       e.act='recover';e.actT=.7;e.cdLeap=2.6;e.chainLeft=0;
+     }else if(e.chainLeft>0){
+       // Emenda outro salto sem parar.
+       e.chainLeft--;campLeapStart(e,cfg,cfg.wind*.6);
+     }else{
+       e.act='campStun';e.actT=cfg.stun;e.cdLeap=2.8;
+       tell('ELA ERROU O SALTO · ATIRA AGORA!',1.4);sound(420,.2,'square');sound(630,.25,'square');
+     }
      return;
    }
    case 'campStun':
      e.actT-=dt;e.dip=mix(e.dip,1,Math.min(1,dt*7));e.lunge=mix(e.lunge,.7,Math.min(1,dt*7));e.phase+=dt*14;
-     if(e.actT<=0){e.act='recover';e.actT=.55}
+     if(e.actT<=0){e.act='recover';e.actT=.4}
      return;
    case 'move':break;
    default:campOrigBossThink(e,dt);return;
  }
  e.cdLeap-=dt;e.cdSlam=Math.max(0,e.cdSlam-dt);
- if(e.cdLeap<=0&&dist>3&&dist<20){
-   let tx=cam.x+velocityX*.45,tz=cam.z+velocityZ*.45;
-   if(blocked(tx,tz,.9)||Math.abs(floorHeight(tx,tz)-floorHeight(e.x,e.z))>.3){tx=cam.x;tz=cam.z}
-   e.target={x:tx,z:tz};e.act='campWind';e.actT=1.05;sound(330,.35,'triangle');
+ if(e.cdLeap<=0&&dist>2.5&&dist<24){
+   e.chainLeft=cfg.chain;campLeapStart(e,cfg,cfg.wind);
    return;
  }
- if(dist<4.4&&!e.cdSlam){e.act='windSlam';e.actT=.9;e.cdSlam=5.5;sound(240,.4,'triangle');return}
+ if(dist<4.4&&!e.cdSlam){e.act='windSlam';e.actT=.7;e.cdSlam=4.5;sound(240,.4,'triangle');return}
  e.lunge=mix(e.lunge,0,Math.min(1,dt*3));e.dip=mix(e.dip,0,Math.min(1,dt*3));
- if(dist>3.4)slither(e,cam.x,cam.z,2.55*(e.slow>0?.75:1),dt);
+ // Na última fase ela fica doida: tremendo, cabeça pra lá e pra cá.
+ if(e.tier===3){e.phase+=dt*8;e.heading+=Math.sin(clock*13)*dt*2}
+ if(dist>3.4)slither(e,cam.x,cam.z,cfg.speed*(e.slow>0?.75:1),dt);
  else {faceTo(cam.x,cam.z,3);e.phase+=dt*3}
  if(dist<2.5&&jumpHeight<1.4){if(!bossKnock)bossKnock={x:dx/dist,z:dz/dist,t:.25};if(dist<2)wound('Esmagado pela Mãe-Saltante',24)}
 }
@@ -182,8 +269,9 @@ function campArmorHint(e,text){
 function campBossDamage(e,qty,instant,impact){
  if(e.sink>.55||e.act==='under'||e.act==='campHidden')return false;
  let mul=1;
- if(e.campKind==='leaper'){if(e.act==='campStun')mul=1.7;else{mul=.12;campArmorHint(e,'A couraça segura o tiro · faz ela errar o salto')}}
- if(e.campKind==='guardian'&&campShieldUp()){mul=.06;campArmorHint(e,'Blindado pelos totens · derruba os três com E')}
+ if(e.campKind==='leaper'){if(e.act==='campStun')mul=1.35;else{mul=.1;campArmorHint(e,'A couraça segura o tiro · faz ela errar o salto')}}
+ if(e.campKind==='mimic'&&e.power==='shell'&&Math.hypot(cam.x-e.x,cam.z-e.z)>6){mul=.2;campArmorHint(e,'Casca da Couraçada · chega perto pra ferir')}
+ if(e.campKind==='guardian'&&campShieldUp()){mul=.06;campArmorHint(e,'Blindado pelos totens · quebra os três na faca ('+tutKey('knife')+')')}
  if(bloodEnabled&&impact&&mul>=1)emitBlood(e,impact);
  e.hp-=demoMode?e.hp:qty*.65*(instant&&mul>=1?2.5:1)*mul*(e.mark>0?1.32:1);
  e.hurt=mul>=1?.1:.03;
@@ -199,7 +287,7 @@ function campBossDown(e){
  sound(523,.5);sound(659,.6);sound(784,.9);sound(55,1.2,'sawtooth');
  if(e.campKind==='guardian'){campGuardianDown(e);return}
  const id=e.campKind==='mimic'?'voz':'ninho';
- camp.done.add(id);camp.current=null;camp.speakers=[];
+ camp.done.add(id);camp.current=null;camp.speakers=[];camp.mines=[];camp.mimicTravel=null;
  const reward=2000*pointScale();points+=reward;hp=maxHP;grenades=grenadeLimit();
  drops.push({x:e.x+1.2,z:e.z,time:30,kind:'ammo'});
  // As cobras que sobraram fogem pros bueiros: o respiro é respiro de verdade.
@@ -210,11 +298,13 @@ function campBossDown(e){
  camp.stage='respite';camp.respite=campRespite;
  hud();campObjective();
 }
+const campCalmTime=26; // calmaria depois da Naja (s)
 function campNajaDown(){
  camp.najaDown=true;
  campGiveFragment('coroa','Fragmento da Coroa');
  campSay('A coroa da Naja tinha um pedaço de metal gravado. O Pack-a-Punch e as alas do castelo destravaram.',6);
- campSetStage('signals');
+ // Uns segundos de calmaria antes dos sinais: dá pra respirar, recarregar e gastar os pontos.
+ camp.stage='calm';camp.calm=campCalmTime;campObjective();
 }
 let campOrigBossThink=null;
 function installEncounterHooks(wrapG){
@@ -254,12 +344,15 @@ function installEncounterHooks(wrapG){
    if(e.act==='campHidden')return;
    const saved={...bossLook};Object.assign(bossLook,campLooks[e.campKind]);
    if(e.campKind==='leaper'&&(e.act==='campWind'||e.act==='campStun')&&Math.sin(clock*24)>0)bossLook.body=e.act==='campStun'?'fff2a8':'ffe066';
+   if(e.campKind==='leaper'&&e.tier===3&&Math.sin(clock*11)>.4)bossLook.body='ff7a3a';
+   if(e.campKind==='mimic'&&e.power)Object.assign(bossLook,campMimicPowers[e.power].look);
    try{return orig.apply(this,arguments)}finally{Object.assign(bossLook,saved)}
  });
  // Na cripta, as cobras da vila ficam paradas onde estavam (as ondas também esperam).
  wrapG('chase',orig=>function(e){if(camp.on&&camp.inCrypt&&!e.crypt)return;return orig.apply(this,arguments)});
 }
 function campEncounterUpdate(dt){
+ campMinesTick(dt);
  if(camp.stage!=='encounter')return;
  // Sem estado sem saída: se o chefe do encontro sumiu sem morrer (não deveria), o encontro conta como vencido.
  if(!mobs.some(m=>m.campKind)&&camp.current){
@@ -268,35 +361,37 @@ function campEncounterUpdate(dt){
 }
 // ---- Desenho e luzes dos encontros ----
 function campDrawEncounter(){
- const mimic=mobs.find(m=>m.campKind==='mimic');
  camp.speakers.forEach((s,i)=>{
-   const real=mimic&&mimic.act==='campHidden'&&i===mimic.real&&!s.silent;
-   const j=real?.06*Math.sin(clock*41):0,y=0;
-   box(s.x+j,y,s.z,.12,1.1,.12,'4a4a50');
-   box(s.x+j,1.1,s.z,.8,.5,.4,s.silent?'2a2622':'5a4632');
-   box(s.x+j,1.2,s.z-.21,.55,.28,.02,s.silent?'1a1816':'2b2620');
-   blob(s.x+j-.2,1.33,s.z-.23,.06,.06,.03,real&&Math.sin(clock*17)>0?'ff3a4a':s.silent?'3a2a22':'ffcf7a',5,3);
+   box(s.x,0,s.z,.12,1.1,.12,'4a4a50');
+   box(s.x,1.1,s.z,.8,.5,.4,s.silent?'2a2622':'5a4632');
+   box(s.x,1.2,s.z-.21,.55,.28,.02,s.silent?'1a1816':'2b2620');
+   blob(s.x-.2,1.33,s.z-.23,.06,.06,.03,s.silent?'3a2a22':s.ping>.5?'ffe0a0':'ffcf7a',5,3);
    if(s.ping>0&&!s.silent){
      const r=.8+(1-s.ping)*2.6;
-     for(let k=0;k<16;k++){const a=k*TAU/16,b=(k+1)*TAU/16;face([[s.x+Math.cos(a)*r,1.35,s.z+Math.sin(a)*r],[s.x+Math.cos(b)*r,1.35,s.z+Math.sin(b)*r],[s.x+Math.cos(b)*r,1.45,s.z+Math.sin(b)*r],[s.x+Math.cos(a)*r,1.45,s.z+Math.sin(a)*r]],real?'ff4a5a':'ffcf7a',s.ping)}
-     if(real){const r2=r*.6;for(let k=0;k<12;k++){const a=k*TAU/12,b=(k+1)*TAU/12;face([[s.x+Math.cos(a)*r2,1.6,s.z+Math.sin(a)*r2],[s.x+Math.cos(b)*r2,1.6,s.z+Math.sin(b)*r2],[s.x+Math.cos(b)*r2,1.7,s.z+Math.sin(b)*r2],[s.x+Math.cos(a)*r2,1.7,s.z+Math.sin(a)*r2]],'ff2a3a',s.ping)}}
+     for(let k=0;k<16;k++){const a=k*TAU/16,b=(k+1)*TAU/16;face([[s.x+Math.cos(a)*r,1.35,s.z+Math.sin(a)*r],[s.x+Math.cos(b)*r,1.35,s.z+Math.sin(b)*r],[s.x+Math.cos(b)*r,1.45,s.z+Math.sin(b)*r],[s.x+Math.cos(a)*r,1.45,s.z+Math.sin(a)*r]],'ffcf7a',.5+s.ping*.6)}
    }
  });
- const leaper=mobs.find(m=>m.campKind==='leaper');
+ // A terra mexendo no caminho dela entre um rádio e outro.
+ const tr=camp.mimicTravel;
+ if(tr){const u=clamp(tr.t/tr.dur,0,1),x=mix(tr.x0,tr.x1,u),z=mix(tr.z0,tr.z1,u),bump=.32+.08*Math.sin(clock*14);
+   blob(x,.02,z,1.1,bump,1.1,'4a3a2a',8,3);
+   for(let k=0;k<5;k++){const hop=(clock*2.6+k*.2)%1;blob(x+Math.sin(k*2.1)*.8,.1+Math.sin(hop*Math.PI)*.7,z+Math.cos(k*2.1)*.8,.09,.09,.09,'6a5a44',4,2)}
+   for(let k=1;k<6;k++){const v=Math.max(0,u-k*.05),bx=mix(tr.x0,tr.x1,v),bz=mix(tr.z0,tr.z1,v);ground(bx,bz,.8,.8,'2e2418',.02)}}
+ // Minas da Creeper copiada.
+ for(const m of camp.mines||[]){const pulse=Math.sin(clock*(18+(1-m.t)*30))>0;
+   for(let k=0;k<20;k++){const a=k*TAU/20,b=(k+1)*TAU/20,r=2.4;face([[m.x+Math.cos(a)*r,.08,m.z+Math.sin(a)*r],[m.x+Math.cos(b)*r,.08,m.z+Math.sin(b)*r],[m.x+Math.cos(b)*(r-.25),.08,m.z+Math.sin(b)*(r-.25)],[m.x+Math.cos(a)*(r-.25),.08,m.z+Math.sin(a)*(r-.25)]],pulse?'7aff6a':'2a6a2a',1)}
+   blob(m.x,.15,m.z,.3,.15,.3,pulse?'baff9a':'3a8a3a',6,3)}
+ const leaper=mobs.find(m=>m.campKind&&m.target&&(m.act==='campWind'||m.act==='campLeap'));
  if(leaper&&leaper.target){
-   const t=leaper.target,R=3.3,pulse=.75+.25*Math.sin(clock*18);
+   const t=leaper.target,R=leaper.leapR||4,pulse=.75+.25*Math.sin(clock*18);
    for(let k=0;k<28;k++){const a=k*TAU/28,b=(k+1)*TAU/28,at=(ang,r)=>{const x=t.x+Math.cos(ang)*r,z=t.z+Math.sin(ang)*r;return [x,floorHeight(x,z)+.07,z]};
      face([at(a,R),at(b,R),at(b,R-.3),at(a,R-.3)],'ffb020',pulse);
      if(k%2)face([at(a,R*.45),at(b,R*.45),at(b,R*.45-.2),at(a,R*.45-.2)],'ff6a20',pulse)}
  }
 }
 function campEncounterLights(add){
- const mimic=mobs.find(m=>m.campKind==='mimic');
- camp.speakers.forEach((s,i)=>{
-   if(s.silent)return;
-   const real=mimic&&mimic.act==='campHidden'&&i===mimic.real;
-   add(s.x,1.4,s.z,real&&Math.sin(clock*9)>0?'ff3a4a':'ffb060',3,.35+s.ping*.6);
- });
- const leaper=mobs.find(m=>m.campKind==='leaper');
- if(leaper&&leaper.target)add(leaper.target.x,.6,leaper.target.z,'ffb020',4,.7);
+ camp.speakers.forEach(s=>{if(!s.silent)add(s.x,1.4,s.z,'ffb060',3,.35+s.ping*.6)});
+ const leaper=mobs.find(m=>m.campKind&&m.target);
+ if(leaper)add(leaper.target.x,.6,leaper.target.z,'ffb020',4,.7);
+ for(const m of camp.mines||[])add(m.x,.6,m.z,'7aff6a',3,.6);
 }

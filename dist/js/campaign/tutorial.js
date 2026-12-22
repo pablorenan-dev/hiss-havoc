@@ -29,18 +29,18 @@ function tutKey(action){
  return names[code]||code.replace(/^Key|^Digit/,'').toUpperCase();
 }
 const tutSteps=[
- {id:'move',title:'Andar',keys:()=>tutKey('forward')+' '+tutKey('left')+' '+tutKey('back')+' '+tutKey('right'),hint:'Anda pela estrada. O mouse vira a câmera.'},
- {id:'run',title:'Correr',keys:()=>'segura '+tutKey('run'),hint:'Segura pra correr até a fita. Correr gasta a barra de fôlego.'},
- {id:'jump',title:'Pular',keys:()=>tutKey('jump'),hint:'Um tronco caiu na estrada. Pula por cima.'},
- {id:'knife',title:'Faca',keys:()=>tutKey('knife'),hint:'Uma cobra presa num laço. Chega perto e corta com a faca.'},
- {id:'kick',title:'Chute',keys:()=>tutKey('kick'),hint:'O chute empurra todas as cobras na tua frente. Chuta essa pra longe da cerca.'},
- {id:'dash',title:'Dash',keys:()=>tutKey('dash')+' + direção',hint:'Um impulso curto e rápido pra qualquer lado. Serve pra sair de um bote.'},
- {id:'slide',title:'Slide',keys:()=>'correndo, '+tutKey('slide'),hint:'Um poste caiu atravessado. Corre e desliza por baixo dele.'},
- {id:'hop',title:'Bunny hop',keys:()=>tutKey('jump')+' de novo ao pousar ×3',hint:'Pula de novo no instante em que tocar o chão. Três seguidos e tu não perde a velocidade.'},
- {id:'gun',title:'Pegar a arma',keys:()=>tutKey('use'),hint:'Uma viatura largada. Abre o porta-malas.'},
- {id:'aim',title:'Mirar',keys:()=>'botão direito',hint:'Segura a mira. Ela fecha a dispersão das balas.'},
- {id:'shoot',title:'Atirar',keys:()=>'botão esquerdo · '+tutKey('reload')+' recarrega',hint:'Três cobras presas no fim da estrada. Derruba as três.'},
- {id:'go',title:'Seguir',keys:()=>'',hint:'Segue até a placa da vila.'}
+ {id:'move',title:'Andar',keys:()=>[tutKey('forward'),tutKey('left'),tutKey('back'),tutKey('right')],hint:'Anda pela estrada. O mouse vira a câmera.'},
+ {id:'run',title:'Correr',keys:()=>['~SEGURA',tutKey('run')],hint:'Segura pra correr até a fita. Correr gasta a barra de fôlego.'},
+ {id:'jump',title:'Pular',keys:()=>[tutKey('jump')],hint:'Um tronco caiu na estrada. Pula por cima.'},
+ {id:'knife',title:'Faca',keys:()=>[tutKey('knife')],hint:'Uma cobra saiu do chão, e uma árvore seca caiu na cabeça dela. Tonta assim ela não morde: chega perto e corta.'},
+ {id:'kick',title:'Chute',keys:()=>[tutKey('kick')],hint:'O chute empurra todas as cobras na tua frente. Chuta essa pra longe da cerca.'},
+ {id:'dash',title:'Dash',keys:()=>[tutKey('dash'),'~+ DIREÇÃO'],hint:'Um impulso curto e rápido pra qualquer lado. Serve pra sair de um bote.'},
+ {id:'slide',title:'Slide',keys:()=>['~CORRENDO',tutKey('slide')],hint:'Um poste caiu atravessado. Corre e desliza por baixo dele.'},
+ {id:'hop',title:'Bunny hop',keys:()=>[tutKey('jump'),'~AO POUSAR ×3'],hint:'Pula de novo no instante em que tocar o chão. Três seguidos e tu não perde a velocidade.'},
+ {id:'gun',title:'Pegar a arma',keys:()=>[tutKey('use')],hint:'Uma viatura largada. Abre o porta-malas.'},
+ {id:'aim',title:'Mirar',keys:()=>['BOTÃO DIR.'],hint:'Segura a mira. Ela fecha a dispersão das balas.'},
+ {id:'shoot',title:'Atirar',keys:()=>['BOTÃO ESQ.','~RECARREGA',tutKey('reload')],hint:'Três cobras presas no fim da estrada. Derruba as três.'},
+ {id:'go',title:'Seguir',keys:()=>[],hint:'Segue até a placa da vila.'}
 ];
 
 function buildTutorial(){
@@ -65,8 +65,7 @@ function buildTutorial(){
  }
  // Fundo sul (atrás do carro) e fundo norte (curva da estrada com o brilho da vila lá longe).
  box(0,0,z0-.3,10,5.5,.6,'0e140e');
- box(0,0,z1+.3,10,5.5,.6,'0d120d');
- for(let k=0;k<7;k++)blob(-3+k,2.6+Math.sin(k*2)*.5,z1-.05,.12,.08,.04,k%2?'ffb35a':'ffd08a',5,2);
+ box(0,0,z1+.3,10,8,.6,'7a848e');
  // Carro batido no começo.
  const c=tutCrash;
  box(c.x,.25,c.z,1.8,.75,4,'3a4a5a');box(c.x,1,c.z-.2,1.6,.6,2,'2a3a48');
@@ -77,36 +76,99 @@ function buildTutorial(){
  // Tronco caído (pula).
  box(0,0,tutLogZ,8.4,.42,.34,'4a3624');box(0,.42,tutLogZ,8.4,.04,.3,'5a4430');
  for(let k=0;k<6;k++)box(-3.5+k*1.4,.1,tutLogZ+.18,.3,.22,.02,'3a2a1c');
- // Estacas das cobras de treino.
- for(const [x,z] of Object.values(tutDummySpots)){box(x+.7,0,z,.12,1.1,.12,'6a5a40');ground(x,z,1.6,1.6,'2f2a22',.006)}
+ // Estacas das cobras de treino (a da faca não tem: ela sai do chão e leva uma árvore na cabeça).
+ ground(tutDummySpots.knife[0],tutDummySpots.knife[1],1.6,1.6,'2f2a22',.006);
+ box(tutDummySpots.kick[0]+.7,0,tutDummySpots.kick[1],.12,1.1,.12,'6a5a40');ground(tutDummySpots.kick[0],tutDummySpots.kick[1],1.6,1.6,'2f2a22',.006);
  box(-3.4,0,tutDummySpots.kick[1]+.2,.1,1.1,.1,'5a4a36');box(3.4,0,tutDummySpots.kick[1]+.2,.1,1.1,.1,'5a4a36');
  for(const h of [.45,.85])box(0,h,tutDummySpots.kick[1]+.2,6.8,.08,.06,'6a5a44');
  // Poste caído (desliza por baixo): apoiado num caixote e numa pedra.
  box(3.7,0,tutPoleZ,.9,.95,.9,'5a4a34');blob(-3.7,.4,tutPoleZ,.6,.55,.6,'4a4a50',6,3);
  box(0,.95,tutPoleZ,8.4,.3,.3,'5a4a3a');box(2.6,1.25,tutPoleZ,1.4,.08,.08,'3a3a3a');
  for(let k=0;k<5;k++){const x=-3+k*1.5;face([[x,1.05,tutPoleZ+.16],[x+1.5,1.05,tutPoleZ+.16],[x+1.5,.55+.2*Math.sin(k),tutPoleZ+1.4],[x,.6,tutPoleZ+1.4]],'1c1c1c',.6)}
- // Viatura largada (porta-malas virado pra quem vem do sul).
+ // Viatura largada (porta-malas virado pra quem vem do sul, aberto no tutDraw).
  const p=tutCar;
- box(p.x,.25,p.z,1.9,.7,4.4,'1a1a22');box(p.x,.25,p.z,1.92,.36,2,'e0e0e4');
- box(p.x,.95,p.z+.3,1.7,.6,2.1,'14141a');box(p.x,1.0,p.z-.78,1.55,.45,.05,'405060');
- for(const [dx,dz] of [[-.95,-1.4],[.95,-1.4],[-.95,1.4],[.95,1.4]])box(p.x+dx,0,p.z+dz,.25,.55,.6,'0e0e10');
- box(p.x-.6,.6,p.z-2.22,.35,.18,.04,'a02020');box(p.x+.6,.6,p.z-2.22,.35,.18,.04,'a02020');
- campText('POLICIA',p.x+.97,.85,p.z-.9,0,1,.07,'202030');
+ box(p.x,.18,p.z,1.86,.5,4.5,'16161e');                                   // chassi
+ box(p.x,.42,p.z+.3,1.9,.42,2.3,'e6e6ea');box(p.x,.42,p.z+.3,1.92,.08,2.3,'2a2a34'); // portas brancas e friso
+ box(p.x,.84,p.z+.2,1.7,.06,3.2,'20202a');                                // linha da janela
+ box(p.x,.9,p.z+.35,1.6,.58,2,'15151c');                                  // cabine
+ box(p.x,.98,p.z-.66,1.5,.42,.06,'3a4a5a');box(p.x,.98,p.z+1.36,1.5,.4,.06,'4a5a6a'); // vidros traseiro e da frente
+ for(const sd of [-1,1]){box(p.x+sd*.81,1,p.z+.35,.03,.38,1.8,'3a4a5a');box(p.x+sd*1,.95,p.z+1.25,.14,.1,.1,'1a1a22')} // vidros laterais e espelhos
+ box(p.x,.36,p.z+2.26,1.8,.2,.08,'2a2a30');box(p.x,.36,p.z-2.26,1.8,.2,.08,'2a2a30'); // para-choques
+ box(p.x,.48,p.z-2.3,.5,.16,.02,'e8e8d8');                                // placa
+ for(const [dx,dz] of [[-.92,-1.45],[.92,-1.45],[-.92,1.45],[.92,1.45]]){box(p.x+dx,0,p.z+dz,.24,.6,.62,'0c0c0e');box(p.x+dx*1.08,.2,p.z+dz,.04,.2,.24,'8a8a92')} // rodas e calotas
+ box(p.x-.62,.55,p.z-2.28,.38,.16,.04,'b02020');box(p.x+.62,.55,p.z-2.28,.38,.16,.04,'b02020'); // lanternas
+ box(p.x-.6,.5,p.z+2.29,.36,.14,.04,'f0f0d0');box(p.x+.6,.5,p.z+2.29,.36,.14,.04,'f0f0d0');   // faróis
+ box(p.x,1.48,p.z+.35,1.3,.06,.32,'2a2a30');                              // base do giroflex
+ box(p.x,.62,p.z-1.9,1.7,.12,.7,'0a0a0c');                                // fundo do porta-malas (aberto)
+ box(p.x-.25,.68,p.z-1.85,.5,.1,.32,'2a2a2e');box(p.x+.35,.68,p.z-1.95,.3,.12,.2,'3a3020'); // a caixa da pistola e a munição
+ campText('POLICIA',p.x+.97,.82,p.z-.6,0,1,.08,'1a2a6a');
+ campText('POLICIA',p.x-.97,.82,p.z+1.2,0,-1,.08,'1a2a6a');
  // Linha de tiro: estacas e um morrinho de terra atrás.
  for(const [x,z] of tutTargetSpots){box(x+.6,0,z,.1,1,.1,'6a5a40');ground(x,z,1.4,1.4,'2f2a22',.006)}
  for(let k=0;k<5;k++)blob(-3+k*1.5,.3,-205.6,.9,.5,.6,'2e2a22',6,3);
- // Placa da vila.
- box(-1.6,0,tutSignZ+1.3,.12,2.6,.12,'5a5a60');box(1.6,0,tutSignZ+1.3,.12,2.6,.12,'5a5a60');
- box(0,1.75,tutSignZ+1.3,3.8,1,.08,'2a5a3a');box(0,1.75,tutSignZ+1.25,3.6,.86,.02,'e8e8e0');box(0,1.8,tutSignZ+1.23,3.4,.7,.02,'2a5a3a');
- campText('VILA VIBORA',-1.5,2.42,tutSignZ+1.2,1,0,.07,'e8e8e0');
- campText('VILA VIBORA',1.5,2.42,tutSignZ+1.38,-1,0,.07,'e8e8e0');
+ // Placa grande da vila (de estrada, atravessando a pista) e a neblina logo depois dela.
+ const sz=tutSignZ+1.6;
+ for(const sx of [-3.4,3.4]){box(sx,0,sz,.22,4.6,.22,'6a6a72');box(sx,0,sz,.4,.3,.4,'4a4a52')}
+ box(0,3.2,sz,7.4,2.3,.12,'1f4a30');box(0,3.28,sz-.07,7.1,2.12,.02,'e8e8e0');box(0,3.36,sz-.09,6.86,1.96,.02,'1f4a30');
+ box(0,3.05,sz-.1,6.6,.04,.02,'e8e8e0');
+ campText('VILA',-1.4,5.0,sz-.11,1,0,.22,'f4f4ec');
+ campText('VIBORA',-2.6,3.75,sz-.11,1,0,.22,'f4f4ec');
+ face([[-1.1,5.18,sz-.12],[-.64,5.18,sz-.12],[-.64,5.08,sz-.12],[-1.1,5.08,sz-.12]],'f4f4ec',1); // acento do Í
+ campText('VILA VIBORA',2.1,4.3,sz+.08,-1,0,.11,'e8e8e0');
+ // Neblina: camadas claras atravessando a estrada, cada vez mais densas.
+ for(let k=0;k<6;k++){const z=tutSignZ+2.4+k*.55,c=['3a4050','46505e','525c6a','5e6876','6a7482','76808c'][k];
+   face([[tutRoad.x0-.6,0,z],[tutRoad.x1+.6,0,z],[tutRoad.x1+.6,7.5,z],[tutRoad.x0-.6,7.5,z]],c,.55+k*.08)}
  for(const [x,z] of tutLamps){box(x,0,z,.14,4.2,.14,'4a4a52');box(x-Math.sign(x)*.5,4.1,z,1,.08,.1,'4a4a52');box(x-Math.sign(x)*.95,3.95,z,.3,.12,.22,'d8d0a8')}
  // Pichação no muro da curva: o mesmo aviso da vila.
- campText('NAO RESPONDA',-3.2,3.2,tutRoad.z1-.02,1,0,.12,'a82030');
  layer=saved;
 }
 
 // ---- Estado ----
+// ---- A cobra da faca: sai do chão quando tu pula o tronco e uma árvore seca cai na cabeça dela ----
+const tutTree={x:3.9,z:tutDummySpots.knife[1],len:4.05,rest:1.37};
+function tutTreeAngle(){const t=camp.tut;if(!t||!t.treeT)return 0;const u=clamp((clock-t.treeT)/.62,0,1);return tutTree.rest*u*u}
+function tutKnifeScene(t){
+ const e=mobs.find(m=>m.tutKind==='knife');
+ if(!e)return;
+ if(!t.knifeRise&&t.done.has('jump')){
+   t.knifeRise=clock;e.spawnAt=clock;
+   sound(70,.6,'sawtooth');sfxReady()&&sfxRumble(sfxOut(e.x,e.z,1),audio.currentTime,.3);
+   tell('Alguma coisa saiu do chão!',1.4);
+ }
+ if(t.knifeRise&&!t.treeT&&clock-t.knifeRise>1.1){
+   // A ponta da árvore para no alto da cabeça da cobra.
+   const P=parts(e),top=P.h[1]+.3*P.s,dx=tutTree.x-P.h[0];tutTree.len=Math.hypot(dx,top);tutTree.rest=Math.atan2(dx,top);
+   t.treeT=clock;sound(180,.5,'triangle');if(sfxReady())noiseBurst(audio.currentTime,.6,'bandpass',400,1400,.2,1,.05,sfxOut(tutTree.x,tutTree.z,1))}
+ if(t.treeT&&!t.treeHit&&clock-t.treeT>=.62){
+   t.treeHit=clock;e.tutStunned=true;e.squash=1;
+   addPunch(.05,.03,.03);fx.push({x:e.x,y:.4,z:e.z,t:.5,life:.5,r:1.6,color:'b8a070',ring:true});
+   if(sfxReady()){const o=sfxOut(e.x,e.z,1.2);thump(audio.currentTime,160,60,.25,.5,'triangle',o);sfxBoom(o,audio.currentTime,.3,.5);sfxDizzy(o,audio.currentTime+.25,.3)}
+   tell('BONK!',1.1);
+ }
+}
+function tutDrawTree(){
+ const a=tutTreeAngle(),{x,z,len}=tutTree,dirX=-Math.sin(a),dirY=Math.cos(a);
+ const at=u=>[x+dirX*len*u,dirY*len*u,z];
+ for(let k=0;k<12;k++){const u=k/11,[px,py,pz]=at(u),r=mix(.3,.13,u);blob(px,py,pz,r,r*1.2,r,(k%2)?'6a5240':'5a4434',6,3)}
+ // Galhos secos.
+ for(const [u,side,l] of [[.55,1,.7],[.72,-1,.55],[.85,1,.4]]){
+   const [bx,by,bz]=at(u),ex=bx+(dirX*.4+side*dirY*.8)*l,ey=by+(dirY*.4-side*dirX*.8)*l;
+   for(let k=1;k<=3;k++)blob(mix(bx,ex,k/3),mix(by,ey,k/3),bz,.08,.08,.08,'5a4434',5,2);
+ }
+}
+// Cabeça amassada: dentro do desenho da cobra, tudo que vem depois da cabeça fica achatado pra baixo.
+function tutSquashDraw(orig,e){
+ const P=parts(e),hy=P.h[1],s=P.s,realBlob=window.blob;let head=false;
+ window.blob=function(x,y,z,rx,ry,rz,col,n,m){
+   if(!head&&Math.abs(x-P.h[0])<1e-6&&Math.abs(y-hy)<1e-6)head=true;
+   if(head){y=hy-.14*s+(y-hy)*.45;ry*=.55}
+   return realBlob(x,y,z,rx,ry,rz,col,n,m);
+ };
+ try{orig(e)}finally{window.blob=realBlob}
+ // Galo na cabeça e estrelinhas girando.
+ blob(P.h[0],hy+.02*s,P.h[2],.2*s,.16*s,.2*s,'f4a0aa',6,3);
+ for(let k=0;k<3;k++){const a=clock*4+k*TAU/3;blob(P.h[0]+Math.cos(a)*.42*s,hy+.4*s,P.h[2]+Math.sin(a)*.42*s,.07*s,.07*s,.07*s,k%2?'fff27a':'ffd23a',5,2)}
+}
 function tutStepIndex(){return camp.tut?camp.tut.i:-1}
 function tutStep(){return camp.tut&&tutSteps[camp.tut.i]}
 function tutDone(id){return camp.tut&&camp.tut.done.has(id)}
@@ -117,7 +179,7 @@ function tutBegin(){
  velocityX=velocityZ=slideTime=dashTime=0;jumpHeight=0;
  mobs.length=0;
  const dummy=(kind,x,z,hp)=>{const e={x,z,type:0,tutKind:kind,hp,maxHp:hp,phase:Math.random()*6,spit:99,heading:Math.PI};mobs.push(e);return e};
- dummy('knife',...tutDummySpots.knife,3);
+ dummy('knife',...tutDummySpots.knife,3).spawnAt=1e9;
  dummy('kick',...tutDummySpots.kick,999);
  for(const [x,z] of tutTargetSpots)dummy('target',x,z,1);
  camp.tut.targets=tutTargetSpots.length;
@@ -155,6 +217,7 @@ function tutUpdate(dt){
  if(!t.ground&&onGround)t.land=clock;
  t.ground=onGround;t.prevJS=jumpSpeed;
  if(slideTime>0)t.slid=true;
+ tutKnifeScene(t);
  switch(s.id){
    case 'move':if(cam.z>-317)tutAdvance();break;
    case 'run':if(sprintBlend>.6&&Math.hypot(velocityX,velocityZ)>4.5)t.run+=dt;if(t.run>.5)tutAdvance();break;
@@ -186,6 +249,7 @@ function tutBlocked(x,z,r){
  if(Math.abs(x-tutCar.x)<.95+r&&Math.abs(z-tutCar.z)<2.2+r)return true;
  if(Math.abs(x-tutCrash.x)<.9+r&&Math.abs(z-tutCrash.z)<2+r)return true;
  if(Math.abs(x-3.7)<.45+r&&Math.abs(z-tutPoleZ)<.45+r)return true;
+ if(Math.abs(x-tutTree.x)<.3+r&&Math.abs(z-tutTree.z)<.3+r)return true;
  return false;
 }
 
@@ -201,7 +265,7 @@ function tutMarkTarget(){
    case 'move':return {x:0,z:-317,label:'SEGUE A ESTRADA'};
    case 'run':return gate('run');
    case 'jump':return {x:0,z:tutLogZ,label:'TRONCO'};
-   case 'knife':return {x:tutDummySpots.knife[0],z:tutDummySpots.knife[1],label:'COBRA PRESA'};
+   case 'knife':return {x:tutDummySpots.knife[0],z:tutDummySpots.knife[1],label:'COBRA TONTA'};
    case 'kick':return {x:tutDummySpots.kick[0],z:tutDummySpots.kick[1],label:'COBRA NA CERCA'};
    case 'dash':return gate('dash');
    case 'slide':return {x:0,z:tutPoleZ,label:'POSTE CAÍDO'};
@@ -262,6 +326,27 @@ function tutSkip(){
 }
 
 // ---- Painel com a lista de passos ----
+// Ícones pixelados do painel (9×9; 1 = pixel aceso, 2 = destaque).
+const tutIcons={
+ move:'000010000000111000001111100000010000010010010111111111010010010000010000000010000',
+ run:'000011000000011000001110000010111100000110010001101000011000100110000110000000000',
+ jump:'000010000000111000001111100000010000000010000000000000000000000222222222222222222',
+ knife:'000000002000000022000000220000002200000022000000220000000200000001100000011000000',
+ kick:'000110000000110000001111000000110000001101110001100000011000000110000000000000000',
+ dash:'000000000000001000220001100002222222002222222220001100000001000000000000000000000',
+ slide:'222222222000000000000000000000001100010011000011111110000111111000000000000000000',
+ hop:'010000010010000010011000110011111110011020110011111110001111100000111000000101000',
+ gun:'000000000000000000111111110111111110111110000011100000011000000011000000000000000',
+ aim:'000010000000010000001222100012000210111202111012000210001222100000010000000010000',
+ shoot:'000222000002000200020111020201111102201121102201111102020111020002000200000222000',
+ go:'011111110010000010010202010010000010011111110000010000000010000000010000000010000'
+};
+function tutIcon(id){
+ const bits=tutIcons[id]||tutIcons.go;
+ let html='<i class="tut-icon" aria-hidden="true">';
+ for(const c of bits)html+='<u class="p'+c+'"></u>';
+ return html+'</i>';
+}
 function tutPanel(){
  const el=$('tutPanel');
  document.body.classList.toggle('tutorial',!!(camp.on&&camp.tutorial));
@@ -269,13 +354,14 @@ function tutPanel(){
  if(!camp.on||!camp.tutorial||!camp.tut){el.hidden=true;return}
  el.hidden=false;
  const t=camp.tut,cur=tutSteps[t.i];
- el.innerHTML='<small>PRÓLOGO · TUTORIAL</small><ol>'+tutSteps.filter(s=>s.id!=='go').map((s,i)=>{
-   const state=t.done.has(s.id)?'done':i===t.i?'now':'';
-   return '<li class="'+state+'">'+(state==='done'?'✓':state==='now'?'▸':'·')+' '+s.title+'</li>';
- }).join('')+'</ol><p><b></b><kbd></kbd><span></span></p><em>Já sabe jogar? Pausa e escolhe "Pular tutorial".</em>';
- el.querySelector('b').textContent=cur.title;
- const k=cur.keys();el.querySelector('kbd').textContent=k;el.querySelector('kbd').hidden=!k;
- el.querySelector('span').textContent=cur.hint;
+ const total=tutSteps.length-1,doneCount=tutSteps.filter(x=>x.id!=='go'&&t.done.has(x.id)).length;
+ const caps=cur.keys().map(k=>k.startsWith('~')?'<span class="tut-word">'+k.slice(1)+'</span>':'<kbd>'+k+'</kbd>').join('');
+ el.innerHTML='<header><small>PRÓLOGO</small><em>'+(cur.id==='go'?'FIM':'PASSO '+Math.min(total,t.i+1)+'/'+total)+'</em></header>'+
+   '<div class="tut-now">'+tutIcon(cur.id)+'<div><b>'+cur.title.toUpperCase()+'</b><div class="tut-keys">'+caps+'</div></div></div>'+
+   '<p>'+cur.hint+'</p>'+
+   '<div class="tut-bar">'+tutSteps.filter(x=>x.id!=='go').map((x,i)=>'<i class="'+(t.done.has(x.id)?'done':i===t.i?'now':'')+'"></i>').join('')+'</div>'+
+   '<footer>P · PAUSA → PULAR TUTORIAL</footer>';
+ if(t.flash!==doneCount){t.flash=doneCount;el.classList.remove('pop');void el.offsetWidth;el.classList.add('pop')}
 }
 
 // ---- Desenho e luzes ----
@@ -300,6 +386,7 @@ function tutDraw(){
  for(const e of mobs){
    if(!e.tutKind)continue;
    const sx=e.x+(e.tutKind==='kick'?0:.7),sz=e.tutKind==='kick'?e.z+.2:e.z;
+   if(e.tutKind==='knife')continue;
    if(e.tutKind!=='kick'||!e.kicked)for(let k=0;k<4;k++){const u=k/4,v=(k+1)/4;
      face([[mix(sx,e.x,u),mix(.9,.35,u),mix(sz,e.z,u)],[mix(sx,e.x,v),mix(.9,.35,v),mix(sz,e.z,v)],[mix(sx,e.x,v),mix(.95,.4,v),mix(sz,e.z,v)],[mix(sx,e.x,u),mix(.95,.4,u),mix(sz,e.z,u)]],'b8a070',1)}
  }
@@ -309,6 +396,14 @@ function tutDraw(){
  const a=t.trunk*1.25,hx=p.x,hy=.95,hz=p.z-1.4;
  face([[hx-.9,hy,hz],[hx+.9,hy,hz],[hx+.9,hy+Math.sin(a)*.9,hz-Math.cos(a)*.9],[hx-.9,hy+Math.sin(a)*.9,hz-Math.cos(a)*.9]],'1c1c24',1);
  if(!t.done.has('gun!')&&Math.sin(clock*4)>0)blob(tutTrunk[0],1.0,tutTrunk[1]+.6,.1,.05,.1,'ffe08a',5,2);
+ // A árvore seca que cai na cabeça da cobra da faca.
+ tutDrawTree();
+ // Exclamação vermelha pixelada em cima do porta-malas até tu pegar a arma.
+ if(!t.done.has('gun!')){const bob=.12*Math.sin(clock*4),x0=tutTrunk[0],y0=2.3+bob,z0=tutTrunk[1]+.3,px=.13;
+   for(const [r,c] of [[0,0],[1,0],[2,0],[3,0],[5,0]]){box(x0,y0-r*px,z0,px,px,px,Math.sin(clock*8)>0?'ff2030':'d01020')}
+   box(x0,y0-6.2*px,z0,.5,.03,.03,'5a1018');}
+ // Neblina mexendo na frente da placa.
+ for(let k=0;k<7;k++){const x=-4+k*1.35+Math.sin(clock*.4+k)*.6,y=.8+Math.sin(k*1.7)*.4+Math.sin(clock*.6+k*2)*.15;blob(x,y,tutSignZ+2.2+Math.sin(k)*.4,1.6,1,.5,(k%2)?'4a5462':'56606e',6,3)}
  // Fumaça do carro batido.
  for(let k=0;k<5;k++){const u=(clock*.35+k/5)%1;blob(tutCrash.x+Math.sin(k*2+clock*.5)*.3,1.2+u*3.2,tutCrash.z+1.8+u*.6,.3+u*.6,.25+u*.5,.3+u*.6,u>.6?'3a3a3e':'4a4a50',6,3)}
 }
@@ -317,7 +412,9 @@ function tutLights(add){
  for(const l of near)add(l.x-Math.sign(l.x)*.95,3.8,l.z,'ffd8a0',8,.7+.18*Math.sin(clock*13+l.z)*(Math.sin(clock*1.3+l.z)>.8?1:0));
  if(Math.hypot(cam.x-tutCrash.x,cam.z-tutCrash.z)<20)add(tutCrash.x,.7,tutCrash.z+3,'fff0c0',6,.8);
  if(Math.abs(cam.z-tutCar.z)<28){const blue=Math.sin(clock*7)<=0;add(tutCar.x,1.8,tutCar.z+.3,blue?'3050ff':'ff2030',6,.85)}
- if(Math.abs(cam.z-tutSignZ)<24)add(0,3,tutSignZ+.2,'c8e0ff',5,.5);
+ if(Math.abs(cam.z-tutSignZ)<26)add(0,5.4,tutSignZ,'e0ecff',7,.6);
+ if(Math.abs(cam.z-tutCar.z)<14&&!camp.tut?.done.has('gun!'))add(tutTrunk[0],2.2,tutTrunk[1]+.3,'ff2030',3,.6+.3*Math.sin(clock*8));
+ if(camp.tut&&camp.tut.treeHit&&clock-camp.tut.treeHit<.25)add(tutDummySpots.knife[0],1,tutDummySpots.knife[1],'ffe0a0',5,1.2);
 }
 function campaignFaces(){return camp.on&&camp.tutorial?tutFaces:cryptFaces}
 
@@ -329,6 +426,7 @@ function installTutorialHooks(wrapG){
  $('tutSkipBtn').onclick=()=>{tutSkip();start()};
  buildTutorial();
  wrapG('setMode',orig=>function(m){const r=orig.apply(this,arguments);$('tutSkipBtn').hidden=!(m==='paused'&&camp.on&&camp.tutorial);tutPanel();return r});
+ wrapG('snake',orig=>function(e){if(e&&e.squash&&!e.boss)return tutSquashDraw(orig,e);return orig.apply(this,arguments)});
  // Cobras de treino: ficam paradas olhando pra ti; o chute arremessa, a faca e as balas matam.
  wrapG('chase',orig=>function(e,dt){
    if(!e.tutKind)return orig.apply(this,arguments);
@@ -344,6 +442,7 @@ function installTutorialHooks(wrapG){
    if(!e||!e.tutKind)return orig.apply(this,arguments);
    if(bloodEnabled&&impact)emitBlood(e,impact);
    if(e.tutKind==='kick'){if(!e.kicked&&!camp.tut?.saidKick){camp.tut.saidKick=true;tell('Essa é pro chute · '+tutKey('kick'),1.6)}return false}
+   if(e.tutKind==='knife'&&!e.tutStunned)return false;
    e.hp-=instant?e.hp:qty;
    if(e.hp>0)return false;
    if(e.tutKind==='knife')camp.tut?.done.add('knife!');

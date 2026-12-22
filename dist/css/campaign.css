@@ -43,21 +43,49 @@ body:not(.campaign) #campMark,body:not(.campaign) #campChapter,body:not([data-st
 @media(max-width:800px){#campCutLine{font-size:13px}#campMark{top:8px;font-size:10px}#campChapter{display:none}}
 /* v1.25 · prólogo (tutorial) */
 #campMark[hidden],#tutPanel[hidden]{display:none}
-#tutPanel{position:absolute;left:16px;top:98px;width:min(300px,46%);padding:9px 12px 10px;background:linear-gradient(90deg,#0a1016e0 75%,#0a101690);color:#f4e6d4;font-size:12px;border-left:3px solid #e8c838;pointer-events:none}
-#tutPanel small{display:block;font-size:10px;letter-spacing:.18em;color:#e8c838;margin-bottom:5px}
-#tutPanel ol{list-style:none;margin:0 0 8px;padding:0;display:flex;flex-wrap:wrap;gap:3px 10px;color:#8a9298}
-#tutPanel li.done{color:#89efa1}
-#tutPanel li.now{color:#fff;font-weight:700}
-#tutPanel p{margin:0;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline}
-#tutPanel p b{font-size:15px;color:#fff}
-#tutPanel kbd{padding:1px 6px;border:1px solid #e8c83888;border-bottom-width:2px;border-radius:3px;background:#1a1f24;color:#ffe08a;font-size:11px;font-family:inherit}
-#tutPanel p span{flex-basis:100%;color:#d8d0c4;line-height:1.35}
-#tutPanel em{display:block;margin-top:7px;font-size:10px;color:#8a9298;font-style:normal}
+#tutPanel{position:absolute;left:18px;top:96px;width:min(400px,48%);padding:14px 16px 12px;background:#0b0a12e8;color:#fff4dc;pointer-events:none;
+ font-family:"Vibora Pixel",monospace;-webkit-font-smoothing:none;
+ box-shadow:0 -4px 0 0 #e8c838,0 4px 0 0 #7a5a10,-4px 0 0 0 #e8c838,4px 0 0 0 #7a5a10,8px 8px 0 0 #00000088}
+#tutPanel.pop{animation:tutPop .35s steps(4)}
+@keyframes tutPop{0%{transform:scale(1.06)}100%{transform:scale(1)}}
+#tutPanel header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+#tutPanel header small{font-size:14px;color:#e8c838;letter-spacing:.1em}
+#tutPanel header em{font-style:normal;font-size:12px;color:#c5ff75}
+#tutPanel .tut-now{display:flex;gap:14px;align-items:center}
+#tutPanel .tut-icon{display:grid;grid-template-columns:repeat(9,6px);grid-auto-rows:6px;flex:none;padding:6px;background:#16141f;box-shadow:0 -3px 0 0 #2d2a3c,0 3px 0 0 #07060b,-3px 0 0 0 #2d2a3c,3px 0 0 0 #07060b}
+#tutPanel .tut-icon u{display:block}
+#tutPanel .tut-icon .p1{background:#fff4dc}
+#tutPanel .tut-icon .p2{background:#e8c838}
+#tutPanel .tut-now b{display:block;font-size:30px;line-height:1;color:#fff;font-weight:400;text-shadow:3px 3px 0 #000}
+#tutPanel .tut-keys{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+#tutPanel kbd{display:inline-block;min-width:26px;padding:5px 8px 6px;text-align:center;font-family:inherit;font-size:14px;line-height:1;color:#0b0a12;background:#fff4dc;
+ box-shadow:0 -3px 0 0 #fff,0 4px 0 0 #8a7a60,-3px 0 0 0 #fff,3px 0 0 0 #8a7a60}
+#tutPanel .tut-word{font-size:11px;color:#c8bca8}
+#tutPanel p{margin:12px 0 10px;font-size:13px;line-height:1.45;color:#e8dcc8}
+#tutPanel .tut-bar{display:flex;gap:4px}
+#tutPanel .tut-bar i{flex:1;height:10px;background:#2d2a3c}
+#tutPanel .tut-bar i.done{background:#c5ff75}
+#tutPanel .tut-bar i.now{background:#e8c838;animation:tutBlink .8s steps(2) infinite}
+@keyframes tutBlink{50%{background:#7a5a10}}
+#tutPanel footer{margin-top:9px;font-size:10px;color:#8a8298}
+@media(max-width:800px){#tutPanel{top:70px;left:8px;width:min(300px,64%);padding:10px 12px}#tutPanel .tut-now b{font-size:20px}#tutPanel .tut-icon{grid-template-columns:repeat(9,4px);grid-auto-rows:4px}#tutPanel p{font-size:11px}}
+body.tutorial.tut-unarmed .arm{visibility:hidden}
 body.tutorial #campGoal,body.tutorial #campFrags,body.tutorial #campRadio,body.tutorial #campChapter{display:none}
 body.cutscene #tutPanel,body:not([data-state=live]) #tutPanel,body:not(.campaign) #tutPanel{display:none}
 #startbox #tutSkipBtn{display:block;min-width:260px;text-align:left;border:0;font-size:20px;color:var(--cream);background:#16141fcc;margin:10px 4px}
 #startbox #tutSkipBtn::before{content:"▶ ";color:#e8c838}
 #startbox #tutSkipBtn[hidden]{display:none}
 @media(max-width:620px){#startbox #tutSkipBtn{font-size:10px;min-width:200px;margin:8px 4px}}
-@media(max-width:800px){#tutPanel{top:76px;left:8px;font-size:11px;width:min(260px,60%)}#tutPanel ol{display:none}}
-body.tutorial.tut-unarmed .arm{visibility:hidden}
+#tutPanel header,#tutPanel footer{position:static;display:flex;background:none;border:0;box-shadow:none;padding:0;margin-left:0;margin-right:0;width:auto;height:auto}
+#tutPanel footer{display:block}
+#tutPanel kbd{border:0;border-radius:0}
+/* Pilha da direita: castelo (vigília), fragmentos e objetivo, um embaixo do outro. A legenda do rádio vai pra baixo, no meio. */
+#campStack{position:absolute;top:58px;right:14px;display:flex;flex-direction:column;align-items:flex-end;gap:8px;pointer-events:none;max-width:min(330px,46vw)}
+#campStack>#vigil,#campStack>#campFrags,#campStack>#campGoal{position:static;inset:auto;margin:0;max-width:100%}
+#campStack>#campGoal{text-align:right;border-left:0;border-right:3px solid #c8384e;background:linear-gradient(270deg,#0a1016d8 70%,transparent)}
+#campRadio{left:50%;top:auto;bottom:118px;transform:translateX(-50%);max-width:min(560px,80%)}
+@media(max-width:800px){#campStack{top:46px;right:8px;gap:5px}#campRadio{left:50%;top:auto;bottom:96px;font-size:12px}}
+/* 1.26: tudo da campanha na fonte pixel do jogo (antes caía na Courier do body). */
+#campCard,#campCard *,#campChapter,#campChapter *,#campCutLine,#campCutLine *,#campSkip,#campRadio,#campRadio *,#campGoal,#campGoal *,#campFrags,#campFrags *,#campMark,#campMark *,#tutPanel,#tutPanel *{font-family:"Vibora Pixel",monospace!important;-webkit-font-smoothing:none;font-smooth:never;font-style:normal!important;font-weight:400!important}
+/* No prólogo o aviso desce pra baixo da mira, pra não cobrir o painel do tutorial. */
+body.tutorial #notice{top:58%}

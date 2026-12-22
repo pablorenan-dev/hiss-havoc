@@ -16,7 +16,7 @@ function campTutorialSeen(){try{localStorage.setItem(campTutorialKey,'1')}catch{
 let camp=campFresh(false);
 function campFresh(on){
  return {on,stage:'waves',threat:null,hinted:false,fragments:new Set(),done:new Set(),current:null,
-   respite:0,najaDown:false,cryptOpen:false,inCrypt:false,guardianDone:false,partOwned:false,partWeapon:-1,
+   respite:0,calm:0,najaDown:false,cryptOpen:false,inCrypt:false,guardianDone:false,partOwned:false,partWeapon:-1,
    said:new Set(),radioQueue:[],radioT:0,radioLine:'',flagSign:0,lastPulse:0,back:null,warned:{},
    speakers:[],totems:[],partDrop:null,objective:'',tapes:new Set(),levers:new Set(),chapter:0};
 }
@@ -39,7 +39,7 @@ function campaignHoldsWaves(){
    campSetStage('signals');
    return true;
  }
- return camp.stage==='signals'||camp.stage==='encounter'||camp.stage==='respite';
+ return camp.stage==='signals'||camp.stage==='encounter'||camp.stage==='respite'||camp.stage==='calm';
 }
 function campaignAimRate(){return campPartOnWeapon()?campStab.aim:1}
 function campaignInCrypt(){return camp.on&&(camp.inCrypt||camp.tutorial)}
@@ -102,9 +102,9 @@ function campGainAt(x,z,base=.06){return base*clamp(1-Math.hypot(x-cam.x,z-cam.z
 // ---- Rádio velho e bandeira na praça (só desenhados na campanha; não mexem na colisão do mapa) ----
 const campRadioPos=[9.6,-8.9],campFlagPos=[8.6,-11.2];
 const campBeacons=[
- {id:'voz',x:-17.6,z:-5,label:'SINAL OESTE · A VOZ',name:'Sinal oeste: a voz que repete',
-   desc:'Um pedido de socorro que se repete igualzinho, vindo da rua oeste. Três rádios, uma voz. Tu precisa achar de onde ela vem de verdade.'},
- {id:'ninho',x:17.6,z:-5,label:'SINAL LESTE · BATIDAS',name:'Sinal leste: as batidas',
+ {id:'voz',x:-17.6,z:-1.8,label:'SINAL OESTE · A VOZ',name:'Sinal oeste: a voz que repete',
+   desc:'Um pedido de socorro que se repete igualzinho, vindo da rua oeste. Cinco rádios, uma voz. O dela toca atrasado, como um eco: acha de onde ela vem de verdade.'},
+ {id:'ninho',x:17.6,z:-1.8,label:'SINAL LESTE · BATIDAS',name:'Sinal leste: as batidas',
    desc:'Batidas no chão da rua leste, como algo grande pulando. A Mãe-Saltante tem couraça: só cai de verdade quando erra o salto.'}
 ];
 const campHatch=[-6,-14];
@@ -155,10 +155,11 @@ function campObjective(){
  let text='';
  if(!camp.on)text='';
  else if(camp.tutorial)text='';
- else if(camp.inCrypt)text=camp.guardianDone?(camp.partDrop?'Pega a peça que o guardião largou':camp.partOwned&&camp.partWeapon<0?'Bancada: encaixa o estabilizador numa arma':'Sobe a escada pra voltar à praça'):camp.guardianAwake?'Derruba os três totens (E) e o guardião':cryptGate&&cryptGate.open?'A grade subiu · entra na Sala dos Totens':'Acha as duas alavancas ('+(camp.levers?camp.levers.size:0)+'/2) · anda agachado, elas ouvem';
+ else if(camp.inCrypt)text=camp.guardianDone?(camp.partDrop?'Pega a peça que o guardião largou':camp.partOwned&&camp.partWeapon<0?'Bancada: encaixa o estabilizador numa arma':'Sobe a escada pra voltar à praça'):camp.guardianAwake?'Quebra os três totens na faca ('+tutKey('knife')+') · e não corre em linha reta':cryptGate&&cryptGate.open?'A grade subiu · entra na Sala dos Totens':'Acha as duas alavancas ('+(camp.levers?camp.levers.size:0)+'/2) · anda agachado, elas ouvem';
  else if(camp.stage==='waves')text=camp.najaDown?'':round<3?'Sobrevive · o rádio na praça está chiando':round<5?'Caixa ou castelo? A Naja vem na onda 5':'A Naja Rainha';
  else if(camp.stage==='signals')text='Siga um sinal: '+campBeacons.filter(b=>!camp.done.has(b.id)).map(b=>b.id==='voz'?'rua oeste':'rua leste').join(' ou ');
  else if(camp.stage==='encounter')text=camp.current==='voz'?'Acha o rádio que é a cobra (chega perto) e ataca quando ela sair':'Faz ela errar o salto e atira enquanto ela está presa';
+ else if(camp.stage==='calm')text='Calmaria · a vila ficou quieta ('+Math.ceil(camp.calm)+' s)';
  else if(camp.stage==='respite')text='Respiro · próxima onda em '+Math.ceil(camp.respite)+' s';
  else if(camp.stage==='between')text='Sobrevive a esta onda · depois o último sinal';
  else if(camp.stage==='survival')text=camp.guardianDone?'Sobrevivência':'A cripta abriu · alçapão perto da fonte, na praça';
@@ -202,6 +203,9 @@ function campUpdate(dt){
  if(round===5&&bossPending>0&&!camp.najaDown&&!camp.said.has('naja')){campSayOnce('naja','RÁDIO · [chiado] …o chão… ela tá embaixo da gente…',4.5);campPlayNajaChapter()}
  // Fim da onda 2: a pista chega no respiro, antes de tu gastar os pontos da onda.
  if(round===2&&!spawnLeft&&!mobs.length&&!camp.hinted)campGiveHint();
+ // Calmaria depois da Naja: a vila fica quieta um pouco antes dos sinais.
+ if(camp.stage==='calm'){camp.calm-=dt;if(camp.calm<campCalmTime-5)campSayOnce('calm','…silêncio. Pela primeira vez em semanas, a vila não faz barulho nenhum.',5);if(camp.calm<=0)campSetStage('signals');else if(campQuakeOn()&&Math.random()<dt*4)addPunch(.008,.006,0)}
+ else if(campQuakeOn()&&Math.random()<dt*4)addPunch(.01,.008,0);
  if(camp.stage==='respite'){
    const before=Math.ceil(camp.respite);
    camp.respite-=dt;
@@ -330,7 +334,7 @@ function campDraw(){
  if(camp.tutorial){tutDraw();return}
  campDrawTapes();
  if(camp.inCrypt){campDrawCrypt();return}
- campDrawDecor();
+ campDrawDecor();campDrawQuake();
  const [rx,rz]=campRadioPos,y=1.32;
  box(rx,y,rz,.7,.38,.32,'4a3b2c');box(rx,y+.06,rz-.17,.5,.22,.02,'2b2620');
  box(rx-.17,y+.14,rz-.18,.14,.14,.02,camp.radioT>0&&Math.sin(clock*30)>0?'ffcf7a':'7a5a32');
@@ -372,7 +376,7 @@ function campDraw(){
  campDrawEncounter();
 }
 // Etiquetas flutuantes das antenas e do alçapão (entram e saem da lista conforme a etapa).
-const campLabels={voz:{x:-17.6,y:4.2,z:-5,text:'SINAL OESTE · A VOZ',range:45},ninho:{x:17.6,y:4.2,z:-5,text:'SINAL LESTE · BATIDAS',range:45},hatch:{x:-6,y:1.2,z:-14,text:'ALÇAPÃO DA CRIPTA',range:14}};
+const campLabels={voz:{x:-17.6,y:4.2,z:-1.8,text:'SINAL OESTE · A VOZ',range:45},ninho:{x:17.6,y:4.2,z:-1.8,text:'SINAL LESTE · BATIDAS',range:45},hatch:{x:-6,y:1.2,z:-14,text:'ALÇAPÃO DA CRIPTA',range:14}};
 function campSyncLabels(){
  const want=new Set();
  if(camp.on&&!camp.inCrypt){

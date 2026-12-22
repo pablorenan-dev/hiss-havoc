@@ -33,6 +33,7 @@ function campCutTick(dt){
  cam.x=mix(a[0],b[0],u);cam.y=mix(a[1],b[1],u);cam.z=mix(a[2],b[2],u);
  let dy=b[3]-a[3];dy=Math.atan2(Math.sin(dy),Math.cos(dy));
  cam.yaw=a[3]+dy*u;cam.pitch=mix(a[4],b[4],u);cameraRoll=0;
+ if(s.shake){const k=s.shake;cam.x+=Math.sin(clock*41)*k;cam.y+=Math.sin(clock*53)*k*.7;cam.z+=Math.sin(clock*37)*k;cameraRoll=Math.sin(clock*29)*k*.35}
  if(c.t>=s.dur)campNextShot();
 }
 function campCutEnd(skipped){
@@ -63,16 +64,65 @@ function campPlayOpening(){
    {from:campLook(3,2.4,-13,8.6,3.6,-11.6),to:campLook(1,2,-15,0,1.6,-6),dur:3.2,line:'As cobras estão maiores. E estão aprendendo.'}
  ],()=>tell('ONDA 01',2));
 }
+// Um ponto pra câmera que enxerga o alvo: sem parede no meio e fora de casa.
+function campClearView(tx,ty,tz,dist=10,h=3,pref=0){
+ for(let k=0;k<24;k++){
+   const a=pref+(k%2?1:-1)*Math.ceil(k/2)*TAU/24;
+   for(const d of [dist,dist*.75,dist*.55]){
+     const cx=tx+Math.sin(a)*d,cz=tz+Math.cos(a)*d;
+     if(blocked(cx,cz,.7))continue;
+     const dx=tx-cx,dy=ty-h,dz=tz-cz,L=Math.hypot(dx,dy,dz);
+     if(rayBlock([cx,h,cz],[dx/L,dy/L,dz/L])<L-1.2)continue;
+     return [cx,cz];
+   }
+ }
+ return [tx+Math.sin(pref)*dist*.4,tz+Math.cos(pref)*dist*.4];
+}
+// Câmera entre o jogador e o alvo, alta (passa por cima dos muros baixos), sem parede no meio.
+// Começa perto do alvo e vem voltando até o jogador (que quase sempre está num lugar aberto).
+function campViewFromPlayer(tx,tz,ty=2.5,h=4.6,minDist=7){
+ const dx=cam.x-tx,dz=cam.z-tz,L=Math.hypot(dx,dz)||1;
+ for(const f of [.35,.5,.65,.8,1]){
+   const d=Math.max(minDist,L*f);if(d>L&&f<1)continue;
+   const cx=tx+dx/L*Math.min(d,L),cz=tz+dz/L*Math.min(d,L);
+   if(blocked(cx,cz,.6))continue;
+   const vx=tx-cx,vy=ty-h,vz=tz-cz,V=Math.hypot(vx,vy,vz);
+   if(rayBlock([cx,h,cz],[vx/V,vy/V,vz/V])<V-1.5)continue;
+   return [cx,cz];
+ }
+ return campClearView(tx,ty,tz,10,h,Math.atan2(dx,dz));
+}
+// Morte de um chefe (fx/boss-death.js): a câmera vai pra ele enquanto ele incha e estoura.
+function campPlayBossDeath(e){
+ if(!camp.on||campCut)return;
+ const y=floorHeight(e.x,e.z),[cx,cz]=camp.inCrypt?campClearView(e.x,y+2,e.z,8,2.6,Math.atan2(cam.x-e.x,cam.z-e.z)):campViewFromPlayer(e.x,e.z);
+ const h=camp.inCrypt?2.6:4.4;
+ campPlay([{from:campLook(cx,h,cz,e.x,y+2.2,e.z),to:campLook(mix(cx,e.x,.2),h-.4,mix(cz,e.z,.2),e.x,y+2.4,e.z),dur:bossDeathTime+.7,shake:.03,
+   line:e.campKind==='guardian'?'O guardião racha por dentro.':e.campKind?'Ela incha, fica vermelha e...':'A Rainha incha, fica vermelha e...'}]);
+}
+// Terra mexendo: montinhos andando em volta de pontos fixos da praça antes da Naja subir.
+const campQuakeSpots=[[-8,-6],[7,-4],[-3,4],[9,8],[-10,10]];
+function campQuakeOn(){return camp.quakeT&&clock-camp.quakeT<14&&!mobs.some(m=>m.boss)}
+function campDrawQuake(){
+ if(!campQuakeOn())return;
+ campQuakeSpots.forEach(([x0,z0],i)=>{
+   const a=clock*1.3+i*1.7,x=x0+Math.sin(a)*2.2,z=z0+Math.cos(a*.8)*2.2,bump=.3+.1*Math.sin(clock*9+i);
+   blob(x,.02,z,1,bump,1,'4a3a2a',8,3);blob(x-Math.cos(a)*1.1,.02,z+Math.sin(a)*1.1,.7,bump*.6,.7,'3e3022',6,3);
+   for(let k=0;k<4;k++){const hop=(clock*2.2+k*.25+i)%1;blob(x+Math.sin(k*2.3+i)*.7,.1+Math.sin(hop*Math.PI)*.6,z+Math.cos(k*2.3+i)*.7,.08,.08,.08,'6a5a44',4,2)}
+ });
+}
 function campPlayNajaChapter(){
  campChapter(2);
+ camp.quakeT=clock;
  campPlay([
-   {from:campLook(0,9,-30,0,0,-12),to:campLook(0,6,-24,0,0,-10),dur:3.6,card:chapterCards[2],sfx:()=>{sound(48,2.4,'sawtooth');addPunch(.06,.04,.03)}},
-   {from:campLook(-6,2.2,-20,0,0,-12),to:campLook(6,2.2,-20,0,0,-12),dur:2.6,line:'O chão da praça treme. Alguma coisa grande está subindo.'}
+   {shake:.06,from:campLook(-9,6.5,-21.5,0,0,-8),to:campLook(9,5.5,-21.5,0,0,-8),dur:3.6,card:chapterCards[2],sfx:()=>{sound(48,2.4,'sawtooth');addPunch(.06,.04,.03)}},
+   {shake:.05,from:campLook(-2,1.4,-14,-8,0,-6),to:campLook(2,1.6,-13,7,0,-4),dur:2.8,line:'O chão da praça treme. Alguma coisa grande está subindo.'}
  ]);
 }
 function campPlayNajaRise(e){
- const h=floorHeight(e.x,e.z);
- campPlay([{from:campLook(e.x+Math.sin(e.heading)*12,3,e.z+Math.cos(e.heading)*12,e.x,h+2.5,e.z),to:campLook(e.x+Math.sin(e.heading)*9,2.4,e.z+Math.cos(e.heading)*9,e.x,h+3.4,e.z),dur:2.8,line:'A NAJA RAINHA.',sfx:bossRoar}]);
+ const h=floorHeight(e.x,e.z),[cx,cz]=campViewFromPlayer(e.x,e.z);
+ camp.quakeT=0;
+ campPlay([{shake:.04,from:campLook(cx,4.6,cz,e.x,h+2.5,e.z),to:campLook(mix(cx,e.x,.2),4,mix(cz,e.z,.2),e.x,h+3.4,e.z),dur:2.8,line:'A NAJA RAINHA.',sfx:bossRoar}]);
 }
 function campPlaySignalsChapter(){
  campChapter(3);
@@ -85,7 +135,7 @@ function campPlaySignalsChapter(){
 }
 function campPlayEncounterIntro(id){
  if(id==='voz')campPlay([
-   {from:campLook(-17.6,3,-6,-18,1.3,8),to:campLook(-17.4,2.4,-2,-18,1.3,10),dur:3,line:'Três rádios na rua. A mesma voz nos três. Um deles respira.'}
+   {from:campLook(-17.6,3,-6,-18,1.3,8),to:campLook(-17.4,2.4,-2,-18,1.3,10),dur:3,line:'Cinco rádios na rua. A mesma voz em todos. Um deles chega atrasado.'}
  ]);
  else campPlay([
    {from:campLook(17.6,2,-4,17.6,2,15),to:campLook(17.6,4.5,0,17.6,3,15),dur:3,line:'O ninho. A Mãe-Saltante sente o chão tremer quando tu anda.'}
@@ -108,7 +158,7 @@ function campPlayDungeonIntro(){
 function campPlayGuardianIntro(e){
  campPlay([
    {from:campLook(4,2.2,-167,0,1.4,-178),to:campLook(2,3,-169.5,0,2.6,-178),dur:3,line:'A grade desceu atrás de ti. O guardião da cripta acordou.',sfx:()=>{sound(55,1.4,'sawtooth');addPunch(.05,.03,.02)}},
-   {from:campLook(-8,2.2,-170,-9.4,2,-169),to:campLook(8,2.2,-170,9.4,2,-169),dur:3.2,line:'Três totens deixam ele blindado. Derruba os três (E) e ataca enquanto estão apagados.'}
+   {from:campLook(-8,2.2,-170,-9.4,2,-169),to:campLook(8,2.2,-170,9.4,2,-169),dur:3.2,line:'Três totens deixam ele blindado. Quebra na faca e ataca enquanto estão apagados. E cuidado com a língua: ela mira onde tu vai estar.'}
  ],()=>tell('O GUARDIÃO DA CRIPTA',2));
 }
 function campPlayEpilogue(){
@@ -122,16 +172,16 @@ function campPlayEpilogue(){
 const campTapes=[
  {id:1,x:3,z:-22,text:'GRAVAÇÃO 1 · PREFEITURA: Evacuação da Vila Víbora encerrada. Quem ficou, fique longe dos bueiros e não responda chamados no rádio.'},
  {id:2,x:-8,z:20.6,text:'GRAVAÇÃO 2 · DONA ILSE: Elas param quando a gente para. Ficam escutando. Juro por Deus que ficam escutando.'},
- {id:3,x:21,z:8,text:'GRAVAÇÃO 3 · RÁDIO AMADOR: Repeti o pedido de socorro no ar a noite toda. Hoje de manhã alguém respondeu. Com a minha voz.'},
+ {id:3,x:17.5,z:10.5,text:'GRAVAÇÃO 3 · RÁDIO AMADOR: Repeti o pedido de socorro no ar a noite toda. Hoje de manhã alguém respondeu. Com a minha voz.'},
  {id:4,x:-14.6,z:2,text:'GRAVAÇÃO 4 · PADRE DA CAPELA: As primeiras foram levadas pra cripta, encapuzadas, pra não verem a luz. Depois a vila trancou tudo e esqueceu delas.'},
  {id:5,x:-15,z:-151,text:'GRAVAÇÃO 5 · COVEIRO: Cegas, mas não surdas. Anda devagar, de cócoras. Um tiro aqui embaixo e todas vêm.'},
- {id:6,x:15.5,z:-150.5,text:'GRAVAÇÃO 6 · SEM NOME: O guardião não dorme. Quem dorme por ele são os totens.'}
+ {id:6,x:17,z:-161.8,y:1.12,text:'GRAVAÇÃO 6 · SEM NOME: O guardião não dorme. Quem dorme por ele são os totens.'}
 ];
 function campTapeInteractables(list){
  for(const t of campTapes){
    if(camp.tapes.has(t.id)||(t.z<cryptLimit)!==camp.inCrypt)continue;
    list.push({x:t.x,z:t.z,r:2,name:'Gravação '+t.id+' de '+campTapes.length,desc:'Um gravador velho de fita. Ouve o que ficou gravado.',status:'',act:()=>{
-     camp.tapes.add(t.id);campSay(t.text,7.5);campStatic(.8,.04);campHud();
+     camp.tapes.add(t.id);campSay(t.text,7.5);campStatic(.8,.04);campHud();camp.grab={at:clock,id:t.id};sound(1400,.04,'square');
      tell('GRAVAÇÃO '+camp.tapes.size+'/'+campTapes.length,1.6);
    }});
  }
@@ -139,7 +189,7 @@ function campTapeInteractables(list){
 function campDrawTapes(){
  for(const t of campTapes){
    if(camp.tapes.has(t.id)||(t.z<cryptLimit)!==camp.inCrypt)continue;
-   const y=.05;
+   const y=t.y||.05;
    box(t.x,y,t.z,.5,.22,.3,'3a3a40');box(t.x-.1,y+.22,t.z,.12,.02,.12,'8a8a92');box(t.x+.1,y+.22,t.z,.12,.02,.12,'8a8a92');
    blob(t.x+.2,y+.26,t.z-.1,.03,.03,.03,Math.sin(clock*4+t.id)>0?'ff5040':'5a2a2a',4,2);
  }
@@ -161,6 +211,37 @@ function campText(text,ox,oy,oz,rx,rz,size,color){
    pen+=4;
  }
 }
+// Letras pintadas no chão (lidas por quem olha pro norte, +z).
+function campGroundText(text,ox,oz,size,color){
+ let pen=0;
+ for(const ch of text){
+   const g=campGlyphs[ch]||campGlyphs[' '];
+   for(let row=0;row<5;row++)for(let col=0;col<3;col++){
+     if(g[row*3+col]!=='1')continue;
+     const x=ox+(pen+col)*size,z=oz-row*size;
+     face([[x,.035,z],[x+size,.035,z],[x+size,.035,z-size],[x,.035,z-size]],color,1);
+   }
+   pen+=4;
+ }
+}
+// Mão pegando o gravador (0,9 s), no lugar da arma.
+function campDrawGrab(){
+ const u=(clock-camp.grab.at)/.9;
+ if(u>=1){camp.grab=null;return false}
+ const reach=easeMotion(clamp(u/.35,0,1)),back=easeMotion(clamp((u-.5)/.25,0,1)),away=easeMotion(clamp((u-.78)/.22,0,1));
+ const x=mix(mix(.5,.06,reach),.12,back),y=mix(mix(-.75,-.36,reach),-.2,back)-away*.7,z=mix(mix(.5,.78,reach),.56,back);
+ const holding=u>.38;
+ // Manga e mão.
+ box(x+.12,y-.16,z-.22,.12,.12,.34,'2a3040');box(x+.05,y-.07,z-.06,.13,.11,.1,'3a4458');
+ box(x,y,z,.12,.05,.13,'e0a882');
+ for(let k=0;k<4;k++){const fx=x-.045+k*.03;box(fx,y+(holding?.04:-.005),z+.075,.022,.03,holding?.03:.06,'d89a74')}
+ box(x+.07,y+.02,z+.02,.025,.03,.06,'d89a74');
+ if(holding){
+   box(x,y+.06,z+.08,.17,.1,.03,'2a2a30');box(x,y+.075,z+.064,.12,.035,.005,'e8dcc0');
+   for(const s of [-1,1])box(x+s*.035,y+.05,z+.063,.025,.025,.004,'8a8a92');
+ }
+ return true;
+}
 function campSkin(points,width){
  for(let i=0;i<points.length-1;i++){
    const [ax,az]=points[i],[bx,bz]=points[i+1],dx=bx-ax,dz=bz-az,l=Math.hypot(dx,dz)||1,px=-dz/l,pz=dx/l;
@@ -177,7 +258,7 @@ function buildCampDecor(){
  campText('O RÁDIO',2.4,3.5,-24.75,-1,0,.18,'b8202e');
  campText('ELAS IMITAM',-22.55,2.3,-4.2,0,1,.16,'c03040');
  campText('A VOZ',-22.55,1.25,-3.4,0,1,.16,'c03040');
- campText('CRIPTA',-11.9,2.3,-20.2,0,1,.12,'8a2030');
+ campGroundText('CRIPTA',campHatch[0]-1.5,campHatch[1]+2.6,.14,'8a2030');
  // Peles trocadas de cobra gigante pelo chão.
  campSkin([[-9,-2],[-4,-3.2],[1,-2.4],[5,-3.6],[9,-2.6]],.55);
  campSkin([[-18.5,4],[-17.2,9],[-18.6,13],[-17.4,16]],.5);
@@ -186,13 +267,21 @@ function buildCampDecor(){
  for(let k=0;k<9;k++){const a=k/9*TAU,x=Math.sin(a)*2.9,z=-19.6+Math.cos(a)*2.9;box(x,0,z,.09,.22+(k%3)*.06,.09,'e8dcc0');box(x+.22,0,z,.18,.02,.24,k%2?'d8d0c0':'a8b0c0')}
  // Barricada de sacos de areia na boca da rua norte e um carro de polícia largado.
  for(let i=0;i<6;i++)for(let j=0;j<2;j++)box(-6+i*.9+j*.45,j*.36,22.4,.85,.36,.5,'8a7a58');
- box(19.6,0,-3.8,2,1,4.2,'2a3040');box(19.6,1,-3.4,1.8,.6,2.2,'1a2030');box(19.6,1.62,-3.4,.9,.12,.3,'c02030');box(19.6,1.62,-3.1,.9,.12,.3,'2040c0');
+ // A viatura fica longe dos bueiros (cobra sai de lá e não pode ficar presa embaixo de nada).
+ box(19.6,0,1.2,2,1,4.2,'2a3040');box(19.6,1,1.6,1.8,.6,2.2,'1a2030');box(19.6,1.62,1.6,.9,.12,.3,'c02030');box(19.6,1.62,1.9,.9,.12,.3,'2040c0');
  layer=saved;
 }
 function campDrawDecor(){for(const f of campDecor)layer.push(f)}
+// O gravador mais perto que ainda não foi pego brilha um pouco (vermelho, piscando).
+function campTapeLights(add){
+ let best=null,bd=14;
+ for(const t of campTapes){if(camp.tapes.has(t.id)||(t.z<cryptLimit)!==camp.inCrypt)continue;const d=Math.hypot(t.x-cam.x,t.z-cam.z);if(d<bd){bd=d;best=t}}
+ if(best)add(best.x,(best.y||0)+.6,best.z,'ff6050',2.6,.55+.35*Math.sin(clock*4+best.id));
+}
 function campDecorLights(add){
+ campTapeLights(add);
  if(Math.hypot(cam.x,cam.z+19.6)<26)add(0,.6,-19.6,'ffb060',3.6,.55+.15*Math.sin(clock*11));
- if(Math.hypot(cam.x-19.6,cam.z+3.6)<30){const blue=Math.sin(clock*7)>0;add(19.6,1.9,-3.3,blue?'3050ff':'ff2030',4,.7)}
+ if(Math.hypot(cam.x-19.6,cam.z-1.4)<30){const blue=Math.sin(clock*7)>0;add(19.6,1.9,1.7,blue?'3050ff':'ff2030',4,.7)}
 }
 // ---- Marcador do objetivo (seta no alto da tela com a distância) ----
 function campMarkTarget(){
@@ -234,6 +323,9 @@ function installStoryHooks(wrapG){
    '<div id="campCutLine" aria-live="polite"></div><div id="campSkip">E · PULAR</div>'+
    '<div id="campMark" hidden><i>▲</i><span></span></div><div id="campChapter"></div>');
  buildCampDecor();
+ // Painéis da direita numa pilha só (castelo, fragmentos, objetivo), pra não ficarem uns por cima dos outros.
+ $('arena').insertAdjacentHTML('beforeend','<div id="campStack"></div>');
+ for(const id of ['vigil','campFrags','campGoal']){const el=$(id);if(el)$('campStack').appendChild(el)}
  // Durante a cutscene a partida fica parada; só o relógio anda (animações).
  wrapG('update',orig=>function(dt){
    if(campCut&&mode==='live'){clock+=dt;campCutTick(dt);if(announcement>0&&(announcement-=dt)<=0)tell('',0);return}
@@ -242,6 +334,7 @@ function installStoryHooks(wrapG){
    return r;
  });
  wrapG('drawFirstPerson',orig=>function(){if(campCut)return;return orig.apply(this,arguments)});
+ wrapG('drawWeapon',orig=>function(){if(camp.on&&camp.grab){const geom=[];layer=geom;if(campDrawGrab()){projectLayer(geom);return}}return orig.apply(this,arguments)});
  // Sem etiquetas de preço flutuando durante a cutscene.
  wrapG('render',orig=>function(){if(!campCut)return orig.apply(this,arguments);const saved=labels;labels=[];try{return orig.apply(this,arguments)}finally{labels=saved}});
  const skip=e=>{

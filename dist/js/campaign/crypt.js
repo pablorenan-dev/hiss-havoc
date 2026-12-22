@@ -59,6 +59,9 @@ function buildCrypt(){
      flush();
    }
  });
+ // Vergas: onde uma sala baixa encosta numa alta, fecha o vão de cima (senão dá pra ver o céu por ali).
+ for(const c of cryptCells){const x=c.side<0?-2.2:2.2,cz=(c.z0+c.z1)/2,d=c.z1-c.z0;box(x+(c.side<0?-.05:.05),3.15,cz,.6,cryptH+.35-3.15,d+.2,'34303c')}
+ box(0,cryptH-.05,cryptGateZ,4.9,1.65,.5,'34303c');
  // Grades das celas: abertas têm um vão no meio (porta arrancada).
  for(const c of cryptCells){
    const x=c.side<0?-2.2:2.2,cz=(c.z0+c.z1)/2,d=c.z1-c.z0;
@@ -115,11 +118,30 @@ function campCryptReset(){
  resetDungeonPaths();
 }
 function campSetGate(open){if(!cryptGate||cryptGate.open===open)return;cryptGate.open=open;resetDungeonPaths()}
+// Passos na escada (pedra), marcados no relógio do áudio.
+function campFootsteps(n,gap){
+ if(typeof sfxReady!=='function'||!sfxReady())return;
+ const t=audio.currentTime;
+ for(let k=0;k<n;k++){noiseBurst(t+k*gap,.07,'lowpass',900,200,.22,.8,.003,sfxBus);thump(t+k*gap,110,60,.08,.18,'sine',sfxBus)}
+}
+// Descer: a câmera entra no alçapão, corta pra escada lá embaixo e desce os degraus.
 function campEnterCrypt(){
+ if(camp.inCrypt||camp.stairs)return;
+ if(!camp.on||campCut){campEnterCryptNow();return}
+ camp.stairs=true;
+ const [hx,hz]=campHatch;
+ sound(110,.8,'triangle');
+ campPlay([
+   {from:campLook(hx,1.75,hz-1.3,hx,-.4,hz+.1),to:campLook(hx,.2,hz-.15,hx,-1.6,hz+.2),dur:1.1,sfx:()=>{campNoise(.9,.05,0,500,.6);campFootsteps(3,.32)}},
+   {from:campLook(0,3.3,cryptExit[1]+.1,0,1.2,-131),to:campLook(0,1.8,cryptArrive[1],0,1.7,-136),dur:1.5,sfx:()=>{campEnterCryptNow(true);campFootsteps(5,.28)}}
+ ],()=>{camp.stairs=false;if(!camp.inCrypt)campEnterCryptNow(true);if(camp.introDue){camp.introDue=false;campPlayDungeonIntro()}});
+}
+function campEnterCryptNow(fromStairs=false){
  if(camp.inCrypt)return;
  camp.back={x:cam.x,z:cam.z,yaw:cam.yaw};
  camp.inCrypt=true;camp.radioQueue=[];
  Object.assign(cam,{x:cryptArrive[0],z:cryptArrive[1],yaw:Math.PI,pitch:0});
+ if(fromStairs&&campCut)Object.assign(campCut.saved,{x:cryptArrive[0],z:cryptArrive[1],yaw:Math.PI,pitch:0});
  velocityX=velocityZ=slideTime=dashTime=0;jumpHeight=0;
  sound(110,.8,'triangle');campNoise(1.2,.05,0,400,.6);
  if(!camp.dungeonSeeded){
@@ -127,17 +149,29 @@ function campEnterCrypt(){
    // Encapuzadas: uma em cada cela, no corredor, no ossuário e na capela. As das celas fechadas saem com a primeira alavanca.
    for(const c of cryptCells)if((c.i+(c.side>0?1:0))%2===0||c.open)campSpawnHooded(c.side<0?-5:5,(c.z0+c.z1)/2);
    campSpawnHooded(0,-152);campSpawnHooded(-15,-153);campSpawnHooded(-17,-158);campSpawnHooded(15,-154);campSpawnHooded(18,-150);
-   campPlayDungeonIntro();
+   if(fromStairs)camp.introDue=true;else campPlayDungeonIntro();
  }else tell('AS MASMORRAS ESQUECIDAS',1.6);
  campObjective();
 }
+// Subir: a câmera sobe os degraus, corta pro alçapão e sai dele pra praça.
 function campLeaveCrypt(){
  if(camp.guardianAwake&&!camp.guardianDone){tell('A escada está selada enquanto o guardião estiver de pé',1.8);return}
+ if(camp.stairs)return;
+ if(!camp.on||campCut){campLeaveCryptNow();return}
+ camp.stairs=true;
+ const [hx,hz]=campHatch;
+ campPlay([
+   {from:campLook(0,1.8,cryptExit[1]-1.6,0,3,cryptExit[1]+1),to:campLook(0,3.4,cryptExit[1]-.2,0,4.4,cryptExit[1]+1),dur:1.3,sfx:()=>campFootsteps(5,.25)},
+   {from:campLook(hx,-.2,hz,hx,1.6,hz-3),to:campLook(hx,1.75,hz-1.6,hx,1.6,hz-6),dur:1.1,sfx:()=>{campLeaveCryptNow(true);campFootsteps(3,.3)}}
+ ],()=>{camp.stairs=false;if(camp.inCrypt)campLeaveCryptNow(true);if(camp.epilogueDue){camp.epilogueDue=false;campPlayEpilogue()}});
+}
+function campLeaveCryptNow(fromStairs=false){
  camp.inCrypt=false;
  Object.assign(cam,{x:campHatch[0],z:campHatch[1]-1.6,yaw:0,pitch:0});
  velocityX=velocityZ=slideTime=dashTime=0;jumpHeight=0;
  sound(330,.3,'triangle');tell('De volta à praça',1.4);
- if(camp.guardianDone&&!camp.epilogue){camp.epilogue=true;campPlayEpilogue()}
+ if(fromStairs&&campCut)Object.assign(campCut.saved,{x:campHatch[0],z:campHatch[1]-1.6,yaw:0,pitch:0});
+ if(camp.guardianDone&&!camp.epilogue){camp.epilogue=true;if(fromStairs)camp.epilogueDue=true;else campPlayEpilogue()}
  campObjective();
 }
 function campPullLever(l){
@@ -162,12 +196,24 @@ function campCryptInteractables(list){
    status:camp.guardianAwake&&!camp.guardianDone?'Selada':'',act:campLeaveCrypt});
  for(const l of cryptLevers)if(!camp.levers?.has(l.id))
    list.push({x:l.x,z:l.z,r:2.2,name:l.name,desc:'Uma alavanca enferrujada. Puxar faz barulho: tudo que estiver por perto vai ouvir.',status:'',act:()=>campPullLever(l)});
- if(mobs.some(m=>m.campKind==='guardian'))for(const t of camp.totems)if(t.lit)
-   list.push({x:t.x,z:t.z,r:2.2,name:'Totem do guardião',desc:'Enquanto um totem estiver aceso, o guardião fica blindado. Derruba os três e ataca antes que eles reacendam.',status:'',act:()=>campBreakTotem(t)});
  const holding=guns[weapon].name;
  list.push({x:cryptBench[0],z:cryptBench[1],r:2.4,name:camp.partOwned?'Bancada · estabilizador na '+holding:'Bancada',
    desc:camp.partOwned?'Um encaixe só. Encaixa o estabilizador na arma da mão: cerca de 28% menos recuo, mas a mira demora cerca de 24% mais pra entrar. Só vale com essa arma na mão. Dá pra mover pra outra arma aqui.':'Uma bancada velha com um encaixe vazio. A peça está com o guardião.',
    status:!camp.partOwned?'Sem peça':camp.partWeapon===weapon?'Já está nessa arma':'',act:campFitPart});
+}
+// Totens quebram na faca: dois golpes cada (o primeiro racha).
+function campKnifeTotems(){
+ if(!camp.inCrypt||!camp.totems.length)return;
+ const fx0=Math.sin(cam.yaw),fz0=Math.cos(cam.yaw);
+ for(const t of camp.totems){
+   if(!t.lit)continue;
+   const dx=t.x-cam.x,dz=t.z-cam.z,d=Math.hypot(dx,dz);
+   if(d>2.9||(dx*fx0+dz*fz0)<d*.45)continue;
+   t.cracks=(t.cracks||0)+1;
+   fx.push({x:t.x,y:1.4,z:t.z,t:.25,life:.25,r:.6,color:'b89aff'});sound(900,.06,'square');sfxCampAt(t.cracks>=2?'totemBreak':'totemCrack',t.x,t.z);addPunch(.02,-.03,-.03);
+   if(t.cracks>=2){t.cracks=0;campBreakTotem(t)}else tell('O totem rachou · mais um golpe',1);
+   return;
+ }
 }
 function campBreakTotem(t){
  if(!t.lit)return;
@@ -201,7 +247,47 @@ function campWakeGuardian(){
 }
 // Acorda o guardião direto (usado nos testes e se a grade abrir por outro caminho).
 function campSpawnGuardian(){if(!camp.guardianAwake)campWakeGuardian()}
+// Linguada: mira onde tu VAI estar (posição + velocidade × tempo da língua), trava a mira no último
+// instante e estica. Quem só faz bunny hop em linha reta toma; tem que mudar de direção.
+const campTongueReach=13;
+function campGuardianTongue(e,dt){
+ const T=e.tongue;
+ e.tongueCd=(e.tongueCd??3)-dt;
+ if(!T){
+   const d=Math.hypot(cam.x-e.x,cam.z-e.z);
+   if(e.tongueCd<=0&&d<campTongueReach&&e.act==='move'){
+     const fast=e.hp<e.maxHp*.5;
+     e.tongue={phase:'aim',t:fast?.55:.8,shots:fast?2:1};e.tongueCd=fast?2.8:4;
+     sound(300,.3,'sawtooth');sfxCampAt('tongueAim',e.x,e.z);
+   }
+   return false;
+ }
+ const h=bossParts(e).h;
+ if(T.phase==='aim'){
+   T.t-=dt;
+   const speed=Math.hypot(velocityX,velocityZ),lead=.42+Math.min(.25,speed*.02);
+   if(T.t>.14){T.tx=cam.x+velocityX*lead;T.tz=cam.z+velocityZ*lead}  // trava a mira 0,14 s antes
+   e.heading=turnTo(e.heading,Math.atan2(T.tx-e.x,T.tz-e.z),dt*8);
+   if(T.t<=0){T.phase='lash';T.t=.2;T.hit=false;sound(180,.12,'square');sfxCampAt('tongueLash',e.x,e.z)}
+   return true;
+ }
+ // Esticando: confere se a língua passou por ti (distância até o segmento cabeça → alvo).
+ T.t-=dt;const u=clamp(1-T.t/.2,0,1);
+ const ex=mix(h[0],T.tx,u),ez=mix(h[2],T.tz,u);
+ if(!T.hit){
+   const ax=h[0],az=h[2],bx=ex-ax,bz=ez-az,L2=bx*bx+bz*bz||1,k=clamp(((cam.x-ax)*bx+(cam.z-az)*bz)/L2,0,1);
+   const dist=Math.hypot(cam.x-(ax+bx*k),cam.z-(az+bz*k));
+   if(dist<.85&&jumpHeight<2){
+     T.hit=true;wound('Língua do guardião',26);
+     const a=Math.atan2(e.x-cam.x,e.z-cam.z);bossKnock={x:Math.sin(a)*1.4,z:Math.cos(a)*1.4,t:.3};
+     sound(140,.3,'sawtooth');sfxCampAt('tongueHit',cam.x,cam.z);
+   }
+ }
+ if(T.t<=0){T.shots--;if(T.shots>0){T.phase='aim';T.t=.38}else e.tongue=null}
+ return true;
+}
 function campGuardianThink(e,dt){
+ if(campGuardianTongue(e,dt)){e.phase+=dt*3;return}
  e.shockT-=dt;
  if(e.shockT<=0&&e.act==='move'){
    e.shockT=campShieldUp()?7:9;
@@ -241,7 +327,23 @@ function campCryptUpdate(dt){
    campHud();
  }
 }
+function campDrawTongue(e){
+ const T=e.tongue;if(!T||T.tx===undefined)return;
+ const h=bossParts(e).h;
+ if(T.phase==='aim'){
+   // Aviso: linha fina tremendo até onde ela vai acertar.
+   const blink=Math.sin(clock*30)>0;
+   for(let k=0;k<10;k++){if(k%2)continue;const u0=k/10,u1=(k+1)/10,x0=mix(h[0],T.tx,u0),z0=mix(h[2],T.tz,u0),x1=mix(h[0],T.tx,u1),z1=mix(h[2],T.tz,u1);
+     face([[x0,.06,z0-.05],[x1,.06,z1-.05],[x1,.06,z1+.05],[x0,.06,z0+.05]],blink?'ff5a8a':'8a2040',1)}
+   return;
+ }
+ const u=clamp(1-T.t/.2,0,1),ex=mix(h[0],T.tx,u),ez=mix(h[2],T.tz,u);
+ for(let k=0;k<8;k++){const v=k/8,w=(k+1)/8,y0=mix(h[1],.9,v),y1=mix(h[1],.9,w);
+   blob(mix(h[0],ex,v),y0,mix(h[2],ez,v),.12,.08,.12,'d8507a',6,3);
+   if(k===7)blob(mix(h[0],ex,w),y1,mix(h[2],ez,w),.22,.14,.22,'e86a90',6,3)}
+}
 function campDrawCrypt(){
+ const g=mobs.find(m=>m.campKind==='guardian');if(g)campDrawTongue(g);
  // Grade da Sala dos Totens (sobe e desce).
  camp.gateLift=mix(camp.gateLift||0,cryptGate&&cryptGate.open?1:0,.08);
  const lift=camp.gateLift*3.6;
@@ -257,7 +359,8 @@ function campDrawCrypt(){
  const guard=mobs.find(m=>m.campKind==='guardian');
  for(const t of camp.totems){
    box(t.x,0,t.z,.9,1.6,.9,'3a3542');
-   blob(t.x,2.1+.08*Math.sin(clock*3+t.x),t.z,.32,.5,.32,t.lit?(Math.sin(clock*8+t.z)>0?'b89aff':'8a6aff'):'2a2632',6,3);
+   blob(t.x,2.1+.08*Math.sin(clock*3+t.x),t.z,.32,.5,.32,t.lit?(t.cracks?(Math.sin(clock*20)>0?'d8c0ff':'6a4aaa'):(Math.sin(clock*8+t.z)>0?'b89aff':'8a6aff')):'2a2632',6,3);
+   if(t.lit&&t.cracks)for(let k=0;k<3;k++)box(t.x+Math.sin(k*2)*.2,1.7+k*.25,t.z-.46,.04,.25,.02,'1a1420');
    if(t.lit&&guard){const g=bossParts(guard).h;for(let k=0;k<5;k++){const u=k/5,v=(k+1)/5,a=[mix(t.x,g[0],u),mix(2.1,g[1],u),mix(t.z,g[2],u)],b=[mix(t.x,g[0],v),mix(2.1,g[1],v),mix(t.z,g[2],v)];face([a,[a[0],a[1]+.08,a[2]],[b[0],b[1]+.08,b[2]],b],'a080ff',.55)}}
  }
  if(guard&&campShieldUp()){
@@ -278,9 +381,13 @@ function campCryptLights(add){
  for(const t of near)add(t.x,2.8,t.z,'ff9a40',6.5,.75+.12*Math.sin(clock*9+t.x));
  for(const t of camp.totems)if(t.lit)add(t.x,2,t.z,'9a7aff',4,.7);
  if(camp.partDrop)add(camp.partDrop.x,1.2,camp.partDrop.z,'ffe08a',3,.8);
+ campTapeLights(add);
  if(Math.hypot(cam.x-15.5,cam.z+161.5)<12)add(15.5,1.6,-161.5,'ffc070',4,.7);
 }
 function installCryptHooks(wrapG){
+ wrapG('knife',orig=>function(){const before=knifeTime;const r=orig.apply(this,arguments);if(camp.on&&knifeTime>before)campKnifeTotems();return r});
+ // Lá embaixo (e na estrada do tutorial) nada da vila aparece: nem a caixa, nem a coluna de luz dela, nem os bairros.
+ for(const name of ['drawMysteryBox','drawBeaconOverlay','drawDistricts'])wrapG(name,orig=>function(){if(campaignInCrypt())return;return orig.apply(this,arguments)});
  wrapG('blocked',orig=>function(x,z,r){return z<cryptLimit?campCryptBlocked(x,z,r):orig.apply(this,arguments)});
  // Na masmorra não tem grade de navegação da vila: o guardião segue o campo de caminho da masmorra.
  wrapG('slither',orig=>function(e,tx,tz,speed,dt){

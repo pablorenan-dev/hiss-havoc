@@ -9,6 +9,30 @@ O jogo segue [versionamento semântico](https://semver.org/lang/pt-BR/): `MAIOR.
 
 A versão aparece no menu inicial e fica em `GAME_VERSION`, no `dist/js/core/base.js` (até a 1.9.3 ficava no topo do `dist/game.js`).
 
+## [1.26.0] - 2026-12-21
+
+### Campanha solo: ajustes depois da primeira zerada
+- **Painel do tutorial novo:** maior, no estilo pixel do jogo, com ícone de cada passo, as teclas desenhadas, "PASSO n/11" e uma barra de progresso.
+- **Cobra da faca:** depois do tronco ela sobe do chão, uma árvore cai na cabeça dela e ela fica tonta (cabeça amassada e estrelinhas girando). Por isso ela fica parada.
+- **Viatura e placa:** viatura refeita (portas, rodas, giroflex, POLICIA dos lados) com o porta-malas aberto e um "!" vermelho em pixel piscando em cima até tu pegar a arma. A placa VILA VIBORA ficou gigante em cima da estrada, com neblina depois dela.
+- **Gravador:** pegar uma fita mostra a mão pegando o gravador. A sexta fita agora fica no altar da Capela Esquecida, na masmorra, e a fita mais perto brilha.
+- **Bueiros livres:** viatura, antenas e uma fita saíram de cima ou de perto dos bueiros.
+- **Naja Rainha:** o capítulo dela mostra o chão tremendo, com terra se mexendo e pedrinhas pulando em pontos fixos. As câmeras da chegada não ficam mais dentro da parede. Quando ela morre: fica vermelha, incha e explode em sangue, com câmera (vale pra todos os chefes fora o Conde, em todos os modos).
+- **Calmaria:** 26 s de silêncio entre a Naja e os sinais de rádio.
+- **Mãe-Saltante:** mais vida, e fica mais doida a cada terço da vida: salto mais rápido, mais longe e com raio maior, depois 2 e 3 saltos emendados, tremendo e piscando no fim.
+- **A Imitadora:** cinco rádios espalhados pela rua oeste, sem brilho vermelho. Todos tocam a voz juntos e o dela chega atrasado, como um eco. O errado chama cobras e ela troca de rádio por baixo da terra (dá pra ver o chão mexendo). Cada vez que sai, ela imita o poder de outra cobra: cuspe, salto, casco, minas no chão ou fúria.
+- **Masmorra:** o céu aberto em cima das celas e da grade foi fechado. A caixa de armas e a luz dela não aparecem mais lá embaixo. Descer e subir a escada tem animação com passos. A pichação CRIPTA foi pro chão, do lado do alçapão.
+- **Guardião da cripta refeito:** os totens quebram na faca (duas facadas cada), não mais com E. Ele dá linguadas que miram onde tu vai estar pela tua velocidade, então pular reto não salva: tem que mudar de direção. Abaixo da metade da vida são duas linguadas seguidas.
+- **Painéis da tela:** a Vigília, os fragmentos e o objetivo ficam numa pilha só no canto direito; o rádio foi pro meio, embaixo.
+
+### Castelo (todos os modos)
+- **Alavanca do portão:** de graça, abre e fecha quando tu quiser, e a haste mexe. No Solo e na campanha a grade desce sozinha quando tu entra no castelo (as cobras da vila ficam lá fora) e sobe quando tu chega perto dela por dentro. No Co-op a grade segue com tempo (40 s).
+- **Enigmas mais difíceis:** Grimório com 4 símbolos, 50 s e -6 s a cada erro. Caçada no Arsenal com 14 alvos que somem mais rápido. Oferenda com o círculo andando e a chuva de sangue mais seguidos. Condessa com mais vida.
+- **Cálice de Sangue:** agora dá a Bênção de Sangue até o fim da onda: cada abate cura 4 de vida, +20% de dano, granadas cheias e 25 de vida na hora.
+
+### Sons
+- Minas da Imitadora (bipes e estouro), ela andando por baixo da terra, a língua do guardião (chocalho na mira, chicote, acerto) e os totens rachando e quebrando.
+
 ## [1.25.0] - 2026-12-21
 
 ### Campanha solo (teste): o update grande
