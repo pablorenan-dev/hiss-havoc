@@ -3,6 +3,8 @@
 // Rasgos de garra na tela a cada dano: 3 ou 4 cortes irregulares que aparecem num golpe e somem.
 function addSlash(amount=32){
  const box=$('slashes');if(!box)return;
+ // (1.27) cada pancada também deixa um respingo de sangue em pixel na beirada da tela
+ if(typeof bloodEnabled!=='undefined'&&bloodEnabled&&typeof paintBloodSplat==='function'){const ov=$('screenGore');if(ov){const s=paintBloodSplat(amount>=40),edge=Math.random()<.5,size=9+Math.random()*8;s.className='gore-splat px'+(amount>=40?' wet':'');s.style.left=(edge?(Math.random()<.5?2+Math.random()*12:74+Math.random()*12):10+Math.random()*70)+'%';s.style.top=(edge?10+Math.random()*60:Math.random()<.5?2+Math.random()*10:70+Math.random()*12)+'%';s.style.width=size+'vmin';s.style.height=(size*1.15)+'vmin';ov.appendChild(s);while(ov.childElementCount>20)ov.firstElementChild.remove()}}
  while(box.children.length>3)box.firstChild.remove();
  const claws=amount>=45?4:3,r=(a,b)=>a+Math.random()*(b-a);let body='';
  for(let c=0;c<claws;c++){

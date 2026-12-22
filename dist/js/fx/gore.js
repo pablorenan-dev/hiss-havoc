@@ -105,6 +105,38 @@ function organBurst(e,c,spine,s,intensity=1){
    addGib(q[0],q[1]+.08,q[2],Math.sin(a)*sp+c.dirX*2.4,1.2+Math.random()*3.2,Math.cos(a)*sp+c.dirZ*2.4,(.07+Math.random()*.075)*s,organColors[i%organColors.length]);
  }
 }
+// (1.27) Mancha de sangue na tela em pixel, no lugar do borrão redondo: um respingo irregular com borda
+// escura, miolo vivo, brilho úmido, gotas soltas em volta e escorridos que descem (desenhados num canvas pequeno
+// e ampliados sem suavizar, no mesmo jeito do resto do jogo).
+function paintBloodSplat(heavy){
+ const W=heavy?72:56,H=heavy?84:64,cv=document.createElement('canvas');cv.width=W;cv.height=H;
+ const g=cv.getContext('2d'),R=(a,b)=>a+Math.random()*(b-a),cx=W/2,cy=H*.38,rad=W*(heavy?.24:.2);
+ const mask=new Uint8Array(W*H),set=(x,y,v)=>{x|=0;y|=0;if(x>=0&&y>=0&&x<W&&y<H)mask[y*W+x]=Math.max(mask[y*W+x],v)};
+ const disc=(x,y,r,v)=>{for(let j=-r;j<=r;j++)for(let i=-r;i<=r;i++)if(i*i+j*j<=r*r+r*.6)set(x+i,y+j,v)};
+ // miolo: vários círculos sobrepostos, com braços pra fora
+ for(let k=0;k<7;k++){const a=R(0,6.28),d=R(0,rad*.45);disc(cx+Math.cos(a)*d,cy+Math.sin(a)*d,Math.round(R(rad*.45,rad*.8)),2)}
+ const arms=heavy?9:6;
+ for(let k=0;k<arms;k++){const a=k/arms*6.28+R(-.3,.3),len=R(rad*.9,rad*1.9);for(let t=0;t<1;t+=.08){const r=Math.max(1,Math.round((1-t)*rad*.32));disc(cx+Math.cos(a)*len*t,cy+Math.sin(a)*len*t,r,2)}
+   if(Math.random()<.7)disc(cx+Math.cos(a)*len*1.15,cy+Math.sin(a)*len*1.15,Math.round(R(1,2.4)),2)}
+ // gotas soltas
+ for(let k=0;k<(heavy?22:14);k++){const a=R(0,6.28),d=R(rad*1.2,rad*2.3);disc(cx+Math.cos(a)*d,cy+Math.sin(a)*d*.85,Math.round(R(0,1.6)),2)}
+ // escorridos: descem do miolo e engrossam na ponta
+ const drips=heavy?3:Math.random()<.6?1:2;
+ for(let k=0;k<drips;k++){const x=cx+R(-rad*.7,rad*.7),y0=cy+rad*.3,len=R(H*.18,H*.55),w=Math.round(R(1,heavy?2.6:2));
+   for(let y=y0;y<Math.min(H-3,y0+len);y++)disc(x+Math.sin(y*.15)*.6,y,w,2);disc(x,Math.min(H-3,y0+len),w+1,2)}
+ // borda escura: pixels do miolo que encostam no vazio
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){if(mask[y*W+x]!==2)continue;
+   if(!mask[y*W+x-1]||!mask[y*W+x+1]||!mask[(y-1)*W+x]||!mask[(y+1)*W+x])mask[y*W+x]=1}
+ const img=g.createImageData(W,H),pal={1:[58,4,10,235],2:[132,12,28,225]};
+ for(let i=0;i<W*H;i++){const v=mask[i];if(!v)continue;const c=pal[v],x=i%W,y=i/W|0,shade=(x+y*3)%7===0?-14:0;
+   img.data[i*4]=c[0]+shade;img.data[i*4+1]=c[1];img.data[i*4+2]=c[2];img.data[i*4+3]=c[3]}
+ g.putImageData(img,0,0);
+ // miolo mais vivo e o brilho úmido em cima
+ g.fillStyle='#a8162c';for(let k=0;k<5;k++){const a=R(0,6.28),d=R(0,rad*.35),r=Math.round(R(rad*.2,rad*.35));g.fillRect(Math.round(cx+Math.cos(a)*d-r/2),Math.round(cy+Math.sin(a)*d-r/2),r,r)}
+ g.fillStyle='#e05a64';g.fillRect(Math.round(cx-rad*.35),Math.round(cy-rad*.4),2,1);g.fillRect(Math.round(cx-rad*.4),Math.round(cy-rad*.3),1,2);
+ g.fillStyle='#ff9aa0';g.fillRect(Math.round(cx-rad*.32),Math.round(cy-rad*.38),1,1);
+ return cv;
+}
 function splatterScreen(distance,style){
  if(!bloodEnabled||distance>8)return;
  goreStreak=goreStreakTimer>0?Math.min(12,goreStreak+1):1;goreStreakTimer=5;
@@ -112,13 +144,12 @@ function splatterScreen(distance,style){
  screenBlood=Math.min(.24,screenBlood+(heavy?.018:.009)+Math.min(goreStreak,8)*.002);
  const overlay=document.getElementById('screenGore');if(!overlay)return;
  overlay.style.setProperty('--blood-opacity',screenBlood.toFixed(3));
- const stain=document.createElement('i');
- const size=5+Math.random()*12;
- stain.className='gore-splat';
+ const stain=paintBloodSplat(heavy);
+ const size=7+Math.random()*12;
+ stain.className='gore-splat px'+(heavy?' wet':'');
  stain.style.left=(8+Math.random()*84)+'%';stain.style.top=(8+Math.random()*84)+'%';
- stain.style.width=size+'%';stain.style.height=(size*.7)+'%';
- stain.style.transform='rotate('+(Math.random()*360|0)+'deg)';
- stain.style.opacity=String(.35+Math.random()*.35);
+ stain.style.width=size+'vmin';stain.style.height=(size*1.15)+'vmin';
+ stain.style.transform='rotate('+((Math.random()-.5)*30|0)+'deg)';
  overlay.appendChild(stain);
  while(overlay.childElementCount>16)overlay.firstElementChild.remove();
 }

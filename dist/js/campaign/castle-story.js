@@ -240,7 +240,12 @@ function scBlocked(x,z,r){
  const sp=scSpaceOf(z);
  if(sp==='tower'){
    if(Math.hypot(x-scTower.x,z-scTower.z)>scTower.R-.35-r)return true;
- }else if(!scRoomsBySpace[sp].some(R=>x>R.x0+r&&x<R.x1-r&&z>R.z0+r&&z<R.z1-r))return true;
+ }else{
+   // (1.27) A folga é medida contra a união das salas, não sala por sala: as passagens entram só meio metro
+   // nas salas, e com a margem de cada uma sozinha sobrava uma faixa onde ninguém cabia (prendia na Sala do Relógio).
+   const rooms=scRoomsBySpace[sp],inAny=(px,pz)=>rooms.some(R=>px>R.x0&&px<R.x1&&pz>R.z0&&pz<R.z1),d=r*.71;
+   if(!inAny(x,z)||!inAny(x+r,z)||!inAny(x-r,z)||!inAny(x,z+r)||!inAny(x,z-r)||!inAny(x+d,z+d)||!inAny(x-d,z+d)||!inAny(x+d,z-d)||!inAny(x-d,z-d))return true;
+ }
  return scBlockers[sp].some(b=>!b.open&&!b.walkable&&Math.abs(x-b.x)<b.w+r&&Math.abs(z-b.z)<b.d+r);
 }
 function scNavFor(sp){
