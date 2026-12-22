@@ -194,12 +194,12 @@ function campHud(){
  if(!camp.on)return;
  // (1.27) A chave é um modelo 3D girando (campaign/key-hud.js); o resto do painel fica ao lado dela.
  if(!$('campKey3d'))el.innerHTML='<canvas id="campKey3d" width="44" height="44"></canvas><span id="campFragsTxt"></span>';
- $('campKey3d').hidden=camp.key<1&&!camp.keyDrop;
+ $('campKey3d').hidden=(camp.key<1&&!camp.keyDrop)||camp.keySpent;
  $('campFragsTxt').innerHTML=
    (camp.partOwned?'<em>'+(camp.partWeapon>=0?'ESTAB. · '+guns[camp.partWeapon].name.toUpperCase():'ESTAB. · NA MOCHILA')+'</em>':'')+
    (campBottlesHave()?'<em class="bottles" title="Garrafas de sangue">'+[0,1,2].map(i=>'<i class="cb'+(i<campBottlesLeft()?' full':i<campBottlesHave()?' used':'')+'"></i>').join('')+'</em>':'')+
    (camp.heart?'<em class="heart'+(clock>=(camp.heartReady||0)?' ready':'')+'" title="Coração do Guardião"><i></i></em>':'')+
-   '<em class="tapes">GRAVAÇÕES '+camp.tapes.size+'/'+campTapes.length+'</em>'+(scItemsText()?'<em class="items">'+scItemsText().toUpperCase()+'</em>':'');
+   '<em class="tapes">GRAVAÇÕES '+camp.tapes.size+'/'+campTapes.length+'</em>'+(campInvItems().length?'<em class="items">I · ARTEFATOS '+campInvItems().length+'</em>':'');
 }
 
 // ---- A cada quadro ----
@@ -359,6 +359,8 @@ function initCampaign(){
  installPathHooks(wrapG);
  installCastleStoryHooks(wrapG);
  installCastleBossHooks(wrapG);
+ installNecroHooks(wrapG);
+ installInventoryHooks(wrapG);
 }
 
 // ---- Desenho na vila: rádio, bandeira, antenas dos sinais e alçapão ----

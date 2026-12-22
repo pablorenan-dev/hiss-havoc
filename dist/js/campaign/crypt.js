@@ -340,6 +340,8 @@ function campEnterCrypt(){
 }
 function campEnterCryptNow(fromStairs=false){
  if(camp.inCrypt)return;
+ // A chave completa fica na fechadura do alçapão: some do canto da tela e do inventário.
+ if(camp.key>=4&&!camp.keySpent){camp.keySpent=true;campHud()}
  camp.back={x:cam.x,z:cam.z,yaw:cam.yaw};
  camp.inCrypt=true;camp.radioQueue=[];
  Object.assign(cam,{x:cryptArrive[0],z:cryptArrive[1],yaw:Math.PI,pitch:0});

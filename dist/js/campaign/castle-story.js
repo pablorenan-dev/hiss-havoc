@@ -320,7 +320,7 @@ function scExitCrypt(){
    {from:[cryptCastleLadder[0]-.5,1.8,cryptCastleLadder[1],Math.PI/2,-.05],to:[cryptCastleLadder[0]-.5,4.3,cryptCastleLadder[1],Math.PI/2,.1],dur:2.4,ladder:true,sfx:()=>campLadderClank(8,.3)},
    {from:campLook(hx,.3,hz,hx+2,1.8,hz+6),to:campLook(hx,1.75,hz-.4,0,4,64),dur:1.4,sfx:()=>{scLeaveCryptToCourt(true);campLadderClank(2,.3);sound(90,.6,'sawtooth')}},
    {from:campLook(0,3,46,0,6,64),to:campLook(0,5,52,0,7,64.4),dur:3.4,card:chapterCards[5],sfx:()=>{campStatic(1.2,.03);sound(55,2,'sawtooth')}},
-   {from:campLook(-2.4,1.7,52.6,0,1.15,54.2),dur:2.6,line:'Um púlpito com um livro aberto, bem na frente do portão. O círculo no chão está seco.'}
+   {from:campLook(-2.4,1.5,52.4,0,.1,54.2),dur:2.6,line:''}
  ],()=>{camp.stairs=false;if(camp.inCrypt)scLeaveCryptToCourt(true);campChapter(5);tell('O CASTELO',2)});
 }
 function scLeaveCryptToCourt(fromStairs){
@@ -334,14 +334,21 @@ function scLeaveCryptToCourt(fromStairs){
  camp.epilogue=true;camp.stage='castle';
  campObjective();
 }
-// Livro do ritual no púlpito: ensina o círculo de sangue.
+// O Necronomicon caído no chão do adro: abre na tela (necronomicon.js) e, ao fechar, acorda o círculo de sangue.
 const scLectern=[0,54.2];
 function scReadBook(){
+ const S=scState();
+ necroOpen(()=>{
+   if(!S.necroTaken){S.necroTaken=true;S.items.add('necro');campHud()}
+   if(!S.book)scBookRitual();
+ });
+}
+function scBookRitual(){
  const S=scState();if(S.book)return;
  S.book=true;
  campPlay([
-   {from:campLook(0,2.1,52.9,0,1.1,54.3),to:campLook(0,1.75,53.4,0,1.05,54.3),dur:3,line:'"Sangue chama sangue. Quem quiser entrar na casa do Conde, que traga as almas pra dentro do círculo."',sfx:()=>sound(160,.5,'triangle')},
-   {from:campLook(9,6,50,0,0,59.8),to:campLook(-9,6,50,0,0,59.8),dur:3.4,line:'"Mata dentro do círculo. Cada alma que entra acende uma runa. Quando o círculo fechar, o portão abre."',sfx:()=>{S.ritualAnim=.01;sound(55,1.4,'sawtooth')}},
+   {from:campLook(0,1.6,52.6,0,.1,54.3),to:campLook(0,1.2,53.3,0,.1,54.3),dur:2.4,line:'',sfx:()=>sound(160,.5,'triangle')},
+   {from:campLook(9,6,50,0,0,59.8),to:campLook(-9,6,50,0,0,59.8),dur:3.4,line:'',sfx:()=>{S.ritualAnim=.01;sound(55,1.4,'sawtooth')}},
    {from:campLook(0,13,48,0,0,59.8),to:campLook(0,12,51,0,0,59.8),dur:2.6,line:''}
  ],()=>{S.ritualAnim=Math.max(S.ritualAnim,.01);tell('RITUAL DE SANGUE',2.6);campObjective()});
 }
@@ -407,7 +414,7 @@ function scRotateStatue(i){
  if(ok){
    S.statuesOpen=.01;sfxCampAt('stone',scMother.x,scMother.z);sfxCampAt('gate',scMother.x,scMother.z);
    campPlay([{from:campLook(16,3,-438,scMother.x,.8,scMother.z),to:campLook(18,2.4,-441,scMother.x,.8,scMother.z),dur:2.8,line:'',shake:.015}],()=>{
-     scSpawnAround(scMother.x,scMother.z,3,[2,3,0]);tell('Tem algo dentro do caixão',2)});
+     scSpawnAround(scMother.x,scMother.z,3,[2,3,0])});
  }
 }
 function scAltarSlot(i){
@@ -504,7 +511,7 @@ function scUpdate(dt){
 function scInteractables(list){
  const S=scState();
  if(!camp.space){
-   if(S.toCastle&&!S.book)list.push({x:scLectern[0],z:scLectern[1],r:2.2,name:'Livro do ritual',desc:'Um livro de couro aberto num púlpito, na frente do portão do castelo.',status:'',act:scReadBook});
+   if(S.toCastle&&!S.necroTaken)list.push({x:scLectern[0],z:scLectern[1],r:2,name:'Necronomicon',desc:'Um livro de pele costurada, caído no chão do adro.',status:'',act:scReadBook});
    return;
  }
 scPerkInteractables(list);
@@ -593,13 +600,11 @@ function scDrawChalice(x,y,z,col,glow,full){
 }
 function scDrawCourt(S){
  if(!S.toCastle)return;
- // Alçapão aberto no adro (a saída da masmorra) e o púlpito com o livro.
+ // Alçapão aberto no adro (a saída da masmorra) e o Necronomicon caído no chão.
  const [hx,hz]=scCourtHatch;
  face([[hx-.7,.03,hz-.7],[hx+.7,.03,hz-.7],[hx+.7,.03,hz+.7],[hx-.7,.03,hz+.7]],'050407',1);
  box(hx-.8,.02,hz,.12,.12,1.6,'3a3640');box(hx+.8,.02,hz,.12,.12,1.6,'3a3640');box(hx,.02,hz+.85,1.6,.7,.08,'4a4450');
- const [lx,lz]=scLectern;box(lx,0,lz,.5,1.05,.5,'3a2418');box(lx,1.05,lz,.85,.08,.65,'5a3a28');
- box(lx-.2,1.13,lz,.38,.04,.5,'d8ccb0');box(lx+.2,1.13,lz,.38,.04,.5,'d0c4a6');
- if(S.book)for(let k=0;k<3;k++)box(lx+(k-1)*.2,1.16,lz,.05,.01,.3,'8a1020');
+ if(!S.necroTaken)scDrawNecroBook(scLectern[0],scLectern[1],S);
  // O círculo de sangue: só aparece depois do livro; as runas acendem conforme as almas entram,
  // o anel gira devagar e, quando fecha, pulsa e o sangue corre até o portão.
  if(S.ritualAnim<=0)return;
@@ -648,7 +653,7 @@ function scObjective(){
  const S=camp.sc;if(!S)return null;
  if(!camp.space){
    if(!S.toCastle)return null;
-   if(!S.book)return 'Lê o livro no púlpito do adro, na frente do portão';
+   if(!S.book)return 'O adro, na frente do portão do castelo';
    if(!S.ritualDone)return 'Ritual: mata cobras dentro do círculo de sangue ('+ritualSouls+'/'+ritualNeed()+')';
    return 'O portão abriu · entra no castelo';
  }
@@ -670,7 +675,7 @@ function scObjective(){
 }
 function scItemsText(){
  const S=camp.sc;if(!S)return '';
- const names={pendulo:'pêndulo',prata:'cálice de prata',osso:'cálice de osso',diario:'diário',pagina:'página do diário'};
+ const names={pendulo:'pêndulo',prata:'cálice de prata',osso:'cálice de osso',diario:'diário',pagina:'página do diário',necro:'Necronomicon'};
  return [...S.items].map(i=>names[i]).filter(Boolean).join(' · ');
 }
 function installCastleStoryHooks(wrapG){
