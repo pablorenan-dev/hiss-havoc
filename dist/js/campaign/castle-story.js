@@ -656,7 +656,7 @@ function installCastleStoryHooks(wrapG){
    if(z<scLimit)return scBlocked(x,z,r);
    // Na campanha, o castelo do Solo fica fechado: só o portão do adro (que leva pro castelo da história).
    if(camp.on&&!camp.space&&z>castleEdge-.4&&z<120)return true;
-   if(camp.on&&!camp.space&&!camp.tutorial&&Math.abs(x-campPolice[0])<1+r&&Math.abs(z-campPolice[1])<2.15+r)return true;
+   if(camp.on&&!camp.space&&!camp.tutorial&&Math.abs(x-campPolice[0])<2.15*CAR_S+r&&Math.abs(z-campPolice[1])<.98*CAR_S+r)return true;
    return orig.apply(this,arguments);
  });
  wrapG('slither',orig=>function(e,tx,tz,speed,dt){

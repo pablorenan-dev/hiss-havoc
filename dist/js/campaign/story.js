@@ -300,10 +300,12 @@ function buildCampDecor(){
  // Barricada de sacos de areia na boca da rua norte e um carro de polícia largado.
  for(let i=0;i<6;i++)for(let j=0;j<2;j++)box(-6+i*.9+j*.45,j*.36,22.4,.85,.36,.5,'8a7a58');
  // A viatura fica longe dos bueiros (cobra sai de lá e não pode ficar presa embaixo de nada).
- // (1.27) Antes ela ficava encostada no carro da rua leste (um dentro do outro); agora tem o próprio espaço e colisão.
- carModel(campPolice[0],campPolice[1],false,'20242e',{roof:'e8e8ee',trim:'e8e8ee'});
- box(campPolice[0]-.3,1.52,campPolice[1],.55,.14,.3,'c02030');box(campPolice[0]+.3,1.52,campPolice[1],.55,.14,.3,'2040c0');
- for(const s of [-1,1])box(campPolice[0]+s*.97,.62,campPolice[1]+.2,.02,.2,1.2,'e8e8ee');
+ // (1.27) Antes ela ficava na rua leste, colada num carro e na frente de um bueiro; agora fica de lado na rua norte,
+ // junto da barricada, deitada no sentido da rua (frente pro leste).
+ const [px,pz]=campPolice,S=CAR_S;
+ carModel(px,pz,true,'20242e',{roof:'e8e8ee',trim:'e8e8ee'});
+ box(px,1.52*S,pz-.3*S,.3*S,.14*S,.55*S,'c02030');box(px,1.52*S,pz+.3*S,.3*S,.14*S,.55*S,'2040c0');
+ for(const s of [-1,1])box(px+.2*S,.62*S,pz+s*.97*S,1.2*S,.2*S,.02*S,'e8e8ee');
  layer=saved;
 }
 function campDrawDecor(){for(const f of campDecor)layer.push(f)}
@@ -316,7 +318,7 @@ function campTapeLights(add){
 function campDecorLights(add){
  campTapeLights(add);
  if(Math.hypot(cam.x,cam.z+19.6)<26)add(0,.6,-19.6,'ffb060',3.6,.55+.15*Math.sin(clock*11));
- if(Math.hypot(cam.x-campPolice[0],cam.z-campPolice[1])<30){const blue=Math.sin(clock*7)>0;add(campPolice[0],1.9,campPolice[1],blue?'3050ff':'ff2030',4,.7)}
+ if(Math.hypot(cam.x-campPolice[0],cam.z-campPolice[1])<30){const blue=Math.sin(clock*7)>0;add(campPolice[0],1.9*CAR_S,campPolice[1],blue?'3050ff':'ff2030',4,.7)}
 }
 // ---- Marcador do objetivo (seta no alto da tela com a distância) ----
 function campMarkTarget(){

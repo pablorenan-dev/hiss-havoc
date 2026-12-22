@@ -110,16 +110,19 @@ function planter(x,z,w,d){
  }
  hitbox(x,z,w,d,1.3);
 }
+// (1.27) Os carros ficaram 30% maiores pra bater com a altura do jogador e das casas.
+const CAR_S=1.3;
 function car(x,z,along,col){
  carModel(x,z,along,col);
- hitbox(x,z,along?4.3:1.95,along?1.95:4.3,1.85);
+ hitbox(x,z,(along?4.3:1.95)*CAR_S,(along?1.95:4.3)*CAR_S,1.85*CAR_S);
 }
 // Carro (1.27): carroceria em camadas (para-choques, capô, porta-malas), cabine com vidros e colunas,
 // rodas redondas com calota e caixa de roda, faróis, lanternas, grade, placa e retrovisores.
-// u = comprimento (frente em +u), v = largura. A pegada e a colisão continuam as mesmas de antes.
+// u = comprimento (frente em +u), v = largura. Tudo é multiplicado por CAR_S (a colisão em car() também).
 function carModel(x,z,along,col,opt={}){
- const B=(u,y,v,lu,ly,lv,c)=>along?box(x+u,y,z+v,lu,ly,lv,c):box(x+v,y,z+u,lv,ly,lu,c);
- const W=(u,v)=>along?blob(x+u,.34,z+v,.34,.34,.15,'17191d',10,4):blob(x+v,.34,z+u,.15,.34,.34,'17191d',10,4);
+ const S=CAR_S;
+ const B=(u,y,v,lu,ly,lv,c)=>{u*=S;y*=S;v*=S;lu*=S;ly*=S;lv*=S;along?box(x+u,y,z+v,lu,ly,lv,c):box(x+v,y,z+u,lv,ly,lu,c)};
+ const W=(u,v)=>{u*=S;v*=S;const r=.34*S,t=.15*S;along?blob(x+u,r,z+v,r,r,t,'17191d',10,4):blob(x+v,r,z+u,t,r,r,'17191d',10,4)};
  const dark='1a1c20',glass=opt.glass||'2a3a48',trim=opt.trim||'2a2d33';
  B(0,.3,0,4.16,.46,1.9,col);
  for(const s of [-1,1])B(s*2.1,.26,0,.12,.26,1.88,trim);

@@ -33,11 +33,11 @@ A versão aparece no menu inicial e fica em `GAME_VERSION`, no `dist/js/core/bas
 - **Fim:** glory kill com a Boomstick anciã (ele cai de joelhos e tu atira na boca dele), epílogo, tela com as estatísticas da campanha e o convite pra jogar o Solo.
 - **Cutscenes:** cenas novas pra chave, cada chefe, a saída da masmorra, o livro, o ritual, o castelo, a Filha, a torre e as fases do Conde, com câmeras revistas quadro a quadro.
 - **Sons dos chefes novos:** rugido, arrancada e mergulho do crocodilo; zumbido, sumiço e onda mental da cobra-cérebro; adagas, arrancada e névoa da Filha; asas, mergulho, mordida e transformação do Conde; e os sons dos enigmas (relógio, badaladas, pedra girando, caixões, livros, portões), da RPG e do tiro de prata.
-- **Vila evacuada:** tábuas pregadas em algumas janelas, vidros quebrados e mato subindo nas paredes. A viatura largada na rua leste estava dentro de outro carro: agora tem espaço e colisão próprios.
+- **Vila evacuada:** tábuas pregadas em algumas janelas, vidros quebrados e mato subindo nas paredes. A viatura largada na rua leste estava colada noutro carro e na frente de um bueiro: agora fica de lado na rua norte, junto da barricada, longe dos bueiros e fora do caminho da porta da Capela.
 - Tirado: a escolha entre dois sinais de rádio e a Imitadora como chefe (a voz falsa continua só como história no rádio).
 
 ### Vila (todos os modos)
-- **Carros novos:** para-choques, capô e porta-malas, cabine com vidros e colunas, rodas redondas com calota e caixa de roda, faróis, lanternas, grade, placa e retrovisores. A colisão continua a mesma.
+- **Carros novos:** para-choques, capô e porta-malas, cabine com vidros e colunas, rodas redondas com calota e caixa de roda, faróis, lanternas, grade, placa e retrovisores, e 30% maiores, na escala do jogador e das casas (a colisão cresceu junto).
 - **Casas:** base de pedra, janelas laterais, beiral com acabamento e calha.
 
 ### Revisão do cenário
