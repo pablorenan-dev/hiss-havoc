@@ -87,18 +87,18 @@ function scWalls(rooms,list,palette){
      flush();
    }
  });
- // Vergas: onde uma passagem baixa encosta numa sala alta, fecha o vão de cima.
+ // Vergas: onde uma passagem baixa encosta numa sala alta, fecha o vão de cima. A parede atravessada é a do lado
+ // em que a sobreposição é fina (antes uma passagem quadrada pegava o lado errado e deixava uma fresta pro vazio).
  for(const r of rooms)if(r.name.startsWith('pass')){
-   for(const o of rooms){if(o===r||o.h<=r.h+.1)continue;
+   for(const o of rooms){if(o===r||o.h<=r.h+.05)continue;
      const ix0=Math.max(r.x0,o.x0),ix1=Math.min(r.x1,o.x1),iz0=Math.max(r.z0,o.z0),iz1=Math.min(r.z1,o.z1);
      if(ix1<=ix0||iz1<=iz0)continue;
-     const vertical=(r.x1-r.x0)<(r.z1-r.z0);
-     const ex=vertical?(ix0+ix1)/2:(o.x0>=r.x0&&o.x0<r.x1?o.x0:o.x1),ez=vertical?(o.z0>=r.z0&&o.z0<r.z1?o.z0:o.z1):(iz0+iz1)/2;
-     box(ex,r.h,ez,vertical?r.x1-r.x0+.2:.6,o.h-r.h+.1,vertical?.6:r.z1-r.z0+.2,palette.wall);
+     if(iz1-iz0<ix1-ix0){const ez=r.z0<o.z0?o.z0:o.z1;box((r.x0+r.x1)/2,r.h,ez,r.x1-r.x0+.3,o.h-r.h+.15,.6,palette.wall)}
+     else{const ex=r.x0<o.x0?o.x0:o.x1;box(ex,r.h,(r.z0+r.z1)/2,.6,o.h-r.h+.15,r.z1-r.z0+.3,palette.wall)}
    }
  }
 }
-function scCandle(x,z,y=0){box(x,y,z,.18,1.3,.18,'2a1a14');box(x,y+1.3,z,.5,.08,.5,'8a6a2a');for(const dx of [-.16,0,.16])box(x+dx,y+1.38,z,.06,.24+Math.abs(dx),.06,'efe4c8')}
+function scCandle(x,z,y=0){blockers.push(hitbox(x,z,.45,.45,1.5));box(x,y,z,.18,1.3,.18,'2a1a14');box(x,y+1.3,z,.5,.08,.5,'8a6a2a');for(const dx of [-.16,0,.16])box(x+dx,y+1.38,z,.06,.24+Math.abs(dx),.06,'efe4c8')}
 function scChandelier(c){
  const {x,y,z}=c,top=scRoomsBySpace[c.sp].find(r=>x>r.x0&&x<r.x1&&z>r.z0&&z<r.z1)?.h??y+1;
  box(x,y+.2,z,.05,top-y-.2,.05,'2b2a33');

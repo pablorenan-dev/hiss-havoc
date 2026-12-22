@@ -19,8 +19,10 @@ function hitbox(x,z,w,d,h,walkable=false){
  return bounds;
 }
 function ground(x,z,w,d,c,y=0,precise=false){face([[x-w/2,y,z-d/2],[x+w/2,y,z-d/2],[x+w/2,y,z+d/2],[x-w/2,y,z+d/2]],c,1,precise)}
+// (1.27) Colisão um pouco mais larga que o tronco: antes a câmera entrava na copa (a parte de baixo dela fica
+// na altura dos olhos) e via a árvore por dentro.
 function tree(x,z,s){
- hitbox(x,z,.46*s,.46*s,2.4*s);
+ hitbox(x,z,1.25*s,1.25*s,2.4*s);
  box(x,0,z,.36*s,2.3*s,.36*s,'4a3a2e');blob(x,2.9*s,z,1.35*s,1.55*s,1.2*s,'3f6e4c',7,4);blob(x-.57*s,2.72*s,z-.23*s,.8*s,1*s,.8*s,'9ac989',7,4)}
 // (1.27) Casas com base de pedra, janelas laterais, beiral com acabamento e calha. houseList guarda onde cada uma está
 // (a campanha usa pra pregar tábuas nas janelas da vila evacuada).

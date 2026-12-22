@@ -48,7 +48,8 @@ function buildTutorial(){
  const {z0,z1}=tutRoad,len=z1-z0,cz=(z0+z1)/2;
  // Chão: asfalto, acostamento de cascalho e mato.
  ground(0,cz,6,len,'2a2a2f');
- ground(-3.6,cz,1.2,len,'2f2b25',.002);ground(3.6,cz,1.2,len,'2f2b25',.002);
+ // (1.27) O acostamento vai até o mato: antes ficava uma faixa de 25 cm sem chão encostada no muro de árvores.
+ ground(-3.95,cz,1.9,len,'2f2b25',.002);ground(3.95,cz,1.9,len,'2f2b25',.002);
  ground(-3,cz,.12,len,'8c8a84',.004);ground(3,cz,.12,len,'8c8a84',.004);
  for(let z=z0+1;z<z1;z+=3)ground(0,z,.14,1.4,'b8a24a',.004);
  // Rachaduras e remendos no asfalto.

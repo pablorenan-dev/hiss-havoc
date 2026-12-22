@@ -56,7 +56,8 @@ function pine(x,z,height){
  box(x,0,z,.44,2.4,.44,'46382c');
  hitbox(x,z,.52,.52,2.5);
  for(let tier=0;tier<3;tier++){
-   const radius=height*(.27-tier*.056),bottom=height*(.24+tier*.19);
+   // (1.27) A primeira camada de galhos começa mais alto: antes a câmera entrava na copa encostando no tronco.
+   const radius=height*(.27-tier*.056),bottom=height*(.33+tier*.16);
    const tip=[x,bottom+height*.38,z];
    for(let i=0;i<6;i++){
      const a=i*TAU/6,b=(i+1)*TAU/6;
@@ -94,7 +95,7 @@ function castleWall(x,z,w,d,h=castleH){
  hitbox(x,z,w,d,h+.2);
 }
 // Verga sobre uma passagem (sem colisão, fica acima da cabeça).
-function lintel(x,z,w,d,y=3.7){box(x,y,z,w,castleH-y,d,'544f60');box(x,y-.16,z,w+.08,.16,d+.08,'6d6578')}
+function lintel(x,z,w,d,y=3.7){box(x,y,z,w,castleH+.2-y,d,'544f60');box(x,y-.16,z,w+.08,.16,d+.08,'6d6578')}
 function ceiling(x,z,w,d,y=castleH){ground(x,z,w,d,'2a2733',y+.2);for(let i=-d/2+1.5;i<d/2;i+=3)box(x,y-.06,z+i,w,.26,.3,'3a2f2c')}
 function column(x,z,h=castleH){
  box(x,0,z,1.1,.4,1.1,'5e586a');box(x,.4,z,.8,h-.8,.8,'544f60');box(x,h-.4,z,1.1,.4,1.1,'6a6375');

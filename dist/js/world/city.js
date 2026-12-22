@@ -3,6 +3,9 @@
 function city(){layer=map;
  // Ground and outer boundary
  for(const s of [-1,1]){ground(0,s*82,240,84,'1f2a22',-.08);ground(s*90,0,88,80,'1f2a22',-.08)}
+ // (1.27) Placa de baixo do miolo da vila: fecha as frestas entre os pedaços de chão (uma faixa de 10 cm em z≈-8.35
+ // e a soleira do portão do Posto mostravam o vazio por baixo do mapa).
+ ground(0,0,92,80,'26302a',-.09);
  wall(0,-39.4,91.6,.8,3.2,'3f4147','56585e');
  for(const s of [-1,1])wall(s*45.4,0,.8,79.6,3.2,'3f4147','56585e');
  for(let i=0;i<28;i++){
