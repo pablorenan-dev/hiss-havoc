@@ -3,6 +3,9 @@
 // costurados: não enxergam nada, caçam pelo barulho. Tiro chama todas por perto, correr chama as mais
 // próximas, andar agachado quase não faz som. Quando perdem o barulho, vão até onde ouviram e ficam
 // escutando, balançando a cabeça.
+// (1.27) São duras: o capuz segura tiro de frente (45%), pelas costas o tiro entra mais (140%) e a faca
+// pelas costas numa que não te ouviu mata na hora (facada silenciosa). Por isso agachar vale a pena.
+// As que ficam no corredor andam de ronda encostadas numa parede, e as paradas abrem caminho pra quem passa agachado.
 // Também tem aqui o campo de caminho da masmorra (fora da grade de navegação da vila), usado pelas
 // Encapuzadas e pelo guardião.
 
@@ -75,10 +78,10 @@ function campPlayerNoise(){
 }
 function campMakeNoise(x,z,radius){campNoiseEvents.push({x,z,radius,t:clock})}
 // ---- Encapuzadas ----
-function campSpawnHooded(x,z,state='idle'){
- const hpv=Math.round((5+round*.9)*2)/2;
+function campSpawnHooded(x,z,state='idle',route=null){
+ const hpv=Math.round((5+round*.9)*3*2)/2;
  const e={x,z,type:0,hooded:true,crypt:true,hp:hpv,maxHp:hpv,phase:Math.random()*6,spit:99,spawnAt:clock,
-   heading:Math.random()*TAU,hState:state,homeX:x,homeZ:z,biteCd:0,listen:Math.random()*3};
+   heading:Math.random()*TAU,hState:route?'patrol':state,homeX:x,homeZ:z,biteCd:0,listen:Math.random()*3,route,leg:0};
  mobs.push(e);
  return e;
 }
@@ -89,7 +92,7 @@ function campHoodedThink(e,dt){
  e.biteCd=Math.max(0,e.biteCd-dt);e.slow=(e.slow||0)-dt;e.mark=(e.mark||0)-dt;
  const d=Math.hypot(cam.x-e.x,cam.z-e.z);
  // Ouvido: o barulho do jogador e os eventos (alavanca, grade, explosão).
- const noise=campPlayerNoise(),hear=noise>0?2.2+noise*20:1.6;
+ const noise=campPlayerNoise(),hear=noise>0?2.2+noise*20:crouching()?.8:1.6; // agachado e parado dá pra chegar pertinho
  let heard=d<hear;
  for(const ev of campNoiseEvents)if(clock-ev.t<.2&&Math.hypot(ev.x-e.x,ev.z-e.z)<ev.radius){heard=true;e.lastX=ev.x;e.lastZ=ev.z}
  if(heard&&d<hear){e.lastX=cam.x;e.lastZ=cam.z}
@@ -111,14 +114,22 @@ function campHoodedThink(e,dt){
    if(e.lastX!==undefined&&Math.hypot(e.lastX-e.x,e.lastZ-e.z)>.8)dungeonWalk(e,e.lastX,e.lastZ,1.6,dt);
    else e.heading+=Math.sin(clock*1.7+e.listen)*dt*1.6;
    if(e.searchT<=0)e.hState='idle';
+ }else if(e.hState==='patrol'){
+   // Ronda: vai e volta encostada numa parede, devagar, parando pra escutar nas pontas.
+   const [tx,tz]=e.route[e.leg%e.route.length];
+   if(Math.hypot(tx-e.x,tz-e.z)<.4){e.listen-=dt;e.phase+=dt*.8;if(e.listen<=0){e.listen=1.5+Math.random()*1.5;e.leg++}}
+   else dungeonWalk(e,tx,tz,1.05,dt);
  }else{
    // Parada, escutando: balança a cabeça devagar e às vezes dá uns passos.
    e.listen-=dt;e.phase+=dt*.8;
    if(e.listen<=0){e.listen=2+Math.random()*4;e.wander={x:e.homeX+Math.random()*3-1.5,z:e.homeZ+Math.random()*3-1.5}}
    if(e.wander&&!campCryptBlocked(e.wander.x,e.wander.z,.5)&&Math.hypot(e.wander.x-e.x,e.wander.z-e.z)>.3)dungeonWalk(e,e.wander.x,e.wander.z,.7,dt);
  }
- // Mordida: elas não precisam ver, só encostar.
- if(d<1.7&&!e.biteCd&&Math.abs(jumpHeight-floorHeight(e.x,e.z))<1.3){
+ // Quem passa agachado perto de uma que não ouviu: ela encosta na parede e deixa passar.
+ if(e.hState!=='hunt'&&crouching()&&d<2.2){const side=e.x<0?-1:1;if(!campCryptBlocked(e.x+side*.6,e.z,.42))move(e,side*dt*1.6,0,.42)}
+ // Mordida: elas não precisam ver, só encostar. Uma que não te ouviu não morde quem chega agachado
+ // por trás (é a hora da facada); de pé, encostar nela acorda.
+ if(d<(e.hState==='hunt'?1.7:crouching()?.75:1.1)&&!e.biteCd&&Math.abs(jumpHeight-floorHeight(e.x,e.z))<1.3){
    e.biteCd=1.2;e.hState='hunt';e.huntT=3.5;
    wound('Mordida de uma Encapuzada',16);
    sound(150,.18,'sawtooth');
@@ -149,6 +160,18 @@ function installHoodedHooks(wrapG){
  wrapG('chase',orig=>function(e,dt){
    if(e.hooded&&!e.glory&&!e.flight&&!(e.staggered>0)&&spawnProgress(e)>=1){settle(e,dt);campHoodedThink(e,dt);return}
    return orig.apply(this,arguments);
+ });
+ wrapG('damage',orig=>function(e,qty,instant,...rest){
+   if(!e||!e.hooded||!camp.on||instant)return orig.apply(this,arguments);
+   const a=Math.atan2(cam.x-e.x,cam.z-e.z),front=Math.cos(a-(e.heading??0))>.2;
+   const knifing=killStyle==='knife'||killStyle==='dagger';
+   if(knifing&&!front&&e.hState!=='hunt'){
+     tell('FACADA SILENCIOSA',1);sound(180,.08,'triangle');
+     return orig.call(this,e,99999,true,...rest);
+   }
+   if(e.hState!=='hunt'){e.hState='hunt';e.huntT=3.5;e.alert=.3;e.lastX=cam.x;e.lastZ=cam.z}
+   if(front&&!camp.said.has('hoodArmor')){camp.said.add('hoodArmor');tell('O capuz segura o tiro · pelas costas dói mais, e a faca agachado mata',2.6)}
+   return orig.call(this,e,qty*(front?.45:1.4),instant,...rest);
  });
 }
 function campHoodedTick(){campNoiseEvents=campNoiseEvents.filter(ev=>clock-ev.t<.25)}

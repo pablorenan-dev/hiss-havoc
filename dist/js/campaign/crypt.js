@@ -59,12 +59,12 @@ function buildCrypt(){
      flush();
    }
  });
- // Escada da entrada: três degraus encostados na parede norte e uma passagem escura subindo pra praça.
- for(let k=0;k<3;k++){const z=-125.5-(3-k)*.37+.185,top=(k+1)*.4;box(0,0,z,2.6,top,.37,k%2?'3a3542':'413b4a');box(0,top-.03,z-.15,2.6,.04,.08,'4e4858')}
- face([[-1.1,1.2,-125.48],[1.1,1.2,-125.48],[1.1,3.7,-125.48],[-1.1,3.7,-125.48]],'07060a',1);
- for(const s of [-1,1]){box(s*1.25,1.2,-125.6,.2,2.6,.24,'2e2a36');box(s*1.4,.9,-126.3,.05,.05,1.6,'5a5560')}
- box(0,3.7,-125.6,2.7,.25,.24,'2e2a36');
- cryptBlockers.push(hitbox(0,-126.05,2.6,1.1,1.2));
+ // Escada de ferro (de mão) presa na parede norte, subindo até um buraco escuro no teto: o alçapão da praça.
+ for(const sx of [-.32,.32]){box(sx,0,-125.62,.06,cryptH,.06,'5a5560');box(sx,cryptH-.4,-125.62,.1,.08,.12,'3a3640')}
+ for(let y=.32;y<cryptH-.1;y+=.34)box(0,y,-125.62,.64,.04,.05,'7a7480');
+ face([[-.75,cryptH-.002,-126.5],[.75,cryptH-.002,-126.5],[.75,cryptH-.002,-125.5],[-.75,cryptH-.002,-125.5]],'050407',1);
+ for(const [dx,dz,w,d] of [[0,-126.55,1.6,.1],[-.8,-126,.1,1.1],[.8,-126,.1,1.1]])box(dx,cryptH-.12,dz,w,.12,d,'2e2a36');
+ cryptBlockers.push(hitbox(0,-125.75,.9,.3,cryptH));
  // Vergas: onde uma sala baixa encosta numa alta, fecha o vão de cima (senão dá pra ver o céu por ali).
  for(const c of cryptCells){const x=c.side<0?-2.2:2.2,cz=(c.z0+c.z1)/2,d=c.z1-c.z0;box(x+(c.side<0?-.05:.05),3.15,cz,.6,cryptH+.35-3.15,d+.2,'34303c')}
  box(0,cryptH-.05,cryptGateZ,4.9,1.65,.5,'34303c');
@@ -88,7 +88,6 @@ function buildCrypt(){
    for(let k=0;k<3;k++)blob(inner+Math.sin(k*2+c.i)*.8,.08,cz+Math.cos(k*3+c.i)*.8,.18,.06,.07,'cfc4a8',5,3);
  }
  // Escada de volta (encostada na parede norte da entrada).
- for(let i=0;i<5;i++)box(cryptExit[0],i*.32,cryptExit[1]-.2,3,.32,1.6-i*.28,'4c4652');
  // Ossuário: montes de ossos e crânios encostados nas paredes.
  for(const [x,z,s] of [[-19.5,-149,1],[-15,-148.2,.8],[-20,-155,1.2],[-12,-162,.9],[-17,-162.2,1]]){
    blob(x,.25*s,z,1.1*s,.45*s,.8*s,'b8ad92',8,4);
@@ -108,7 +107,7 @@ function buildCrypt(){
  for(const [x,z] of cryptTorches){box(x,2.2,z,.2,.5,.2,'3a2a1a');blob(x,2.85,z,.16,.24,.16,'ffb050',6,3)}
  // Grade da Sala dos Totens (levanta com as duas alavancas, baixa quando o guardião acorda).
  cryptGate=hitbox(0,cryptGateZ,4.4,.3,4);cryptBlockers.push(cryptGate);
- labels.push({x:cryptExit[0],y:2.4,z:cryptExit[1]-1.4,text:'ESCADA PRA PRAÇA',range:6},{x:cryptBench[0],y:1.9,z:cryptBench[1],text:'BANCADA',range:6});
+ labels.push({x:cryptExit[0],y:2.4,z:cryptExit[1]-1.4,text:'ESCADA DE FERRO',range:6},{x:cryptBench[0],y:1.9,z:cryptBench[1],text:'BANCADA',range:6});
  for(const l of cryptLevers)labels.push({x:l.x,y:2.1,z:l.z,text:l.name.toUpperCase(),range:7});
  layer=saved;
 }
@@ -125,6 +124,12 @@ function campCryptReset(){
 }
 function campSetGate(open){if(!cryptGate||cryptGate.open===open)return;cryptGate.open=open;resetDungeonPaths()}
 // Passos na escada (pedra), marcados no relógio do áudio.
+// Mão na escada de ferro: um estalo de metal por degrau.
+function campLadderClank(n,gap){
+ if(typeof sfxReady!=='function'||!sfxReady())return;
+ const t=audio.currentTime;
+ for(let k=0;k<n;k++){const s=t+k*gap;noiseBurst(s,.05,'bandpass',2600+Math.random()*600,2200,.16,6,.002,sfxBus);thump(s,620,540,.09,.09,'square',sfxBus);thump(s+.02,180,120,.06,.1,'sine',sfxBus)}
+}
 function campFootsteps(n,gap){
  if(typeof sfxReady!=='function'||!sfxReady())return;
  const t=audio.currentTime;
@@ -138,8 +143,9 @@ function campEnterCrypt(){
  const [hx,hz]=campHatch;
  sound(110,.8,'triangle');
  campPlay([
-   {from:campLook(hx,2.3,hz-2.4,hx,0,hz),to:campLook(hx,1.4,hz-1,hx,-.4,hz+.1),dur:1.1,sfx:()=>{campNoise(.9,.05,0,500,.6);campFootsteps(3,.32)}},
-   {from:campLook(0,3.3,cryptExit[1]+.1,0,1.2,-131),to:campLook(0,1.8,cryptArrive[1],0,1.7,-136),dur:1.5,sfx:()=>{campEnterCryptNow(true);campFootsteps(5,.28)}}
+   {from:campLook(hx,2.3,hz-2.4,hx,0,hz),to:campLook(hx,1.4,hz-1,hx,-.4,hz+.1),dur:1.1,sfx:()=>{campNoise(.9,.05,0,500,.6);sound(140,.3,'square');campLadderClank(1,.1)}},
+   {from:[0,4.3,-126.45,0,-.08],to:[0,1.8,-126.45,0,-.1],dur:2.4,ladder:true,sfx:()=>{campEnterCryptNow(true);campLadderClank(7,.33)}},
+   {from:[0,1.8,-126.45,0,-.05],to:[0,1.8,cryptArrive[1],Math.PI,0],dur:1.1,sfx:()=>campFootsteps(2,.3)}
  ],()=>{camp.stairs=false;if(!camp.inCrypt)campEnterCryptNow(true);if(camp.introDue){camp.introDue=false;campPlayDungeonIntro()}});
 }
 function campEnterCryptNow(fromStairs=false){
@@ -154,7 +160,9 @@ function campEnterCryptNow(fromStairs=false){
    camp.dungeonSeeded=true;camp.levers=new Set();camp.totems=[];
    // Encapuzadas: uma em cada cela, no corredor, no ossuário e na capela. As das celas fechadas saem com a primeira alavanca.
    for(const c of cryptCells)if((c.i+(c.side>0?1:0))%2===0||c.open)campSpawnHooded(c.side<0?-5:5,(c.z0+c.z1)/2);
-   campSpawnHooded(0,-152);campSpawnHooded(-15,-153);campSpawnHooded(-17,-158);campSpawnHooded(15,-154);campSpawnHooded(18,-150);
+   // No corredor: duas de ronda, cada uma encostada numa parede (dá pra passar pelo outro lado, agachado).
+   campSpawnHooded(-1.5,-140,'idle',[[-1.5,-138],[-1.5,-160]]);campSpawnHooded(1.5,-158,'idle',[[1.5,-160],[1.5,-138]]);
+   campSpawnHooded(-15,-153);campSpawnHooded(-17,-158);campSpawnHooded(15,-154);campSpawnHooded(18,-150);
    if(fromStairs)camp.introDue=true;else campPlayDungeonIntro();
  }else tell('AS MASMORRAS ESQUECIDAS',1.6);
  campObjective();
@@ -167,8 +175,9 @@ function campLeaveCrypt(){
  camp.stairs=true;
  const [hx,hz]=campHatch;
  campPlay([
-   {from:campLook(0,2.2,cryptExit[1]-5.5,0,2.6,cryptExit[1]),to:campLook(0,2.6,cryptExit[1]-3.4,0,3.1,cryptExit[1]),dur:1.3,sfx:()=>campFootsteps(5,.25)},
-   {from:campLook(hx,-.2,hz,hx,1.6,hz-3),to:campLook(hx,1.75,hz-1.6,hx,1.6,hz-6),dur:1.1,sfx:()=>{campLeaveCryptNow(true);campFootsteps(3,.3)}}
+   {from:campLook(0,1.8,cryptExit[1]-3.2,0,2.2,cryptExit[1]),to:[0,1.8,-126.45,0,-.05],dur:1,sfx:()=>campFootsteps(3,.28)},
+   {from:[0,1.8,-126.45,0,-.05],to:[0,4.3,-126.45,0,.1],dur:2.2,ladder:true,sfx:()=>campLadderClank(7,.3)},
+   {from:campLook(hx,.2,hz,hx,1.6,hz-3),to:campLook(hx,1.75,hz-1.6,hx,1.6,hz-6),dur:1.1,sfx:()=>{campLeaveCryptNow(true);campLadderClank(2,.3)}}
  ],()=>{camp.stairs=false;if(camp.inCrypt)campLeaveCryptNow(true);if(camp.epilogueDue){camp.epilogueDue=false;campPlayEpilogue()}});
 }
 function campLeaveCryptNow(fromStairs=false){

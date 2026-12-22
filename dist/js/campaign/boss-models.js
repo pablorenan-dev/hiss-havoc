@@ -119,4 +119,48 @@ function campDrawGuardian(e){
  d(0,headY-.2,.44,.28,aim?.08:.025,.03,'120e16',6,2);
 }
 
-function campBossModel(kind){return kind==='mimic'?campDrawMimic:kind==='leaper'?campDrawLeaper:kind==='guardian'?campDrawGuardian:null}
+// ---- O crocodilo radioativo ----
+function campDrawCroc(e){
+ const L=bossLook,{s,p,spine,lunge}=bossParts(e),body=campBossLookBody(e,L),glow=Math.sin(clock*4)>0?'9dff3a':'6adf2a';
+ // Corpo baixo e largo (achatado), cauda fina no fim.
+ campBossBody(e,spine,s,t=>.34*(1-t**1.2)+.04,(j,i)=>i>5&&i<9?L.belly:j%3===0?'2f5a2c':body,16,10);
+ // Placas brilhando nas costas (o lodo dentro dele).
+ for(let k=0;k<9;k++){const c=spine(k/10);blob(c[0],c[1]+(.27-k*.02)*s,c[2],.07*s,.08*s,.09*s,k%2?glow:'2a4a26',5,3)}
+ // Quatro patas curtas.
+ const step=Math.sin(e.phase*1.6);
+ for(const t of [.12,.5])for(const side of [-1,1]){const c=spine(t),n=spine(t+.02),dx=n[0]-c[0],dz=n[2]-c[2],l=Math.hypot(dx,dz)||1,off=.3*s;
+   blob(c[0]+dz/l*off*side,Math.max(floorHeight(c[0],c[2])+.1*s,c[1]-.18*s),c[2]-dx/l*off*side+step*side*.06*s,.1*s,.09*s,.13*s,body,6,3)}
+ // Cabeça: focinho comprido, olhos em cima, dentes e a boca que abre (o ponto fraco, vermelho por dentro).
+ const at=(a,y,z)=>p(a,y,z+lunge),d=(a,y,z,rx,ry,rz,c,n=8,m=4)=>blob(...at(a,y,z),rx*s,ry*s,rz*s,c,n,m);
+ const open=Math.max(e.mouth||0,e.act==='crocStun'?.6:0);
+ d(0,.42,.78,.3,.16,.36,body,10,5);
+ d(0,.46+open*.08,1.18,.18,.07,.34,body,8,4);
+ d(0,.32-open*.12,1.14,.17,.05,.32,L.belly,8,4);
+ if(open>.2)d(0,.38-open*.03,1.08,.14,.05*open,.26,'c8304a',8,3);
+ for(let k=0;k<5;k++)for(const side of [-1,1])d(side*.15,.39,.92+k*.1,.02,.035,.02,'fffaf0',5,3);
+ for(const side of [-1,1]){d(side*.16,.6,.76,.08,.08,.08,body,6,3);d(side*.17,.64,.8,.05,.05,.04,e.act==='crocWind'&&Math.sin(clock*24)>0?'ff4a3d':L.eye,6,3);d(side*.17,.645,.835,.015,.04,.01,'1a1020',4,2)}
+}
+// ---- A cobra-cérebro ----
+function campDrawBrain(e){
+ const L=bossLook.body&&e.campKind==='brain'&&campLooks.brain?Object.assign({},bossLook,campLooks.brain):bossLook;
+ const {s,p,h,spine,w,headY}=bossParts(e),body=e.hurt>0?L.bodyHurt:L.body,dim=e.clone;
+ campBossBody(e,spine,s,t=>.24*(1-t**1.5)+.03,(j,i)=>i>5&&i<9?L.belly:j%4===1?L.band:body,16,9);
+ blob(...h,.5*s,.4*s,.5*s,body,12,6);
+ const at=(a,y,z)=>p(a+w,y,z+.38),d=(a,y,z,rx,ry,rz,c,n=8,m=4)=>blob(...at(a,y,z),rx*s,ry*s,rz*s,c,n,m);
+ // Cérebro enorme por cima da cabeça, em gomos, pulsando; nas cópias o brilho é fraco.
+ const beat=1+.06*Math.sin(clock*5),glow=Math.sin(clock*7)>.3;
+ const lobe=dim?['8a6a84','6e5268']:glow?['e86cbc','b8488e']:['d65aa8','a63c80'];
+ // Dois hemisférios com gomos em arco (cores alternadas pra ler as dobras) e o sulco escuro no meio.
+ for(const side of [-1,1])for(let k=0;k<4;k++)for(let r=0;r<2;r++){
+  const a=-.9+k*.6,x=side*(.1+r*.13),y=headY+.38+Math.cos(a)*.2-r*.07,z=Math.sin(a)*.3;
+  d(x,y,z,.13*beat,.11*beat,.13*beat,lobe[(k+r)%2],7,4)}
+ d(0,headY+.47,0,.03,.2,.44,'4a1838',6,3);
+ // Veias escuras por cima dos gomos.
+ for(const side of [-1,1])for(let k=0;k<3;k++)d(side*.16,headY+.58-k*.03,-.18+k*.18,.09,.015,.02,'6a2050',5,2);
+ // Antenas com luz na ponta.
+ for(const side of [-1,1]){for(let k=0;k<4;k++)d(side*(.12+k*.04),headY+.72+k*.1,-.05,.02,.06,.02,'8a8a9a',5,3);d(side*.28,headY+1.12,-.05,.05,.05,.05,dim?'6a5a7a':L.mark,6,3)}
+ // Olhos grandes e calmos (ela pensa antes de atacar).
+ for(const side of [-1,1]){d(side*.22,headY+.06,.32,.11,.12,.08,'fffaf0',8,4);d(side*.22,headY+.06,.39,.05,.07,.03,dim?'3a3a4a':'4a2a6a',6,3);d(side*.2,headY+.1,.41,.02,.02,.01,'ffffff',4,2)}
+ d(0,headY-.14,.4,.12,.02,.03,'3a2030',6,2);
+}
+function campBossModel(kind){return kind==='mimic'?campDrawMimic:kind==='leaper'?campDrawLeaper:kind==='guardian'?campDrawGuardian:kind==='croc'?campDrawCroc:kind==='brain'?campDrawBrain:null}

@@ -16,7 +16,7 @@ const campLooks={
  leaper:{body:'c9a227',bodyHurt:'f5e27a',band:'6b4a12',belly:'fff0a1',hood:'7a5a14',hoodFront:'ffe08a',mark:'3a2a08',eye:'ff5a3d',crown:'8a6a1a'},
  guardian:{body:'b8ab92',bodyHurt:'eee4cc',band:'5a4a7a',belly:'e8dcc0',hood:'4a3f5a',hoodFront:'cfc2a4',mark:'9a7aff',eye:'9a7aff',crown:'cfc2a4'}
 };
-const campBossNames={mimic:'A IMITADORA',leaper:'MÃE-SALTANTE',guardian:'GUARDIÃO DA CRIPTA'};
+const campBossNames={mimic:'A IMITADORA',leaper:'MÃE-SALTANTE',guardian:'GUARDIÃO DA CRIPTA',croc:'CROCODILO RADIOATIVO',brain:'A COBRA-CÉREBRO'};
 const campSpeakerSpots=[[-20,-10],[-28,-4],[-14.4,8],[-19.8,17.6],[-9,-4]];
 // Poderes que a Imitadora copia (um por vez que ela sai do rádio, sem repetir).
 const campMimicPowers={
@@ -35,10 +35,11 @@ function campMakeBoss(kind,x,z,hp){
  return e;
 }
 function campStartEncounter(id){
- if(camp.stage!=='signals'||camp.done.has(id))return;
+ if(camp.stage!=='seek'||camp.done.has(id))return;
  camp.current=id;camp.stage='encounter';
- const scale=1+Math.max(0,round-6)*.08;
- if(id==='voz'){
+ const scale=1+Math.max(0,round-8)*.06;
+ if(id==='croc'||id==='cerebro'){campStartPathBoss(id,scale)}
+ else if(id==='voz'){
    camp.speakers=campSpeakerSpots.map(([x,z])=>({x,z,silent:false,ping:0}));
    const e=campMakeBoss('mimic',0,0,Math.round(1150*scale));
    delete e.spawnAt;
@@ -51,8 +52,9 @@ function campStartEncounter(id){
  }else{
    const e=campMakeBoss('leaper',17.6,15,Math.round(700*scale)) // 1.26: era 1150, a luta passava de 5 min;
    e.cdLeap=2.4;e.addT=6;e.tier=1;
-   campSay('RÁDIO · O ninho das saltantes. A mãe tem couraça: tiro quase não entra.',5);
+   campSay('RÁDIO · O ninho das saltantes. A mãe tem couraça e chama os filhotes.',5);
    campSay('Quando ela marcar o chão, sai da marca. Se ela errar o salto, fica presa e aí dói.',5.5);
+   e.swarmT=5;
    tell('O NINHO · RUA LESTE',2.6);
  }
  sound(70,1,'sawtooth');sound(105,.8,'triangle');
@@ -194,7 +196,9 @@ function campLeaperThink(e,dt){
  const cfg=campLeapCfg(e),dx=cam.x-e.x,dz=cam.z-e.z,dist=Math.hypot(dx,dz)||.01;
  if(e.campKind==='leaper'){
    e.addT-=dt;
-   if(e.addT<=0){e.addT=cfg.adds;if(mobs.filter(m=>m.type===3&&!m.boss).length<3+e.tier)campSpawnNear(e.x,e.z,3)}
+   if(e.addT<=0){e.addT=cfg.adds;if(mobs.filter(m=>m.type===3&&!m.boss).length<2+e.tier)campSpawnNear(e.x,e.z,3)}
+   // O enxame: bandos de filhotes rápidos, mais seguidos quanto menos vida ela tem.
+   e.swarmT=(e.swarmT??5)-dt;if(e.swarmT<=0){e.swarmT=9-e.tier*1.6;campSpawnMinis(e.x,e.z,3+e.tier);if(!camp.said.has('swarm')){camp.said.add('swarm');tell('O ENXAME · os filhotes vêm em bando',1.8)}}
  }
  const faceTo=(x,z,k)=>{e.heading=turnTo(e.heading??0,Math.atan2(x-e.x,z-e.z),dt*k)};
  switch(e.act){
@@ -271,6 +275,7 @@ function campBossDamage(e,qty,instant,impact){
  let mul=1;
  if(e.campKind==='leaper'){if(e.act==='campStun')mul=1.6;else{mul=.3;campArmorHint(e,'A couraça segura o tiro · faz ela errar o salto')}}
  if(e.campKind==='mimic'&&e.power==='shell'&&Math.hypot(cam.x-e.x,cam.z-e.z)>6){mul=.2;campArmorHint(e,'Casca da Couraçada · chega perto pra ferir')}
+ if(e.campKind==='croc'||e.campKind==='brain'){mul=campPathDamageMul(e);if(!mul)return false}
  if(e.campKind==='guardian'&&campShieldUp()){mul=.06;campArmorHint(e,'Blindado pelos totens · quebra os três na faca ('+tutKey('knife')+')')}
  if(bloodEnabled&&impact&&mul>=1)emitBlood(e,impact);
  e.hp-=demoMode?e.hp:qty*.65*(instant&&mul>=1?2.5:1)*mul*(e.mark>0?1.32:1);
@@ -286,24 +291,25 @@ function campBossDown(e){
  fx.push({x:e.x,y:y+.1,z:e.z,t:1,life:1,r:9,color:campLooks[e.campKind].eye,ring:true});
  sound(523,.5);sound(659,.6);sound(784,.9);sound(55,1.2,'sawtooth');
  if(e.campKind==='guardian'){campGuardianDown(e);return}
- const id=e.campKind==='mimic'?'voz':'ninho';
- camp.done.add(id);camp.current=null;camp.speakers=[];camp.mines=[];camp.mimicTravel=null;
+ const id=camp.current||(e.campKind==='mimic'?'voz':'ninho');
+ camp.done.add(id);camp.current=null;camp.speakers=[];camp.mines=[];camp.mimicTravel=null;campPathBossCleanup();
  const reward=2000*pointScale();points+=reward;hp=maxHP;grenades=grenadeLimit();
  drops.push({x:e.x+1.2,z:e.z,time:30,kind:'ammo'});
  // As cobras que sobraram fogem pros bueiros: o respiro é respiro de verdade.
  for(const m of [...mobs])if(!m.boss){fx.push({x:m.x,y:floorHeight(m.x,m.z)+.3,z:m.z,t:.5,life:.5,r:1.2,color:'8a7a6a'});mobs.splice(mobs.indexOf(m),1)}
  tell(campBossNames[e.campKind]+' CAIU · +'+reward+' PTS',3.2);
- if(id==='voz')campGiveFragment('voz','Fragmento da Voz');else campGiveFragment('ninho','Fragmento do Ninho');
- if(id==='ninho')campSay('RÁDIO · …silêncio no ninho. As batidas pararam.',4.5);
+ campPathBossDone(id);
  camp.stage='respite';camp.respite=campRespite;
  hud();campObjective();
 }
 const campCalmTime=26; // calmaria depois da Naja (s)
-function campNajaDown(){
+function campNajaDown(e){
  camp.najaDown=true;
- campGiveFragment('coroa','Fragmento da Coroa');
- campSay('A coroa da Naja tinha um pedaço de metal gravado. O Pack-a-Punch e as alas do castelo destravaram.',6);
- // Uns segundos de calmaria antes dos sinais: dá pra respirar, recarregar e gastar os pontos.
+ camp.najaAt=e?{x:e.x,z:e.z}:{x:0,z:-6};
+ // As cobras que sobraram fogem pros bueiros: a calmaria é calmaria de verdade.
+ spawnLeft=0;for(const m of [...mobs])if(!m.boss){fx.push({x:m.x,y:floorHeight(m.x,m.z)+.3,z:m.z,t:.5,life:.5,r:1.2,color:'8a7a6a'});mobs.splice(mobs.indexOf(m),1)}
+ campSay('Tem alguma coisa de metal brilhando na coroa dela. Quando a terra assentar, vai lá ver.',6);
+ // Uns segundos de calmaria antes da chave: dá pra respirar, recarregar e gastar os pontos.
  camp.stage='calm';camp.calm=campCalmTime;campObjective();
 }
 let campOrigBossThink=null;
@@ -312,6 +318,8 @@ function installEncounterHooks(wrapG){
    if(e.campKind==='mimic')return campMimicThink(e,dt);
    if(e.campKind==='leaper')return campLeaperThink(e,dt);
    if(e.campKind==='guardian')return campGuardianThink(e,dt);
+   if(e.campKind==='croc')return campCrocThink(e,dt);
+   if(e.campKind==='brain')return campBrainThink(e,dt);
    return orig.apply(this,arguments);
  }});
  wrapG('damageBoss',orig=>function(e){
@@ -321,13 +329,13 @@ function installEncounterHooks(wrapG){
    if(r){
      points=before+Math.round((points-before)*campNajaRewardShare);
      tell('NAJA RAINHA ABATIDA · +'+(points-before)+' PTS',3.6);hud();
-     campNajaDown();
+     campNajaDown(e);
    }
    return r;
  });
  wrapG('summonBoss',orig=>function(){
    const r=orig.apply(this,arguments);
-   if(r&&camp.on&&round===5&&!camp.najaDown){
+   if(r&&camp.on&&round===campNajaRound&&!camp.najaDown){
      const e=mobs[mobs.length-1];
      if(e&&e.boss){e.campNaja=true;e.hp=e.maxHp=Math.round(e.maxHp*.7);campPlayNajaRise(e)}
    }

@@ -51,7 +51,7 @@ const campLook=(x,y,z,tx,ty,tz)=>[x,y,z,Math.atan2(tx-x,tz-z),Math.atan2(ty-y,Ma
 const chapterCards={
  1:{kicker:'CAPÍTULO I',title:'A VOZ NA PRAÇA',sub:'Três semanas depois da evacuação, o rádio da praça ainda chama.'},
  2:{kicker:'CAPÍTULO II',title:'A RAINHA DEBAIXO DO CHÃO',sub:'O chão da vila está tremendo de baixo pra cima.'},
- 3:{kicker:'CAPÍTULO III',title:'DOIS SINAIS',sub:'O rádio pegou duas coisas ao mesmo tempo. Nenhuma é gente.'},
+ 3:{kicker:'CAPÍTULO III',title:'A CHAVE DA VILA',sub:'Cada coisa grande desta vila guarda um dente.'},
  4:{kicker:'CAPÍTULO IV',title:'AS ESQUECIDAS',sub:'Debaixo da praça tem uma masmorra que a vila preferiu esquecer.'},
  5:{kicker:'EPÍLOGO',title:'A VILA AINDA ESCUTA',sub:'A peça está na tua arma. Agora é sobreviver o quanto der.'}
 };
@@ -125,22 +125,34 @@ function campPlayNajaRise(e){
  camp.quakeT=0;
  campPlay([{shake:.04,from:campLook(cx,4.6,cz,e.x,h+2.5,e.z),to:campLook(mix(cx,e.x,.2),4,mix(cz,e.z,.2),e.x,h+3.4,e.z),dur:2.8,line:'A NAJA RAINHA.',sfx:bossRoar}]);
 }
-function campPlaySignalsChapter(){
+function campPlayKeyChapter(){
  campChapter(3);
  campPlay([
    {from:campLook(0,12,-30,0,2,0),to:campLook(0,10,-22,0,2,0),dur:3.4,card:chapterCards[3],sfx:()=>campStatic(2.4,.05)},
-   {from:campLook(-8,4,-12,campBeacons[0].x,3,campBeacons[0].z),to:campLook(-11,3.6,-9,campBeacons[0].x,3,campBeacons[0].z),dur:3.2,line:'Rua oeste: a mesma voz, repetindo o mesmo pedido de socorro, sem parar pra respirar.',sfx:()=>campVoice(-.6,.05,true)},
-   {from:campLook(8,4,-12,campBeacons[1].x,3,campBeacons[1].z),to:campLook(11,3.6,-9,campBeacons[1].x,3,campBeacons[1].z),dur:3.2,line:'Rua leste: batidas no chão. Uma coisa grande pulando no escuro.',sfx:()=>{for(let i=0;i<4;i++)campNoise(.09,.09,.6,180,1,i*.5)}},
-   {from:campLook(0,2.6,-15,0,1.8,-5),dur:2.2,line:'Escolhe qual sinal seguir primeiro. As ondas esperam.'}
+   {from:campLook(8,3.4,-20,12.3,1.6,-16.5),to:campLook(10,2.6,-19,12.3,1.6,-16.5),dur:2.8,line:'Posto, rua leste, Escola. Cada lugar trancado guarda um dente da chave.'},
+   {from:campLook(-8,3.4,-20,-12.3,1.6,-16.5),to:campLook(-10,2.6,-19,-12.3,1.6,-16.5),dur:2.6,line:'E com a chave inteira, o alçapão da praça abre.'}
  ]);
 }
 function campPlayEncounterIntro(id){
  if(id==='voz')campPlay([
    {from:campLook(-17.6,3,-6,-18,1.3,8),to:campLook(-17.4,2.4,-2,-18,1.3,10),dur:3,line:'Cinco rádios na rua. A mesma voz em todos. Um deles chega atrasado.'}
  ]);
- else campPlay([
-   {from:campLook(17.6,2,-4,17.6,2,15),to:campLook(17.6,4.5,0,17.6,3,15),dur:3,line:'O ninho. A Mãe-Saltante sente o chão tremer quando tu anda.'}
+ else if(id==='croc')campPlay([
+   {from:campLook(16,2.2,-10.5,36,.6,-12.4),to:campLook(20,2.6,-9.6,36,.4,-12.4),dur:2.6,line:'O lodo do tanque vazado. Alguma coisa respira ali dentro.',sfx:()=>sfxCampAt('burrow',36,-12)},
+   {from:campLook(24,1.2,-10,30,.8,-14),to:campLook(25.5,1.6,-11,30,.9,-14),dur:2.6,line:'O crocodilo radioativo. A couraça segura tudo. A boca, não.',sfx:bossRoar}
  ]);
+ else if(id==='cerebro')campPlay([
+   {from:campLook(-16,2.4,-10,-30,1.6,-13),to:campLook(-21,2,-11,-30,1.8,-13),dur:2.8,line:'O laboratório da Escola. A voz que imitava a gente saía daqui.'},
+   {from:campLook(-26,1.7,-11.5,-30,2.1,-13),to:campLook(-27,1.9,-12,-30,2.2,-13),dur:2.6,line:'Pequena. Mas pensa. E guarda tudo o que tu faz.',sfx:()=>sound(900,.4,'sine')}
+ ]);
+ else campPlay([
+   {from:campLook(17.6,2,-4,17.6,2,15),to:campLook(17.6,4.5,0,17.6,3,15),dur:3,line:'O ninho. A Mãe-Saltante sente o chão tremer quando tu anda. E os filhotes também.'}
+ ]);
+}
+// O caminho: quando as ondas param, a câmera mostra o próximo lugar trancado.
+function campPlayPathReveal(s){
+ const [x,z]=s.mark,cx=x*.55,cz=z*.55-6;
+ campPlay([{from:campLook(cx,5,cz,x,1.6,z),to:campLook(mix(cx,x,.35),3.6,mix(cz,z,.35),x,1.6,z),dur:2.8,line:'A chave serve '+s.at+'.'}]);
 }
 function campPlayCryptChapter(){
  campChapter(4);
@@ -226,6 +238,14 @@ function campGroundText(text,ox,oz,size,color){
  }
 }
 // Mão pegando o gravador (0,9 s), no lugar da arma.
+// Descendo ou subindo a escada de ferro: as duas luvas trocando de degrau, na frente da câmera.
+function campDrawLadderHands(t,up){
+ const ph=t*Math.PI/.33*(up?1:-1);
+ for(const side of [-1,1]){
+   const y=-.12+.16*Math.sin(ph+(side>0?Math.PI:0)),x=side*.2;
+   drawHand([x,y,.6],[x*1.5,y-.42,.22]);
+ }
+}
 function campDrawGrab(){
  const u=(clock-camp.grab.at)/.9;
  if(u>=1){camp.grab=null;return false}
@@ -296,12 +316,8 @@ function campMarkTarget(){
    const l=left.reduce((a,b)=>Math.hypot(a.x-cam.x,a.z-cam.z)<Math.hypot(b.x-cam.x,b.z-cam.z)?a:b);
    return {x:l.x,z:l.z,label:'ALAVANCA'};
  }
- if(camp.stage==='signals'){
-   const left=campBeacons.filter(b=>!camp.done.has(b.id));
-   if(!left.length)return null;
-   const b=left.reduce((a,c)=>Math.hypot(a.x-cam.x,a.z-cam.z)<Math.hypot(c.x-cam.x,c.z-cam.z)?a:c);
-   return {x:b.x,z:b.z,label:b.id==='voz'?'SINAL OESTE':'SINAL LESTE'};
- }
+ if(camp.stage==='key'&&camp.keyDrop)return {x:camp.keyDrop.x,z:camp.keyDrop.z,label:'CHAVE'};
+ if(camp.stage==='seek'){const s=campPathStep();if(s)return {x:s.mark[0],z:s.mark[1],label:s.where.split(' ·')[0]}}
  if(camp.cryptOpen&&!camp.guardianDone)return {x:campHatch[0],z:campHatch[1],label:'ALÇAPÃO'};
  return null;
 }
@@ -331,8 +347,8 @@ function installStoryHooks(wrapG){
    if(camp.on&&mode==='live')campMarkTick();else $('campMark').hidden=true;
    return r;
  });
- wrapG('drawFirstPerson',orig=>function(){if(campCut)return;return orig.apply(this,arguments)});
- wrapG('drawWeapon',orig=>function(){if(camp.on&&camp.grab){const geom=[];layer=geom;if(campDrawGrab()){projectLayer(geom);return}}return orig.apply(this,arguments)});
+ wrapG('drawFirstPerson',orig=>function(){if(campCut&&!campCut.shots[campCut.i]?.ladder)return;return orig.apply(this,arguments)});
+ wrapG('drawWeapon',orig=>function(){if(camp.on&&campCut&&campCut.shots[campCut.i]?.ladder){const geom=[];layer=geom;campDrawLadderHands(campCut.t,campCut.shots[campCut.i].to[1]>campCut.shots[campCut.i].from[1]);projectLayer(geom);return}if(camp.on&&camp.grab){const geom=[];layer=geom;if(campDrawGrab()){projectLayer(geom);return}}return orig.apply(this,arguments)});
  // Sem etiquetas de preço flutuando durante a cutscene.
  wrapG('render',orig=>function(){if(!campCut)return orig.apply(this,arguments);const saved=labels;labels=[];try{return orig.apply(this,arguments)}finally{labels=saved}});
  const skip=e=>{

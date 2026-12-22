@@ -1,8 +1,10 @@
 'use strict';
 // Campanha solo (teste): modo próprio no menu, separado do Solo e do Co-op.
-// Ritmo: ondas 1-2 → pista no rádio → caixa ou castelo nas ondas 3-5 → Naja na onda 5 →
-// respiro com dois sinais → os dois encontros em qualquer ordem → três fragmentos → cripta ao sul →
-// guardião → estabilizador numa arma, na bancada. Depois disso a partida segue em sobrevivência.
+// Modo história (1.27): ondas 1-6 na praça (pista no rádio no fim da onda 2) → Naja na onda 7 → ela larga a
+// chave velha (abre a Capela e o Pack-a-Punch) → cada lugar trancado tem um chefe, e cada chefe dá um dente
+// novo pra chave: Posto (crocodilo radioativo) → rua leste (Mãe-Saltante e o enxame) → Escola (cobra-cérebro).
+// Entre um chefe e outro: respiro e duas ondas. Chave completa abre o alçapão → masmorra → castelo.
+// O caminho (lugares, portões e chave) fica em campaign/path.js.
 // Tudo aqui só age com camp.on: no Solo clássico e no Co-op os embrulhos chamam a função original direto.
 // Encontros em campaign/encounters.js, cripta e peça em campaign/crypt.js.
 
@@ -18,28 +20,38 @@ function campFresh(on){
  return {on,stage:'waves',threat:null,hinted:false,fragments:new Set(),done:new Set(),current:null,
    respite:0,calm:0,najaDown:false,cryptOpen:false,inCrypt:false,guardianDone:false,partOwned:false,partWeapon:-1,
    said:new Set(),radioQueue:[],radioT:0,radioLine:'',flagSign:0,lastPulse:0,back:null,warned:{},
-   speakers:[],totems:[],partDrop:null,objective:'',tapes:new Set(),levers:new Set(),chapter:0};
+   speakers:[],totems:[],partDrop:null,objective:'',tapes:new Set(),levers:new Set(),chapter:0,
+   key:0,step:0,betweenLeft:0,betweenDone:0,keyDrop:null};
 }
 // ---- Números da campanha (experimento, provisórios) ----
 const campRitualSouls=30;          // almas pro portão do castelo na campanha (no clássico são 50)
-const campEarlyPointShare=.9;      // ondas 1-4 rendem 10% menos por abate: no fim da onda 2 não dá pra caixa + castelo
+const campEarlyPointShare=.9;      // ondas 1-5 rendem 10% menos por abate: no fim da onda 2 não dá pra caixa + castelo
+const campNajaRound=7;             // a Naja da história vem na onda 7 (era 5: ficava rápido demais)
+const campBetweenWaves=2;          // ondas entre um chefe e o próximo lugar
+const campBreather=r=>r<=2?8:r<=6?10:12; // respiro entre ondas na história (o Solo usa 3 s no começo)
 const campNajaRewardShare=.6;      // a Naja da campanha paga 60% do prêmio normal
 const campRespite=22;              // respiro depois de cada encontro
 const campStab={recoil:.72,aim:1/1.24}; // estabilizador: ~28% menos recuo, mira ~24% mais lenta
 
 // ---- Ganchos chamados pelo jogo (definidos sempre; sem campanha devolvem o comportamento clássico) ----
-function campaignBossRound(r){return camp.on&&r===5&&!camp.najaDown}
+// Na história os chefes vêm pelo caminho, não pela Naja do Solo a cada 10 ondas.
+function campaignStoryBosses(){return camp.on}
+function campaignBossRound(r){return camp.on&&r===campNajaRound&&!camp.najaDown}
 function campaignRitualGoal(classic){return camp.on?campRitualSouls:classic}
 function campaignHoldsWaves(){
  if(!camp.on)return false;
  if(camp.inCrypt||camp.tutorial)return true;
  if(camp.stage==='between'&&!spawnLeft&&!mobs.length&&!bossPending){
-   // A onda entre os encontros acabou: dá a recompensa de fim de onda e volta pro rádio.
+   // Acabou uma onda entre os chefes: conta; na última, as ondas param e o caminho abre.
+   if(camp.betweenDone!==round){camp.betweenDone=round;camp.betweenLeft--}
+   if(camp.betweenLeft>0)return false;
    grenades=Math.min(grenadeLimit(),grenades+1);hp=Math.min(maxHP,hp+15);hud();
-   campSetStage('signals');
+   campSetStage('seek');
    return true;
  }
- return camp.stage==='signals'||camp.stage==='encounter'||camp.stage==='respite'||camp.stage==='calm';
+ // Ritmo da história: nas primeiras ondas cabem menos cobras vivas ao mesmo tempo.
+ if(camp.stage==='waves'&&round<campNajaRound&&spawnLeft&&mobs.length>=Math.max(6,aliveCap(round)-5))return true;
+ return camp.stage==='seek'||camp.stage==='key'||camp.stage==='encounter'||camp.stage==='respite'||camp.stage==='calm';
 }
 function campaignAimRate(){return campPartOnWeapon()?campStab.aim:1}
 function campaignInCrypt(){return camp.on&&(camp.inCrypt||camp.tutorial)}
@@ -139,16 +151,7 @@ function campThreatSpawn(){
 // ---- Etapas ----
 function campSetStage(stage){
  camp.stage=stage;
- if(stage==='signals'){
-   const left=campBeacons.filter(b=>!camp.done.has(b.id));
-   if(left.length===2){
-     campPlaySignalsChapter();
-     campSay('Dois sinais: rua oeste (a voz) e rua leste (as batidas). Vai até uma antena e aperta E. As ondas esperam.',6);
-   }else if(left.length===1){
-     campSay('RÁDIO · Resta um sinal: '+left[0].name.toLowerCase()+'. As ondas esperam tu ir.',5.5);
-   }
-   tell('RESPIRO · siga um sinal de rádio',3);
- }
+ if(stage==='seek')campPathSeek();
  campObjective();
 }
 function campObjective(){
@@ -156,13 +159,14 @@ function campObjective(){
  if(!camp.on)text='';
  else if(camp.tutorial)text='';
  else if(camp.inCrypt)text=camp.guardianDone?(camp.partDrop?'Pega a peça que o guardião largou':camp.partOwned&&camp.partWeapon<0?'Bancada: encaixa o estabilizador numa arma':'Sobe a escada pra voltar à praça'):camp.guardianAwake?'Quebra os três totens na faca ('+tutKey('knife')+') · e não corre em linha reta':cryptGate&&cryptGate.open?'A grade subiu · entra na Sala dos Totens':'Acha as duas alavancas ('+(camp.levers?camp.levers.size:0)+'/2) · anda agachado, elas ouvem';
- else if(camp.stage==='waves')text=camp.najaDown?'':round<3?'Sobrevive · o rádio na praça está chiando':round<5?'Caixa ou castelo? A Naja vem na onda 5':'A Naja Rainha';
- else if(camp.stage==='signals')text='Siga um sinal: '+campBeacons.filter(b=>!camp.done.has(b.id)).map(b=>b.id==='voz'?'rua oeste':'rua leste').join(' ou ');
- else if(camp.stage==='encounter')text=camp.current==='voz'?'Acha o rádio que é a cobra (chega perto) e ataca quando ela sair':'Faz ela errar o salto e atira enquanto ela está presa';
+ else if(camp.stage==='waves')text=camp.najaDown?'':round<3?'Sobrevive · o rádio na praça está chiando':round<campNajaRound?'Sobrevive · o chão da praça treme cada vez mais':'A Naja Rainha';
+ else if(camp.stage==='key')text='Pega a chave que a Naja largou';
+ else if(camp.stage==='seek')text=campPathObjective();
+ else if(camp.stage==='encounter')text=campPathFightHint();
  else if(camp.stage==='calm')text='Calmaria · a vila ficou quieta ('+Math.ceil(camp.calm)+' s)';
  else if(camp.stage==='respite')text='Respiro · próxima onda em '+Math.ceil(camp.respite)+' s';
- else if(camp.stage==='between')text='Sobrevive a esta onda · depois o último sinal';
- else if(camp.stage==='survival')text=camp.guardianDone?'Sobrevivência':'A cripta abriu · alçapão perto da fonte, na praça';
+ else if(camp.stage==='between')text='Sobrevive '+(camp.betweenLeft>1?'mais '+camp.betweenLeft+' ondas':'a esta onda')+' · depois a chave abre '+campPathNextPlace();
+ else if(camp.stage==='survival')text=camp.guardianDone?'Sobrevivência':'A chave está completa · o alçapão perto da fonte, na praça';
  if(text!==camp.objective){camp.objective=text;$('campGoal').textContent=text;$('campGoal').hidden=!text}
 }
 function campGiveFragment(id,name){
@@ -181,8 +185,8 @@ function campHud(){
  const el=$('campFrags');
  el.hidden=!camp.on;
  if(!camp.on)return;
- const names={coroa:'Coroa',voz:'Voz',ninho:'Ninho'};
- el.innerHTML='<small>FRAGMENTOS</small>'+['coroa','voz','ninho'].map(id=>'<i class="'+(camp.fragments.has(id)?'got':'')+'" title="'+names[id]+'">'+(camp.fragments.has(id)?'◆':'◇')+'</i>').join('')+
+ // A chave: um ícone por dente (a chave velha da Naja + um dente por chefe do caminho).
+ el.innerHTML='<small>CHAVE</small>'+[0,1,2,3].map(i=>'<i class="'+(camp.key>i?'got':'')+'">'+(camp.key>i?'◆':'◇')+'</i>').join('')+
    (camp.partOwned?'<em>'+(camp.partWeapon>=0?'ESTAB. · '+guns[camp.partWeapon].name.toUpperCase():'ESTAB. · NA MOCHILA')+'</em>':'')+
    '<em class="tapes">GRAVAÇÕES '+camp.tapes.size+'/'+campTapes.length+'</em>';
 }
@@ -200,17 +204,18 @@ function campUpdate(dt){
  if(round===1&&clock-camp.started>4)campSayOnce('intro','RÁDIO · …kshh… alguém na escuta? Aqui é a praça da Vila Víbora. Elas estão diferentes… espertas.',6);
  if(round===2)campSayOnce('help1','RÁDIO · …socorro… tô perto da fonte… venham… por favor…',5);
  if(round===4)campSayOnce('help2','RÁDIO · …socorro… tô perto da fonte… venham… por favor… (a mesma voz, as mesmas pausas)',5.5);
- if(round===5&&bossPending>0&&!camp.najaDown&&!camp.said.has('naja')){campSayOnce('naja','RÁDIO · [chiado] …o chão… ela tá embaixo da gente…',4.5);campPlayNajaChapter()}
+ if(round===6)campSayOnce('help3','RÁDIO · …kshh… isso não é gente. É uma delas imitando a gente. E tem uma bem maior embaixo da praça.',6);
+ if(round===campNajaRound&&bossPending>0&&!camp.najaDown&&!camp.said.has('naja')){campSayOnce('naja','RÁDIO · [chiado] …o chão… ela tá embaixo da gente…',4.5);campPlayNajaChapter()}
  // Fim da onda 2: a pista chega no respiro, antes de tu gastar os pontos da onda.
  if(round===2&&!spawnLeft&&!mobs.length&&!camp.hinted)campGiveHint();
  // Calmaria depois da Naja: a vila fica quieta um pouco antes dos sinais.
- if(camp.stage==='calm'){camp.calm-=dt;if(camp.calm<campCalmTime-5)campSayOnce('calm','…silêncio. Pela primeira vez em semanas, a vila não faz barulho nenhum.',5);if(camp.calm<=0)campSetStage('signals');else if(campQuakeOn()&&Math.random()<dt*4)addPunch(.008,.006,0)}
+ if(camp.stage==='calm'){camp.calm-=dt;if(camp.calm<campCalmTime-5)campSayOnce('calm','…silêncio. Pela primeira vez em semanas, a vila não faz barulho nenhum.',5);if(camp.calm<=0)campPathDropKey();else if(campQuakeOn()&&Math.random()<dt*4)addPunch(.008,.006,0)}
  else if(campQuakeOn()&&Math.random()<dt*4)addPunch(.01,.008,0);
  if(camp.stage==='respite'){
    const before=Math.ceil(camp.respite);
    camp.respite-=dt;
    if(camp.respite<=0){
-     camp.stage=camp.fragments.size>=3?'survival':'between';
+     camp.stage=camp.key>=4?'survival':'between';camp.betweenLeft=campBetweenWaves;camp.betweenDone=0;
      round++;beginRound();
    }else if(Math.ceil(camp.respite)<before&&before<=5)tell('Próxima onda em '+Math.ceil(camp.respite)+' s',.9);
  }
@@ -219,6 +224,7 @@ function campUpdate(dt){
    camp.partWeapon=-1;tell('O estabilizador voltou pra mochila · encaixa de novo na bancada da cripta',3);campHud();
  }
  if(camp.cryptChapterDue&&camp.stage!=='encounter'){camp.cryptChapterDue=false;campPlayCryptChapter()}
+ campPathUpdate(dt);
  campEncounterUpdate(dt);
  campCryptUpdate(dt);
  campObjective();campSyncLabels();
@@ -229,10 +235,9 @@ function campInteractables(){
  const list=[];
  if(camp.tutorial){tutInteractables(list);return list}
  if(!camp.inCrypt){
-   if(camp.stage==='signals')for(const b of campBeacons)if(!camp.done.has(b.id))
-     list.push({x:b.x,z:b.z,r:2.6,name:b.name,desc:b.desc,status:'',act:()=>campStartEncounter(b.id)});
+   campPathInteractables(list);
    if(camp.cryptOpen)list.push({x:campHatch[0],z:campHatch[1],r:2.2,name:'Alçapão da cripta',
-     desc:camp.guardianDone?'Desce pra bancada da cripta. As ondas esperam enquanto tu estiver lá embaixo.':'Os três fragmentos abriram o alçapão. Lá embaixo dorme o guardião. As ondas esperam enquanto tu estiver lá.',
+     desc:camp.guardianDone?'Desce pra bancada da cripta. As ondas esperam enquanto tu estiver lá embaixo.':'A chave completa abriu o alçapão. Uma escada de ferro desce pra masmorra. As ondas esperam enquanto tu estiver lá.',
      status:'',act:campEnterCrypt});
  }else campCryptInteractables(list);
  campTapeInteractables(list);
@@ -277,11 +282,16 @@ function initCampaign(){
    if(m!=='live')$('campRadio').classList.remove('on');
    return r;
  });
- wrapG('update',orig=>function(dt){const r=orig.apply(this,arguments);campUpdate(dt);return r});
- wrapG('spawn',orig=>function(){const r=orig.apply(this,arguments);if(r&&camp.on)campThreatSpawn();return r});
+ wrapG('update',orig=>function(dt){
+   const wasBreak=interlude>0,r=orig.apply(this,arguments);
+   // Respiro maior entre as ondas da história (o jogo põe 3 s no começo).
+   if(camp.on&&!wasBreak&&interlude>0&&interlude<campBreather(round))interlude=campBreather(round);
+   campUpdate(dt);return r});
+ wrapG('activateFixture',orig=>function(site){const r=orig.apply(this,arguments);if(camp.on)campPathFixtureOpened(site);return r});
+ wrapG('spawn',orig=>function(){const r=orig.apply(this,arguments);if(r&&camp.on){campThreatSpawn();if(!camp.tutorial&&round<campNajaRound)spawnDelay*=1.35}return r});
  // Ondas 1 a 4 rendem um pouco menos por abate na campanha (o resto do jogo não muda).
  wrapG('damage',orig=>function(e){
-   if(!camp.on||round>4||e.boss)return orig.apply(this,arguments);
+   if(!camp.on||round>5||e.boss)return orig.apply(this,arguments);
    const before=points,r=orig.apply(this,arguments);
    if(r&&points>before)points=before+Math.round((points-before)*campEarlyPointShare);
    return r;
@@ -309,6 +319,7 @@ function initCampaign(){
  wrapG('fixtureOffer',orig=>function(site){
    const o=orig.apply(this,arguments);
    if(camp.on&&site.style==='iron'&&!camp.najaDown&&site.open<1)o.status='Selado até a Naja Rainha cair';
+   if(camp.on&&site.fixture==='door')campPathDoorOffer(site,o);
    return o;
  });
  wrapG('applyRecoil',orig=>function(){
@@ -327,6 +338,7 @@ function initCampaign(){
  installHoodedHooks(wrapG);
  installStoryHooks(wrapG);
  installTutorialHooks(wrapG);
+ installPathHooks(wrapG);
 }
 
 // ---- Desenho na vila: rádio, bandeira, antenas dos sinais e alçapão ----
@@ -358,19 +370,15 @@ function campDraw(){
    else for(const o of [0,.3]){face([pt(.25,.45+o),pt(.47,.2+o),pt(.47,.32+o),pt(.25,.57+o)],c,1.3);face([pt(.47,.2+o),pt(.69,.45+o),pt(.69,.57+o),pt(.47,.32+o)],c,1.3)}
  }
  // Antenas dos sinais: mastro com luz piscando e feixe, só enquanto o sinal espera.
- if(camp.stage==='signals')for(const b of campBeacons){
-   if(camp.done.has(b.id))continue;
-   box(b.x,0,b.z,.12,3.2,.12,'6a6a72');box(b.x,3.2,b.z,.9,.05,.05,'8a8a92');
-   const blink=Math.sin(clock*6+(b.x>0?1:0))>0;
-   blob(b.x,3.35,b.z,.16,.16,.16,blink?(b.id==='voz'?'ff7a6a':'ffd25a'):'5a4a3a',6,3);
-   for(let k=0;k<6;k++){const h=3.5+k*1.4;face([[b.x-.06,h,b.z],[b.x+.06,h,b.z],[b.x+.06,h+1,b.z],[b.x-.06,h+1,b.z]],b.id==='voz'?'ff9a8a':'ffe08a',.7-k*.09)}
- }
+ campDrawPath();
  if(camp.cryptOpen){
    const [hx,hz]=campHatch;
    // Moldura de pedra baixa com grade e um brilho roxo saindo de baixo (não bloqueia o caminho).
    for(const [dx,dz,w,d] of [[0,-.85,1.9,.2],[0,.85,1.9,.2],[-.85,0,.2,1.5],[.85,0,.2,1.5]])box(hx+dx,0,hz+dz,w,.22,d,'5a5250');
    box(hx,.02,hz,1.5,.04,1.5,'1a1420');
-   for(let k=-2;k<=2;k++)box(hx+k*.28,.06,hz,.06,.05,1.5,'6a6470');
+   // Descendo: a grade abre e aparece o topo da escada de ferro; fechado, a grade fica no lugar.
+   if(camp.stairs){box(hx,.03,hz,1.4,.03,1.4,'050407');for(const sx of [-.32,.32])box(hx+sx,-1.2,hz+.62,.06,1.6,.06,'5a5560');for(let y=-1;y<.35;y+=.34)box(hx,y,hz+.62,.64,.04,.05,'7a7480');box(hx-.9,.05,hz,.06,.05,1.5,'6a6470')}
+   else for(let k=-2;k<=2;k++)box(hx+k*.28,.06,hz,.06,.05,1.5,'6a6470');
    if(Math.sin(clock*3)>0)for(let k=0;k<4;k++)blob(hx+Math.sin(clock+k)*.4,.3+((clock*.6+k*.25)%1)*1.2,hz+Math.cos(clock*1.3+k)*.4,.07,.07,.07,'c9a0ff',5,3);
  }
  campDrawEncounter();
@@ -380,7 +388,6 @@ const campLabels={voz:{x:-17.6,y:4.2,z:-1.8,text:'SINAL OESTE · A VOZ',range:45
 function campSyncLabels(){
  const want=new Set();
  if(camp.on&&!camp.inCrypt){
-   if(camp.stage==='signals')for(const b of campBeacons)if(!camp.done.has(b.id))want.add(campLabels[b.id]);
    if(camp.cryptOpen)want.add(campLabels.hatch);
  }
  for(const l of Object.values(campLabels)){
@@ -394,7 +401,7 @@ function campLights(active){
  if(camp.inCrypt){campCryptLights(add);return}
  if(camp.radioT>0)add(campRadioPos[0],1.6,campRadioPos[1],'ffb060',3.2,.7+.3*Math.sin(clock*20));
  if(camp.flagSign>0&&camp.threat)add(campFlagPos[0]+.8,3.6,campFlagPos[1],campThreats[camp.threat].sign,4.5,.55+.35*Math.sin(clock*8));
- if(camp.stage==='signals')for(const b of campBeacons)if(!camp.done.has(b.id))add(b.x,3.3,b.z,b.id==='voz'?'ff7a6a':'ffd25a',5,.6+.4*Math.sin(clock*6));
+ campPathLights(add);
  if(camp.cryptOpen)add(campHatch[0],.5,campHatch[1],'a070ff',3,.6);
  campEncounterLights(add);
  campDecorLights(add);
