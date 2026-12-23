@@ -206,7 +206,10 @@ function installHoodedHooks(wrapG){
    campDrawHoodExtras(e);
  });
  wrapG('chase',orig=>function(e,dt){
-   if(e.hooded&&!e.glory&&!e.flight&&!(e.staggered>0)&&spawnProgress(e)>=1){settle(e,dt);campHoodedThink(e,dt);return}
+   // A escuta, as rondas e o caminho por células só valem na masmorra. Quando a onda puxa uma Encapuzada
+   // pra vila (ou tu sai e ela fica), ela caça como as outras cobras, senão fica olhando pra parede.
+   if(e.hooded&&camp.inCrypt&&dungeonId(e.x,e.z)>=0&&!e.glory&&!e.flight&&!(e.staggered>0)&&spawnProgress(e)>=1){settle(e,dt);campHoodedThink(e,dt);return}
+   if(e.hooded&&e.hState!=='hunt'){e.hState='hunt';e.route=null}
    return orig.apply(this,arguments);
  });
  wrapG('damage',orig=>function(e,qty,instant,...rest){

@@ -593,7 +593,6 @@ function campDrawTongue(e){
    if(k===7)blob(mix(h[0],ex,w),y1,mix(h[2],ez,w),.22,.14,.22,'e86a90',6,3)}
 }
 function campDrawCrypt(){
- campDrawHoodDeaths();
  const g=mobs.find(m=>m.campKind==='guardian');if(g)campDrawTongue(g);
  // Grade da Sala dos Totens (sobe e desce).
  if(cryptGate&&cryptGate.open&&camp.gateAt!==undefined&&clock-camp.gateAt<3)camp.gateLift=easeMotion(clamp((clock-camp.gateAt)/2.4,0,1)); // sobe devagar

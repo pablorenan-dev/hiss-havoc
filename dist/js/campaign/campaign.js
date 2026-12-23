@@ -368,6 +368,8 @@ function initCampaign(){
 function campDraw(){
  if(camp.tutorial){tutDraw();return}
  campDrawTapes();
+ // A morte própria das Encapuzadas (cristal, queda e pó) vale em qualquer lugar: masmorra, vila e castelo.
+ campDrawHoodDeaths();
  if(camp.inCrypt){campDrawCrypt();return}
  campDrawRockets();
  if(camp.space){scDraw();return}
