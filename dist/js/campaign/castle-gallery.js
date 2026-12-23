@@ -62,3 +62,33 @@ function scDrawUpperDecor(){
  scTapestry(E,-526,-1,0,1.6);scPainting('dracula',E,2.9,-534,-1,0,1.8);scPainting('castelo',E,3,-552,-1,0,2.3);scArms(E,3,-558,-1,0);
  scCrest(W,4.25,-544,1,0);scCrest(E,4.25,-544,-1,0);
 }
+// Penteadeira do quarto da Filha: corpo de madeira escura, espelho oval, três gavetas com puxador de latão.
+// A de cima fica entreaberta (dá pra ver que abre); com E ela corre pra fora fazendo barulho e mostra o que tem:
+// caixas de munição, duas granadas e um frasco. Pegando, a gaveta fica vazia.
+function sfxDrawer(){
+ if(muted||!audio)return;const t=audio.currentTime;
+ try{noiseBurst(t,.45,'bandpass',420,260,.16,3,.04);thump(t+.02,140,95,.2,.12,'triangle');thump(t+.42,90,60,.18,.22,'sine');thump(t+.44,1200,900,.03,.06,'square')}catch{}
+}
+function scDrawDresser(){
+ const S=camp.sc;if(!S||camp.space!=='upper')return;
+ const x=23.25,z=-538,fx=x-.4,wood='3a2418',dark='241408',brass='d8b058';
+ const out=S.drawerAt?Math.min(1,(clock-S.drawerAt)/.5):0,slide=.12+.42*(1-(1-out)*(1-out));
+ box(x,0,z,.8,.12,1.7,dark);box(x,.12,z,.78,.86,1.62,wood);box(x-.02,.98,z,.84,.06,1.76,'4a2e1a');
+ for(const zz of [z-.76,z+.76])box(x-.36,0,zz,.08,.98,.08,dark);
+ // espelho oval com moldura
+ face(Array.from({length:14},(_,i)=>{const a=i*TAU/14;return [x+.33,1.75+Math.cos(a)*.62,z+Math.sin(a)*.44]}),'8a6a2a',1);
+ face(Array.from({length:14},(_,i)=>{const a=i*TAU/14;return [x+.31,1.75+Math.cos(a)*.55,z+Math.sin(a)*.38]}),'6a7a88',1);
+ face([[x+.3,1.95,z-.18],[x+.3,2.05,z-.1],[x+.3,1.55,z+.16],[x+.3,1.45,z+.08]],'9aaab8',1);
+ // gavetas de baixo (fechadas)
+ for(const y of [.2,.48]){box(fx-.005,y,z,.04,.24,1.4,'4a2e1a');box(fx-.03,y+.1,z,.03,.04,.24,brass)}
+ // gaveta de cima: corre no eixo x pra fora da cômoda
+ const dx=fx-slide;
+ box(dx+.2,.76,z,.4+.02,.03,1.3,dark);for(const zz of [z-.64,z+.64])box(dx+.2,.76,zz,.42,.16,.03,wood);box(dx+.4,.76,z,.03,.16,1.3,wood);
+ box(dx,.74,z,.05,.22,1.44,'4a2e1a');box(dx-.035,.84,z,.03,.045,.3,brass);
+ blob(dx-.05,.86,z,.02,.02,.02,Math.sin(clock*3)>.6&&!S.drawerAt?'fff0b0':brass,4,2);
+ if(!S.quartoLoot&&out>.3){
+   for(const [oz,c] of [[-.4,'4a6a3a'],[-.15,'4a6a3a'],[.12,'6a5a2a']]){box(dx+.2,.79,z+oz,.22,.1,.18,c);box(dx+.2,.892,z+oz,.18,.004,.12,'c8b878')}
+   for(const oz of [.34,.48]){blob(dx+.2,.85,z+oz,.05,.06,.05,'3a4a2a',6,3);box(dx+.2,.91,z+oz,.02,.03,.02,'8a8a80')}
+   box(dx+.12,.79,z+.56,.06,.12,.06,'8a1a2a');box(dx+.12,.91,z+.56,.03,.03,.03,'c8b878');
+ }
+}

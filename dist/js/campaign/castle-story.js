@@ -226,7 +226,7 @@ function buildStoryCastle(){
  blockers.push(hitbox(-20.5,-565.75,.9,.3,4));
  // Quarto dela: cama com dossel, penteadeira com espelho, baú.
  box(19,0,-550,3,.6,2.2,'3a1a22');box(19,.6,-550,3,.2,2.2,'8a1a2a');for(const [dx,dz] of [[-1.4,-1],[1.4,-1],[-1.4,1],[1.4,1]])box(19+dx,0,-550+dz,.1,3,.1,'2a1a14');box(19,3,-550,3,.1,2.2,'5a0a14');
- blockers.push(hitbox(19,-550,3,2.2,1));box(22.8,0,-538,.7,1,1.6,'3a2418');box(23.1,1,-538,.06,1.4,1.2,'8a9aa8');blockers.push(hitbox(22.8,-538,.7,1.6,1));
+ blockers.push(hitbox(19,-550,3,2.2,1));blockers.push(hitbox(23.2,-538,.8,1.7,1)); // a penteadeira é desenhada em castle-gallery.js (a gaveta abre)
  scDoors.quarto=hitbox(9.75,-544,.4,4,3);blockers.push(scDoors.quarto);
  for(const [x,z] of scCandles)if(scSpaceOf(z)==='upper')scCandle(x,z);
  for(const c of scChandeliers)if(c.sp==='upper')scChandelier(c);
@@ -537,7 +537,10 @@ scPerkInteractables(list);scBottleInteractables(list);
    if(S.rpgDrop)list.push({x:S.rpgDrop.x,z:S.rpgDrop.z,r:1.6,name:'RPG',desc:'O lança-foguetes que ela guardava. Pegar troca pela arma da mão (ou ocupa um espaço vazio).',status:'',act:()=>{S.rpgDrop=null;campGiveSpecial('rpg')}});
    if(S.diaryDrop&&!S.diary)list.push({x:S.diaryDrop.x,z:S.diaryDrop.z,r:1.6,name:'Diário da Filha',desc:'Um diário de capa vermelha.',status:'',act:()=>{S.diary=true;S.items.add('diario');campSay('"Papai esconde a escada da torre atrás daquilo que eu bebo toda noite. Ele acha que eu não sei ler as lombadas."',8);campHud()}});
    if(S.booksOpen>=1)list.push({x:-20.5,z:-564.6,r:1.8,name:'Escada da torre',desc:'Sobe pro alto da torre.',status:'',act:scGoTower});
-   if(S.quartoOpen>0&&!S.quartoLoot)list.push({x:22.8,z:-540,r:1.8,name:'Penteadeira',desc:'Uma gaveta entreaberta.',status:'',act:()=>{S.quartoLoot=true;hp=maxHP;reserve=Math.max(reserve,magazineCapacity()*4);grenades=grenadeLimit();hud();tell('MUNIÇÃO E GRANADAS',1.8);sound(880,.12,'triangle')}});
+   if(S.quartoOpen>0&&!S.quartoLoot){
+     if(!S.drawerAt)list.push({x:22.2,z:-538,r:1.8,name:'Penteadeira',desc:'A gaveta de cima tem um puxador de latão.',status:'',act:()=>{S.drawerAt=clock;sfxDrawer()}});
+     else if(clock-S.drawerAt>.55)list.push({x:22.2,z:-538,r:1.8,name:'Munição e granadas',desc:'Caixas de munição, duas granadas e um frasco.',status:'',act:()=>{S.quartoLoot=true;hp=maxHP;reserve=Math.max(reserve,magazineCapacity()*4);grenades=grenadeLimit();hud();tell('MUNIÇÃO E GRANADAS',1.8);sound(880,.12,'triangle');sound(660,.1,'triangle')}});
+   }
  }else if(camp.space==='tower'){
    if(!S.relicTaken)list.push({x:scTower.x,z:scTower.z-5.4,r:1.8,name:'Boomstick anciã',desc:'Uma espingarda velha, de cano gravado, com cartuchos de prata. Pegar troca pela arma da mão (ou ocupa um espaço vazio).',status:'',act:()=>{S.relicTaken=true;campGiveSpecial('relic')}});
  }
@@ -598,7 +601,7 @@ function scDraw(){
    // Velas acesas.
    for(const [x,z] of scCandles)if(scSpaceOf(z)==='hall'){const f=Math.sin(clock*13+x*3)>0;for(const dx of [-.16,0,.16])blob(x+dx,1.66+Math.abs(dx)+.03*Math.sin(clock*9+dx),z,.035,.07,.035,f?'ffd080':'ffb050',4,2)}
  }else if(camp.space==='upper'){
-   scDrawUpperDecor();
+   scDrawUpperDecor();scDrawDresser();
    const sh=S.booksOpen;box(-20.75-sh*2.4,0,-555.9,2.5,3,.45,'3a2418');
    // Livros vermelhos: os puxados ficam pra fora.
    scBookLetters.forEach((L,i)=>scDrawRedBook(i,L,S));
