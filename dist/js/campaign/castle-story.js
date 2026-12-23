@@ -402,9 +402,14 @@ const scClockText=m=>{const h=Math.floor(m/60)%12||12,mm=m%60;return h+':'+Strin
 function scTurnClock(){
  const S=scState();
  if(!S.pendulum){tell('O relógio está parado · falta o pêndulo',2);sound(220,.08,'square');return}
- if(S.items.has('pendulo')){S.items.delete('pendulo');campHud();tell('Tu encaixa o pêndulo · o relógio volta a bater',1.8)}
- S.clock=(S.clock+30)%720;sfxCampAt('tick',scClock.x,scClock.z);
- if(S.clock===570&&!S.clockOpen){
+ if(S.items.has('pendulo')){S.items.delete('pendulo');campHud();tell('Tu encaixa o pêndulo · o relógio volta a bater',1.8);sfxCampAt('tick',scClock.x,scClock.z);return}
+ if(S.clockOpen)return;
+ clockGameOpen(); // (1.27) acertar a hora virou o minigame do mostrador (campaign/clock-game.js)
+}
+function scClockSolved(){
+ const S=scState();
+ S.clock=570;
+ if(!S.clockOpen){
    S.clockOpen=.01;scDoors.bookcase.open=true;scResetNav();
    sfxCampAt('chime',scClock.x,scClock.z);sfxCampAt('gate',-21.75,-454.4);
    campPlay([{from:campLook(-17,1.8,-446,-21.75,1.6,-454.4),to:campLook(-19,1.7,-450,-21.75,1.4,-456),dur:3,line:'',shake:.01}],()=>tell('A sala secreta abriu',2));
@@ -521,7 +526,7 @@ function scInteractables(list){
 scPerkInteractables(list);scBottleInteractables(list);
  if(camp.space==='hall'){
    list.push({x:-21.4,z:-438.2,r:1.6,name:'Página solta do diário',desc:'Uma folha arrancada, com letra de menina.',status:'',act:()=>{S.items.add('pagina');campSay('"Papai diz que eu nasci quando o sino bateu nove vezes, e a lua já ia pela metade da hora. Por isso o relógio dele nunca mais andou."',8);campHud()}});
-   list.push({x:scClock.x+1.1,z:scClock.z,r:1.9,name:'Relógio de pêndulo · '+scClockText(S.clock),desc:S.pendulum?'Cada vez que tu mexe, os ponteiros andam meia hora.':'O vidro de baixo está vazio. Falta o pêndulo.',status:S.clockOpen?'Parado nas 9:30':'',act:scTurnClock});
+   list.push({x:scClock.x+1.1,z:scClock.z,r:1.9,name:'Relógio de pêndulo · '+scClockText(S.clock),desc:!S.pendulum||S.items.has('pendulo')?'O vidro de baixo está vazio.':'O pêndulo bate, e os ponteiros teimam em voltar.',status:S.clockOpen?'Parado nas 9:30':'',act:scTurnClock});
    if(!S.pendulum)list.push({x:25.8,z:-455.5,r:1.8,name:'Caixão pequeno',desc:'A tampa está pregada pela metade. Tem algo de metal lá dentro.',status:'',act:()=>{
      S.pendulum=true;S.items.add('pendulo');sound(90,.6,'sawtooth');tell('PÊNDULO DO RELÓGIO',2);campHud();scSpawnAround(25,-452,2,[3,0])}});
    if(S.clockOpen>=1&&!S.items.has('prata')&&S.altar[0]!=='prata'&&S.altar[2]!=='prata'&&!S.gotPrata)list.push({x:-21.5,z:-459,r:1.8,name:'Cálice de prata',desc:'Um cálice pesado, com uma lua gravada.',status:'',act:()=>{S.gotPrata=true;S.items.add('prata');tell('CÁLICE DE PRATA',2);sound(880,.2,'triangle');campHud()}});

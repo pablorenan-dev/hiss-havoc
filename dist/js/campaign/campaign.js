@@ -360,7 +360,7 @@ function initCampaign(){
  installPathHooks(wrapG);
  installCastleStoryHooks(wrapG);
  installCastleBossHooks(wrapG);
- installNecroHooks(wrapG);
+ installNecroHooks(wrapG);installClockGameHooks(wrapG);
  installInventoryHooks(wrapG);
 }
 
