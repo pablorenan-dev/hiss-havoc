@@ -56,18 +56,21 @@ function campDrawMimic(e){
 // ---- A Mãe-Saltante ----
 function campDrawLeaper(e){
  const L=bossLook,B=bossParts(e),{s,p,w,headY,lunge}=B,body=campBossLookBody(e,L);
- // Corpo mais curto e mais gordo (vai até 60% da espinha da Naja); o resto vira a mola.
- const spine=t=>B.spine(t*.6);
- campBossBody(e,spine,s,t=>.42*(1-t**1.6)+.12,(j,i)=>i>5&&i<9?L.belly:j%4===2?L.band:body,14,11);
+ // Corpo gordo que vai até 80% da espinha da Naja; o resto vira a mola.
+ const spine=t=>B.spine(t*.8);
+ campBossBody(e,spine,s,t=>.4*(1-t**1.4)+.15,(j,i)=>i>5&&i<9?L.belly:j%4===2?L.band:body,14,11);
  // Carapaça: placas sobrepostas nas costas.
  for(let k=1;k<7;k++){const c=spine(k/8);blob(c[0],c[1]+(.32-k*.025)*s,c[2],(.3-k*.02)*s,.1*s,.17*s,k%2?L.hood:L.crown,7,3)}
- // Cauda em mola: encolhe quando ela carrega o salto e estica no salto.
+// (1.27) Cauda em mola: antes eram 22 bolinhas soltas e parecia que o rabo acabava curto. Agora o corpo continua
+ // num tubo só, afinando, enrolado em espiral como uma mola: aperta quando ela carrega o salto, estica no salto
+ // e termina numa pontinha. As faixas do corpo seguem pela mola, então dá pra ver que é o rabo dela.
  const end=spine(1),wind=e.act==='campWind'?1:0,leap=e.act==='campLeap'?1:0,stun=e.act==='campStun'?1:0;
- const tall=(.75-wind*.35+leap*.45-stun*.2)*s;
- for(let k=0;k<22;k++){
-   const u=k/21,a=u*TAU*3.2+clock*(wind?9:2),r=(.3-u*.12)*s;
-   blob(end[0]+Math.cos(a)*r,Math.max(end[1]-.2*s,floorHeight(e.x,e.z)+.08*s)+u*tall,end[2]+Math.sin(a)*r,.11*s,.09*s,.11*s,k%3?body:L.band,6,3);
- }
+ const tall=(1.05-wind*.5+leap*.55-stun*.25)*s,fl=floorHeight(e.x,e.z),spin=clock*(wind?6:1.2),turns=2.3;
+ const r0=.5*s,a0=spin,cx=end[0]-Math.cos(a0)*r0,cz=end[2]-Math.sin(a0)*r0,y0=Math.max(end[1]-.1*s,fl+.14*s);
+ const coil=u=>{const a=a0+u*TAU*turns,r=r0*(1-u*.45);return [cx+Math.cos(a)*r,y0+u*tall,cz+Math.sin(a)*r]};
+ const tubeR=u=>(.15*(1-u)+.04);
+ campBossBody(e,u=>coil(Math.min(u,1)),1,u=>tubeR(u)*s,(j,i)=>i>5&&i<9?L.belly:j%3===1?L.band:body,30,8);
+ {const tip=coil(1),pre=coil(.97);blob(tip[0]+(tip[0]-pre[0])*1.2,tip[1]+(tip[1]-pre[1])*1.2,tip[2]+(tip[2]-pre[2])*1.2,.05*s,.05*s,.05*s,L.band,5,2)}
  // Cabeça redonda de sapo: boca larga, olhos grandes em cima e bochechas.
  const h=B.h;
  blob(...h,.62*s,.5*s,.58*s,(e.act==='campWind'&&Math.sin(clock*24)>0)?'fff2a8':body,12,6);

@@ -172,6 +172,8 @@ function sfxCamp(kind,x,z){
    case 'tick':thump(t,2400,2400,.03,.12,'square',out);break;
    // Saltante pequena no bueiro: chiado curto e o chocalho do rabo batendo no ferro.
    case 'peek':sfxHiss(out,t,.45,.07);for(let k=0;k<7;k++)noiseBurst(t+.06+k*.045,.03,'bandpass',4200,3000,.06,2,.002,out);thump(t+.4,700,500,.05,.04,'square',out);break;
+   // tampa do bueiro batendo de volta no aro
+   case 'peekLid':thump(t,620,480,.06,.1,'square',out);thump(t+.07,520,420,.05,.07,'square',out);noiseBurst(t,.05,'highpass',2000,4000,.05,.8,.001,out);break;
    case 'peekDuck':noiseBurst(t,.18,'bandpass',900,400,.08,1.5,.01,out);thump(t+.05,180,120,.12,.06,'sine',out);break;
    case 'book':noiseBurst(t,.12,'bandpass',1200,600,.18,2,.004,out);thump(t,200,140,.1,.12,'sine',out);break;
    case 'rune':thump(t,520,780,.4,.1,'sine',out);thump(t,1040,1560,.3,.05,'sine',out);break;

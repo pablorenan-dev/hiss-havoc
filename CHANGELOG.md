@@ -56,6 +56,8 @@ A versão aparece no menu inicial e fica em `GAME_VERSION`, no `dist/js/core/bas
   - **Barra do chefe:** depois que o Conde morre, o nome e a vida dele não ficam mais na tela do menu.
   - **Favicon:** a aba do navegador mostra a cabeça da cobra verde, tirada de um render do próprio modelo do jogo.
   - **Menu principal:** em grade, com o Jogar grande, Campanha e Co-op lado a lado, História, Configurações e Controles numa linha, e as chaves de teste pequenas embaixo (a explicação fica ao parar o mouse em cima). O título não corta mais no alto da tela.
+  - **Mãe-Saltante com rabo de verdade:** a ponta do rabo eram 22 bolinhas soltas e o corpo acabava curto. Agora o corpo vai mais longe e termina numa mola feita do próprio rabo, um tubo só que afina e enrola em espiral com as faixas do corpo: aperta quando ela carrega o salto e estica no pulo.
+  - **Cobrinha do bueiro curiosa:** a tampa fica no lugar. De longe ela só levanta uma fresta e mostra dois olhos amarelos brilhando no escuro, te seguindo. Conforme o jogador chega perto, ela empurra a tampa pra cima e aparece mais, e de vez em quando dá uma cutucada (a tampa pula e bate no aro).
 - **Chave some depois de usada:** quando a chave inteira abre o alçapão da cripta, ela fica na fechadura e sai do canto da tela e do inventário.
 - **Chefes com munição:** todos os chefes da campanha (cobra-cérebro, Mãe-Saltante, crocodilo, guardião, a Filha e o Conde) fazem cair uma caixa de munição perto deles quando ela está acabando, como as cobras da Naja já faziam, e as cobras chamadas na luta largam munição com mais frequência.
 - **Mãe-Saltante:** bem menos filhotes (no máximo cinco vivos, chamados de um em um ou dois), mais lentos, menores e com mordida fraca.

@@ -158,7 +158,7 @@ function campDrawPath(){
 function campPathLights(add){
  if(camp.keyDrop){const p=campKeyFall(camp.keyDrop);add(p.x,p.y+.6,p.z,'ffd27a',3.6,.7+.2*Math.sin(clock*5))}
  const s=campPathStep();
- if(s&&camp.stage==='seek'){if(s.door)add(s.mark[0],3,s.mark[1],'ffd25a',5,.6+.4*Math.sin(clock*6));else add(s.mark[0],.5,s.mark[1],'ffc84a',2.6,.35+.2*Math.sin(clock*3))}
+ if(s&&camp.stage==='seek'){if(s.door)add(s.mark[0],3,s.mark[1],'ffd25a',5,.6+.4*Math.sin(clock*6));else if(!camp.peekDone){const l=camp.peekLift||.08,blink=((camp.peekT||0)%3.7)<.12;add(s.mark[0],.15,s.mark[1],'fff27a',1.8+l*1.2,blink?.15:.75-l*.3)}}
  campPathBossLights(add);
 }
 
@@ -222,9 +222,12 @@ function campPeekTick(dt){
  if(e&&!mobs.includes(e)){if(glory)return;camp.peekMob=null;camp.peekDone=true;setTimeout(()=>{if(camp.on&&campPeekOn())campPeekWake()},700);return}
  if(camp.peekDone)return;
  if(!e){
-   const cyc=camp.peekT%5.2;
-   if(d<20&&cyc-dt<.05&&cyc>=.05)sfxCampAt('peek',hx,hz);
-   if(d<20&&cyc-dt<3.4&&cyc>=3.4)sfxCampAt('peekDuck',hx,hz);
+   // Quanto mais perto, mais ela levanta a tampa; de vez em quando dá uma cutucada curiosa (a tampa pula e bate).
+   const tgt=.08+.78*clamp((16-d)/(16-5.2),0,1);
+   camp.peekNudgeT=(camp.peekNudgeT??2)-dt;camp.peekNudge=Math.max(0,(camp.peekNudge||0)-dt*2.4);
+   if(camp.peekNudgeT<=0){camp.peekNudgeT=1.3+Math.random()*2.2;if(d<24){camp.peekNudge=1;sfxCampAt('peekLid',hx,hz);if(d<13&&Math.random()<.5)sfxCampAt('peek',hx,hz)}}
+   const nud=Math.sin(camp.peekNudge*Math.PI)*.22*(camp.peekNudge>0?1:0);
+   camp.peekLift=mix(camp.peekLift??.08,tgt+nud,Math.min(1,dt*(nud>0?14:3)));
    if(d<5.2&&!glory&&!campCut){
      const n={x:hx,z:hz+.55,type:miniId,hp:1,maxHp:1,phase:0,spit:9,spawnAt:clock-9,peek:true,staggered:99,staggerUsed:true,heading:Math.atan2(cam.x-hx,cam.z-hz)};
      mobs.push(n);camp.peekMob=n;sfxCampAt('peek',hx,hz);sound(520,.12,'square');sound(260,.22,'triangle');
@@ -244,20 +247,33 @@ function campPeekWake(){
 }
 function campDrawPeek(){
  const [x,z]=campPathStep().mark;
- // Bueiro aberto: o buraco escuro, o aro de ferro e a tampa arrastada pro lado.
+ // (1.27) Bueiro com a tampa no lugar: de longe ela fica só levantadinha, com dois olhos amarelos brilhando no
+ // escuro da fresta e te seguindo. Chegando perto, a cobrinha empurra a tampa pra cima aos poucos (de vez em
+ // quando dá uma cutucada curiosa, a tampa sobe e bate de volta) e aparece mais. A dobradiça fica do lado de lá,
+ // então a fresta sempre abre virada pra ti.
  const ring=(r,y,col,k=1)=>face(Array.from({length:12},(_,i)=>[x+Math.cos(i*TAU/12)*r,y,z+Math.sin(i*TAU/12)*r]),col,k);
  ring(.56,.014,'4a4a52');ring(.46,.016,'050404');
- const lx=x+.78,lz=z-.35;face(Array.from({length:12},(_,i)=>[lx+Math.cos(i*TAU/12)*.5,.03,lz+Math.sin(i*TAU/12)*.5]),'3a3a42',1);
- for(let k=-2;k<=2;k++){box(lx+k*.16,.03,lz,.04,.012,.7-Math.abs(k)*.12,'5a5a62');box(lx,.03,lz+k*.16,.7-Math.abs(k)*.12,.012,.04,'5a5a62')}
- if((camp.peekMob&&mobs.includes(camp.peekMob))||camp.peekDone)return;
- // Cabeça amarela subindo do buraco, olhando pros lados (pra ti, quando tu chega perto), e descendo de novo.
- const cyc=(camp.peekT||0)%5.2,up=cyc<.5?cyc/.5:cyc<3.4?1:cyc<3.9?1-(cyc-3.4)/.5:0;
- if(up<=0)return;
- const d=Math.hypot(cam.x-x,cam.z-z),toMe=Math.atan2(cam.x-x,cam.z-z),look=d<14?toMe+Math.sin(clock*3)*.25:Math.sin((camp.peekT||0)*1.4)*1.3;
- const top=-.2+up*.75;
- for(let k=0;k<6;k++){const y=-.25+k*(top+.25)/6,wob=Math.sin(clock*4+k)*.03;blob(x+wob,y,z+.05,.13,.1,.13,k%2?'f5ce52':'e8b83a',7,3);if(k%2)blob(x+wob+.1,y,z+.05,.03,.03,.03,'8a6a20',4,2)}
- const fx=Math.sin(look),fz=Math.cos(look),hx=x+fx*.08,hz=z+.05+fz*.08;
- blob(hx,top+.05,hz,.15,.11,.17,'f5ce52',8,4);blob(hx+fx*.06,top,hz+fz*.06,.11,.05,.11,'fff0a1',6,3);
- for(const sd of [-1,1]){const ex=hx+fx*.09+fz*sd*.08,ez=hz+fz*.09-fx*sd*.08;blob(ex,top+.11,ez,.03,.035,.03,'1a1410',5,2)}
- if(Math.sin(clock*7)>.4){const tx=hx+fx*.2,tz=hz+fz*.2;face([[hx+fx*.14,top+.02,hz+fz*.14],[tx+fz*.02,top+.02,tz-fx*.02],[tx-fz*.02,top+.02,tz+fx*.02]],'c02030',1)}
+ const dx=cam.x-x,dz=cam.z-z,d=Math.hypot(dx,dz)||1,ux=dx/d,uz=dz/d,vx=-uz,vz=ux;
+ const out=(camp.peekMob&&mobs.includes(camp.peekMob))||camp.peekDone;
+ const lift=out?1.4:(camp.peekLift||.08),th=Math.min(1.35,lift*1.15),raise=out?0:Math.max(0,lift-.55)*.25;
+ // tampa: disco girado em volta da dobradiça (borda do lado oposto ao jogador)
+ const R=.5,hxp=x-ux*R,hzp=z-uz*R;
+ const lidPt=(along,side,up=0)=>{const s2=along+R;return [hxp+ux*s2*Math.cos(th)-ux*up*Math.sin(th)+vx*side,.035+raise+s2*Math.sin(th)+up*Math.cos(th),hzp+uz*s2*Math.cos(th)-uz*up*Math.sin(th)+vz*side]};
+ face(Array.from({length:14},(_,i)=>{const a=i*TAU/14;return lidPt(Math.cos(a)*R,Math.sin(a)*R,.0)}),'3a3a42',1);
+ face(Array.from({length:14},(_,i)=>{const a=i*TAU/14;return lidPt(Math.cos(a)*R*.97,Math.sin(a)*R*.97,.035)}),'34343c',1);
+ for(let k=-2;k<=2;k++){const w=.04,l=(.42-Math.abs(k)*.08);
+   face([lidPt(k*.15-w/2,-l,.04),lidPt(k*.15+w/2,-l,.04),lidPt(k*.15+w/2,l,.04),lidPt(k*.15-w/2,l,.04)],'5a5a62',1);
+   face([lidPt(-l,k*.15-w/2,.041),lidPt(l,k*.15-w/2,.041),lidPt(l,k*.15+w/2,.041),lidPt(-l,k*.15+w/2,.041)],'5a5a62',1)}
+ if(out)return;
+ // a cobrinha embaixo da tampa: a cabeça sobe com a tampa, sempre virada pra ti
+ const look=Math.atan2(dx,dz)+Math.sin(clock*2.3)*.12*Math.min(1,lift*2),fx=Math.sin(look),fz=Math.cos(look);
+ const top=-.12+lift*.62,hx=x+ux*.16,hz=z+uz*.16;
+ if(lift>.3)for(let k=0;k<5;k++){const y=-.3+k*(top+.3)/5,wob=Math.sin(clock*4+k)*.025;blob(hx+wob-ux*.04,y,hz-uz*.04,.12,.09,.12,k%2?'f5ce52':'e8b83a',7,3)}
+ if(lift>.18){blob(hx,top+.05,hz,.15,.11,.17,'f5ce52',8,4);blob(hx+fx*.06,top,hz+fz*.06,.11,.05,.11,'fff0a1',6,3)}
+ // olhos: de longe são só dois pontos brilhando no escuro; piscam de vez em quando
+ const blink=((camp.peekT||0)%3.7)<.12;
+ for(const sd of [-1,1]){const ex=hx+fx*.1+fz*sd*.075,ez=hz+fz*.1-fx*sd*.075,ey=Math.max(top+.11,.05);
+   if(blink){blob(ex,ey,ez,.035,.008,.03,'1a1410',4,2);continue}
+   const g=lift<.3?1.5:1;blob(ex,ey,ez,.04*g,.045*g,.035*g,lift<.3?'fff27a':'fffaf0',5,2);blob(ex+fx*.02*g,ey,ez+fz*.02*g,.012*g,.035*g,.012*g,lift<.3?'3a2a08':'1a1410',4,2)}
+ if(lift>.45&&Math.sin(clock*7)>.4){const tx=hx+fx*.22,tz=hz+fz*.22;face([[hx+fx*.15,top+.02,hz+fz*.15],[tx+fz*.02,top+.02,tz-fx*.02],[tx-fz*.02,top+.02,tz+fx*.02]],'c02030',1)}
 }
