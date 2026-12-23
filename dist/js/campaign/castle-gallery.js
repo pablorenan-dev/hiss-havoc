@@ -5,8 +5,10 @@ const scArtBy=Object.fromEntries(scGalleryArt.map(a=>[a.k,a]));
 function scWallPt(cx,cy,cz,nx,nz){const rx=nz,rz=-nx;return (u,v,o=0)=>[cx+rx*u+nx*o,cy+v,cz+rz*u+nz*o]}
 function scQuad(P,u0,v0,u1,v1,o,col,k=1){face([P(u0,v0,o),P(u1,v0,o),P(u1,v1,o),P(u0,v1,o)],col,k)}
 // Quadro pixelado: cada linha vira faixas da mesma cor (bem menos faces que um quadradinho por pixel).
+// Só desenha o que dá pra ver: o quadro precisa estar na frente da câmera e virado pra ela (economiza muitas faces).
+function scFacing(cx,cz,nx,nz){const dx=cx-cam.x,dz=cz-cam.z;if(dx*nx+dz*nz>0)return false;return dx*Math.sin(cam.yaw)+dz*Math.cos(cam.yaw)>-1.5}
 function scPainting(key,cx,cy,cz,nx,nz,width){
- const a=scArtBy[key];if(!a)return;
+ const a=scArtBy[key];if(!a||!scFacing(cx,cz,nx,nz))return;
  const P=scWallPt(cx,cy,cz,nx,nz),cell=width/a.w,W=width/2,H=a.h*cell/2;
  scQuad(P,-W-.16,-H-.16,W+.16,H+.16,.03,'8a6a2a',1);            // moldura (dourado velho)
  scQuad(P,-W-.11,-H-.11,W+.11,H+.11,.045,'c9a048',1);            // filete dourado
@@ -19,6 +21,7 @@ function scPainting(key,cx,cy,cz,nx,nz,width){
 }
 // Tapeçaria: pano vinho com barra dourada, a serpente da família bordada e a ponta em ziguezague.
 function scTapestry(cx,cz,nx,nz,seed=0){
+ if(!scFacing(cx,cz,nx,nz))return;
  const P=scWallPt(cx,0,cz,nx,nz),top=5.3,bot=2.1,W=.7;
  box(cx+nx*.08,top+.05,cz+nz*.08,nz?1.8:.1,.08,nx?1.8:.1,'3a2a1a');
  scQuad(P,-W,bot,W,top,.04,'5a0a16',1);scQuad(P,-W+.08,bot+.1,W-.08,top-.08,.05,'7a1020',1);
@@ -30,6 +33,7 @@ function scTapestry(cx,cz,nx,nz,seed=0){
 }
 // Panóplia: escudo com a serpente e duas espadas cruzadas atrás.
 function scArms(cx,cy,cz,nx,nz){
+ if(!scFacing(cx,cz,nx,nz))return;
  const P=scWallPt(cx,cy,cz,nx,nz);
  for(const s of [-1,1]){const a=s*.75,c=Math.cos(a),sn=Math.sin(a),L=.85,w=.035;
    const pt=(t,o)=>[sn*t+c*o,c*t-sn*o];
@@ -43,6 +47,7 @@ function scArms(cx,cy,cz,nx,nz){
 }
 // Brasão em cima do batente: escudo pequeno com a serpente, sem descer até a passagem.
 function scCrest(cx,cy,cz,nx,nz){
+ if(!scFacing(cx,cz,nx,nz))return;
  const P=scWallPt(cx,cy,cz,nx,nz),o=[[-.32,.3],[.32,.3],[.32,0],[.22,-.24],[0,-.38],[-.22,-.24],[-.32,0]];
  face(o.map(([u,v])=>P(u*1.15,v*1.15,.04)),'c9a048',1);face(o.map(([u,v])=>P(u,v,.05)),'5a0a16',1);
  for(let k=0;k<7;k++){const t=k/6,u=Math.sin(t*TAU*.9)*.12,v=.2-t*.46,r=.035;scQuad(P,u-r,v-r,u+r,v+r,.06,'e0c070',1.1)}
@@ -50,13 +55,14 @@ function scCrest(cx,cy,cz,nx,nz){
 }
 // Galeria das Serpentes (térreo): os chefes que a vila enfrentou, como quadros de família.
 function scDrawGalleryArt(){
- if(cam.x<9)return;
+ if(cam.x<11)return; // só na Galeria e na passagem dela
  scPainting('croc',13.5,2.8,-437,1,0,2.4);scPainting('leaper',13.5,2.8,-452.4,1,0,2.4);
  scPainting('brain',27,2.8,-437.4,-1,0,2.3);scPainting('guardian',27,3,-445,-1,0,2.6);scPainting('naja',27,2.8,-452.6,-1,0,2.3);
  scPainting('vila',20.5,3.4,-458,0,1,3.8);
 }
 // Andar de cima: retratos da família do Conde, tapeçarias, panóplias e um brasão em cima de cada passagem.
 function scDrawUpperDecor(){
+ if(Math.abs(cam.x)>11.2)return; // da biblioteca e do quarto essas paredes não aparecem
  const W=-9,E=9;
  scPainting('daughter',W,2.9,-526,1,0,1.8);scTapestry(W,-534,1,0,0);scPainting('hood',W,2.9,-552,1,0,1.8);scArms(W,3,-558,1,0);
  scTapestry(E,-526,-1,0,1.6);scPainting('dracula',E,2.9,-534,-1,0,1.8);scPainting('castelo',E,3,-552,-1,0,2.3);scArms(E,3,-558,-1,0);
