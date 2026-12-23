@@ -246,6 +246,8 @@ function campPeekWake(){
  if(boss){boss.cdLeap=.9;boss.swarmT=2;boss.fury=10}
 }
 const kk0=lift=>clamp((lift-.2)/.3,0,1);
+// Amarelo dourado do filhote do bueiro (o amarelo claro dos filhotes vira limão com a luz da rua).
+const campPeekGold={body:'d99412',belly:'efcf72'};
 function campDrawPeek(){
  const [x,z]=campPathStep().mark;
  // (1.28) No bueiro mora um filhote da Mãe-Saltante (o mesmo modelo amarelo dos filhotes), com medo. De longe a
@@ -260,32 +262,44 @@ function campDrawPeek(){
  const shake=fear*.009,jx=Math.sin(clock*23)*shake,jz=Math.cos(clock*19)*shake*.6,jy=Math.abs(Math.sin(clock*23))*shake*.5;
  // a cobrinha: o modelo do filhote, de frente pra ti, com a cabeça no meio do buraco. O corpo fica pra
  // trás, embaixo do chão: tudo que sai do raio do buraco ou fica abaixo da rua não é desenhado.
- let headTop=.02;
+ let headTop=.02,peekHeadStart=0,peekHeadEnd=0;
  if(!out){
    const B=breeds[miniId],s=B.size,ang=Math.atan2(dx,dz),hc=-.06+lift*.32+jy;headTop=hc+.21;
    const f={x:x-ux*.38*s+ux*.03+jx,z:z-uz*.38*s+uz*.03+jz,type:miniId,hp:1,maxHp:1,phase:Math.sin(clock*1.3)*.4,spit:99,spawnAt:clock-99,heading:ang,y:hc-1.19*s};
-   const body=B.body,belly=B.belly;B.body='d99412';B.belly='efcf72'; // amarelo bem vivo no escuro
+   const body=B.body,belly=B.belly;B.body=campPeekGold.body;B.belly=campPeekGold.belly;
    const start=layer.length;
    try{snake(f)}finally{B.body=body;B.belly=belly}
    // olha pra cima: inclina a cabeça pra trás (no eixo dela), mais quando cutuca a tampa
    const up=.18+.32*kk0(lift)+.12*Math.sin(Math.min(1,nud*1.4)*Math.PI*.5),piv=[x,hc-.08,z];
    xform(start,piv,0,-ang,0);xform(start,piv,up,ang,0);
    for(let i=layer.length-1;i>=start;i--){const v=layer[i].v;if(v.every(q=>q[1]<-.01)||v.some(q=>Math.hypot(q[0]-x,q[2]-z)>.43))layer.splice(i,1)}
+   peekHeadStart=start;peekHeadEnd=layer.length;
    // de longe, os olhos brilham no escuro da fresta (e piscam de vez em quando)
    const P=parts(f),blink=((camp.peekT||0)%3.7)<.12;
-   if(lift<.4&&!blink)for(const sd of [-1,1]){let q=rotate3(P.p(sd*.3+P.w,P.headY+.07,.86),piv,0,-ang,0);q=rotate3(q,piv,up,ang,0);blob(q[0],Math.max(q[1],.04),q[2],.045,.05,.04,'fff27a',5,2);blob(q[0]+ux*.02,Math.max(q[1],.04),q[2]+uz*.02,.014,.04,.014,'3a2a08',4,2)}
+   if(lift<.22&&!blink)for(const sd of [-1,1]){let q=rotate3(P.p(sd*.3+P.w,P.headY+.07,.86),piv,0,-ang,0);q=rotate3(q,piv,up,ang,0);blob(q[0],Math.max(q[1],.04),q[2],.045,.05,.04,'fff27a',5,2);blob(q[0]+ux*.02,Math.max(q[1],.04),q[2]+uz*.02,.014,.04,.014,'3a2a08',4,2)}
  }
- // tampa: de longe quase fechada (só a beirada do teu lado levantada); perto, torta em cima da cabeça dela,
- // tremendo junto e pulando quando ela cutuca
- // tampa: de longe quase fechada (só a beirada do teu lado levantada); perto, apoiada torta em cima da
- // cabeça dela, empurrada pra trás com a beirada da frente erguida (dá pra ver a carinha), pulando quando ela cutuca
- const kk=kk0(lift),tilt=out?1.3:.12*(1-kk)-(.12-nud*.35)*kk+Math.sin(clock*23)*fear*.02,roll=out?0:(.17*kk+Math.sin(clock*2.3)*.04*kk);
- const cy=out?.05:Math.max(.035,headTop+.01)+nud*.1,R=.5;
- const cxl=x+(out?-ux*.35:-ux*.08*kk+jx*.5),czl=z+(out?-uz*.35:-uz*.08*kk+jz*.5);
+ // tampa: presa na beirada de trás do aro, como uma escotilha, e apoiada no alto da cabeça dela. A inclinação sai
+ // da própria cabeça desenhada: a tampa sobe o bastante pra passar por cima de todo pedaço da cabeça (com folga
+ // pro lado que ela entorta), então a cabeça nunca atravessa a tampa, de nenhum ângulo. De longe, sem cabeça
+ // pra fora, fica quase fechada, só com a fresta. Pula um pouco quando ela cutuca e treme junto com ela.
+ const kk=kk0(lift),R=.5,roll=out?0:(.12*kk+Math.sin(clock*2.3)*.03*kk),hy=.03;
+ let tilt=1.3,cxl=x-ux*.35,czl=z-uz*.35,cy=.05;
+ if(!out){
+   let need=.1;
+   const hxB=x-ux*R,hzB=z-uz*R,side=Math.abs(Math.sin(roll))+.02;
+   for(let i=peekHeadStart;i<peekHeadEnd;i++)for(const q of layer[i].v){
+     const along=(q[0]-hxB)*ux+(q[2]-hzB)*uz,lat=Math.abs((q[0]-hxB)*vx+(q[2]-hzB)*vz);
+     if(along>.05)need=Math.max(need,(q[1]-hy+.03+lat*side)/along);
+   }
+   tilt=Math.atan(need)+nud*.12+Math.abs(Math.sin(clock*23))*fear*.015;
+   cxl=hxB+ux*R*Math.cos(tilt);czl=hzB+uz*R*Math.cos(tilt);cy=hy+R*Math.sin(tilt);
+ }
  const lidPt=(a,b,upv=0)=>[cxl+ux*a*Math.cos(tilt)+vx*b*Math.cos(roll),cy+a*Math.sin(tilt)+b*Math.sin(roll)+upv,czl+uz*a*Math.cos(tilt)+vz*b*Math.cos(roll)];
- face(Array.from({length:14},(_,i)=>{const t=i*TAU/14;return lidPt(Math.cos(t)*R,Math.sin(t)*R)}),'3a3a42',1);
- face(Array.from({length:14},(_,i)=>{const t=i*TAU/14;return lidPt(Math.cos(t)*R*.97,Math.sin(t)*R*.97,.03)}),'34343c',1);
- for(let k=-2;k<=2;k++){const w=.04,l=(.42-Math.abs(k)*.08);
-   face([lidPt(k*.15-w/2,-l,.035),lidPt(k*.15+w/2,-l,.035),lidPt(k*.15+w/2,l,.035),lidPt(k*.15-w/2,l,.035)],'5a5a62',1);
-   face([lidPt(-l,k*.15-w/2,.036),lidPt(l,k*.15-w/2,.036),lidPt(l,k*.15+w/2,.036),lidPt(-l,k*.15+w/2,.036)],'5a5a62',1)}
+ for(let i=0;i<14;i++){const t0=i*TAU/14,t1=(i+1)*TAU/14;
+   face([lidPt(0,0),lidPt(Math.cos(t0)*R,Math.sin(t0)*R),lidPt(Math.cos(t1)*R,Math.sin(t1)*R)],'3a3a42',1);
+   face([lidPt(0,0,.03),lidPt(Math.cos(t0)*R*.97,Math.sin(t0)*R*.97,.03),lidPt(Math.cos(t1)*R*.97,Math.sin(t1)*R*.97,.03)],'34343c',1)}
+ // grade dos dois lados: de frente pra ti a tampa erguida mostra a parte de baixo
+ for(const off of [.035,-.008])for(let k=-2;k<=2;k++){const w=.04,l=(.42-Math.abs(k)*.08);
+   face([lidPt(k*.15-w/2,-l,off),lidPt(k*.15+w/2,-l,off),lidPt(k*.15+w/2,l,off),lidPt(k*.15-w/2,l,off)],'5a5a62',1);
+   face([lidPt(-l,k*.15-w/2,off+.001),lidPt(l,k*.15-w/2,off+.001),lidPt(l,k*.15+w/2,off+.001),lidPt(-l,k*.15+w/2,off+.001)],'5a5a62',1)}
 }

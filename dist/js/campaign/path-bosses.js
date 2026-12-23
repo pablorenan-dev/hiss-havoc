@@ -258,6 +258,8 @@ function installPathHooks(wrapG){
  campLooks.brain={body:'5a4a88',bodyHurt:'b8a8e8',band:'4a3a7a',belly:'e8d8f0',hood:'3a2a5a',hoodFront:'d8c8f0',mark:'ff7ae0',eye:'ff7ae0',crown:'ffb8f0'};
  // Formas dos chefes novos: o crocodilo é baixo e comprido; a cérebro é pequena.
  // As cópias da cérebro são cobras comuns por dentro, mas desenhadas com o modelo dela (brilho mais fraco).
+ // o filhote que sai do bueiro fica no mesmo amarelo dourado de quando estava espiando
+ wrapG('snake',orig=>function(e){if(e&&e.peek&&!e.boss){const B=breeds[miniId],b=B.body,be=B.belly;B.body=campPeekGold.body;B.belly=campPeekGold.belly;try{return orig.apply(this,arguments)}finally{B.body=b;B.belly=be}}return orig.apply(this,arguments)});
  wrapG('snake',orig=>function(e){if(e.brainClone){campDrawBrain(Object.assign({},e,{campKind:'brain',act:'move',clone:true}));return}return orig.apply(this,arguments)});
  wrapG('bossParts',orig=>function(e){
    if(e.campKind==='croc')return campCrocParts(e);
