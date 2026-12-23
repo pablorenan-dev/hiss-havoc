@@ -173,6 +173,10 @@ function sfxCamp(kind,x,z){
    case 'rune':thump(t,520,780,.4,.1,'sine',out);thump(t,1040,1560,.3,.05,'sine',out);break;
    case 'ritual':sfxRumble(out,t,2.4,.3);for(let k=0;k<6;k++)thump(t+k*.3,180+k*60,180+k*60,.5,.1,'sine',out);break;
    case 'transform':sfxGrowl(out,t,2,30,.3,6);sfxBoom(out,t+.6,.5,1);for(let k=0;k<8;k++)sfxSnap(out,t+.2+k*.18,.25);break;
+   // Boomstick anciã: estrondo grave, um sino de prata que fica soando e um chiado de brasa por cima.
+   case 'relicShot':sfxBoom(out,t,1.15,1.1);thump(t,95,38,.5,.4,'sine',out);noiseBurst(t,.18,'lowpass',2400,300,.35,.7,.002,out);
+     for(const [f,v,l] of [[523,.1,1.6],[784,.07,1.3],[1046,.06,1.1],[1568,.035,.8],[2093,.02,.6]])thump(t+.03,f,f*.995,l,v,'sine',out);
+     noiseBurst(t+.05,.9,'highpass',5000,9000,.07,.6,.05,out);break;
    case 'silverShot':sfxBoom(out,t,1,1.4);noiseBurst(t,.3,'highpass',3000,8000,.3,.5,.01,out);thump(t+.05,1760,1760,1.2,.12,'sine',out);break;
  }
 }

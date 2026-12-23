@@ -159,11 +159,33 @@ function campDrawRpgWorld(x,y,z){
  seg(.58,.66,.04,.04,'4a5a34');seg(.66,.82,.1,.1,'5a6a3a');seg(.82,.98,.1,.02,'4e5e34');
  const g=(u,v)=>P(u,v,0);face([g(-.1,-.07),g(-.02,-.07),g(-.06,-.28),g(-.14,-.28)],'262622',1);face([g(.22,-.07),g(.28,-.07),g(.27,-.22),g(.22,-.22)],'262622',1);
 }
-function campRelicTint(start){
- // A Boomstick anciã é a mesma arma por dentro, recolorida: prata gravada e madeira escura.
- const map={'45505a':'a8b0bc','727e87':'d8dee8','9a6141':'3a2418','6e4530':'2a180e','c7a981':'e8f0ff','222832':'4a4a56'};
- for(let i=start;i<layer.length;i++){const f=layer[i];if(!f||!f.col)continue;
-   for(const [from,to] of Object.entries(map))if(typeof f.col==='string'&&f.col.toLowerCase()===from){f.col=to;break}}
+// A Boomstick anciã: o mesmo mecanismo da Boomstick, mas em prata velha acinzentada, coronha de madeira quase
+// preta, e por cima (campRelicOrnaments) flores gravadas nos canos, anéis dourados e uma pedra de sangue.
+// As cores trocam na hora de desenhar (face já guarda a cor pronta, então recolorir depois não pegava: era por
+// isso que ela saía igual à Boomstick comum).
+const campRelicColors={'45505a':'6e737c','727e87':'a4a9b2','9a6141':'2a1a14','6e4530':'1c120e','c7a981':'d8c070','222832':'34363e','2c333d':'3a3c44'};
+function campWithRelicColors(fn){
+ const base=face;
+ face=(v,col,k,pr)=>base(v,typeof col==='string'?campRelicColors[col.toLowerCase()]||col:col,k,pr);
+ try{return fn()}finally{face=base}
+}
+
+function campRelicOrnaments(start){
+ const x=.32,muzzle=.78+barrelLengths[2],gold='d8b860',petal='e8e8f0',vine='4a4c54';
+ // Trepadeira gravada correndo pelo lado de fora de cada cano, com folhinhas.
+ for(const side of [-1,1]){const ox=x+side*.073;
+   for(let i=0;i<14;i++){const z0=.88+(muzzle-.92)*i/14,z1=.88+(muzzle-.92)*(i+1)/14,y0=-.205+Math.sin(i*1.3)*.012,y1=-.205+Math.sin((i+1)*1.3)*.012;
+     face([[ox,y0-.003,z0],[ox,y0+.003,z0],[ox,y1+.003,z1],[ox,y1-.003,z1]],vine,1);
+     if(i%3===1)face([[ox+side*.001,y1,z1],[ox+side*.001,y1+.016,z1+.012],[ox+side*.001,y1+.004,z1+.028]],'5a6a5a',1)}}
+ // Flores de cinco pétalas em cima dos canos, alternando os lados, com miolo dourado.
+ for(const [side,z] of [[-1,.97],[1,1.1],[-1,1.23],[1,1.36],[-1,muzzle-.1]]){if(z>muzzle-.05)continue;
+   const cx=x+side*.036,cy=-.205+.037;
+   for(let k=0;k<5;k++){const a=k*TAU/5;blob(cx+Math.sin(a)*.016,cy+.003,z+Math.cos(a)*.016,.013,.004,.013,petal,5,2)}
+   blob(cx,cy+.006,z,.009,.005,.009,gold,5,2)}
+ // Anéis dourados na boca e no meio, e a pedra de sangue em cima da dobradiça.
+ for(const side of [-1,1])for(const z of [muzzle-.012,(muzzle+.85)/2])tube(x+side*.036,-.205,z-.006,z+.006,.078,.078,gold,10);
+ blob(x,-.16,.885,.012,.01,.016,'b0102a',6,3);blob(x,-.155,.88,.005,.004,.006,'ff6070',4,2);
+ if(breakAngle>.01)xform(start,[x,-.25,.86],-breakAngle,0,0);
 }
 
 // ---- A Filha do Drácula ----
@@ -491,6 +513,7 @@ function installCastleBossHooks(wrapG){
    return orig.apply(this,arguments);
  });
  wrapG('fire',orig=>function(press){if(camp.on&&campSpecialNow()==='rpg')return campFireRocket(press);return orig.apply(this,arguments)});
+ wrapG('playShot',orig=>function(){if(camp.on&&campSpecialNow()==='relic'&&weapon===2){sfxCampAt('relicShot',cam.x,cam.z);return}return orig.apply(this,arguments)});
  // (1.27) Mirando com o RPG o tubo vai pro ombro direito (como o lança-chamas) e não tampa mais o meio da tela.
  wrapG('adsSide',orig=>function(){return camp.on&&campSpecialNow()==='rpg'?.02:orig.apply(this,arguments)});
  wrapG('adsLift',orig=>function(){return camp.on&&campSpecialNow()==='rpg'?.05:orig.apply(this,arguments)});
@@ -498,9 +521,8 @@ function installCastleBossHooks(wrapG){
  wrapG('reload',orig=>function(){const before=reloading,r=orig.apply(this,arguments);if(camp.on&&campSpecialNow()==='rpg'&&reloading>0&&!before){reloading*=2.6;reloadTotal*=2.6;stopReloadSound();campRpgReloadSfx(reloadTotal)}return r});
  wrapG('makeWeaponModel',orig=>function(age){
    if(camp.on&&campSpecialNow()==='rpg'){campDrawRpgModel(age);return}
-   const start=layer.length,r=orig.apply(this,arguments);
-   if(camp.on&&campSpecialNow()==='relic')campRelicTint(start);
-   return r;
+   if(camp.on&&campSpecialNow()==='relic'){const r=campWithRelicColors(()=>orig.apply(this,arguments));campRelicOrnaments(layer.length);return r}
+   return orig.apply(this,arguments);
  });
  wrapG('hud',orig=>function(){
    const r=orig.apply(this,arguments);
