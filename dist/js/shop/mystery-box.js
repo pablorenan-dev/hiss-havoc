@@ -61,9 +61,9 @@ function animateBox(dt){
      sfxNamed('tick',.35,.9+Math.random()*.4)||sound(520+Math.random()*260,.035,'square');
    }
    if(boxDraw.t>=boxSpin&&boxDraw.joker){
-     points+=boxDraw.paid;hud();
+     // 1.28: a cobra dourada não devolve mais os pontos gastos.
      boxDraw={phase:'joker',t:0,lift:boxDraw.lift};
-     tell('COBRA DOURADA! A caixa vai mudar de lugar · pontos devolvidos',3);
+     tell('COBRA DOURADA! A caixa vai mudar de lugar',3);
      sfxNamed('growl',.5,.9);sound(180,.5,'sawtooth');sound(92,.7,'square');
    }else if(boxDraw.t>=boxSpin){
      Object.assign(boxDraw,{phase:'ready',t:0,shown:boxDraw.selected});

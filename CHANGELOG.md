@@ -22,6 +22,9 @@ A versão aparece no menu inicial e fica em `GAME_VERSION`, no `dist/js/core/bas
 ### Trilha do castelo
 - **Valsa assombrada no castelo da campanha:** dentro do salão, do andar de cima e da torre toca "Apparitions Ball" (bobjt, CC0), baixinha. Na luta com a Filha do Drácula e com o Conde ela troca pra "8-bit Monstervania" (Hydrogene, CC0) e volta quando o chefe cai. Pausado ou em cena a música abaixa; no menu, ela some. O castelo do Solo continua sem música.
 
+### Caixa misteriosa
+- **A cobra dourada não devolve mais os pontos:** quando a caixa dá a cobra dourada e muda de lugar, os pontos gastos ficam gastos. Vale pra campanha, Solo e multiplayer. (No multiplayer, se a caixa já estava girando pra outro jogador, o pedido recusado continua devolvendo os pontos.)
+
 ### Bueiro
 - **A cobrinha do bueiro é um filhote da Mãe-Saltante de verdade:** o mesmo modelo dos filhotes, num amarelo dourado que aparece no escuro. Só a cabeça sai do buraco (o corpo e o rabo ficam escondidos embaixo da rua). Chegando perto ela olha pra cima com a tampa torta apoiada na cabeça (presa na beirada de trás do aro, sem a cabeça atravessar), cutuca a tampa e treme de leve, de medo. Quando sai pro glory kill continua dourada.
 
