@@ -286,6 +286,8 @@ function campDracThink(e,dt){
  campTowerBellsTick(dt);
  e.hurt=Math.max(0,e.hurt-dt);e.phase+=dt*(e.dPhase>=3?6:3);e.shove=0;
  if(campCut)return;
+ // (1.29) Empurrão da Boomstick anciã: ele escorrega pra trás e o golpe que vinha atrasa um pouco.
+ if(e.knock){const k=e.knock,step=Math.min(k.t,dt);move(e,k.x*k.spd*step,k.z*k.spd*step,.9);k.spd*=Math.exp(-6*step);k.t-=step;if(k.t<=0)e.knock=null;if(e.act==='move'){e.heading=turnTo(e.heading??0,Math.atan2(cam.x-e.x,cam.z-e.z),dt*3);return}}
  const dx=cam.x-e.x,dz=cam.z-e.z,dist=Math.hypot(dx,dz)||.01;
  const face=k=>{e.heading=turnTo(e.heading??0,Math.atan2(dx,dz),dt*k)};
  const want=campDracPhaseOf(e);if(want>e.dPhase&&e.act!=='dying'){campDracTransition(e,want);return}
@@ -355,6 +357,22 @@ function campDracDamageMul(e){
  if(e.act==='dracStunned'&&e.dPhase<5)return relic?3:1.8;
  if(e.dPhase===5)return relic?6:.35;
  return relic?2.2:1;
+}
+// (1.29) Tiro da Boomstick anciã: clarão dourado, um feixe de luz benta até onde o tiro chega e um anel no
+// chão na frente; se o Conde está na mira e no chão, ele é jogado pra trás.
+function campRelicBlast(){
+ const dx=Math.sin(cam.yaw),dz=Math.cos(cam.yaw),cp=Math.cos(cam.pitch),sp=Math.sin(cam.pitch);
+ // começa no cano (um pouco à direita e abaixo do olho) e vai até o centro da mira
+ const sx=cam.x+dz*.22,sz=cam.z-dx*.22,sy=cam.y-.2,at=(d,k)=>[mix(sx,cam.x,k)+dx*cp*d,mix(sy,cam.y,k)+sp*d,mix(sz,cam.z,k)+dz*cp*d];
+ {const [x,y,z]=at(2.2,.2);fx.push({x,y,z,t:.1,life:.1,r:.3,color:'fff1b8'})}
+ for(let i=1;i<=10;i++){const d=2.2+i*1.15,[x,y,z]=at(d,Math.min(1,.2+i/4)),s=.2-i*.011;fx.push({x,y,z,t:.12+i*.022,life:.12+i*.022,r:Math.max(.09,s),color:i%3?'ffe08a':'ffffff'})}
+ fx.push({x:cam.x+dx*3.2,y:floorHeight(cam.x+dx*3.2,cam.z+dz*3.2)+.08,z:cam.z+dz*3.2,t:.4,life:.4,r:2.4,color:'ffd860',ring:true});
+ addPunch(.05,.02,.04);
+ const e=mobs.find(m=>m.campKind==='dracula'&&m.hp>0);if(!e||e.act==='dying'||e.act==='roar'||(e.fly||0)>.5)return;
+ const ex=e.x-cam.x,ez=e.z-cam.z,d=Math.hypot(ex,ez)||.01,off=Math.abs(Math.atan2(Math.sin(Math.atan2(ex,ez)-cam.yaw),Math.cos(Math.atan2(ex,ez)-cam.yaw)));
+ if(d>15||off>Math.max(.18,1.3/d))return;
+ e.knock={x:ex/d,z:ez/d,t:.45,spd:mix(17,8,clamp(d/15,0,1))};
+ fx.push({x:e.x,y:floorHeight(e.x,e.z)+.1,z:e.z,t:.45,life:.45,r:3,color:'ffd860',ring:true});
 }
 function campDracFloor(e){
  if(e.hp>1||campSpecialNow()==='relic')return false;
@@ -545,9 +563,12 @@ function campShowStats(){
  const t=Math.round(camp.playTime||0),mm=Math.floor(t/60),ss=String(t%60).padStart(2,'0');
  const rows=[['Tempo de campanha',mm+':'+ss],['Cobras mortas',String(kills)],['Chefes derrotados',String(bossesSlain)],['Onda alcançada',String(round)],['Gravações achadas',camp.tapes.size+' de '+campTapes.length],['Pontos',points.toLocaleString('pt-BR')]];
  let el=$('campStats');
- if(!el){document.body.insertAdjacentHTML('beforeend','<div id="campStats" hidden><small>FIM DA CAMPANHA</small><b>A VILA VÍBORA ESTÁ SALVA</b><dl></dl><div class="row"><button id="campSolo" type="button">Jogar o Solo</button><button id="campMenu" type="button">Voltar ao menu</button></div></div>');el=$('campStats')}
+ if(!el){document.body.insertAdjacentHTML('beforeend','<div id="campStats" hidden><small>FIM DA CAMPANHA</small><div class="stampWrap"><div class="stamp"><i>VILA VÍBORA</i><b>VILA SALVA</b><i>★ ★ ★</i></div></div><dl></dl><div class="row"><button id="campSolo" type="button">Jogar o Solo</button><button id="campMenu" type="button">Voltar ao menu</button></div></div>');el=$('campStats')}
  el.querySelector('dl').innerHTML=rows.map(([k,v])=>'<dt>'+k+'</dt><dd>'+v+'</dd>').join('');
  el.hidden=false;document.body.classList.add('campEnd');
+ // (1.29) O selo: cai de cima, bate na tela (tremida e um baque) e o resto aparece depois.
+ el.classList.remove('stamped');void el.offsetWidth;el.classList.add('stamped');
+ setTimeout(()=>{if(el.hidden)return;sfxNamed('slam',.9,.8)||sound(70,.3,'square');sfxNamed('stone',.6,.7);document.body.classList.remove('stampHit');void document.body.offsetWidth;document.body.classList.add('stampHit')},430);
  if(document.pointerLockElement)document.exitPointerLock();
  held=touchFire=false;keys={};mode='over';document.body.dataset.state='campEnd';$('bossBar').hidden=true;bossHudKey='';
  $('campSolo').onclick=()=>{el.hidden=true;document.body.classList.remove('campEnd');setMode('intro');campaignNext=false;$('go').click()};
@@ -573,12 +594,12 @@ function installCastleBossHooks(wrapG){
    if(e.campKind==='dracula')return campDracThink(e,dt);
    return orig.apply(this,arguments);
  });
- wrapG('fire',orig=>function(press){if(camp.on&&campSpecialNow()==='rpg'){const c0=cool,r=campFireRocket(press);if(cool>c0)campShootBells();return r}const c0=cool,r=orig.apply(this,arguments);if(camp.on&&cool>c0)campShootBells();return r});
+ wrapG('fire',orig=>function(press){if(camp.on&&campSpecialNow()==='rpg'){const c0=cool,r=campFireRocket(press);if(cool>c0)campShootBells();return r}const c0=cool,r=orig.apply(this,arguments);if(camp.on&&cool>c0){campShootBells();if(campSpecialNow()==='relic'&&weapon===2)campRelicBlast()}return r});
  wrapG('playShot',orig=>function(){if(camp.on&&campSpecialNow()==='relic'&&weapon===2){sfxCampAt('relicShot',cam.x,cam.z);return}return orig.apply(this,arguments)});
  // (1.27) Mirando com o RPG o tubo vai pro ombro direito (como o lança-chamas) e não tampa mais o meio da tela.
- wrapG('adsSide',orig=>function(){return camp.on&&campSpecialNow()==='rpg'?.02:orig.apply(this,arguments)});
- wrapG('adsLift',orig=>function(){return camp.on&&campSpecialNow()==='rpg'?.05:orig.apply(this,arguments)});
- wrapG('adsTurn',orig=>function(){return camp.on&&campSpecialNow()==='rpg'?.3:orig.apply(this,arguments)});
+ wrapG('adsSide',orig=>function(){return camp.on&&campSpecialNow()==='rpg'?-.15:orig.apply(this,arguments)}); // (1.29) era .02 com giro .3: o tubo cruzava a tela torto
+ wrapG('adsLift',orig=>function(){return camp.on&&campSpecialNow()==='rpg'?-.015:orig.apply(this,arguments)});
+ wrapG('adsTurn',orig=>function(){return camp.on&&campSpecialNow()==='rpg'?0:orig.apply(this,arguments)});
  wrapG('reload',orig=>function(){const before=reloading,r=orig.apply(this,arguments);if(camp.on&&campSpecialNow()==='rpg'&&reloading>0&&!before){reloading*=2.6;reloadTotal*=2.6;stopReloadSound();campRpgReloadSfx(reloadTotal)}return r});
  wrapG('makeWeaponModel',orig=>function(age){
    if(camp.on&&campSpecialNow()==='rpg'){campDrawRpgModel(age);return}
