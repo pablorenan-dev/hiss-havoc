@@ -458,6 +458,10 @@ function installCastleBossHooks(wrapG){
    return orig.apply(this,arguments);
  });
  wrapG('fire',orig=>function(press){if(camp.on&&campSpecialNow()==='rpg')return campFireRocket(press);return orig.apply(this,arguments)});
+ // (1.27) Mirando com o RPG o tubo vai pro ombro direito (como o lança-chamas) e não tampa mais o meio da tela.
+ wrapG('adsSide',orig=>function(){return camp.on&&campSpecialNow()==='rpg'?.02:orig.apply(this,arguments)});
+ wrapG('adsLift',orig=>function(){return camp.on&&campSpecialNow()==='rpg'?.05:orig.apply(this,arguments)});
+ wrapG('adsTurn',orig=>function(){return camp.on&&campSpecialNow()==='rpg'?.3:orig.apply(this,arguments)});
  wrapG('reload',orig=>function(){const before=reloading,r=orig.apply(this,arguments);if(camp.on&&campSpecialNow()==='rpg'&&reloading>0&&!before){reloading*=2.6;reloadTotal*=2.6}return r});
  wrapG('makeWeaponModel',orig=>function(age){
    if(camp.on&&campSpecialNow()==='rpg'){campDrawRpgModel(age);return}

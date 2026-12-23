@@ -99,3 +99,6 @@ body:not([data-state=live]) #hitmarker{display:none}
 #pickup.drop-freeze{color:#a6e4ff}
 #pickup.drop-nuke{color:#ff8a72}
 @keyframes pickup-rise{0%{opacity:0;transform:translate(-50%,30px) scale(.6)}18%{opacity:1;transform:translate(-50%,0) scale(1.13)}65%{opacity:1;transform:translate(-50%,-6px)}100%{opacity:0;transform:translate(-50%,-30px)}}
+/* Raygun mirando: a arma vai pro lado e no meio aparece um anel verde de holograma, com o pontinho no centro. */
+#reticle.ray-holo{width:38px;height:38px;background:radial-gradient(circle,#9dffcf 0 2px,transparent 2.5px),radial-gradient(circle,transparent 14px,#65fdb1cc 14.5px 16.5px,transparent 17px);filter:drop-shadow(0 0 3px #65fdb1)}
+#reticle.ray-holo::before,#reticle.ray-holo::after{content:none}

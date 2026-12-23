@@ -3,6 +3,11 @@
 // ---- Weapon pose: recoil, action cycling, reload choreography, sway and aiming ----
 // Height of each front sight above the bore line, so aiming lines the sights up with the reticle.
 const adsRise=[.144,.14,.153,.138,.142,.055,.14,.158,.13,.144,.085,.075];
+// Armas que miram de lado (direcional): lança-chamas, Ceifadora e, desde a 1.27, a Raygun, que antes ficava baixa
+// no meio da tela tampando o alvo. A campanha embrulha estas duas pro RPG.
+function adsSide(){return weapon===5?-.08:weapon===flameId||weapon===sawId?-.2:-.32}
+function adsLift(){return weapon===5?.035:adsRise[weapon]}
+function adsTurn(){return weapon===5?.22:0}
 // Per-weapon recoil spring: peak pitch, rise time, decay, wobble frequency, push-back, roll, lift and shake.
 const fireMotion=[
  {pitch:.26,rise:.028,decay:13,freq:10,back:.075,roll:.07,up:.01,shake:0},
@@ -92,9 +97,10 @@ function poseWeapon(age,p){
  const arc=Math.sin(Math.PI*ads);o.roll-=arc*.14;o.dy-=arc*.03;o.dz-=arc*.025;
  o.roll+=sprintBlend*.16*(1-ads);o.yaw-=sprintBlend*.09;o.pitch-=sprintBlend*.07;
  const bob=walk*Math.sin(step)*mix(.015,.045,sprintBlend);
- const side=bob*(1-ads)+offscreen*.19+mix(.018,weapon===flameId||weapon===sawId?-.2:-.32,ads)+o.dx;
+ o.yaw+=adsTurn()*ads;
+ const side=bob*(1-ads)+offscreen*.19+mix(.018,adsSide(),ads)+o.dx;
  const rise=Math.abs(bob)*(1-ads)-offscreen*.55+o.dy+
-   mix(-.065-sprintBlend*.075-(jumpHeight-floorHeight(cam.x,cam.z))*.030+landing*.3-slideBlend*.055,adsRise[weapon],ads);
+   mix(-.065-sprintBlend*.075-(jumpHeight-floorHeight(cam.x,cam.z))*.030+landing*.3-slideBlend*.055,adsLift(),ads);
  xform(0,[.32,-.2,.65],o.pitch,o.yaw,o.roll,[side,rise,.18+o.dz]);
 }
 // Maps one model-space point through the current pose (used to place muzzle smoke).

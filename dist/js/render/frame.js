@@ -23,7 +23,7 @@ for(const b of bombs)drawBomb(b);for(let f of fx){let s=f.r*(.2+.8*(1-f.t/f.life
  }}else if(f.plasma){for(let i=0;i<9;i++){const a=i*TAU/9;blob(f.x+Math.cos(a)*s*.70,f.y+Math.sin(a*2)*s*.23,f.z+Math.sin(a)*s*.70,s*.19,s*.19,s*.19,f.color,6,3)}}else blob(f.x,f.y,f.z,s,s,s,f.color,8,4)}for(let f of layer)drawFace(f);nightPass();drawBloodMoon();const showWeapon=mode!=='intro'&&!sniperScoped();
 if(showWeapon)drawFirstPerson();
 retroColors();ctx.putImageData(img,0,0);drawBeaconOverlay();drawSmoke(showWeapon);drawSlideWind();
-$('reticle').style.opacity=String(weapon===5?1:1-clamp((zoom-.36)*3,0,1));
+{const ret=$('reticle'),holo=weapon===5&&zoom>.45;ret.style.opacity=String(weapon===5||adsSide()>-.25?1:1-clamp((zoom-.36)*3,0,1));if(ret.classList.contains('ray-holo')!==holo)ret.classList.toggle('ray-holo',holo)}
 if(mode==='live'&&sniperScoped()){
  const radius=height*.43;ctx.fillStyle='#0a0e13';ctx.beginPath();ctx.rect(0,0,width,height);ctx.arc(width/2,height/2,radius,0,TAU);ctx.fill('evenodd');
  ctx.strokeStyle='#151922';ctx.beginPath();ctx.moveTo(width/2-radius,height/2);ctx.lineTo(width/2+radius,height/2);ctx.moveTo(width/2,height/2-radius);ctx.lineTo(width/2,height/2+radius);ctx.stroke();
