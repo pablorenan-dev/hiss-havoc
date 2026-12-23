@@ -9,6 +9,28 @@ O jogo segue [versionamento semântico](https://semver.org/lang/pt-BR/): `MAIOR.
 
 A versão aparece no menu inicial e fica em `GAME_VERSION`, no `dist/js/core/base.js` (até a 1.9.3 ficava no topo do `dist/game.js`).
 
+## [1.29.0] - 2026-12-23
+
+### Passos e movimento
+- Passos gravados do jogador: uma pisada em cada vale do balanço da câmera, então o som anda junto com a tela, mais rápido correndo.
+- O chão decide o som: asfalto e calçada, grama, terra, água da fonte, chapa de metal nas torres de vigia; no castelo, mármore no salão, madeira no andar de cima, tapete abafado e pedra na torre; pedra com eco curto na masmorra.
+- Pulo com o pé empurrando e a roupa farfalhando; a queda pesa conforme a altura (os dois pés batem, e de alto tem baque).
+- Dash com som novo: vento grave, roupa e o pé empurrando o chão.
+- As cenas de descida da masmorra usam os mesmos passos de pedra.
+
+### Sons do mundo
+- Cobras sibilam de vez em quando, cada uma com o próprio relógio; as grandes mais grave, as pequenas mais agudo.
+- Antes da Naja Rainha subir, o chão da praça ronca em laço e vai crescendo até ela sair da terra, com pedras rolando no meio. Nas ondas 3 a 6 da campanha o chão já dá umas tremidas longe, cada vez mais fortes.
+- Beber perk ou a garrafa da campanha: tampa abrindo, três goles gravados e a garrafa batendo de volta.
+
+### Campanha
+- Mãe-Saltante, 3ª fase: 2 saltos emendados em vez de 3, mais tempo de aviso (0,4 → 0,52 s), salto mais lento, raio menor e mira menos adiantada. Desviar de um salto devolve 14 de stamina.
+- Galeria das Serpentes: a parede norte, que ficava vazia, ganhou a Encapuzada e o castelo; cada quadro tem uma luminária acesa em cima, e as telas estão mais nítidas (40x30) e menos escuras.
+- RPG mirando: o tubo fica reto no ombro direito apontando pra mira (antes ele girava 17° e cruzava a tela torto).
+- Boomstick anciã: tiro novo com clarão dourado, feixe de luz até onde o chumbo chega, anel no chão e estrondo com sino; acertando o Conde no chão ele é jogado uns 2 m pra trás.
+- Tela de vitória: um selo vermelho VILA SALVA cai, estampa com baque e a tela treme; as estatísticas e os botões aparecem depois.
+- Encapuzadas na vila: usavam o mapa da masmorra também lá fora e empacavam no primeiro muro; agora contornam pela navegação da vila.
+
 ## [1.28.0] - 2026-12-23
 
 ### Sons gravados no lugar dos bipes
