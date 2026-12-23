@@ -22,6 +22,11 @@ A versão aparece no menu inicial e fica em `GAME_VERSION`, no `dist/js/core/bas
 ### Trilha do castelo
 - **Valsa assombrada no castelo da campanha:** dentro do salão, do andar de cima e da torre toca "Apparitions Ball" (bobjt, CC0), baixinha. Na luta com a Filha do Drácula e com o Conde ela troca pra "8-bit Monstervania" (Hydrogene, CC0) e volta quando o chefe cai. Pausado ou em cena a música abaixa; no menu, ela some. O castelo do Solo continua sem música.
 
+### Armas e cobra azul
+- **Boomstick:** 2 cartuchos por recarga (antes 4), e 4 com Pack-a-Punch (antes 6). A Boomstick anciã da torre também carrega 2.
+- **Carabina automática de verdade:** segurando o gatilho ela já atirava sem parar, mas devagar (5 tiros por segundo) e com coice forte, e parecia semiautomática. Agora são 7 tiros por segundo, com dano por tiro de 4 pra 3,4 (no total ela mata um pouco mais rápido) e coice 20% menor.
+- **Cuspidora (a cobra azul):** som de cuspe gravado quando ela lança o veneno e, se ela está do lado ou atrás de ti, uma setinha azul em volta da mira aponta de onde o cuspe vem enquanto ele voa.
+
 ### Caixa misteriosa
 - **A cobra dourada não devolve mais os pontos:** quando a caixa dá a cobra dourada e muda de lugar, os pontos gastos ficam gastos. Vale pra campanha, Solo e multiplayer. (No multiplayer, se a caixa já estava girando pra outro jogador, o pedido recusado continua devolvendo os pontos.)
 

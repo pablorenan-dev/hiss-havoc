@@ -1,7 +1,7 @@
 'use strict';
 // Tabela das armas, recuo da câmera, dispersão e configuração de sangue.
 // Upward camera kick in radians, indexed by equipped weapon.
-const recoilByWeapon=[.055,.038,.36,.088,.16,.047,.13,.20,.11,.033,.012,.12];
+const recoilByWeapon=[.055,.038,.36,.07,.16,.047,.13,.20,.11,.033,.012,.12];
 let recoilX=0,recoilZ=0,sprayIndex=0,lastShot=-Infinity,lastShotWeapon=-1;
 const sprayDrift=[.16,.24,.30,.18,-.24,-.34,-.24,-.12,.30,.35,.23,.12];
 const barrelLengths=[.20,.485,.96,.74,1.26,.36,.64,.82,.84,.59,.62,.42];
@@ -40,7 +40,7 @@ function recoverRecoil(dt){
  move(cam,recoilX*travel,recoilZ*travel,.32);
  recoilX*=decay;recoilZ*=decay;
 }
-const guns=[{name:'Pistola',cap:12,damage:1,delay:.23,load:1.12,color:'b78cce'},{name:'Submetralhadora',cap:24,damage:2,delay:.13,load:1.35,color:'78c9a7'},{name:'Boomstick',cap:4,damage:2,delay:.63,load:1.55,color:'ed939b',reserve:36},{name:'Carabina',cap:18,damage:4,delay:.19,load:1.26,color:'a587eb'},
+const guns=[{name:'Pistola',cap:12,damage:1,delay:.23,load:1.12,color:'b78cce'},{name:'Submetralhadora',cap:24,damage:2,delay:.13,load:1.35,color:'78c9a7'},{name:'Boomstick',cap:2,damage:2,delay:.63,load:1.55,color:'ed939b',reserve:36},{name:'Carabina',cap:18,damage:3.4,delay:.14,load:1.26,color:'a587eb'},
 {name:'Sniper',cap:5,damage:8,delay:.92,load:1.8,color:'7cb9c5'},
 {name:'Raygun',cap:10,damage:3,delay:.40,load:1.68,color:'65fdb1'},
 {name:'Revólver',cap:6,damage:5,delay:.38,load:1.45,color:'e4ab6d'},
@@ -54,5 +54,6 @@ const guns=[{name:'Pistola',cap:12,damage:1,delay:.23,load:1.12,color:'b78cce'},
 const flameId=10,sawId=11;
 function magazineCapacity(){
  const base=guns[weapon].cap;
+ if(weapon===2)return packed?4:2; // 1.28: Boomstick com 2 cartuchos, 4 com Pack-a-Punch
  return packed?Math.ceil(base*1.5):base;
 }

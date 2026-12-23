@@ -141,6 +141,8 @@ CC0 1.0
   sfx/grunt-3.ogg ← troll_02.ogg
   sfx/hiss-1.ogg ← breath.ogg
   sfx/hiss-2.ogg ← spit_02.ogg
+  sfx/spit-1.ogg ← spit_01.ogg
+  sfx/spit-2.ogg ← spit_03.ogg
   sfx/rattle-1.ogg ← bug_01.ogg
   sfx/rattle-2.ogg ← bug_02.ogg
   sfx/snap-1.ogg ← eat_01.ogg

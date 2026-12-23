@@ -22,7 +22,7 @@ function campSpecialNow(){
 }
 function campGiveSpecial(kind){
  camp.specials??={};
- const base=campSpecialBase[kind],cap=kind==='rpg'?1:4,res=kind==='rpg'?8:28;
+ const base=campSpecialBase[kind],cap=kind==='rpg'?1:2,res=kind==='rpg'?8:28;
  const empty=Array.from({length:slotLimit()},(_,i)=>i).find(i=>i!==active&&!slots[i]);
  const slot=empty??active,dropped=empty===undefined?guns[weapon].name:null;
  if(slot===active){stopReloadSound();weapon=base;ammo=cap;reserve=res;packed=false;reloading=reloadTotal=0;weaponSwap={index:slot,elapsed:.14,swapped:true}}
