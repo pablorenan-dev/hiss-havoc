@@ -23,7 +23,7 @@ A versão aparece no menu inicial e fica em `GAME_VERSION`, no `dist/js/core/bas
 - **Valsa assombrada no castelo da campanha:** dentro do salão, do andar de cima e da torre toca "Apparitions Ball" (bobjt, CC0), baixinha. Na luta com a Filha do Drácula e com o Conde ela troca pra "8-bit Monstervania" (Hydrogene, CC0) e volta quando o chefe cai. Pausado ou em cena a música abaixa; no menu, ela some. O castelo do Solo continua sem música.
 
 ### Bueiro
-- **A cobrinha do bueiro é um filhote da Mãe-Saltante de verdade:** o mesmo modelo amarelo dos filhotes, aparecendo menos. Chegando perto ela olha pra cima com a tampa torta em cima da cabeça, cutuca a tampa mais vezes e treme cada vez mais de medo.
+- **A cobrinha do bueiro é um filhote da Mãe-Saltante de verdade:** o mesmo modelo dos filhotes, num amarelo dourado que aparece no escuro. Só a cabeça sai do buraco (o corpo e o rabo ficam escondidos embaixo da rua). Chegando perto ela olha pra cima com a tampa torta em cima da cabeça, cutuca a tampa e treme de leve, de medo.
 
 ## [1.27.0] - 2026-12-22
 
