@@ -98,7 +98,8 @@ function campTakeBottle(s){
  const have=camp.bottleIds||=new Set();if(have.has(s.id))return;
  have.add(s.id);
  camp.grab={at:clock,bottle:true};
- sound(1180,.06,'triangle');sound(780,.12,'sine');setTimeout(()=>{if(camp.on)sound(240,.1,'triangle')},800);
+ if(sfxNamed('clink',.5,1.1))setTimeout(()=>{if(camp.on)sfxNamed('clink',.3,.8)},800);
+ else{sound(1180,.06,'triangle');sound(780,.12,'sine');setTimeout(()=>{if(camp.on)sound(240,.1,'triangle')},800)}
  campHud();
 }
 // A volta: quando a vida acaba, a luva tira uma garrafa da cintura e bebe.
@@ -108,7 +109,7 @@ function campBottleRevive(){
  hp=Math.ceil(maxHP*.7);inv=3;damageFlash=0;
  camp.grab={at:clock,bottle:true,drink:true};
  if(typeof playRevive==='function')playRevive();
- sound(420,.2,'sine');sound(260,.3,'triangle');
+ if(sfxNamed('pop',.55,.95))sfxGulps(.42,3,.22);else{sound(420,.2,'sine');sound(260,.3,'triangle')}
  campHud();
  return true;
 }

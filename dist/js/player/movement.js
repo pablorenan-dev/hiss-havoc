@@ -24,7 +24,7 @@ function dash(){
  dashSpeed=clamp(carry*(fromSlide?1.30:1.14),dashBaseSpeed,momentumLimit);
  velocityX=dashX*dashSpeed;velocityZ=dashZ*dashSpeed;
  dashTime=.18;dashCooldown=.39;slideTime=0;stamina-=22;
- sfxNamed('whoosh',.45,1.2);sound(177,.18,'triangle');
+ if(!sfxNamed('dash',.6,1))sfxNamed('whoosh',.45,1.2);sound(177,.18,'triangle');
 }
 function slide(){
  const sprintHeld=bindDown('run')||runTouch;
@@ -45,6 +45,7 @@ function jump(){
    velocityX=slideX*7.1;velocityZ=slideZ*7.1;
  }
  queuedJump=hopGrace=0;slideTime=0;onGround=false;jumpSpeed=5.7;
+ if(typeof footJump==='function')footJump();
 }
 function steerMomentum(dt,x,z,n,speed){
  if(n<=.03)return;
@@ -93,13 +94,14 @@ function movePlayer(dt,x,z,n,running,speed){
  }
  sprintBlend=mix(sprintBlend,running&&!airborne?1:0,1-Math.exp(-12*dt));
  walk=mix(walk,!airborne&&!sliding&&!dashing&&distance>.001?Math.min(1,distance/(dt*2)):0,blend);
- if(!airborne)step+=distance*mix(2.35,2.9,sprintBlend);
+ const stepBefore=step;if(!airborne)step+=distance*mix(2.35,2.9,sprintBlend);
+ if(typeof footStep==='function')footStep(stepBefore,step,sliding||dashing||airborne);
  if(!onGround){
    jumpSpeed-=17*dt;jumpHeight+=jumpSpeed*dt;
    if(jumpHeight<=floor&&jumpSpeed<=0){
-     jumpHeight=floor;jumpSpeed=0;onGround=true;hopGrace=.12;
+     const impact=-jumpSpeed;jumpHeight=floor;jumpSpeed=0;onGround=true;hopGrace=.12;
      landing=boostLanding?.32:.17;
-     if(boostLanding)landingWave();else{sfxNamed('step',.5,.8);sound(103,.12,'triangle')}
+     if(boostLanding)landingWave();else if(!(typeof footLand==='function'&&footLand(impact))){sfxNamed('step',.5,.8);sound(103,.12,'triangle')}
      if(queuedJump>0||bindDown('jump')||jumpTouch)jump();
    }
  }

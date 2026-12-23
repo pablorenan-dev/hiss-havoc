@@ -30,10 +30,10 @@ function startDrink(id){
 function updateDrink(dt){
  if(!drink)return;
  const before=drink.t;drink.t+=dt;const t=drink.t;
- if(before<.56&&t>=.56){sfxNamed('lock',.5,1.3);sound(1250,.05,'square');sound(620,.09,'triangle')}
- for(let k=0;k<3;k++){const g=.98+k*.15;if(before<g&&t>=g)sound(150-k*12,.11,'sine')}
+ if(before<.56&&t>=.56){if(!sfxNamed('pop',.6,1))sfxNamed('lock',.5,1.3);sound(1250,.05,'square');sound(620,.09,'triangle')}
+ for(let k=0;k<3;k++){const g=.98+k*.15;if(before<g&&t>=g&&!sfxNamed('gulp',.6,1.02-k*.05))sound(150-k*12,.11,'sine')}
  if(!drink.granted&&t>=drinkGulp){drink.granted=true;grantPerk(drink.id);sfxNamed('reward',.6);sound(990,.18);sound(1480,.24,'triangle')}
- if(before<1.62&&t>=1.62)sound(240,.07,'triangle');
+ if(before<1.62&&t>=1.62&&!sfxNamed('clink',.35,.9))sound(240,.07,'triangle');
  if(t>=drinkDuration)drink=null;
 }
 // How far the weapon is pushed down out of view while drinking (0..1).

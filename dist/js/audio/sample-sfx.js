@@ -75,7 +75,7 @@ const sfxCampRecipe={
  rune:[['magic',.55,1.3]],
  ritual:[['force',.6,.6],['gong',.5,.6,.2],['rumble',.5,.6,.4]],
  transform:[['roar',.9,.6],['bigboom',.8,1,.6],['rockbreak',.5,.8,.3]],
- relicShot:[['cannon',1,.9],['bigboom',.5,1.1],['bell',.45,1.3,.03]],
+ relicShot:[['bigboom',1,.78],['cannon',.55,.7],['magic',.6,.85,.02],['gong',.42,1.35,.05],['bell',.3,.8,.12]], // (1.29) estrondo + luz benta
  silverShot:[['cannon',1,.8],['bigboom',.6],['bell',.4,1.6,.05]],
 };
 sfxCamp=function(kind,x,z){
@@ -197,3 +197,6 @@ setInterval(()=>{
  }
  if(want)sfxMusicOn=want;
 },100);
+// (1.29) Passos pelo chão e sons de fundo: anota cada pedaço de chão do mapa e roda o ambiente a cada quadro.
+ground=(orig=>function(x,z,w,d,c,y=0){footRecord(x,z,w,d,c,y);return orig.apply(this,arguments)})(ground);
+update=(orig=>function(dt){const r=orig.apply(this,arguments);ambFrame(dt);return r})(update);

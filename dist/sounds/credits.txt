@@ -356,3 +356,49 @@ CC0 1.0
   music/conde.ogg
 
 Alterações nas músicas: volume normalizado e conversão para Opus.
+
+== Passos, pulo, dash, bebida, tremor e sibilo (1.29, OpenGameArt, CC0) ==
+
+"50 RPG sound effects", por Kenney (mesmo pacote de cima)
+  sfx/footconcrete-1..10.ogg ← footstep00.ogg a footstep09.ogg
+  sfx/jump-1.ogg ← clothBelt.ogg · sfx/jump-2.ogg ← clothBelt2.ogg · sfx/jump-3.ogg ← cloth2.ogg
+  sfx/dash-1..3.ogg ← mistura de sfx100v2_air_01.ogg (100 CC0 SFX #2, mais grave), cloth1/cloth3/cloth4.ogg e footstep03-05.ogg
+
+"Fantozzi's Footsteps (Grass/Sand & Stone)", Fantozzi, recortado por qubodup
+https://opengameart.org/content/fantozzis-footsteps-grasssand-stone
+CC0 1.0
+  sfx/footstone-1..6.ogg ← Fantozzi-StoneL1..R3.ogg
+  sfx/footgrass-1..6.ogg ← Fantozzi-SandL1..R3.ogg
+
+"42 Snow and Gravel Footsteps", Corsica_S, recortado por qubodup
+https://opengameart.org/content/42-snow-and-gravel-footsteps
+CC0 1.0
+  sfx/footdirt-1..6.ogg ← Corsica_S-Walking_on_snow_covered_gravel_01..06.flac
+
+"100 CC0 SFX #2", por rubberduck (mesmo pacote de cima)
+  sfx/footwood-1..4.ogg ← sfx100v2_footstep_wood_01..04.ogg
+  sfx/footwet-1..3.ogg ← sfx100v2_footstep_wet_01..03.ogg
+
+"100 CC0 SFX", por rubberduck (mesmo pacote de cima)
+  sfx/pop-1.ogg ← plop_01.ogg · sfx/pop-2.ogg ← plop_02.ogg
+  sfx/clink-1.ogg ← glass_02.ogg · sfx/clink-2.ogg ← glass_04.ogg
+
+"40 CC0 water/splash/slime SFX", por rubberduck (mesmo pacote de cima)
+  sfx/gulp-1..3.ogg ← bubble_01..03.ogg
+
+"Earthquake and Open sesame", por mieki256
+https://opengameart.org/content/earthquake-and-open-sesame
+CC0 1.0
+  sfx/quake-1.ogg ← shake.flac · sfx/quake-2.ogg ← shake.flac (primeiros 2,6 s)
+
+"Rumble FX", por cinameng
+https://opengameart.org/content/rumble-fx
+CC0 1.0
+  sfx/quakeloop-1.ogg ← rumble.wav (trecho de 4 a 15 s, emendado em laço com fade cruzado)
+
+"Steam release sounds", por bart
+https://opengameart.org/content/steam-release-sounds
+CC0 1.0
+  sfx/snakehiss-1..5.ogg ← steam hisses - Marker #1..#5.wav (filtrados pra soar como sibilo, com envelope e tremolo)
+
+Alterações: corte do silêncio inicial, mono, volume normalizado, Opus; os sibilos e o dash foram mixados aqui.
