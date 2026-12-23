@@ -24,7 +24,7 @@ function dash(){
  dashSpeed=clamp(carry*(fromSlide?1.30:1.14),dashBaseSpeed,momentumLimit);
  velocityX=dashX*dashSpeed;velocityZ=dashZ*dashSpeed;
  dashTime=.18;dashCooldown=.39;slideTime=0;stamina-=22;
- sound(177,.18,'triangle');
+ sfxNamed('whoosh',.45,1.2);sound(177,.18,'triangle');
 }
 function slide(){
  const sprintHeld=bindDown('run')||runTouch;
@@ -36,7 +36,7 @@ function slide(){
  slideSpeed=clamp(speed*(fromDash?1.08:1.25),10.2,momentumLimit);
  velocityX=slideX*slideSpeed;velocityZ=slideZ*slideSpeed;
  slideTime=slideDuration;slideCooldown=.86;dashTime=0;stamina-=12;
- sound(135,.29,'triangle');
+ sfxNamed('whoosh',.4,.8);sound(135,.29,'triangle');
 }
 function jump(){
  if(mode!=='live')return;
@@ -99,7 +99,7 @@ function movePlayer(dt,x,z,n,running,speed){
    if(jumpHeight<=floor&&jumpSpeed<=0){
      jumpHeight=floor;jumpSpeed=0;onGround=true;hopGrace=.12;
      landing=boostLanding?.32:.17;
-     if(boostLanding)landingWave();else sound(103,.12,'triangle');
+     if(boostLanding)landingWave();else{sfxNamed('step',.5,.8);sound(103,.12,'triangle')}
      if(queuedJump>0||bindDown('jump')||jumpTouch)jump();
    }
  }

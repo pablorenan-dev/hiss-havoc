@@ -36,7 +36,7 @@ function equipSlot(index){
  if(mode!=='live'||drink||index===active||weaponSwap?.index===index||!slots[index])return;
  stopReloadSound();reloading=reloadTotal=0;
  weaponSwap={index,elapsed:0,swapped:false};
- sound(410,.08,'triangle');hud();
+ sfxNamed('ammo',.4);sound(410,.08,'triangle');hud();
 }
 function updateWeaponSwap(dt){
  if(!weaponSwap)return;
@@ -47,7 +47,7 @@ function updateWeaponSwap(dt){
    active=index;
    ({weapon,ammo,reserve,packed}=slots[index]);
    weaponSwap.swapped=true;
-   sound(555,.065,'triangle');hud();
+   sfxNamed('ammo',.4,1.2);sound(555,.065,'triangle');hud();
  }
  if(weaponSwap.elapsed>=.34)weaponSwap=null;
 }

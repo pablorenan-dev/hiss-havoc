@@ -223,7 +223,7 @@ function addCorpse(e,impact){
    playGore('ray');addPool(c.x,c.z,.85*s,1.2,14,'1c2620');
  }else if(style==='fire'){
    c.blue=!!e.burnBlue||packed&&weapon===flameId;c.burnDps=e.burnDps||1.6;igniteNeighbors(c);addPool(c.x,c.z,1*s,1.6,16,'1a1412');
-   sound(150,.5,'sawtooth');if(!muted)try{audio??=new AudioContext();noiseBurst(audio.currentTime,.7,'bandpass',1200,300,.16,.5)}catch{}
+   sfxNamed('fire',.7);sound(150,.5,'sawtooth');if(!muted)try{audio??=new AudioContext();noiseBurst(audio.currentTime,.7,'bandpass',1200,300,.16,.5)}catch{}
  }else addPool(c.x,c.z,(style==='thrash'?1.1:.9)*s,style==='rear'?1.2:.5);
 }
 function playGore(kind){
@@ -533,7 +533,7 @@ function releaseGrenade(){
  const fx0=Math.sin(cam.yaw),fz0=Math.cos(cam.yaw);
  bombs.push({x:cam.x+fx0*.4+fz0*.28,y:cam.y-.05,z:cam.z+fz0*.4-fx0*.28,vx:fx0*9,vy:4+cam.pitch*5,vz:fz0*9,t:1.45,
    upgraded:perks.has(grenadeId),spin:0,spinRate:11+Math.random()*4,roll:Math.random()*TAU});
- sound(320,.12);
+ sfxNamed('whoosh',.4,1.1);sound(320,.12);
 }
 function updateToss(dt){
  for(const b of bombs){b.spin=(b.spin||0)+(b.spinRate||10)*dt*(b.y>floorHeight(b.x,b.z)+.2?1:.15);

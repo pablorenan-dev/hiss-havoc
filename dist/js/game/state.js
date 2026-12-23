@@ -43,13 +43,13 @@ function beginRound(){
  $('moonTag').textContent=redWave?'ONDA VERMELHA':'LUA DE SANGUE';
  if(redWave){
    tell('ONDA VERMELHA · '+String(round).padStart(2,'0'),3.2);
-   sound(130,.8,'sawtooth');sound(196,.6,'triangle');
+   sfxNamed('gong',.7,.55);sound(130,.8,'sawtooth');sound(196,.6,'triangle');
  }else if(bloodMoon){
    tell('LUA DE SANGUE · ONDA 12',3.2);
-   sound(97,.72,'triangle');sound(147,.58,'sine');
+   sfxNamed('gong',.8,.45);sound(97,.72,'triangle');sound(147,.58,'sine');
  }else{
    tell('ONDA '+String(round).padStart(2,'0'),2);
-   sound(470,.2);
+   sfxNamed('bell',.45,.7);sound(470,.2);
  }
  bossPending=0;
  if(bossRound(round)){spawnLeft=Math.round(spawnLeft*.4);bossPending=4.5;tell('ONDA '+round+' · O CHÃO ESTÁ TREMENDO…',3.2);sound(55,1.4,'sawtooth')}

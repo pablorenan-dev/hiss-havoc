@@ -43,7 +43,7 @@ let lightMap=null,fogDensity=0,flashlight=true;
 // Neblina extra por posição no mundo: a partir de extraFogZ (indo pro norte) o que estiver perto do chão some num cinza azulado.
 // A campanha liga isso no prólogo (a placa da vila); null desliga. Vale só pro quadro em que foi ligada.
 let extraFogZ=null;
-function toggleFlashlight(){flashlight=!flashlight;sound(flashlight?1250:900,.04,'square')}
+function toggleFlashlight(){flashlight=!flashlight;sfxNamed('switch',.45,flashlight?1.1:.9)||sound(flashlight?1250:900,.04,'square')}
 // Static lights are baked once into a half-metre grid over the ground.
 function bakeLights(){
  const grid=new Float32Array(lightCols*lightRows*3);

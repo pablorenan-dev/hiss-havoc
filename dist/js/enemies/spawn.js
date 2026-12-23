@@ -30,7 +30,7 @@ function spawn(){
      phase:Math.random()*6,spit:1.5+Math.random(),spawnAt:clock});
    if(elite)tell('Uma Condessa saiu do caixão…',2);
    // Na onda vermelha toda cobra é vermelha: o zumbido de cada uma nascendo virava um bipe sem fim.
-   if(type===redId&&!redWave)sound(150,.4,'sawtooth');
+   if(type===redId&&!redWave)sfxNamed('growl',.4,.8)||sound(150,.4,'sawtooth');
    return true;
  }
  return false;

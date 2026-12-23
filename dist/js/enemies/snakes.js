@@ -9,7 +9,7 @@ function stopCreeper(enemy){
  spray.classList.remove('active');
  void spray.offsetWidth;
  spray.classList.add('active');
- sound(290,.25,'triangle');
+ sfxNamed('splash',.5);sound(290,.25,'triangle');
  tell('Anti-Creeper · '+antiCreeperCharges+' / 3',1.35);
  hud();
  return true;
@@ -33,7 +33,7 @@ function creep(e,dt){
  }
  if(!seen&&behind&&d<2.35&&hazardDistance(e.x,floorHeight(e.x,e.z)+.55,e.z)<creeperBlastRadius){
    if(stopCreeper(e))return;
-   e.fuse=creeperFuse;sound(310,.62,'triangle');return;
+   e.fuse=creeperFuse;sfxNamed('hiss',.6,.9,e.x,e.z);sound(310,.62,'triangle');return;
  }
  const angle=Math.atan2(dx,dz),rear=cam.yaw+Math.PI;
  const difference=Math.atan2(Math.sin(rear-angle),Math.cos(rear-angle));
@@ -60,7 +60,7 @@ function settle(e,dt){
  if(e.y>floor+.04){
    e.vy=(e.vy||0)-19*dt;e.y=Math.max(floor,e.y+e.vy*dt);e.fall=(e.fall||0)+dt;
    if(e.y<=floor){
-     if(e.vy<-4){e.land=.34;fx.push({x:e.x,y:floor+.08,z:e.z,r:1.1,t:.26,life:.26,color:'b9b2a3',ring:true});if(Math.hypot(e.x-cam.x,e.z-cam.z)<20)sound(82,.12,'triangle')}
+     if(e.vy<-4){e.land=.34;fx.push({x:e.x,y:floor+.08,z:e.z,r:1.1,t:.26,life:.26,color:'b9b2a3',ring:true});if(Math.hypot(e.x-cam.x,e.z-cam.z)<20){sfxNamed('step',.35,.7,e.x,e.z);sound(82,.12,'triangle')}}
      e.vy=0;e.fall=0;
    }
  }else{e.y=floor;e.vy=0;e.fall=0}
@@ -73,7 +73,7 @@ function enrage(e){
  e.rage=true;
  fx.push({x:e.x,y:floorHeight(e.x,e.z)+.5,z:e.z,t:.45,life:.45,r:1.6,color:'ff6a2a'});
  fx.push({x:e.x,y:floorHeight(e.x,e.z)+.1,z:e.z,t:.5,life:.5,r:2.2,color:'ff8a3a',ring:true});
- sound(120,.55,'sawtooth');sound(240,.3,'square');
+ sfxNamed('boom',.8,1,e.x,e.z);sound(120,.55,'sawtooth');sound(240,.3,'square');
 }
 function scorch(e,moved){
  e.trail=(e.trail||0)+moved;

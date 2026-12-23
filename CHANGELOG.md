@@ -9,6 +9,22 @@ O jogo segue [versionamento semântico](https://semver.org/lang/pt-BR/): `MAIOR.
 
 A versão aparece no menu inicial e fica em `GAME_VERSION`, no `dist/js/core/base.js` (até a 1.9.3 ficava no topo do `dist/game.js`).
 
+## [1.28.0] - 2026-12-23
+
+### Sons gravados no lugar dos bipes
+- **Sons reais em vez de sons montados no navegador:** quase tudo que antes era oscilador e chiado sintetizado agora toca uma gravação. São 165 gravações de 12 pacotes do OpenGameArt (Kenney e rubberduck), todos em domínio público (CC0). Fonte, autor e licença de cada arquivo estão em `dist/sounds/credits.txt`.
+- **Chefes:** rugidos, botes, mordidas, estrondos, tremor de terra, cuspe borbulhando, asas batendo e gritos são gravações. A voz de cada chefe muda a altura: o crocodilo e o guardião ficam mais graves, a Filha e a cobra-cérebro mais agudas.
+- **Campanha:** sino de prata da torre, portão com corrente, caixão, livros, pedra, tique do relógio, minas, foguete, bola de fogo, chuva ácida, runas, ritual, a transformação do Conde e os tiros da Boomstick anciã.
+- **Jogo todo (Solo, Co-op e campanha):** morte das cobras (um guinchinho), ferida no jogador, chute e faca, dash, pulo e queda, troca de arma, power-ups, nuke, congelar, perks, caixa misteriosa, torreta, granada, lanterna, cobra-bomba, onda nova e onda vermelha, morte do jogador, chiado do rádio e a máquina de escrever da história. O lança-chamas usa uma gravação de jato de fogo em laço.
+- Os bipes que sobraram sem gravação própria escolhem uma pelo jeito do bipe (grave e longo vira estrondo, agudo curto vira clique, acorde de vitória vira brilho), e um acorde inteiro vira uma gravação só. Enquanto os arquivos carregam, toca o som antigo.
+- Continuam sintetizados: a voz chiada do rádio, a sirene e o zumbido da introdução, que não tinham gravação parecida nos pacotes livres.
+
+### Trilha do castelo
+- **Valsa assombrada no castelo da campanha:** dentro do salão, do andar de cima e da torre toca "Apparitions Ball" (bobjt, CC0), baixinha. Na luta com a Filha do Drácula e com o Conde ela troca pra "8-bit Monstervania" (Hydrogene, CC0) e volta quando o chefe cai. Pausado ou em cena a música abaixa; no menu, ela some. O castelo do Solo continua sem música.
+
+### Bueiro
+- **A cobrinha do bueiro é um filhote da Mãe-Saltante de verdade:** o mesmo modelo amarelo dos filhotes, aparecendo menos. Chegando perto ela olha pra cima com a tampa torta em cima da cabeça, cutuca a tampa mais vezes e treme cada vez mais de medo.
+
 ## [1.27.0] - 2026-12-22
 
 ### Campanha solo: modo história

@@ -30,9 +30,9 @@ function startDrink(id){
 function updateDrink(dt){
  if(!drink)return;
  const before=drink.t;drink.t+=dt;const t=drink.t;
- if(before<.56&&t>=.56){sound(1250,.05,'square');sound(620,.09,'triangle')}
+ if(before<.56&&t>=.56){sfxNamed('lock',.5,1.3);sound(1250,.05,'square');sound(620,.09,'triangle')}
  for(let k=0;k<3;k++){const g=.98+k*.15;if(before<g&&t>=g)sound(150-k*12,.11,'sine')}
- if(!drink.granted&&t>=drinkGulp){drink.granted=true;grantPerk(drink.id);sound(990,.18);sound(1480,.24,'triangle')}
+ if(!drink.granted&&t>=drinkGulp){drink.granted=true;grantPerk(drink.id);sfxNamed('reward',.6);sound(990,.18);sound(1480,.24,'triangle')}
  if(before<1.62&&t>=1.62)sound(240,.07,'triangle');
  if(t>=drinkDuration)drink=null;
 }
@@ -119,7 +119,7 @@ function playRevive(){
  const effect=$('reviveEffect'),arena=$('arena');
  effect.classList.remove('active');arena.classList.remove('reviving');void effect.offsetWidth;
  effect.classList.add('active');arena.classList.add('reviving');
- sound(70,.5,'sine');setTimeout(()=>{sound(523,.16,'triangle');sound(784,.3,'triangle')},620);setTimeout(()=>sound(1046,.4),900);
+ sfxNamed('coins',.6);sound(70,.5,'sine');setTimeout(()=>{sfxNamed('machine',.5,1.2);sound(523,.16,'triangle');sound(784,.3,'triangle')},620);setTimeout(()=>sound(1046,.4),900);
  const y=floorHeight(cam.x,cam.z)+.08;
  for(let i=0;i<3;i++)fx.push({x:cam.x,y:y+i*.25,z:cam.z,r:3.2+i*1.4,t:.55+i*.12,life:.55+i*.12,color:i?'9fe3ff':'e9fbff',ring:true});
 }

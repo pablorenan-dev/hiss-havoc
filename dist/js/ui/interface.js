@@ -351,6 +351,7 @@ function drawDrips(dt){
 }
 function deathSound(){
  if(muted)return;
+ if(typeof sfxDeath==='function'&&sfxDeath())return; // 1.28: gravação (sample-sfx.js)
  try{
    audio??=new AudioContext();const t=audio.currentTime;
    const thump=(at,f,v)=>{const o=audio.createOscillator(),g=audio.createGain();o.type='sine';o.frequency.setValueAtTime(f,t+at);o.frequency.exponentialRampToValueAtTime(f*.4,t+at+.22);g.gain.setValueAtTime(v,t+at);g.gain.exponentialRampToValueAtTime(.001,t+at+.25);o.connect(g);g.connect(audio.destination);o.start(t+at);o.stop(t+at+.3);deathAudio.push(o)};
@@ -536,7 +537,7 @@ function drawScene(i,t,d){
  // vinheta pontilhada
  for(let y=0;y<SH;y+=1){const e=Math.min(y,SH-1-y);if(e<6)dither(0,y,SW,1,'#000',16-e*2.6)}
 }
-function blip(){if(muted)return;try{audio??=new AudioContext();const o=audio.createOscillator(),g=audio.createGain();o.type='square';o.frequency.value=520+Math.random()*80;g.gain.setValueAtTime(.012,audio.currentTime);g.gain.exponentialRampToValueAtTime(.0005,audio.currentTime+.04);o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+.05)}catch{}}
+function blip(){if(muted)return;if(typeof sfxBlip==='function'&&sfxBlip())return;try{audio??=new AudioContext();const o=audio.createOscillator(),g=audio.createGain();o.type='square';o.frequency.value=520+Math.random()*80;g.gain.setValueAtTime(.012,audio.currentTime);g.gain.exponentialRampToValueAtTime(.0005,audio.currentTime+.04);o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+.05)}catch{}}
 function siren(){if(muted)return;try{const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime;o.type='triangle';for(let i=0;i<8;i++){o.frequency.setValueAtTime(620,t+i*.5);o.frequency.linearRampToValueAtTime(880,t+i*.5+.25);o.frequency.linearRampToValueAtTime(620,t+i*.5+.5)}g.gain.setValueAtTime(.02,t);g.gain.linearRampToValueAtTime(0,t+4);o.connect(g);g.connect(audio.destination);o.start();o.stop(t+4.1)}catch{}}
 function storySound(on){
  try{
