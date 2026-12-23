@@ -322,6 +322,7 @@ function campLadderClank(n,gap){
 }
 function campFootsteps(n,gap){
  if(typeof sfxReady!=='function'||!sfxReady())return;
+ if(typeof footCut==='function'&&footCut(n,gap))return;
  const t=audio.currentTime;
  for(let k=0;k<n;k++){noiseBurst(t+k*gap,.07,'lowpass',900,200,.22,.8,.003,sfxBus);thump(t+k*gap,110,60,.08,.18,'sine',sfxBus)}
 }
@@ -652,7 +653,9 @@ function installCryptHooks(wrapG){
  wrapG('rayBlock',orig=>function(o,d){const hit=orig.apply(this,arguments);return camp.on&&camp.inCrypt&&!camp.space&&!camp.tutorial&&o[2]<cryptLimit&&o[2]>tutLimit?Math.min(hit,cryptRayWall(o,d)):hit});
  // Na masmorra não tem grade de navegação da vila: o guardião segue o campo de caminho da masmorra.
  wrapG('slither',orig=>function(e,tx,tz,speed,dt){
-   if(!e.crypt)return orig.apply(this,arguments);
+   // (1.29) Fora da masmorra (Encapuzadas que a onda puxa pra vila, ou que te seguem pra fora) a grade da
+   // masmorra não existe: sem isso elas iam em linha reta e empacavam na primeira parede da vila.
+   if(!e.crypt||e.z>cryptLimit)return orig.apply(this,arguments);
    const step=dungeonStep(e)||{x:tx,z:tz};
    dungeonWalk(e,step.x,step.z,speed,dt,.9);
  });
