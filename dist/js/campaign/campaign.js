@@ -213,6 +213,7 @@ function campUpdate(dt){
  if(!camp.openingPlayed){camp.openingPlayed=true;if(campTutorialWanted())tutBegin();else campPlayOpening();return}
  if(camp.tutorial){tutUpdate(dt);return}
  campBossAmmoTick(dt);
+ campPeekTick(dt);
  if(camp.heart){const r=clock>=(camp.heartReady||0);if(r!==camp.heartLit){camp.heartLit=r;campHud()}}
  if(round===1&&clock-camp.started>4)campSayOnce('intro','RÁDIO · …kshh… alguém na escuta? Aqui é a praça da Vila Víbora. Elas estão diferentes… espertas.',6);
  if(round===2)campSayOnce('help1','RÁDIO · …socorro… tô perto da fonte… venham… por favor…',5);

@@ -52,7 +52,6 @@ function campStartEncounter(id){
  }else{
    const e=campMakeBoss('leaper',17.6,15,Math.round(700*scale)) // 1.26: era 1150, a luta passava de 5 min;
    e.cdLeap=2.4;e.addT=6;e.tier=1;
-   campSay('RÁDIO · O ninho das saltantes. A mãe está lá dentro, com os filhotes.',5);
    e.swarmT=5;
    tell('O NINHO · RUA LESTE',2.6);
  }

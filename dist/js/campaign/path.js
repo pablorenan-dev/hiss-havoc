@@ -16,9 +16,9 @@ const campPathSteps=[
    fight:'Atira quando ele abrir a boca · sai do lodo verde',
    radio:['RÁDIO · …kshh… o tanque do posto vazou faz semanas. Tem uma coisa enorme morando naquele lodo verde.','A chave velha tem o desenho de uma bomba de gasolina. Serve no portão do Posto.']},
  {id:'ninho',door:null,x:17.6,z:-1.8,mark:[17.6,-1.8],place:'o ninho, na rua leste',at:'no ninho, na rua leste',where:'RUA LESTE',
-   seek:'Chave: abre a grade do ninho, na rua leste',
+   seek:'O ninho, na rua leste',
    fight:'Faz ela errar o salto e atira enquanto ela está presa · cuidado com os filhotes',
-   radio:['RÁDIO · …tum… tum… a grade do ninho na rua leste tem a mesma fechadura da chave.','O dente do Posto encaixou. A chave agora abre a grade do ninho.']},
+   radio:['RÁDIO · …tum… tum… alguma coisa mexe nos bueiros da rua leste.','']},
  {id:'cerebro',door:'Escola',x:-12.3,z:-16.5,mark:[-13.6,-16.5],place:'a Escola',at:'na Escola',where:'ESCOLA · SUDOESTE',
    seek:'Chave: abre o portão da Escola, a sudoeste da praça',
    fight:'Ela aprende pra que lado tu foge · muda o jeito de desviar e pula a onda',
@@ -32,7 +32,7 @@ function campPathFightHint(){return ''}
 // Quando as ondas param: o rádio diz pra onde ir e a câmera mostra o lugar.
 function campPathSeek(){
  const s=campPathStep();if(!s)return;
- for(const line of s.radio)campSay(line,6);
+ for(const line of s.radio)if(line)campSay(line,6);
  tell('A CHAVE · '+s.where,3);
  campPlayPathReveal(s);
 }
@@ -56,7 +56,9 @@ function campPathFixtureOpened(site){
 }
 function campPathInteractables(list){
  const s=campPathStep();
- if(s&&!s.door&&camp.stage==='seek')list.push({x:s.mark[0],z:s.mark[1],r:2.6,name:'Grade do ninho',desc:'A chave abre a grade. Lá dentro, a Mãe-Saltante e os filhotes.',status:'',act:()=>campStartEncounter(s.id)});
+ // Ninho: a saltante pequena do bueiro, quando já saiu e está tonta, aceita o glory kill também pelo E.
+ const e=camp.peekMob;
+ if(s&&!s.door&&camp.stage==='seek'&&e&&mobs.includes(e)&&!e.glory&&!glory)list.push({x:e.x,z:e.z,r:2.6,name:'Saltante pequena',desc:'Ela saiu do bueiro e cambaleia.',status:'',act:()=>startGlory(e)});
 }
 // ---- A chave: cai do chefe na hora, quica no chão e espera tu pegar ----
 function campDropKey(x,z,id){
@@ -144,17 +146,19 @@ function campDrawPath(){
  const s=campPathStep();
  if(s&&camp.stage==='seek'){
    const [x,z]=s.mark,blink=Math.sin(clock*5)>0;
-   if(!s.door){box(x,0,z,.12,3.2,.12,'6a6a72');box(x,3.2,z,.9,.05,.05,'8a8a92')}
-   blob(x,3.35,z,.16,.16,.16,blink?'ffd25a':'5a4a3a',6,3);
-   campDrawKey(x,2.6,z,clock*1.4,'ffd25a');
-   for(let k=0;k<6;k++){const h=3.5+k*1.4;face([[x-.06,h,z],[x+.06,h,z],[x+.06,h+1,z],[x-.06,h+1,z]],'ffe08a',.7-k*.09)}
+   if(!s.door)campDrawPeek();
+   else{
+     blob(x,3.35,z,.16,.16,.16,blink?'ffd25a':'5a4a3a',6,3);
+     campDrawKey(x,2.6,z,clock*1.4,'ffd25a');
+     for(let k=0;k<6;k++){const h=3.5+k*1.4;face([[x-.06,h,z],[x+.06,h,z],[x+.06,h+1,z],[x-.06,h+1,z]],'ffe08a',.7-k*.09)}
+   }
  }
  campDrawPathBosses();
 }
 function campPathLights(add){
  if(camp.keyDrop){const p=campKeyFall(camp.keyDrop);add(p.x,p.y+.6,p.z,'ffd27a',3.6,.7+.2*Math.sin(clock*5))}
  const s=campPathStep();
- if(s&&camp.stage==='seek')add(s.mark[0],3,s.mark[1],'ffd25a',5,.6+.4*Math.sin(clock*6));
+ if(s&&camp.stage==='seek'){if(s.door)add(s.mark[0],3,s.mark[1],'ffd25a',5,.6+.4*Math.sin(clock*6));else add(s.mark[0],.5,s.mark[1],'ffc84a',2.6,.35+.2*Math.sin(clock*3))}
  campPathBossLights(add);
 }
 
@@ -203,4 +207,57 @@ function campDrawLocks(){
    const [tx,,tz]=P(0,0);box(tx,cy+.28,tz,s.along?.22:.04,.04,s.along?.04:.22,'9a9a9e');
    const [kx,,kz]=P(0,0);box(kx+(s.along?0:side*.08),cy-.12,kz+(s.along?side*.08:0),.05,.08,.05,'1a1410');     // fechadura
  }
+}
+
+// ---- Ninho (1.27): uma saltante pequena espia pelo bueiro da rua leste ----
+// De longe ela sobe, olha pros lados e some de novo, com o chocalho do rabo no ferro. Chegando perto ela sai,
+// tonta, pronta pro glory kill. Quando ela morre, a Mãe-Saltante acorda furiosa e a luta começa.
+function campPeekOn(){const s=campPathStep();return !!(s&&!s.door&&camp.stage==='seek')}
+function campPeekTick(dt){
+ const e=camp.peekMob;
+ if(!campPeekOn()){if(e){mobs=mobs.filter(m=>m!==e);camp.peekMob=null}return}
+ const [hx,hz]=campPathStep().mark,d=Math.hypot(cam.x-hx,cam.z-hz);
+ camp.peekT=(camp.peekT||0)+dt;
+ // Espera o glory kill terminar antes de acordar a mãe (a cena não entra no meio da execução).
+ if(e&&!mobs.includes(e)){if(glory)return;camp.peekMob=null;camp.peekDone=true;setTimeout(()=>{if(camp.on&&campPeekOn())campPeekWake()},700);return}
+ if(camp.peekDone)return;
+ if(!e){
+   const cyc=camp.peekT%5.2;
+   if(d<20&&cyc-dt<.05&&cyc>=.05)sfxCampAt('peek',hx,hz);
+   if(d<20&&cyc-dt<3.4&&cyc>=3.4)sfxCampAt('peekDuck',hx,hz);
+   if(d<5.2&&!glory&&!campCut){
+     const n={x:hx,z:hz+.55,type:miniId,hp:1,maxHp:1,phase:0,spit:9,spawnAt:clock-9,peek:true,staggered:99,staggerUsed:true,heading:Math.atan2(cam.x-hx,cam.z-hz)};
+     mobs.push(n);camp.peekMob=n;sfxCampAt('peek',hx,hz);sound(520,.12,'square');sound(260,.22,'triangle');
+   }
+   return;
+ }
+ if(!e.glory){e.staggered=Math.max(e.staggered,2);e.x=hx;e.z=hz+.55;e.shove=0;e.leap=0}
+ // Longe de novo: ela volta pro bueiro.
+ if(d>9&&!e.glory){mobs=mobs.filter(m=>m!==e);camp.peekMob=null;sfxCampAt('peekDuck',hx,hz)}
+}
+function campPeekWake(){
+ const s=campPathStep();if(!s)return;
+ addPunch(.05,.04,.03);sound(55,1.2,'sawtooth');
+ campStartEncounter(s.id);
+ const boss=mobs.find(m=>m.campKind==='leaper');
+ if(boss){boss.cdLeap=.9;boss.swarmT=2;boss.fury=10}
+}
+function campDrawPeek(){
+ const [x,z]=campPathStep().mark;
+ // Bueiro aberto: o buraco escuro, o aro de ferro e a tampa arrastada pro lado.
+ const ring=(r,y,col,k=1)=>face(Array.from({length:12},(_,i)=>[x+Math.cos(i*TAU/12)*r,y,z+Math.sin(i*TAU/12)*r]),col,k);
+ ring(.56,.014,'4a4a52');ring(.46,.016,'050404');
+ const lx=x+.78,lz=z-.35;face(Array.from({length:12},(_,i)=>[lx+Math.cos(i*TAU/12)*.5,.03,lz+Math.sin(i*TAU/12)*.5]),'3a3a42',1);
+ for(let k=-2;k<=2;k++){box(lx+k*.16,.03,lz,.04,.012,.7-Math.abs(k)*.12,'5a5a62');box(lx,.03,lz+k*.16,.7-Math.abs(k)*.12,.012,.04,'5a5a62')}
+ if((camp.peekMob&&mobs.includes(camp.peekMob))||camp.peekDone)return;
+ // Cabeça amarela subindo do buraco, olhando pros lados (pra ti, quando tu chega perto), e descendo de novo.
+ const cyc=(camp.peekT||0)%5.2,up=cyc<.5?cyc/.5:cyc<3.4?1:cyc<3.9?1-(cyc-3.4)/.5:0;
+ if(up<=0)return;
+ const d=Math.hypot(cam.x-x,cam.z-z),toMe=Math.atan2(cam.x-x,cam.z-z),look=d<14?toMe+Math.sin(clock*3)*.25:Math.sin((camp.peekT||0)*1.4)*1.3;
+ const top=-.2+up*.75;
+ for(let k=0;k<6;k++){const y=-.25+k*(top+.25)/6,wob=Math.sin(clock*4+k)*.03;blob(x+wob,y,z+.05,.13,.1,.13,k%2?'f5ce52':'e8b83a',7,3);if(k%2)blob(x+wob+.1,y,z+.05,.03,.03,.03,'8a6a20',4,2)}
+ const fx=Math.sin(look),fz=Math.cos(look),hx=x+fx*.08,hz=z+.05+fz*.08;
+ blob(hx,top+.05,hz,.15,.11,.17,'f5ce52',8,4);blob(hx+fx*.06,top,hz+fz*.06,.11,.05,.11,'fff0a1',6,3);
+ for(const sd of [-1,1]){const ex=hx+fx*.09+fz*sd*.08,ez=hz+fz*.09-fx*sd*.08;blob(ex,top+.11,ez,.03,.035,.03,'1a1410',5,2)}
+ if(Math.sin(clock*7)>.4){const tx=hx+fx*.2,tz=hz+fz*.2;face([[hx+fx*.14,top+.02,hz+fz*.14],[tx+fz*.02,top+.02,tz-fx*.02],[tx-fz*.02,top+.02,tz+fx*.02]],'c02030',1)}
 }

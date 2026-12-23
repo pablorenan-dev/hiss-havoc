@@ -150,7 +150,8 @@ function campPlayEncounterIntro(id){
    {from:campLook(-26,1.7,-11.5,-30,2.1,-13),to:campLook(-27,1.9,-12,-30,2.2,-13),dur:2.6,line:'Pequena. Mas pensa. E guarda tudo o que tu faz.',sfx:()=>sound(900,.4,'sine')}
  ]);
  else campPlay([
-   {from:campLook(17.6,2,-4,17.6,2,15),to:campLook(17.6,4.5,0,17.6,3,15),dur:3,line:'O ninho. A Mãe-Saltante sente o chão tremer quando tu anda. E os filhotes também.'}
+   {from:campLook(17.6,1.7,-1,17.6,1.4,15),to:campLook(17.6,1.9,1.5,17.6,2.2,15),dur:2,line:'',shake:.05,sfx:()=>{sound(55,1.6,'sawtooth');addPunch(.05,.04,.03)}},
+   {from:campLook(15.6,2.4,9,17.6,2.4,15),to:campLook(16.4,3.2,10.5,17.6,3,15),dur:2.6,line:'',shake:.03,sfx:bossRoar}
  ]);
 }
 // O caminho: quando as ondas param, a câmera mostra o próximo lugar trancado.

@@ -166,6 +166,9 @@ function sfxCamp(kind,x,z){
    case 'gate':sfxRumble(out,t,1.6,.26);for(let k=0;k<10;k++)thump(t+k*.14,300+k*20,280,.06,.08,'square',out);break;
    case 'chime':for(let k=0;k<9;k++){thump(t+k*.42,330,329,.9,.12,'sine',out);thump(t+k*.42,660,659,.6,.05,'sine',out)}break;
    case 'tick':thump(t,2400,2400,.03,.12,'square',out);break;
+   // Saltante pequena no bueiro: chiado curto e o chocalho do rabo batendo no ferro.
+   case 'peek':sfxHiss(out,t,.45,.07);for(let k=0;k<7;k++)noiseBurst(t+.06+k*.045,.03,'bandpass',4200,3000,.06,2,.002,out);thump(t+.4,700,500,.05,.04,'square',out);break;
+   case 'peekDuck':noiseBurst(t,.18,'bandpass',900,400,.08,1.5,.01,out);thump(t+.05,180,120,.12,.06,'sine',out);break;
    case 'book':noiseBurst(t,.12,'bandpass',1200,600,.18,2,.004,out);thump(t,200,140,.1,.12,'sine',out);break;
    case 'rune':thump(t,520,780,.4,.1,'sine',out);thump(t,1040,1560,.3,.05,'sine',out);break;
    case 'ritual':sfxRumble(out,t,2.4,.3);for(let k=0;k<6;k++)thump(t+k*.3,180+k*60,180+k*60,.5,.1,'sine',out);break;
