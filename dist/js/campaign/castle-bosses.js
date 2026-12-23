@@ -47,8 +47,8 @@ function campFireRocket(press){
 function campRocketBlast(x,y,z){
  const R=4.6;killStyle='blast';
  for(const e of [...mobs]){
-   const d=Math.hypot(e.x-x,e.z-z,((e.y??floorHeight(e.x,e.z))+(e.boss?1.2:.4))-y);
-   if(d>R+(e.boss?1.5:0)||spawnProgress(e)<1)continue;
+   const b=campMobBounds(e),dy=y<b.base?b.base-y:y>b.top?y-b.top:0,d=Math.max(0,Math.hypot(e.x-x,e.z-z,dy)-b.r*.6);
+   if(d>R||spawnProgress(e)<1)continue;
    const k=1-clamp(d/(R+1.5),0,.8);
    damage(e,(e.boss?70:45)*k*(1+Math.max(0,round-14)*.04),false,true,{x,z},null);
  }
@@ -58,12 +58,20 @@ function campRocketBlast(x,y,z){
  sfxCampAt('rocketBoom',x,z);
  if(Math.hypot(cam.x-x,cam.z-z)<9)addPunch(.05,.03,-.04);
 }
+// Volume de cada bicho pro foguete: o Conde voando sobe junto (e.fly) e fica bem maior nas últimas fases.
+// Antes a conta usava só o chão, e o foguete passava por baixo dele no ar sem acertar.
+function campMobBounds(e){
+ const base=(e.y??floorHeight(e.x,e.z))+(e.fly||0);
+ if(e.campKind==='dracula'){const s=(e.dPhase||1)>=5?2.3:(e.dPhase||1)>=2?1.85:1.55;return {base:base-.2,top:base+2.2*s,r:.9*s+.5,mid:base+1.1*s}}
+ if(e.boss)return {base:base-.3,top:base+3.5,r:1.6,mid:base+1.2};
+ return {base:base-.3,top:base+1.7,r:.8,mid:base+.4};
+}
 function campRocketsUpdate(dt){
  for(const r of campRockets){
    r.t+=dt;const step=26*dt;
    r.x+=r.dir[0]*step;r.y+=r.dir[1]*step-dt*dt*2;r.z+=r.dir[2]*step;
    let hit=r.t>3||blocked(r.x,r.z,.1)||r.y<floorHeight(r.x,r.z)+.05;
-   if(!hit)for(const e of mobs){const top=(e.y??floorHeight(e.x,e.z))+(e.boss?3:1.2);if(Math.hypot(e.x-r.x,e.z-r.z)<(e.boss?1.6:.8)&&r.y<top+.5&&r.y>(e.y??floorHeight(e.x,e.z))-.3){hit=true;break}}
+   if(!hit)for(const e of mobs){if(spawnProgress(e)<1)continue;const b=campMobBounds(e);if(Math.hypot(e.x-r.x,e.z-r.z)<b.r&&r.y<b.top&&r.y>b.base){hit=true;break}}
    if(hit){r.dead=true;campRocketBlast(r.x,r.y,r.z)}
  }
  campRockets=campRockets.filter(r=>!r.dead);
@@ -110,13 +118,38 @@ function campDrawRpgModel(age){
  const strap=[];for(let i=0;i<=10;i++){const t=i/10,z=.36+(.92-.36)*t,sag=Math.sin(t*Math.PI)*.12*k;strap.push([y-.085*k-sag,z])}
  for(let i=0;i<10;i++){const [y0,z0]=strap[i],[y1,z1]=strap[i+1];face([[x-.016*k,y0,z0],[x+.016*k,y0,z0],[x+.016*k,y1,z1],[x-.016*k,y1,z1]],'4a3a24',1);face([[x+.016*k,y0,z0],[x-.016*k,y0,z0],[x-.016*k,y1,z1],[x+.016*k,y1,z1]],'3a2c1a',1)}
  // Ogiva: haste fina saindo da boca, corpo verde abaulado e a ponta em cone.
- if(loaded){
-   tube(x,y,1.01,1.07,.07*k,.07*k,'4a5a34',8);tube(x,y,1.07,1.12,.09*k,.17*k,'5a6a3a',10);tube(x,y,1.12,1.2,.17*k,.17*k,'5a6a3a',10);
-   tube(x,y,1.2,1.31,.17*k,.05*k,'4e5e34',10);tube(x,y,1.31,1.35,.05*k,.02*k,'8a8a80',8);
-   for(const z of [1.08,1.19])tube(x,y,z-.006,z+.006,.172*k,.172*k,'2e3420',10);
- }else rpgDisc(x,y,1.0,.12*k,'0a0a08',12);
- drawHand([x-.005*k,y-.18*k,.52]);drawHand([x-.03*k,y-.17*k,.82],[x-.26*k,y-.48*k,.52]);
+ // Recarga: a mão da frente larga a empunhadura, desce, volta com uma ogiva nova, encaixa na boca e empurra.
+ const ru=reloading>0&&reloadTotal?1-reloading/reloadTotal:-1;
+ if(ru>=0&&ru<.86){
+   rpgDisc(x,y,1.0,.12*k,'0a0a08',12);
+   const rise=ru<.3?0:Math.min(1,(ru-.3)/.4),e=rise*rise*(3-2*rise),push=ru<.7?0:Math.min(1,(ru-.7)/.12);
+   const hy=mix(y-.55,y,e),hx=mix(x+.12,x,e),hz=mix(.8,1.12,e)-push*.11;
+   if(ru>.22){campRpgWarhead(hx,hy,hz,k);drawHand([hx+.01,hy-.1*k,hz+.12],[hx+.18,hy-.4,hz-.2])}
+ }else{
+   if(loaded)campRpgWarhead(x,y,1.01,k);else rpgDisc(x,y,1.0,.12*k,'0a0a08',12);
+   drawHand([x-.03*k,y-.17*k,.82],[x-.26*k,y-.48*k,.52]);
+ }
+ drawHand([x-.005*k,y-.18*k,.52]);
  if(age<.12)for(let k=0;k<4;k++)blob(x,y,.1-k*.12,.1+k*.04,.1+k*.04,.08,'d8d0c0',5,3);
+}
+// Som da recarga do RPG (no lugar do pente de pistola): a lona e o metal quando a mão sai, o tubo raspando
+// quando a ogiva sobe, o baque dela entrando na boca e o estalo da trava.
+function campRpgReloadSfx(total){
+ if(muted||!audio)return;
+ const t0=audio.currentTime,at=f=>t0+total*f;
+ try{
+   noiseBurst(at(.04),.28,'bandpass',900,500,.08,1.2,.02);thump(at(.08),180,120,.12,.12,'triangle');
+   noiseBurst(at(.36),.5,'bandpass',2600,1200,.06,2.2,.05);thump(at(.42),320,260,.08,.06,'square');
+   noiseBurst(at(.7),.12,'lowpass',700,200,.22,.8,.003);thump(at(.7),110,48,.32,.34,'sine');thump(at(.71),220,90,.1,.14,'triangle');
+   thump(at(.84),1500,900,.03,.12,'square');thump(at(.86),900,700,.04,.1,'square');
+ }catch{}
+}
+// Ogiva do RPG (corpo verde abaulado, haste e ponta), a partir da base em z0.
+function campRpgWarhead(x,y,z0,k){
+ const d=z0-1.01;
+ tube(x,y,1.01+d,1.07+d,.07*k,.07*k,'4a5a34',8);tube(x,y,1.07+d,1.12+d,.09*k,.17*k,'5a6a3a',10);tube(x,y,1.12+d,1.2+d,.17*k,.17*k,'5a6a3a',10);
+ tube(x,y,1.2+d,1.31+d,.17*k,.05*k,'4e5e34',10);tube(x,y,1.31+d,1.35+d,.05*k,.02*k,'8a8a80',8);
+ for(const z of [1.08,1.19])tube(x,y,z+d-.006,z+d+.006,.172*k,.172*k,'2e3420',10);
 }
 // O RPG caído no chão, depois da Filha: a mesma arma, deitada e girando devagar.
 function campDrawRpgWorld(x,y,z){
@@ -462,7 +495,7 @@ function installCastleBossHooks(wrapG){
  wrapG('adsSide',orig=>function(){return camp.on&&campSpecialNow()==='rpg'?.02:orig.apply(this,arguments)});
  wrapG('adsLift',orig=>function(){return camp.on&&campSpecialNow()==='rpg'?.05:orig.apply(this,arguments)});
  wrapG('adsTurn',orig=>function(){return camp.on&&campSpecialNow()==='rpg'?.3:orig.apply(this,arguments)});
- wrapG('reload',orig=>function(){const before=reloading,r=orig.apply(this,arguments);if(camp.on&&campSpecialNow()==='rpg'&&reloading>0&&!before){reloading*=2.6;reloadTotal*=2.6}return r});
+ wrapG('reload',orig=>function(){const before=reloading,r=orig.apply(this,arguments);if(camp.on&&campSpecialNow()==='rpg'&&reloading>0&&!before){reloading*=2.6;reloadTotal*=2.6;stopReloadSound();campRpgReloadSfx(reloadTotal)}return r});
  wrapG('makeWeaponModel',orig=>function(age){
    if(camp.on&&campSpecialNow()==='rpg'){campDrawRpgModel(age);return}
    const start=layer.length,r=orig.apply(this,arguments);
