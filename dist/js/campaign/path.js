@@ -223,9 +223,9 @@ function campPeekTick(dt){
  if(camp.peekDone)return;
  if(!e){
    // Quanto mais perto, mais ela levanta a tampa; de vez em quando dá uma cutucada curiosa (a tampa pula e bate).
-   const tgt=.08+.78*clamp((16-d)/(16-5.2),0,1);
+   const tgt=.06+.6*clamp((16-d)/(16-5.2),0,1);
    camp.peekNudgeT=(camp.peekNudgeT??2)-dt;camp.peekNudge=Math.max(0,(camp.peekNudge||0)-dt*2.4);
-   if(camp.peekNudgeT<=0){camp.peekNudgeT=1.3+Math.random()*2.2;if(d<24){camp.peekNudge=1;sfxCampAt('peekLid',hx,hz);if(d<13&&Math.random()<.5)sfxCampAt('peek',hx,hz)}}
+   if(camp.peekNudgeT<=0){camp.peekNudgeT=(d<9?.9:1.3)+Math.random()*2;if(d<24){camp.peekNudge=1;sfxCampAt('peekLid',hx,hz);if(d<13&&Math.random()<.5)sfxCampAt('peek',hx,hz)}}
    const nud=Math.sin(camp.peekNudge*Math.PI)*.22*(camp.peekNudge>0?1:0);
    camp.peekLift=mix(camp.peekLift??.08,tgt+nud,Math.min(1,dt*(nud>0?14:3)));
    if(d<5.2&&!glory&&!campCut){
@@ -247,33 +247,39 @@ function campPeekWake(){
 }
 function campDrawPeek(){
  const [x,z]=campPathStep().mark;
- // (1.27) Bueiro com a tampa no lugar: de longe ela fica só levantadinha, com dois olhos amarelos brilhando no
- // escuro da fresta e te seguindo. Chegando perto, a cobrinha empurra a tampa pra cima aos poucos (de vez em
- // quando dá uma cutucada curiosa, a tampa sobe e bate de volta) e aparece mais. A dobradiça fica do lado de lá,
- // então a fresta sempre abre virada pra ti.
+ // (1.27) No bueiro mora um filhote da Mãe-Saltante (o mesmo modelo amarelo dos filhotes), com medo. De longe a
+ // tampa fica quase fechada e só aparece a fresta com os olhinhos brilhando. Chegando perto ela sobe um pouco,
+ // com a tampa torta em cima da cabeça, olha pra cima, cutuca a tampa e treme cada vez mais.
  const ring=(r,y,col,k=1)=>face(Array.from({length:12},(_,i)=>[x+Math.cos(i*TAU/12)*r,y,z+Math.sin(i*TAU/12)*r]),col,k);
  ring(.56,.014,'4a4a52');ring(.46,.016,'050404');
  const dx=cam.x-x,dz=cam.z-z,d=Math.hypot(dx,dz)||1,ux=dx/d,uz=dz/d,vx=-uz,vz=ux;
  const out=(camp.peekMob&&mobs.includes(camp.peekMob))||camp.peekDone;
- const lift=out?1.4:(camp.peekLift||.08),th=Math.min(1.35,lift*1.15),raise=out?0:Math.max(0,lift-.55)*.25;
- // tampa: disco girado em volta da dobradiça (borda do lado oposto ao jogador)
- const R=.5,hxp=x-ux*R,hzp=z-uz*R;
- const lidPt=(along,side,up=0)=>{const s2=along+R;return [hxp+ux*s2*Math.cos(th)-ux*up*Math.sin(th)+vx*side,.035+raise+s2*Math.sin(th)+up*Math.cos(th),hzp+uz*s2*Math.cos(th)-uz*up*Math.sin(th)+vz*side]};
- face(Array.from({length:14},(_,i)=>{const a=i*TAU/14;return lidPt(Math.cos(a)*R,Math.sin(a)*R,.0)}),'3a3a42',1);
- face(Array.from({length:14},(_,i)=>{const a=i*TAU/14;return lidPt(Math.cos(a)*R*.97,Math.sin(a)*R*.97,.035)}),'34343c',1);
+ const lift=out?1:(camp.peekLift||.08),fear=out?0:clamp((12-d)/(12-5.2),0,1),nud=camp.peekNudge||0;
+ const shake=fear*(.012+.02*fear),jx=Math.sin(clock*47)*shake,jz=Math.cos(clock*41)*shake;
+ // a cobrinha: o modelo do filhote, afundado no buraco (o que fica embaixo do chão não é desenhado)
+ let headTop=.02;
+ if(!out){
+   const hc=-.07+lift*.26,hx=x+ux*.06+jx,hz=z+uz*.06+jz;headTop=hc+.17;
+   const f={x:hx,z:hz,type:miniId,hp:1,maxHp:1,phase:clock*3,spit:99,spawnAt:clock-99,heading:0,y:hc-.5};
+   const start=layer.length;
+   snake(f);
+   const up=.25+.75*Math.sin(Math.min(1,nud*1.4)*Math.PI*.5)+Math.sin(clock*1.7)*.06,ang=Math.atan2(dx,dz)+Math.sin(clock*2.1)*.15*(1-fear);
+   const piv=[hx,hc-.1,hz];
+   xform(start,piv,-up*.9,ang,Math.sin(clock*31)*fear*.05);
+   for(let i=layer.length-1;i>=start;i--)if(layer[i].v.every(v=>v[1]<-.01))layer.splice(i,1);
+   // de longe, os olhos brilham no escuro da fresta (e piscam de vez em quando)
+   const P=parts(f),blink=((camp.peekT||0)%3.7)<.12;
+   if(lift<.4&&!blink)for(const sd of [-1,1]){const q=rotate3(P.p(sd*.3+P.w,P.headY+.07,.86),piv,-up*.9,ang,0);blob(q[0],Math.max(q[1],.04),q[2],.045,.05,.04,'fff27a',5,2);blob(q[0]+ux*.02,Math.max(q[1],.04),q[2]+uz*.02,.014,.04,.014,'3a2a08',4,2)}
+ }
+ // tampa: de longe quase fechada (só a beirada do teu lado levantada); perto, torta em cima da cabeça dela,
+ // tremendo junto e pulando quando ela cutuca
+ const kk=clamp((lift-.2)/.3,0,1),tilt=out?1.3:.12*(1-kk)-(.42+nud*.35)*kk+Math.sin(clock*45)*fear*.05,roll=out?0:(.18*lift+Math.sin(clock*3.1)*.05*lift);
+ const cy=out?.05:Math.max(.035,headTop+.01+.06*kk)+nud*.08,R=.5;
+ const cxl=x+(out?-ux*.35:ux*.04+jx*.6),czl=z+(out?-uz*.35:uz*.04+jz*.6);
+ const lidPt=(a,b,upv=0)=>[cxl+ux*a*Math.cos(tilt)+vx*b*Math.cos(roll),cy+a*Math.sin(tilt)+b*Math.sin(roll)+upv,czl+uz*a*Math.cos(tilt)+vz*b*Math.cos(roll)];
+ face(Array.from({length:14},(_,i)=>{const t=i*TAU/14;return lidPt(Math.cos(t)*R,Math.sin(t)*R)}),'3a3a42',1);
+ face(Array.from({length:14},(_,i)=>{const t=i*TAU/14;return lidPt(Math.cos(t)*R*.97,Math.sin(t)*R*.97,.03)}),'34343c',1);
  for(let k=-2;k<=2;k++){const w=.04,l=(.42-Math.abs(k)*.08);
-   face([lidPt(k*.15-w/2,-l,.04),lidPt(k*.15+w/2,-l,.04),lidPt(k*.15+w/2,l,.04),lidPt(k*.15-w/2,l,.04)],'5a5a62',1);
-   face([lidPt(-l,k*.15-w/2,.041),lidPt(l,k*.15-w/2,.041),lidPt(l,k*.15+w/2,.041),lidPt(-l,k*.15+w/2,.041)],'5a5a62',1)}
- if(out)return;
- // a cobrinha embaixo da tampa: a cabeça sobe com a tampa, sempre virada pra ti
- const look=Math.atan2(dx,dz)+Math.sin(clock*2.3)*.12*Math.min(1,lift*2),fx=Math.sin(look),fz=Math.cos(look);
- const top=-.12+lift*.62,hx=x+ux*.16,hz=z+uz*.16;
- if(lift>.3)for(let k=0;k<5;k++){const y=-.3+k*(top+.3)/5,wob=Math.sin(clock*4+k)*.025;blob(hx+wob-ux*.04,y,hz-uz*.04,.12,.09,.12,k%2?'f5ce52':'e8b83a',7,3)}
- if(lift>.18){blob(hx,top+.05,hz,.15,.11,.17,'f5ce52',8,4);blob(hx+fx*.06,top,hz+fz*.06,.11,.05,.11,'fff0a1',6,3)}
- // olhos: de longe são só dois pontos brilhando no escuro; piscam de vez em quando
- const blink=((camp.peekT||0)%3.7)<.12;
- for(const sd of [-1,1]){const ex=hx+fx*.1+fz*sd*.075,ez=hz+fz*.1-fx*sd*.075,ey=Math.max(top+.11,.05);
-   if(blink){blob(ex,ey,ez,.035,.008,.03,'1a1410',4,2);continue}
-   const g=lift<.3?1.5:1;blob(ex,ey,ez,.04*g,.045*g,.035*g,lift<.3?'fff27a':'fffaf0',5,2);blob(ex+fx*.02*g,ey,ez+fz*.02*g,.012*g,.035*g,.012*g,lift<.3?'3a2a08':'1a1410',4,2)}
- if(lift>.45&&Math.sin(clock*7)>.4){const tx=hx+fx*.22,tz=hz+fz*.22;face([[hx+fx*.15,top+.02,hz+fz*.15],[tx+fz*.02,top+.02,tz-fx*.02],[tx-fz*.02,top+.02,tz+fx*.02]],'c02030',1)}
+   face([lidPt(k*.15-w/2,-l,.035),lidPt(k*.15+w/2,-l,.035),lidPt(k*.15+w/2,l,.035),lidPt(k*.15-w/2,l,.035)],'5a5a62',1);
+   face([lidPt(-l,k*.15-w/2,.036),lidPt(l,k*.15-w/2,.036),lidPt(l,k*.15+w/2,.036),lidPt(-l,k*.15+w/2,.036)],'5a5a62',1)}
 }
