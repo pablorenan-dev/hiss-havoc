@@ -677,6 +677,7 @@ function scLights(add){
    if(camp.space==='hall'){add(0,7,-445,'b03040',18,.45);if(!S.pendulum)add(25.8,1.2,-455.5,'ffc060',3.2,.35+.15*Math.sin(clock*2.2));if(S.altarOpen>0)add(0,2,scAltar.z,'ff2040',4,.8);if(cam.x>9)add(20.5,4.6,-445,'ffe2b8',13,.6)}
    if(camp.space==='upper'){add(0,5,-540,'8a3050',16,.4);add(cam.x<0?-6:6,4.2,clamp(cam.z,-556,-524),'ffd8a8',9,.45)}
  }
+ if(typeof scGalleryLights==='function')scGalleryLights(add);
  campBossCastleLights(add);
 }
 function scCourtLights(add){
