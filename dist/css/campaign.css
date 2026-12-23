@@ -151,3 +151,6 @@ body.necro-open #hud,body.necro-open #use{visibility:hidden}
 .inv-keys{margin-top:10px;text-align:center;font-size:11px;color:#8a7a6a}
 body.inv-open #use{visibility:hidden}
 @media (max-width:560px){#invGrid{grid-template-columns:repeat(3,1fr)}#invLook{flex-direction:column}}
+/* A barra do chefe só existe durante a partida: no menu, na pausa do fim e nas estatísticas ela some (antes o Conde
+   continuava com nome e vida na tela do menu depois de morto). */
+body[data-state="intro"] #bossBar,body[data-state="campEnd"] #bossBar,body[data-state="over"] #bossBar{display:none!important}

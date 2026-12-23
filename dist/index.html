@@ -5,6 +5,10 @@
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
     <meta name="theme-color" content="#14121d">
     <title>Hiss Havoc · Vila Víbora</title>
+    <!-- Ícone: a cabeça da cobra verde, tirada do próprio modelo do jogo (render recortado). -->
+    <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
+    <link rel="icon" type="image/png" href="favicon-32.png" sizes="32x32">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png">
     <link rel="stylesheet" href="css/base.css">
     <link rel="stylesheet" href="css/effects.css">
     <link rel="stylesheet" href="css/alerts.css">
@@ -19,6 +23,7 @@
     <link rel="stylesheet" href="css/glory.css">
     <link rel="stylesheet" href="css/coop.css">
     <link rel="stylesheet" href="css/campaign.css">
+    <link rel="stylesheet" href="css/menu.css">
   </head>
   <body data-state="intro">
     <header hidden><div class="brand"><canvas id="logo" width="27" height="26"></canvas><h1>HISS <i>HAVOC</i></h1></div><span class="tag">VILA VÍBORA</span><div class="tools"><button id="guide" aria-label="Controles" title="Controles">?</button></div></header>
@@ -55,8 +60,8 @@
           <p id="summary">Sobrevive às ondas de cobras gigantes pelas ruas da vila.</p>
           <button id="go">▶ &nbsp; Iniciar partida</button>
           <button id="instructions">Controles e arsenal</button>
-          <button id="demo" type="button" aria-pressed="false"><span class="demo-sw" aria-hidden="true"><i></i></span><span class="demo-txt"><b>Modo demo</b><small>Vida e pontos infinitos · até chefes morrem em 1 tiro · F4 chefe</small></span><span id="demo-state">Desligado</span></button>
-          <button id="revive" type="button" aria-pressed="false"><span class="demo-sw" aria-hidden="true"><i></i></span><span class="demo-txt"><b>Revive infinito</b><small>Quando a vida acaba, tu levanta na hora e segue a partida</small></span><span id="revive-state">Desligado</span></button>
+          <button id="demo" type="button" aria-pressed="false" title="Vida e pontos infinitos · até chefes morrem em 1 tiro · F4 chefe"><span class="demo-sw" aria-hidden="true"><i></i></span><span class="demo-txt"><b>Modo demo</b><small>Vida e pontos infinitos · até chefes morrem em 1 tiro · F4 chefe</small></span><span id="demo-state">Desligado</span></button>
+          <button id="revive" type="button" aria-pressed="false" title="Quando a vida acaba, tu levanta na hora e segue a partida"><span class="demo-sw" aria-hidden="true"><i></i></span><span class="demo-txt"><b>Revive infinito</b><small>Quando a vida acaba, tu levanta na hora e segue a partida</small></span><span id="revive-state">Desligado</span></button>
           <button id="skipRound" type="button" hidden>⏭ &nbsp; Pular onda <small>(F2)</small></button>
           <small id="version" aria-label="Versão do jogo"></small>
         </div>

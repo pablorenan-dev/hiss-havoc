@@ -433,7 +433,7 @@ function campShowStats(){
  el.querySelector('dl').innerHTML=rows.map(([k,v])=>'<dt>'+k+'</dt><dd>'+v+'</dd>').join('');
  el.hidden=false;document.body.classList.add('campEnd');
  if(document.pointerLockElement)document.exitPointerLock();
- held=touchFire=false;keys={};mode='over';document.body.dataset.state='campEnd';
+ held=touchFire=false;keys={};mode='over';document.body.dataset.state='campEnd';$('bossBar').hidden=true;bossHudKey='';
  $('campSolo').onclick=()=>{el.hidden=true;document.body.classList.remove('campEnd');setMode('intro');campaignNext=false;$('go').click()};
  $('campMenu').onclick=()=>{el.hidden=true;document.body.classList.remove('campEnd');setMode('intro')};
 }
