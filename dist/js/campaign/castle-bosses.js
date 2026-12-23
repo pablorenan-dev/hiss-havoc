@@ -243,7 +243,7 @@ function campBloodFan(e,n,color,arc){
  sfxCampAt('bloodFan',e.x,e.z);
  for(let k=0;k<n;k++){
    const a=base+(k-(n-1)/2)*.22,x=e.x+Math.sin(a)*d,z=e.z+Math.cos(a)*d;
-   venom.push({src:[h[0],h[1],h[2]],x,z,t:0,duration:clamp(d/18,.35,1),from:e,color,ring:'ff8090',radius:1.1,size:.8,arc});
+   const t=campCoverCut(h,x,z);venom.push({src:[h[0],h[1],h[2]],x:t.x,z:t.z,t:0,duration:clamp(d/11,.6,1.3),from:e,color,ring:'ff8090',radius:1.1,size:.8,arc});
  }
 }
 function campDaughterDown(e){
@@ -283,6 +283,7 @@ function campDracTransition(e,to){
  for(const m of [...mobs])if(!m.boss&&m.castle)mobs.splice(mobs.indexOf(m),1);
 }
 function campDracThink(e,dt){
+ campTowerBellsTick(dt);
  e.hurt=Math.max(0,e.hurt-dt);e.phase+=dt*(e.dPhase>=3?6:3);e.shove=0;
  if(campCut)return;
  const dx=cam.x-e.x,dz=cam.z-e.z,dist=Math.hypot(dx,dz)||.01;
@@ -311,6 +312,15 @@ function campDracThink(e,dt){
      return;
    }
    case 'dracRise':e.actT-=dt;e.fly=Math.min(4.4,e.fly+dt*5);if(e.actT<=0)e.act='move';return;
+   // (1.27) Aviso antes de atirar: a boca acende e cresce uma bola (vermelha pro leque, laranja pras bolas de fogo)
+   // com um chiado subindo. Só depois sai o ataque.
+   case 'dracCharge':{e.actT-=dt;face(5);e.lunge=-.25*Math.min(1,(e.chargeT-e.actT)/.3);
+     if(e.actT<=0){e.lunge=0;e.act=e.fly>1?'move':'move';
+       if(e.next==='fan'){campBloodFan(e,e.dPhase>=2?5:3,'c01030',.9);sound(180,.25,'sawtooth')}
+       else{e.volley=e.dPhase>=5?6:5;e.volleyT=0}}
+     return}
+   // Sino de prata: tonto, cai no chão (se estava voando) e fica uns segundos aberto pra levar dano.
+   case 'dracStunned':{e.actT-=dt;e.fly=Math.max(0,e.fly-dt*9);e.phase-=dt*2;if(e.actT<=0){e.act=e.dPhase===4?'dracRise':'move';e.actT=.8;sound(90,.4,'sawtooth')}return}
    case 'dracBite':{e.actT-=dt;e.lunge=Math.sin(clamp(1-e.actT/.5,0,1)*Math.PI)*.9;if(e.actT<=0){e.lunge=0;if(dist<3.4)wound('Mordida do Conde',24);e.act='move'}return}
  }
  // Fases 4 e 5 (no ar): dá voltas em volta da torre, alto.
@@ -324,23 +334,25 @@ function campDracThink(e,dt){
    if(dist>4.6)dungeonWalk(e,cam.x,cam.z,(2.4+e.dPhase*.35)*fast,dt,1.1);
  }
  e.cdSpit-=dt;e.cdBite-=dt;e.cdSummon-=dt;e.cdWave-=dt;e.cdHop-=dt;e.cdRain-=dt;e.cdVolley-=dt;e.cdDive-=dt;
- if(e.cdSpit<=0&&!flying){e.cdSpit=(e.dPhase>=2?2:2.6)/fast;campBloodFan(e,e.dPhase>=2?5:3,'c01030',.9);sound(180,.25,'sawtooth')}
+ if(e.cdSpit<=0&&!flying){e.cdSpit=(e.dPhase>=2?2.6:3.2)/fast;e.act='dracCharge';e.actT=e.chargeT=.6;e.next='fan';sfxCampAt('dracCharge',e.x,e.z);return}
  if(e.cdBite<=0&&dist<3.6&&!flying){e.cdBite=2.2/fast;e.act='dracBite';e.actT=.5;sound(120,.3,'sawtooth')}
  if(e.cdSummon<=0){e.cdSummon=e.dPhase>=4?9:12;scSpawnAround(e.x,e.z,2,[0,3]);sfxCampAt('summon',e.x,e.z)}
  if(e.dPhase>=2&&e.cdWave<=0&&!flying){e.cdWave=6.5/fast;bossWaves.push({x:e.x,z:e.z,t:0,life:1,r:13,hit:false});sound(60,.8,'sawtooth')}
  if((e.dPhase===3||e.dPhase===5)&&!flying&&e.cdHop<=0){e.cdHop=e.dPhase===5?6:7.5;e.act='dracHop';e.actT=.8;sound(90,.5,'square')}
  if(flying){
    if(e.cdRain<=0){e.cdRain=(e.dPhase===5?3.4:4.2);for(let k=0;k<5;k++){const a=Math.random()*TAU,r=k?1.5+Math.random()*3.5:0,x=cam.x+Math.sin(a)*r,z=cam.z+Math.cos(a)*r;if(!scBlocked(x,z,.3))e.marks.push({x,z,t:1.3+k*.12})}sfxCampAt('rainCall',e.x,e.z)}
-   if(e.cdVolley<=0){e.cdVolley=3.6/fast;e.volley=6;e.volleyT=0}
+   if(e.cdVolley<=0&&!e.volley){e.cdVolley=4.6/fast;e.act='dracCharge';e.actT=e.chargeT=.9;e.next='volley';sfxCampAt('dracCharge',e.x,e.z);return}
    if(e.cdDive<=0){e.cdDive=7/fast;e.act='dracHover';e.actT=.9;e.dive={x:cam.x,z:cam.z};e.marks.push({x:cam.x,z:cam.z,t:99,dive:true});sound(300,.4,'sawtooth')}
  }
- if(e.volley>0){e.volleyT-=dt;if(e.volleyT<=0){e.volleyT=.22;e.volley--;const {h}=bossParts(e);const lead=Math.random()*1.2;
-   venom.push({src:[h[0],h[1],h[2]],x:cam.x+velocityX*lead*.3,z:cam.z+velocityZ*lead*.3,t:0,duration:.75,from:e,color:'ff8a20',ring:'ffd070',radius:1.2,size:1.2,arc:.6});sfxCampAt('fireball',h[0],h[2])}}
+ if(e.volley>0){e.volleyT-=dt;if(e.volleyT<=0){e.volleyT=.34;e.volley--;const {h}=bossParts(e);const lead=Math.random()*1.2;
+   const t=campCoverCut(h,cam.x+velocityX*lead*.3,cam.z+velocityZ*lead*.3);
+   venom.push({src:[h[0],h[1],h[2]],x:t.x,z:t.z,t:0,duration:1.05,from:e,color:'ff8a20',ring:'ffd070',radius:1.2,size:1.2,arc:.6});sfxCampAt('fireball',h[0],h[2])}}
 }
 // Dano no Drácula: na fase 5 só a Boomstick anciã tira o último fio de vida (e com ela o tiro dói muito mais).
 function campDracDamageMul(e){
  if(e.act==='roar'||e.act==='dying')return 0;
  const relic=campSpecialNow()==='relic';
+ if(e.act==='dracStunned'&&e.dPhase<5)return relic?3:1.8;
  if(e.dPhase===5)return relic?6:.35;
  return relic?2.2:1;
 }
@@ -469,6 +481,10 @@ function campDrawDracula(e){
  }
  // Sombra no chão quando ele voa.
  if(e.fly>.5){const fl=floorHeight(e.x,e.z)+.03;face(Array.from({length:10},(_,i)=>[e.x+Math.sin(i*TAU/10)*1.6,fl,e.z+Math.cos(i*TAU/10)*1.6]),'0a080c',1)}
+ // (1.27) Aviso do ataque: bola crescendo na boca. Tonto pelo sino: estrelinhas de prata rodando na cabeça.
+ if(e.act==='dracCharge'){const u=1-clamp(e.actT/(e.chargeT||.6),0,1),r=(.08+.32*u)*(e.dPhase>=5?1.4:1);
+   blob(h[0],h[1],h[2],r,r,r,e.next==='fan'?(Math.sin(clock*30)>0?'ff3050':'c01030'):(Math.sin(clock*30)>0?'ffd070':'ff8a20'),8,4)}
+ if(e.act==='dracStunned')for(let k=0;k<4;k++){const a=clock*5+k*TAU/4;blob(h[0]+Math.sin(a)*.6,h[1]+.7+Math.sin(clock*7+k)*.06,h[2]+Math.cos(a)*.6,.07,.07,.07,k%2?'e8f0ff':'b8bcc8',5,2)}
 }
 function campBossCastleLights(add){
  const e=mobs.find(m=>m.campKind==='dracula');
@@ -476,6 +492,51 @@ function campBossCastleLights(add){
  const d=mobs.find(m=>m.campKind==='daughter');
  if(d&&d.act==='dagWind')add(d.x,1.4,d.z,'ff2040',5,.9);
  for(const r of campRockets)add(r.x,r.y,r.z,'ffa040',4,.9);
+ if(camp.space==='tower')for(const b of scTowerBells)if(b.ring>0)add(b.x,4.4,b.z,'e8f0ff',7,b.ring);
+}
+// ---- Arena da torre (1.27): abrigos e sinos de prata ----
+// Bola de fogo e leque param na pedra: se tem ameia caída entre a boca dele e o alvo, o tiro estoura nela.
+function campCoverCut(h,x,z){
+ const dx=x-h[0],dz=z-h[2],len=Math.hypot(dx,dz)||1,dir=[dx/len,0,dz/len];
+ let best=len;
+ for(const [cx,cz,w,d,hh] of scTowerCover){
+   if(camp.space!=='tower')break;
+   // corte simples do raio no chão com a caixa do pilar (2D): pilar no caminho, o tiro estoura nele
+   const tx0=(cx-w/2-.2-h[0])/(dir[0]||1e-6),tx1=(cx+w/2+.2-h[0])/(dir[0]||1e-6),tz0=(cz-d/2-.2-h[2])/(dir[2]||1e-6),tz1=(cz+d/2+.2-h[2])/(dir[2]||1e-6);
+   const tn=Math.max(Math.min(tx0,tx1),Math.min(tz0,tz1)),tf=Math.min(Math.max(tx0,tx1),Math.max(tz0,tz1));
+   if(tn<tf&&tn>0&&tn<best&&hh>0)best=tn
+ }
+ return best<len?{x:h[0]+dir[0]*best,z:h[2]+dir[2]*best}:{x,z};
+}
+// Tiro num sino: ele balança, toca e solta um anel de luz de prata. Se o Conde está perto (voando ou não), fica tonto.
+function campShootBells(){
+ if(camp.space!=='tower')return;
+ const o=[cam.x,cam.y,cam.z],dir=[Math.sin(cam.yaw)*Math.cos(cam.pitch),Math.sin(cam.pitch),Math.cos(cam.yaw)*Math.cos(cam.pitch)];
+ const wall=rayBlock(o,dir);
+ for(const b of scTowerBells){
+   if(b.cd>0)continue;
+   const d=ellipsoid(o,dir,[b.x,4.25,b.z],[.55,.6,.55]);
+   if(!(d<wall&&d<40))continue;
+   b.ring=1;b.cd=9;sfxCampAt('bell',b.x,b.z);addPunch(.02,0,0);
+   fx.push({x:b.x,y:4.2,z:b.z,t:.9,life:.9,r:5,color:'e8f0ff',ring:true});
+   const e=mobs.find(m=>m.campKind==='dracula');
+   if(e&&e.act!=='dying'&&e.act!=='roar'&&Math.hypot(e.x-b.x,e.z-b.z)<5.5){
+     e.act='dracStunned';e.actT=e.fly>1?3.4:1.6;e.volley=0;e.lunge=0;e.marks=e.marks.filter(k=>!k.dive);
+     sound(70,.8,'sawtooth');tell('',.1);
+   }
+   return;
+ }
+}
+function campTowerBellsTick(dt){for(const b of scTowerBells){b.ring=Math.max(0,b.ring-dt*.6);b.cd=Math.max(0,b.cd-dt)}}
+function campDrawTowerBells(){
+ for(const b of scTowerBells){
+   const sw=Math.sin(clock*9)*.35*b.ring,ready=b.cd<=0,body=ready?'b8bcc8':'6a6c74',lip=ready?'d8dce8':'7a7c84';
+   const hx=b.x,hy=4.9,hz=b.z,ax=Math.sin(sw)*.5;
+   box(hx,hy-.12,hz,.05,.12,.05,'3a3840');
+   blob(hx+ax*.6,hy-.42,hz,.26,.3,.26,body,8,4);blob(hx+ax*.9,hy-.68,hz,.36,.14,.36,lip,10,3);
+   blob(hx+ax*1.3,hy-.86,hz,.07,.07,.07,'8a8a90',5,2);
+   if(ready&&Math.sin(clock*2+b.a*3)>.85)blob(hx+.18,hy-.4,hz+.1,.04,.04,.04,'ffffff',4,2);
+ }
 }
 
 // ---- Estatísticas e convite pro Solo ----
@@ -512,7 +573,7 @@ function installCastleBossHooks(wrapG){
    if(e.campKind==='dracula')return campDracThink(e,dt);
    return orig.apply(this,arguments);
  });
- wrapG('fire',orig=>function(press){if(camp.on&&campSpecialNow()==='rpg')return campFireRocket(press);return orig.apply(this,arguments)});
+ wrapG('fire',orig=>function(press){if(camp.on&&campSpecialNow()==='rpg'){const c0=cool,r=campFireRocket(press);if(cool>c0)campShootBells();return r}const c0=cool,r=orig.apply(this,arguments);if(camp.on&&cool>c0)campShootBells();return r});
  wrapG('playShot',orig=>function(){if(camp.on&&campSpecialNow()==='relic'&&weapon===2){sfxCampAt('relicShot',cam.x,cam.z);return}return orig.apply(this,arguments)});
  // (1.27) Mirando com o RPG o tubo vai pro ombro direito (como o lança-chamas) e não tampa mais o meio da tela.
  wrapG('adsSide',orig=>function(){return camp.on&&campSpecialNow()==='rpg'?.02:orig.apply(this,arguments)});

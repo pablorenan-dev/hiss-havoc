@@ -37,6 +37,8 @@ const scRoomsBySpace={
  ]
 };
 const scTower={x:0,z:-610,R:9.2};
+const scTowerCover=[[-3.6,-606.2,1.4,1,2.6],[3.8,-606.6,1.1,1.3,2.9],[-4,-614.1,1.3,1.1,2.4],[3.6,-614.3,1.4,1,2.7]];
+const scTowerBells=[0,1,2].map(i=>{const a=i*Math.PI*2/3+.5;return {x:scTower.x+Math.sin(a)*7.3,z:scTower.z+Math.cos(a)*7.3,a,ring:0,cd:0}});
 const scArrive={hall:[0,-433,Math.PI],upper:[0,-523,Math.PI],tower:[0,-603.2,Math.PI]};
 const scGrids={hall:{x0:-26,z0:-473,step:.75,cols:73,rows:58},upper:{x0:-25,z0:-567,step:.75,cols:68,rows:66},tower:{x0:-10,z0:-620,step:.75,cols:28,rows:28}};
 const scLanding={z0:-472,z1:-469,h:4.5},scRamp={x:4,z0:-469,z1:-461};
@@ -255,6 +257,10 @@ function buildStoryCastle(){
  box(tx,0,tz-6.4,1.6,1,1,'4a4452');box(tx,1,tz-6.4,1.8,.1,1.2,'6a6472');blockers.push(hitbox(tx,tz-6.4,1.6,1,1.1));
  face([[tx-.75,.004,-601.6],[tx+.75,.004,-601.6],[tx+.75,.004,-603],[tx-.75,.004,-603]],'0a080c',1);
  for(const [x,z] of scTowerTorches){box(x,0,z,.4,1.6,.4,'3a3440');box(x,1.6,z,.6,.2,.6,'5a5462')}
+ // (1.27) A arena deixou de ser um círculo liso: quatro pilares quebrados servem de abrigo contra as bolas
+ // de fogo, e três postes de ferro seguram os sinos de prata (campaign/castle-bosses.js).
+ for(const [x,z,w,d,h] of scTowerCover){box(x,0,z,w,h,d,'4a4452');box(x,h,z,w*.8,.25,d*.8,'565060');box(x+w*.2,h+.25,z-d*.1,w*.35,.3,d*.4,'4a4452');blockers.push(hitbox(x,z,w,d,h+.4))}
+ for(const b of scTowerBells){box(b.x,0,b.z,.22,4.9,.22,'2a2830');box(b.x,4.9,b.z,1,.12,.12,'3a3840');box(b.x,0,b.z,.6,.3,.6,'3a3440');blockers.push(hitbox(b.x,b.z,.3,.3,5))}
  layer=saved;blockers=savedB;
  // (1.27) A passagem antiga e a escada pro adro agora são parte da masmorra (campaign/crypt.js).
 }
@@ -615,6 +621,7 @@ function scDraw(){
    if(S.diaryDrop&&!S.diary){const {x,z}=S.diaryDrop;box(x,.05,z,.4,.08,.3,'7a1020')}
    for(const [x,z] of scCandles)if(scSpaceOf(z)==='upper'){const f=Math.sin(clock*13+x*3)>0;for(const dx of [-.16,0,.16])blob(x+dx,1.66+Math.abs(dx),z,.035,.07,.035,f?'ffd080':'ffb050',4,2)}
  }else if(camp.space==='tower'){
+   campDrawTowerBells();
    if(!S.relicTaken){const y=1.25+.05*Math.sin(clock*2);box(scTower.x,y,scTower.z-6.4,1,.1,.12,'b8bcc8');box(scTower.x-.5,y-.04,scTower.z-6.4,.4,.16,.14,'5a4a3a');
      for(let k=0;k<6;k++)face([[scTower.x-.05,1.3+k*.5,scTower.z-6.4],[scTower.x+.05,1.3+k*.5,scTower.z-6.4],[scTower.x+.05,1.7+k*.5,scTower.z-6.4],[scTower.x-.05,1.7+k*.5,scTower.z-6.4]],'e8f0ff',.7-k*.1)}
    for(const [x,z] of scTowerTorches)blob(x,2.1+.05*Math.sin(clock*8+x),z,.22,.34,.22,Math.sin(clock*11+z)>0?'ff9a40':'ff7020',6,3);

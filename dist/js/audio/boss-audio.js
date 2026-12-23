@@ -153,6 +153,10 @@ function sfxCamp(kind,x,z){
    case 'totemCrack':sfxSnap(out,t,.4);noiseBurst(t,.25,'bandpass',1800,600,.2,2,.004,out);break;
    case 'totemBreak':sfxBoom(out,t,.35,.5);for(let k=0;k<5;k++)noiseBurst(t+k*.05,.12,'bandpass',2400-k*200,900,.16,3,.004,out);break;
    // 1.27
+   // Aviso do Conde antes de atirar: chiado subindo e um grave puxando o ar.
+   case 'dracCharge':thump(t,220,880,.7,.09,'sawtooth',out);thump(t,60,90,.7,.14,'sine',out);noiseBurst(t,.6,'bandpass',600,2400,.06,2,.25,out);break;
+   // Sino de prata da torre: badalada com harmônicos longos.
+   case 'bell':for(const [f,v,l] of [[392,.16,2.4],[784,.08,2],[1175,.06,1.6],[1568,.04,1.2],[2350,.025,.8]])thump(t,f,f*.997,l,v,'sine',out);noiseBurst(t,.05,'highpass',3000,6000,.12,.6,.001,out);break;
    case 'bloodFan':for(let k=0;k<3;k++)sfxWhoosh(out,t+k*.04,.25,.18,900,4200);sfxGlob(out,t,.22);break;
    case 'psyBolt':thump(t,1400,700,.3,.14,'triangle',out);thump(t,2100,1050,.25,.08,'sine',out);break;
    case 'fireball':noiseBurst(t,.4,'bandpass',600,1600,.24,.8,.05,out);thump(t,160,80,.3,.18,'sawtooth',out);break;
