@@ -172,7 +172,9 @@ function campMinesTick(dt){
 const campLeapTiers=[null,
  {wind:.78,dur:.62,radius:4.2,stun:2.4,lead:.5,chain:0,speed:2.9,adds:7},
  {wind:.58,dur:.5,radius:4.8,stun:1.9,lead:.65,chain:1,speed:3.4,adds:5.5},
- {wind:.4,dur:.42,radius:5.4,stun:1.5,lead:.8,chain:2,speed:4,adds:4}];
+ // (1.29, nerf) a 3ª fase era wind .4, salto .42 s, raio 5,4, mira .8 à frente, 3 saltos emendados e passo 4:
+ // pedia três dashes seguidos e não sobrava stamina. Agora são 2 saltos, com um pouco mais de aviso.
+ {wind:.52,dur:.48,radius:5,stun:1.75,lead:.6,chain:1,speed:3.5,adds:4.5}];
 function campLeapCfg(e){
  if(e.campKind!=='leaper')return {wind:.7,dur:.55,radius:4.4,stun:1.8,lead:.55,chain:0,speed:3,adds:99};
  const f=e.hp/e.maxHp,tier=f>2/3?1:f>1/3?2:3;
@@ -226,8 +228,11 @@ function campLeaperThink(e,dt){
        e.act='recover';e.actT=.7;e.cdLeap=2.6;e.chainLeft=0;
      }else if(e.chainLeft>0){
        // Emenda outro salto sem parar.
-       e.chainLeft--;campLeapStart(e,cfg,cfg.wind*.6);
+       // (1.29) desviar devolve um pouco de stamina, pra dar pra fugir do salto emendado.
+       if(e.campKind==='leaper')stamina=Math.min(maxStamina(),stamina+14);
+       e.chainLeft--;campLeapStart(e,cfg,cfg.wind*.8);
      }else{
+       if(e.campKind==='leaper')stamina=Math.min(maxStamina(),stamina+14);
        e.act='campStun';e.actT=cfg.stun;e.cdLeap=2.8;
        tell('ELA ERROU O SALTO · ATIRA AGORA!',1.4);sound(420,.2,'square');sound(630,.25,'square');
      }
