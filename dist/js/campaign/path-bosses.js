@@ -58,31 +58,30 @@ const crocShelters=[{x0:14.7,x1:23.3,z0:-16.7,z1:-10.3},{x0:24.2,x1:35.8,z0:-19.
 function crocUnderRoof(x,z){return crocShelters.some(r=>x>r.x0+.15&&x<r.x1-.15&&z>r.z0+.15&&z<r.z1-.15)}
 function crocInRain(x,z){return x>crocRain.x0&&x<crocRain.x1&&z>crocRain.z0&&z<crocRain.z1}
 function crocAim(e,lead){const t=lead?.35:0;return Math.atan2(cam.x+velocityX*t-e.x,cam.z+velocityZ*t-e.z)}
-// (1.29) Investida com caminho: antes ele mirava reto em ti mesmo com parede no meio, batia nela na hora e ficava
-// tonto. Agora, sem linha livre, ele procura uma tabela: uma direção que bate numa parede e, quicando, chega em ti
-// (até duas tabelas). Se não existe nenhuma, ele anda pela grade até te ver em vez de investir contra a parede.
+// (1.30) Investida com caminho. Com linha livre ele investe reto. Com parede no meio ele procura uma tabela:
+// uma parede onde bater e, dali, ter linha livre até o jogador; no quique ele mira de novo em onde o jogador
+// ESTÁ agora (não onde estava quando planejou), então não erra a volta. Sem tabela nenhuma ele não desiste:
+// corre pela grade até ter linha ou tabela e investe na hora, com um aviso curto.
 function crocRay(x,z,a,max){const sx=Math.sin(a),sz=Math.cos(a);let d=0;while(d<max){const nx=x+sx*(d+.35),nz=z+sz*(d+.35);if(blocked(nx,nz,1.1))return {x:x+sx*d,z:z+sz*d,d,hit:true};d+=.35}return {x:x+sx*max,z:z+sz*max,d:max,hit:false}}
 function crocClear(x,z,tx,tz){const a=Math.atan2(tx-x,tz-z),L=Math.hypot(tx-x,tz-z),r=crocRay(x,z,a,L);return !r.hit||r.d>L-1.3}
-function crocReflect(h,a){const sx=Math.sin(a),sz=Math.cos(a),bx=blocked(h.x+sx*.5,h.z,1.1),bz=blocked(h.x,h.z+sz*.5,1.1);return Math.atan2(bx&&!bz?-sx:bx&&bz?-sx:sx,bz&&!bx?-sz:bx&&bz?-sz:sz)}
+function crocTarget(lead){const t=lead?.3:0;return [cam.x+velocityX*t,cam.z+velocityZ*t]}
 function crocPlan(e,lead){
- const t=lead?.35:0,tx=cam.x+velocityX*t,tz=cam.z+velocityZ*t;
- if(crocClear(e.x,e.z,tx,tz))return {dir:Math.atan2(tx-e.x,tz-e.z),turns:[]};
+ const [tx,tz]=crocTarget(lead);
+ if(crocClear(e.x,e.z,tx,tz))return {dir:Math.atan2(tx-e.x,tz-e.z),bank:false};
  let best=null;
- for(let i=0;i<48;i++){
-   const a=i/48*TAU,h1=crocRay(e.x,e.z,a,26);if(!h1.hit||h1.d<1.2)continue;
-   const r1=crocReflect(h1,a);
-   if(crocClear(h1.x,h1.z,tx,tz)){const ang=Math.atan2(tx-h1.x,tz-h1.z),miss=Math.abs(Math.atan2(Math.sin(ang-r1),Math.cos(ang-r1)));if(miss<.9){const len=h1.d+Math.hypot(tx-h1.x,tz-h1.z)+miss*4;if(!best||len<best.len)best={dir:a,turns:[ang],len}}continue}
-   if(best)continue;
-   const h2=crocRay(h1.x,h1.z,r1,22);if(!h2.hit||h2.d<1.2)continue;
-   const r2=crocReflect(h2,r1);
-   if(crocClear(h2.x,h2.z,tx,tz)){const ang=Math.atan2(tx-h2.x,tz-h2.z),miss=Math.abs(Math.atan2(Math.sin(ang-r2),Math.cos(ang-r2)));if(miss<.9){const len=h1.d+h2.d+Math.hypot(tx-h2.x,tz-h2.z)+miss*4+6;if(!best||len<best.len)best={dir:a,turns:[r1,ang],len}}}
+ for(let i=0;i<64;i++){
+   const a=i/64*TAU,h=crocRay(e.x,e.z,a,24);if(!h.hit||h.d<1.5)continue;
+   const leg=Math.hypot(tx-h.x,tz-h.z);if(leg<2.5||leg>24||!crocClear(h.x,h.z,tx,tz))continue;
+   const back=Math.atan2(tx-h.x,tz-h.z)-(a+Math.PI),turn=Math.abs(Math.atan2(Math.sin(back),Math.cos(back)));
+   const cost=h.d+leg+turn*2;if(!best||cost<best.cost)best={dir:a,bank:true,cost};
  }
  return best;
 }
+function crocHunt(e){e.act='move';e.bounce=0;e.banking=false;e.hunt=4;e.planT=0;e.cdCharge=Math.min(e.cdCharge||0,0)}
 function crocStartCharge(e,lead){
- const plan=crocPlan(e,lead);
- if(!plan){e.act='move';e.bounce=0;e.cdCharge=.9;e.seek=2.5;return false}
- e.act='crocCharge';e.actT=1.9;e.dir=plan.dir;e.heading=e.dir;e.turns=plan.turns.slice();return true;
+ const plan=crocPlan(e,lead)||(lead&&crocPlan(e,false));
+ if(!plan){crocHunt(e);return false}
+ e.act='crocCharge';e.actT=1.9;e.dir=plan.dir;e.heading=e.dir;e.banking=plan.bank;return true;
 }
 function crocStartAcid(e){
  e.act='crocClimb';e.actT=5;e.climb=0;e.bounce=0;e.mouth=0;
@@ -120,16 +119,21 @@ function campCrocThink(e,dt){
      const hitWall=blocked(nx,nz,1.1);
      if(hitWall||e.actT<=0){
        if(hitWall){addPunch(.05,.035,.025);sound(60,.5,'sawtooth');fx.push({x:e.x+Math.sin(e.dir)*1.6,y:.8,z:e.z+Math.cos(e.dir)*1.6,t:.45,life:.45,r:1.5,color:'d8d0c0'})}
-       if(hitWall&&e.turns&&e.turns.length){
-         // tabela planejada: quica direto pro próximo trecho do caminho, quase sem parar
-         e.bounce++;e.act='crocBank';e.actT=.16;e.mouth=1;e.dir=e.turns.shift();
+       if(hitWall&&e.banking){
+         // tabela: bateu onde planejou, mira de novo em onde o jogador está e sai quase sem parar
+         e.banking=false;e.bounce++;
+         const [tx,tz]=crocTarget(true);
+         if(crocClear(e.x,e.z,tx,tz)){e.act='crocBank';e.actT=.14;e.mouth=1;e.dir=Math.atan2(tx-e.x,tz-e.z)}
+         else crocHunt(e);
        }else if(e.bounce<maxBounce-1){
          // pingue-pongue: quica, gira pro jogador e arranca de novo
          e.bounce++;e.act='crocBounce';e.actT=hitWall?.32:.42;e.mouth=1;
          if(hitWall)e.heading=e.dir+Math.PI;
+       }else if(hitWall&&e.bounce>0&&!crocClear(e.x,e.z,cam.x,cam.z)&&!crocPlan(e,false)){
+         crocHunt(e);
        }else if(hitWall&&e.bounce>0){
          e.act='crocStun';e.actT=2.6;e.bounce=0;sound(50,.8,'sawtooth');addPunch(.07,.05,.03);
-       }else{e.act='move';e.bounce=0;e.cdCharge=frac<.4?2.2:3.2}
+       }else{e.act='move';e.bounce=0;e.cdCharge=frac<.4?1.6:2.4}
        return;
      }
      e.x=nx;e.z=nz;
@@ -190,9 +194,19 @@ function campCrocThink(e,dt){
  if(e.cdPuddle<=0){e.cdPuddle=2.4;sludge.push({x:e.x,z:e.z,t:.2,life:7,r:1.1,spin:Math.random()*TAU})}
  const side=Math.abs(Math.sin(Math.atan2(dx,dz)-(e.heading??0)))>.6||Math.cos(Math.atan2(dx,dz)-(e.heading??0))<0;
  if(dist<4.2&&e.cdTail<=0&&side){e.act='crocTail';e.actT=.55;sound(200,.3,'triangle');return}
- e.seek=Math.max(0,(e.seek||0)-dt);
- if(e.cdCharge<=0&&dist>4&&dist<30&&!(e.seek>0)){e.act='crocWind';e.bounce=0;e.actT=frac<.4?.55:.8;sound(140,.5,'sawtooth');sfxCampAt('tongueAim',e.x,e.z);return}
- if(dist>3)slither(e,cam.x,cam.z,2.3+(1-frac)*1.2,dt);else crocFace(e,cam.x,cam.z,dt,1.5);
+ e.hunt=Math.max(0,(e.hunt||0)-dt);e.planT=(e.planT||0)-dt;
+ // Testa o caminho de vez em quando (são dezenas de raios); caçando, testa mais vezes.
+ if(e.cdCharge<=0&&dist>4&&dist<30&&e.planT<=0){
+   e.planT=e.hunt>0?.15:.3;
+   if(crocPlan(e,false)){e.act='crocWind';e.bounce=0;e.actT=e.hunt>0?.4:frac<.4?.55:.8;e.hunt=0;sound(140,.5,'sawtooth');sfxCampAt('tongueAim',e.x,e.z);return}
+   e.hunt=Math.max(e.hunt,1);
+ }
+ if(dist>2.2){
+   const spd=e.hunt>0?5.4:2.6+(1-frac)*1.4;
+   // sem caminho pela grade (jogador num canto que a grade não liga): vai reto, deslizando na parede
+   if(pathStep(e,cam.x,cam.z))slither(e,cam.x,cam.z,spd,dt);
+   else{const k=Math.min(dist-2.5,spd*dt)/dist;e.heading=turnTo(e.heading??0,Math.atan2(dx,dz),dt*6);move(e,dx*k,dz*k,.9);e.phase+=dt*spd*3.4}
+ }else crocFace(e,cam.x,cam.z,dt,1.5);
  if(dist<2.6&&jumpHeight<1){e.mouth=1;if(!bossKnock)bossKnock={x:dx/dist,z:dz/dist,t:.25};if(dist<2.1)wound('',22)}
 }
 // ---- A cobra-cérebro ----
