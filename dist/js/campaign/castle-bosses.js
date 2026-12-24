@@ -22,7 +22,7 @@ function campSpecialNow(){
 }
 function campGiveSpecial(kind){
  camp.specials??={};
- const base=campSpecialBase[kind],cap=kind==='rpg'?1:2,res=kind==='rpg'?8:28;
+ const base=campSpecialBase[kind],cap=kind==='rpg'?1:2,res=kind==='rpg'?4:28; // (1.29) RPG: 4 de reserva (eram 8), cada foguete dói mais
  const empty=Array.from({length:slotLimit()},(_,i)=>i).find(i=>i!==active&&!slots[i]);
  const slot=empty??active,dropped=empty===undefined?guns[weapon].name:null;
  if(slot===active){stopReloadSound();weapon=base;ammo=cap;reserve=res;packed=false;reloading=reloadTotal=0;weaponSwap={index:slot,elapsed:.14,swapped:true}}
@@ -30,7 +30,6 @@ function campGiveSpecial(kind){
  camp.specials[slot]=kind;
  tell(campSpecialName[kind].toUpperCase()+(dropped?' · tu largou a '+dropped:''),2.6);
  sound(330,.2,'triangle');sound(660,.3,'triangle');sound(990,.4,'sine');
- if(kind!=='rpg')campSay('Cartuchos de prata. É a única coisa que mata o Conde de verdade.',5);
  hud();
 }
 function campFireRocket(press){
@@ -40,21 +39,23 @@ function campFireRocket(press){
  ammo--;cool=1.1;kick=1;
  const p=cam.pitch,dir=[Math.sin(cam.yaw)*Math.cos(p),Math.sin(p),Math.cos(cam.yaw)*Math.cos(p)];
  const right=[Math.cos(cam.yaw),0,-Math.sin(cam.yaw)];
- campRockets.push({x:cam.x+dir[0]*.7+right[0]*.2,y:cam.y-.12+dir[1]*.7,z:cam.z+dir[2]*.7+right[2]*.2,dir,t:0});
+ campRockets.push({x:cam.x+dir[0]*.7+right[0]*.2,y:cam.y-.12+dir[1]*.7,z:cam.z+dir[2]*.7+right[2]*.2,dir,t:0,packed});
  sfxCampAt('rocket',cam.x,cam.z);addPunch(.05,0,-.08);
  if(!ammo)reload();hud();
 }
-function campRocketBlast(x,y,z){
- const R=4.6;killStyle='blast';
+// (1.29) Recompensa a mira: acerto direto dói 1,7x e a explosão cai rápido com a distância (passar perto faz pouco).
+// Com Pack-a-Punch: explosão maior, ciano e rosa, e 1,5x de dano.
+function campRocketBlast(x,y,z,direct=null,pap=false){
+ const R=pap?5.4:4.6;killStyle='blast';
  for(const e of [...mobs]){
    const b=campMobBounds(e),dy=y<b.base?b.base-y:y>b.top?y-b.top:0,d=Math.max(0,Math.hypot(e.x-x,e.z-z,dy)-b.r*.6);
    if(d>R||spawnProgress(e)<1)continue;
-   const k=1-clamp(d/(R+1.5),0,.8);
-   damage(e,(e.boss?70:45)*k*(1+Math.max(0,round-14)*.04),false,true,{x,z},null);
+   const k=e===direct?1:1-clamp(d/R,0,.85);
+   damage(e,(e.boss?120:80)*k*(e===direct?1.7:1)*(pap?1.5:1)*(1+Math.max(0,round-14)*.04),false,true,{x,z},null);
  }
  killStyle=null;
- for(let i=0;i<6;i++)fx.push({x:x+Math.sin(i*1.1)*.8,y:y+.4+i*.2,z:z+Math.cos(i*1.1)*.8,t:.5+i*.06,life:.5+i*.06,r:1.6,color:i%2?'ffb040':'ff5020',plasma:true});
- fx.push({x,y:floorHeight(x,z)+.1,z,t:.7,life:.7,r:R,color:'ff7030',ring:true});
+ for(let i=0;i<6;i++)fx.push({x:x+Math.sin(i*1.1)*.8,y:y+.4+i*.2,z:z+Math.cos(i*1.1)*.8,t:.5+i*.06,life:.5+i*.06,r:1.6,color:pap?(i%2?'7ff6ff':'ff40c8'):(i%2?'ffb040':'ff5020'),plasma:true});
+ fx.push({x,y:floorHeight(x,z)+.1,z,t:.7,life:.7,r:R,color:pap?'40e0ff':'ff7030',ring:true});
  sfxCampAt('rocketBoom',x,z);
  if(Math.hypot(cam.x-x,cam.z-z)<9)addPunch(.05,.03,-.04);
 }
@@ -71,15 +72,15 @@ function campRocketsUpdate(dt){
    r.t+=dt;const step=26*dt;
    r.x+=r.dir[0]*step;r.y+=r.dir[1]*step-dt*dt*2;r.z+=r.dir[2]*step;
    let hit=r.t>3||blocked(r.x,r.z,.1)||r.y<floorHeight(r.x,r.z)+.05;
-   if(!hit)for(const e of mobs){if(spawnProgress(e)<1)continue;const b=campMobBounds(e);if(Math.hypot(e.x-r.x,e.z-r.z)<b.r&&r.y<b.top&&r.y>b.base){hit=true;break}}
-   if(hit){r.dead=true;campRocketBlast(r.x,r.y,r.z)}
+   if(!hit)for(const e of mobs){if(spawnProgress(e)<1)continue;const b=campMobBounds(e);if(Math.hypot(e.x-r.x,e.z-r.z)<b.r&&r.y<b.top&&r.y>b.base){hit=true;r.direct=e;break}}
+   if(hit){r.dead=true;campRocketBlast(r.x,r.y,r.z,r.direct,r.packed)}
  }
  campRockets=campRockets.filter(r=>!r.dead);
 }
 function campDrawRockets(){
  for(const r of campRockets){
-   const [dx,dy,dz]=r.dir;box(r.x,r.y-.05,r.z,.12,.1,.12,'4a5a3a');blob(r.x+dx*.12,r.y,r.z+dz*.12,.06,.06,.06,'8a9a6a',5,3);
-   for(let k=1;k<5;k++)blob(r.x-dx*k*.22,r.y-dy*k*.22,r.z-dz*k*.22,.09-k*.015,.09-k*.015,.09-k*.015,k<2?'ffd070':'ff7030',4,2);
+   const [dx,dy,dz]=r.dir;box(r.x,r.y-.05,r.z,.12,.1,.12,r.packed?'2fb8c8':'4a5a3a');blob(r.x+dx*.12,r.y,r.z+dz*.12,.06,.06,.06,r.packed?'7ff6ff':'8a9a6a',5,3);
+   for(let k=1;k<5;k++)blob(r.x-dx*k*.22,r.y-dy*k*.22,r.z-dz*k*.22,.09-k*.015,.09-k*.015,.09-k*.015,r.packed?(k<2?'b0fbff':'ff40c8'):(k<2?'ffd070':'ff7030'),4,2);
  }
 }
 // RPG na primeira pessoa, refeito do zero no jeito de um RPG-7: tubo de aço, guarda de madeira no meio,
@@ -94,7 +95,8 @@ function rpgSlab(x,w,pts,col){
 }
 function campDrawRpgModel(age){
  const k=.6,x=.31,y=-.12,loaded=ammo>0&&!(reloading>0&&reloadTotal&&1-reloading/reloadTotal<.7);
- const steel='3c4436',dark='22261e',wood='7a4a28',woodD='5a3418';
+ // (1.29) com Pack-a-Punch: aço roxo escuro, madeira azul-petróleo e ogiva ciano com faixas rosa
+ const steel=packed?'3a2a5a':'3c4436',dark=packed?'1e1630':'22261e',wood=packed?'2a6a7a':'7a4a28',woodD=packed?'1a4a5a':'5a3418';
  // Cone de escape atrás (abre pra trás) e o anel que segura ele.
  tube(x,y,.12,.27,.2*k,.13*k,dark,12);tube(x,y,.27,.31,.15*k,.15*k,'2e3428',12);rpgDisc(x,y,.12,.17*k,'0a0a08',12);
  // Tubo principal e o anel da boca.
@@ -147,9 +149,10 @@ function campRpgReloadSfx(total){
 // Ogiva do RPG (corpo verde abaulado, haste e ponta), a partir da base em z0.
 function campRpgWarhead(x,y,z0,k){
  const d=z0-1.01;
- tube(x,y,1.01+d,1.07+d,.07*k,.07*k,'4a5a34',8);tube(x,y,1.07+d,1.12+d,.09*k,.17*k,'5a6a3a',10);tube(x,y,1.12+d,1.2+d,.17*k,.17*k,'5a6a3a',10);
- tube(x,y,1.2+d,1.31+d,.17*k,.05*k,'4e5e34',10);tube(x,y,1.31+d,1.35+d,.05*k,.02*k,'8a8a80',8);
- for(const z of [1.08,1.19])tube(x,y,z+d-.006,z+d+.006,.172*k,.172*k,'2e3420',10);
+ const P=packed;
+ tube(x,y,1.01+d,1.07+d,.07*k,.07*k,P?'1e8898':'4a5a34',8);tube(x,y,1.07+d,1.12+d,.09*k,.17*k,P?'2fd8e8':'5a6a3a',10);tube(x,y,1.12+d,1.2+d,.17*k,.17*k,P?'2fd8e8':'5a6a3a',10);
+ tube(x,y,1.2+d,1.31+d,.17*k,.05*k,P?'26c0d0':'4e5e34',10);tube(x,y,1.31+d,1.35+d,.05*k,.02*k,P?'7ff6ff':'8a8a80',8);
+ for(const z of [1.08,1.19])tube(x,y,z+d-.006,z+d+.006,.172*k,.172*k,P?'ff40c8':'2e3420',10);
 }
 // O RPG caído no chão, depois da Filha: a mesma arma, deitada e girando devagar.
 function campDrawRpgWorld(x,y,z){
@@ -205,7 +208,7 @@ function campDagThink(e,dt){
  const dx=cam.x-e.x,dz=cam.z-e.z,dist=Math.hypot(dx,dz)||.01,frac=e.hp/e.maxHp;
  const face=k=>{e.heading=turnTo(e.heading??0,Math.atan2(dx,dz),dt*k)};
  if(campCut)return;
- if(!e.adds&&frac<.5){e.adds=true;for(const s of [-1,1])scSpawn(vampId,e.x+s*2.5,e.z+1);tell('Ela chama as irmãs',1.6);sfxCampAt('summon',e.x,e.z)}
+ if(!e.adds&&frac<.5){e.adds=true;for(const s of [-1,1])scSpawn(vampId,e.x+s*2.5,e.z+1);sfxCampAt('summon',e.x,e.z)}
  switch(e.act){
    case 'dagWind':face(8);e.actT-=dt;if(e.actT<=0){e.act='dagDash';e.actT=.5;e.dir=Math.atan2(dx,dz);sound(300,.25,'sawtooth')}return;
    case 'dagDash':{
@@ -221,7 +224,7 @@ function campDagThink(e,dt){
      if(e.actT<=0){
        const back=cam.yaw+Math.PI,tx=cam.x+Math.sin(back)*2.4,tz=cam.z+Math.cos(back)*2.4;
        if(!blocked(tx,tz,.7)){e.x=tx;e.z=tz}
-       e.act='dagStrike';e.actT=.55;e.mistT=0;sound(500,.12,'square');sound(250,.3,'sawtooth');tell('ATRÁS DE TI',.8);
+       e.act='dagStrike';e.actT=.55;e.mistT=0;sound(500,.12,'square');sound(250,.3,'sawtooth');
      }
      return;
    }
@@ -235,7 +238,7 @@ function campDagThink(e,dt){
  dungeonWalk(e,e.x+mx/ml,e.z+mz/ml,3.6+(1-frac)*1.4,dt,.7);
  e.cdDagger-=dt;e.cdDash-=dt;e.cdMist-=dt;
  if(e.cdDagger<=0){e.cdDagger=frac<.5?1.7:2.4;campBloodFan(e,frac<.5?5:3,'ff2040',.5);sound(700,.08,'square')}
- if(e.cdDash<=0&&dist<16){e.cdDash=frac<.5?4.5:6;e.act='dagWind';e.actT=.75;sound(160,.4,'sawtooth');if(!camp.said.has('dagDash')){camp.said.add('dagDash');tell('Ela brilhou · sai da frente',1.2)}}
+ if(e.cdDash<=0&&dist<16){e.cdDash=frac<.5?4.5:6;e.act='dagWind';e.actT=.75;sound(160,.4,'sawtooth');if(!camp.said.has('dagDash')){camp.said.add('dagDash');}}
  if(e.cdMist<=0||e.mistAt.length&&frac<e.mistAt[0]){if(e.mistAt.length&&frac<e.mistAt[0])e.mistAt.shift();e.cdMist=frac<.5?8:11;e.act='dagMist';e.actT=1.6;sound(120,.6,'triangle')}
 }
 function campBloodFan(e,n,color,arc){
@@ -252,7 +255,7 @@ function campDaughterDown(e){
  for(const m of [...mobs])if(!m.boss&&m.castle){fx.push({x:m.x,y:.4,z:m.z,t:.5,life:.5,r:1.2,color:'8a7a6a'});mobs.splice(mobs.indexOf(m),1)}
  const reward=3000*pointScale();points+=reward;hp=maxHP;grenades=grenadeLimit();hud();
  tell('A FILHA DO DRÁCULA CAIU · +'+reward+' PTS',3.2);
- campSay('Ela largou uma RPG e um diário. Pegar a RPG troca pela arma da mão se tu não tiver espaço.',6);
+ 
  campObjective();
 }
 
@@ -265,7 +268,7 @@ function campStartDracula(){
  campPlay([
    {from:campLook(0,1.8,-603.4,0,2,-614),to:campLook(0,2.4,-606,0,3,-614),dur:2.6,line:'O vento lá em cima corta. Ele está esperando no meio da torre.',sfx:()=>sound(55,2,'sawtooth')},
    {from:campLook(1.6,2.6,-610.5,0,2.8,-614),to:campLook(1,3,-611.2,0,3.2,-614),dur:3,card:chapterCards[8],sfx:()=>{sound(48,2.4,'triangle');campStatic(.8,.02)}},
-   {from:campLook(0,1.4,-607.6,0,1.2,-616.4),to:campLook(0,1.6,-609,0,1.25,-616.4),dur:2.6,line:'No altar atrás dele, uma espingarda velha com cartuchos de prata.'}
+   {from:campLook(0,1.4,-607.6,0,1.2,-616.4),to:campLook(0,1.6,-609,0,1.25,-616.4),dur:2.6}
  ],()=>{tell('O CONDE',2.4);campChapter(8);campSay('RÁDIO · …a prata. A família dele sempre teve medo da prata.',5);campObjective()});
 }
 function campDracPhaseOf(e){const f=e.hp/e.maxHp;return f>dracPhases[0]?1:f>dracPhases[1]?2:f>dracPhases[2]?3:f>dracPhases[3]?4:5}
@@ -276,10 +279,9 @@ function campDraculaObjective(){
 }
 function campDracTransition(e,to){
  e.dPhase=to;e.act='roar';e.actT=1.6;e.fly=to===4?4.4:0;e.marks=[];
- const lines={2:'Ele se contorce. Os ossos estalam e o corpo dobra de tamanho.',3:'Asas rasgam as costas dele.',4:'Ele sobe e não desce mais.',5:'A pele racha. Por baixo, um dragão cheio de veias.'};
  const titles={2:'FASE 2 · A MUTAÇÃO',3:'FASE 3 · AS ASAS',4:'FASE 4 · O VOO',5:'FASE 5 · O DRAGÃO'};
  const y=e.fly||0;
- campPlay([{from:campLook(e.x+5,2+y,e.z+5,e.x,2.4+y,e.z),to:campLook(e.x+3.4,2.6+y,e.z+3.6,e.x,3+y,e.z),dur:2.6,line:lines[to],shake:.03,sfx:()=>{sfxCampAt('transform',e.x,e.z);campStatic(.5,.03)}}],()=>{tell(titles[to],2);campObjective()});
+ campPlay([{from:campLook(e.x+5,2+y,e.z+5,e.x,2.4+y,e.z),to:campLook(e.x+3.4,2.6+y,e.z+3.6,e.x,3+y,e.z),dur:2.6,shake:.03,sfx:()=>{sfxCampAt('transform',e.x,e.z);campStatic(.5,.03)}}],()=>{tell(titles[to],2);campObjective()});
  for(const m of [...mobs])if(!m.boss&&m.castle)mobs.splice(mobs.indexOf(m),1);
 }
 function campDracThink(e,dt){
@@ -287,7 +289,11 @@ function campDracThink(e,dt){
  e.hurt=Math.max(0,e.hurt-dt);e.phase+=dt*(e.dPhase>=3?6:3);e.shove=0;
  if(campCut)return;
  // (1.29) Empurrão da Boomstick anciã: ele escorrega pra trás e o golpe que vinha atrasa um pouco.
- if(e.knock){const k=e.knock,step=Math.min(k.t,dt);move(e,k.x*k.spd*step,k.z*k.spd*step,.9);k.spd*=Math.exp(-6*step);k.t-=step;if(k.t<=0)e.knock=null;if(e.act==='move'){e.heading=turnTo(e.heading??0,Math.atan2(cam.x-e.x,cam.z-e.z),dt*3);return}}
+ // (1.29) andando, ele não fica com o corpo enfiado na parede da torre (antes dava pra prender ele lá)
+ if(e.act==='move'&&(e.fly||0)<.3){const rr=Math.hypot(e.x-scTower.x,e.z-scTower.z),lim=scTower.R-campDracPhaseRadius(e);if(rr>lim){const k=Math.min(1,dt*6);e.x=mix(e.x,scTower.x+(e.x-scTower.x)/rr*lim,k);e.z=mix(e.z,scTower.z+(e.z-scTower.z)/rr*lim,k)}}
+ if(e.knock){const k=e.knock,step=Math.min(k.t,dt);move(e,k.x*k.spd*step,k.z*k.spd*step,.9);
+   // nunca empurra o corpo dele pra dentro da parede da torre (o corpo é bem mais largo que o raio de colisão)
+   {const rr=Math.hypot(e.x-scTower.x,e.z-scTower.z),lim=scTower.R-campDracPhaseRadius(e);if(rr>lim){e.x=scTower.x+(e.x-scTower.x)/rr*lim;e.z=scTower.z+(e.z-scTower.z)/rr*lim;k.t=0}}k.spd*=Math.exp(-6*step);k.t-=step;if(k.t<=0)e.knock=null;if(e.act==='move'){e.heading=turnTo(e.heading??0,Math.atan2(cam.x-e.x,cam.z-e.z),dt*3);return}}
  const dx=cam.x-e.x,dz=cam.z-e.z,dist=Math.hypot(dx,dz)||.01;
  const face=k=>{e.heading=turnTo(e.heading??0,Math.atan2(dx,dz),dt*k)};
  const want=campDracPhaseOf(e);if(want>e.dPhase&&e.act!=='dying'){campDracTransition(e,want);return}
@@ -360,6 +366,7 @@ function campDracDamageMul(e){
 }
 // (1.29) Tiro da Boomstick anciã: clarão dourado, um feixe de luz benta até onde o tiro chega e um anel no
 // chão na frente; se o Conde está na mira e no chão, ele é jogado pra trás.
+function campDracPhaseRadius(e){const s=(e.dPhase||1)>=5?2.3:(e.dPhase||1)>=2?1.85:1.55;return .9*s+.5+.3}
 function campRelicBlast(){
  const dx=Math.sin(cam.yaw),dz=Math.cos(cam.yaw),cp=Math.cos(cam.pitch),sp=Math.sin(cam.pitch);
  // começa no cano (um pouco à direita e abaixo do olho) e vai até o centro da mira
@@ -371,7 +378,7 @@ function campRelicBlast(){
  const e=mobs.find(m=>m.campKind==='dracula'&&m.hp>0);if(!e||e.act==='dying'||e.act==='roar'||(e.fly||0)>.5)return;
  const ex=e.x-cam.x,ez=e.z-cam.z,d=Math.hypot(ex,ez)||.01,off=Math.abs(Math.atan2(Math.sin(Math.atan2(ex,ez)-cam.yaw),Math.cos(Math.atan2(ex,ez)-cam.yaw)));
  if(d>15||off>Math.max(.18,1.3/d))return;
- e.knock={x:ex/d,z:ez/d,t:.45,spd:mix(17,8,clamp(d/15,0,1))};
+ e.knock={x:ex/d,z:ez/d,t:.35,spd:mix(9,4.5,clamp(d/15,0,1))}; // (1.29) mais fraco: no 1º teste empurrava ~2 m
  fx.push({x:e.x,y:floorHeight(e.x,e.z)+.1,z:e.z,t:.45,life:.45,r:3,color:'ffd860',ring:true});
 }
 function campDracFloor(e){
