@@ -29,7 +29,6 @@ function scPaintLift(hex){const n=parseInt(hex,16),f=v=>Math.min(255,Math.round(
 const scPaintSpots=[['hall',13.5,2.8,-437,1,0,2.4],['hall',13.5,2.8,-452.4,1,0,2.4],['hall',27,2.8,-437.4,-1,0,2.3],['hall',27,3,-445,-1,0,2.6],['hall',27,2.8,-452.6,-1,0,2.3],['hall',20.5,3.4,-458,0,1,3.8],['hall',16.8,2.9,-432,0,-1,2.2],['hall',23.7,3,-432,0,-1,2.9],
  ['upper',-9,2.9,-526,1,0,1.8],['upper',-9,2.9,-552,1,0,1.8],['upper',9,2.9,-534,-1,0,1.8],['upper',9,3,-552,-1,0,2.3]];
 function scGalleryLights(add){
- if(camp.space==='hall'&&cam.x<11)return;
  const list=scPaintSpots.filter(s=>s[0]===camp.space).map(s=>({s,d:Math.hypot(s[1]-cam.x,s[3]-cam.z)})).filter(o=>o.d<19).sort((a,b)=>a.d-b.d).slice(0,4);
  for(const {s:[,x,y,z,nx,nz,w]} of list)add(x+nx*1.25,y+.9,z+nz*1.25,'fff0d0',2.4+w*.6,.72);
 }
@@ -69,7 +68,9 @@ function scCrest(cx,cy,cz,nx,nz){
 }
 // Galeria das Serpentes (térreo): os chefes que a vila enfrentou, como quadros de família.
 function scDrawGalleryArt(){
- if(cam.x<11)return; // só na Galeria e na passagem dela
+ // (1.29) Antes só desenhava com o jogador dentro da Galeria (x > 11): do salão, olhando pela passagem, as paredes
+ // apareciam vazias. Agora vale de qualquer ponto perto; cada quadro ainda pula se estiver de costas pra câmera.
+ if(Math.hypot(cam.x-20.5,cam.z+445)>36)return;
  scPainting('croc',13.5,2.8,-437,1,0,2.4);scPainting('leaper',13.5,2.8,-452.4,1,0,2.4);
  scPainting('brain',27,2.8,-437.4,-1,0,2.3);scPainting('guardian',27,3,-445,-1,0,2.6);scPainting('naja',27,2.8,-452.6,-1,0,2.3);
  scPainting('vila',20.5,3.4,-458,0,1,3.8);
@@ -78,7 +79,7 @@ function scDrawGalleryArt(){
 }
 // Andar de cima: retratos da família do Conde, tapeçarias, panóplias e um brasão em cima de cada passagem.
 function scDrawUpperDecor(){
- if(Math.abs(cam.x)>11.2)return; // da biblioteca e do quarto essas paredes não aparecem
+ if(Math.hypot(cam.x,cam.z+540)>34)return; // (1.29) também vistos da biblioteca e do quarto, pelas portas
  const W=-9,E=9;
  scPainting('daughter',W,2.9,-526,1,0,1.8);scTapestry(W,-534,1,0,0);scPainting('hood',W,2.9,-552,1,0,1.8);scArms(W,3,-558,1,0);
  scTapestry(E,-526,-1,0,1.6);scPainting('dracula',E,2.9,-534,-1,0,1.8);scPainting('castelo',E,3,-552,-1,0,2.3);scArms(E,3,-558,-1,0);
