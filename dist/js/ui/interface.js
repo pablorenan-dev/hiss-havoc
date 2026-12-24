@@ -323,6 +323,17 @@ function startDeath(){
  const cv=$('dsCause');
  cv.textContent=S?.lastHit?(S.lastHit.replace(/ · .*/,'')+' · onda '+round):'Onda '+round;
 }
+// (1.30) Botão provisório da tela de morte: levanta no mesmo lugar, com a vida cheia, e a partida segue.
+// As cobras grudadas no corpo são empurradas pra trás e tu tem 3 s de folga. Não aparece no Co-op.
+function deathRevive(){
+ if(mode!=='over'||(typeof coopOn==='function'&&coopOn()))return;
+ const f=deathFrom;endDeath();
+ if(f){cam.y=f.y;cam.pitch=f.pitch}cameraRoll=0;
+ for(const e of mobs){if(e.boss)continue;const dx=e.x-cam.x,dz=e.z-cam.z,d=Math.hypot(dx,dz)||.01;if(d<4.5){const k=(4.5-d)/d;if(typeof move==='function')move(e,dx*k,dz*k,.4)}}
+ hp=maxHP;inv=3;regenDelay=0;tell('',0);
+ setMode('live');canvas.focus();if(matchMedia('(pointer:fine)').matches)lockPointer();
+ if(typeof playRevive==='function')playRevive();hud();
+}
 function endDeath(){deathT=-1;$('deathScreen').hidden=true;$('arena').classList.remove('dying');deathAudio.forEach(o=>{try{o.stop()}catch{}});deathAudio=[]}
 function deathFrame(dt){
  if(deathT<0)return;
@@ -332,7 +343,7 @@ function deathFrame(dt){
  // As cobras chegam perto do corpo.
  for(const e of mobs){if(e.boss)continue;const dx=cam.x-e.x,dz=cam.z-e.z,d=Math.hypot(dx,dz);e.phase=(e.phase||0)+dt*4;if(d>2.3&&d<16){e.x+=dx/d*dt*1.3;e.z+=dz/d*dt*1.3}}
  drawDrips(dt);
- if(deathT>2.5&&!deathShown){deathShown=true;fillDeathScreen();const ds=$('deathScreen');ds.classList.add('show');setTimeout(()=>$('dsAgain').focus({preventScroll:true}),50)}
+ if(deathT>2.5&&!deathShown){deathShown=true;fillDeathScreen();$('dsRevive').classList.toggle('hide',typeof coopOn==='function'&&coopOn());const ds=$('deathScreen');ds.classList.add('show');setTimeout(()=>$('dsAgain').focus({preventScroll:true}),50)}
 }
 function setupDrips(){
  const cv=$('deathDrips'),s=Math.max(3,Math.floor(innerWidth/220));
@@ -598,7 +609,7 @@ function inject(){
  arena.insertAdjacentHTML('beforeend',
  '<div id="menuCaption" aria-hidden="true"><small>SOBREVOANDO</small><b></b></div>'+
  '<div id="fpsMeter" hidden></div>'+
- '<section id="deathScreen" hidden aria-live="polite"><canvas id="deathDrips"></canvas><div class="ds-scroll"><div class="ds-top"><h2 id="dsTitle" aria-label="Você morreu"></h2><p id="dsCause"></p></div>'+
+ '<section id="deathScreen" hidden aria-live="polite"><canvas id="deathDrips"></canvas><div class="ds-scroll"><div class="ds-top"><h2 id="dsTitle" aria-label="Você morreu"></h2><p id="dsCause"></p><button id="dsRevive" type="button">♥ REVIVER AQUI</button></div>'+
   '<div class="ds-panel"><div class="ds-head"><div class="ds-round"><small>SOBREVIVESTE ATÉ A</small><b>ONDA <span id="dsRound"></span></b><em id="dsBest"></em></div><span id="dsRecord" class="ds-badge">★ NOVO RECORDE</span></div>'+
   '<div class="ds-grid" id="dsStats"></div>'+
   '<div class="ds-cols"><div class="ds-card"><h3>ABATES POR ONDA</h3><div id="dsWaves" class="ds-bars"></div></div>'+
@@ -642,6 +653,7 @@ function init(){
  $('settingsBtn').onclick=openSettings;
  $('quitBtn').onclick=()=>setMode('intro');
  $('dsAgain').onclick=()=>start();
+ $('dsRevive').onclick=deathRevive;
  $('dsMenu').onclick=()=>setMode('intro');
  $('storySkip').onclick=()=>endStory(true);
  $('storyCanvas').onclick=()=>nextScene();
