@@ -134,7 +134,7 @@ function tutKnifeScene(t){
  if(!t.knifeRise&&t.done.has('jump')){
    t.knifeRise=clock;e.spawnAt=clock;
    sound(70,.6,'sawtooth');sfxReady()&&sfxRumble(sfxOut(e.x,e.z,1),audio.currentTime,.3);
-   tell('Alguma coisa saiu do chão!',1.4);
+   
  }
  if(t.knifeRise&&!t.treeT&&clock-t.knifeRise>1.1){
    // A ponta da árvore para no alto da cabeça da cobra.

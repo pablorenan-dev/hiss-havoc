@@ -142,7 +142,7 @@ function campGiveHint(){
  const t=campThreats[camp.threat];
  camp.flagSign=60;
  campSay(t.lines[0],6);campSay(t.lines[1],6.5);
- campSay('Caixa (950) dá poder agora. O portão da Capela (1250) adianta a rota do castelo. Não dá pros dois agora.',6.5);
+ 
  campTicks(camp.threat==='spit'?26:10,2.6,.08,campPanTo(campRadioPos[0],campRadioPos[1]));
  if(camp.threat==='leap')for(let i=0;i<4;i++)campNoise(.09,.09,campPanTo(...campRadioPos),180,1,.5+i*.55);
 }
@@ -235,7 +235,7 @@ function campUpdate(dt){
  }
  // A peça volta pra mochila se a arma dela saiu do inventário (troca na caixa).
  if(camp.partWeapon>=0&&weapon!==camp.partWeapon&&!slots.some((s,i)=>s&&i!==active&&s.weapon===camp.partWeapon)){
-   camp.partWeapon=-1;tell('O estabilizador voltou pra mochila · encaixa de novo na bancada da cripta',3);campHud();
+   camp.partWeapon=-1;campHud();
  }
  if(camp.cryptChapterDue&&camp.stage!=='encounter'&&!(camp.grab&&camp.grab.key)&&!campCut){camp.cryptChapterDue=false;campPlayCryptChapter()}
  campPathUpdate(dt);
@@ -317,7 +317,7 @@ function initCampaign(){
    if(!camp.on)return;
    if(camp.inCrypt||camp.tutorial||camp.space){near=null;$('use').style.display='none'}
    // Pack-a-Punch e alas do castelo ficam selados até a Naja cair.
-   if(near&&near.id===3&&!camp.najaDown){$('offer').textContent='Pack-a-Punch · Selado até a Naja Rainha cair';$('desc').textContent='Na campanha, vencer a Naja muda o que tu pode comprar.'}
+   if(near&&near.id===3&&!camp.najaDown){$('offer').textContent='Pack-a-Punch · Selado';$('desc').textContent=''}
    const it=campNearby();
    if(!it)return;
    const shopDist=near?Math.hypot(near.x-cam.x,near.z-cam.z):Infinity;
@@ -329,7 +329,7 @@ function initCampaign(){
  });
  wrapG('buy',orig=>function(){
    if(camp.on&&mode==='live'&&near&&near.camp){if(!near.camp.status)near.camp.act();else tell(near.camp.status);return}
-   if(camp.on&&near&&near.id===3&&!camp.najaDown){tell('O Pack-a-Punch está selado até a Naja Rainha cair');return}
+   if(camp.on&&near&&near.id===3&&!camp.najaDown){tell('Selado');return}
    return orig.apply(this,arguments);
  });
  wrapG('fixtureOffer',orig=>function(site){
