@@ -284,7 +284,7 @@ function updateGlory(dt){
      // O chute joga a cobra pra trás e ela desaba no chão.
      const k=easeMotion((t-.33)/.17),ax=Math.sin(g.yaw0??cam.yaw),az=Math.cos(g.yaw0??cam.yaw);
      if(t<.33)g.yaw0=cam.yaw;
-     e.x=g.ex+ax*.75*k;e.z=g.ez+az*.75*k;
+     if(!e.inHole){e.x=g.ex+ax*.75*k;e.z=g.ez+az*.75*k} // (1.29) a do bueiro não sai do buraco
      e.droop=mix(.3,1,easeMotion((t-.34)/.16));
      if(passed(prev,t,.5))e.land=.3;
      e.heading=Math.atan2(cam.x-e.x,cam.z-e.z);

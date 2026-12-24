@@ -98,8 +98,8 @@ function campPickKey(k){
    camp.key=1;
    const chapel=doors.find(d=>d.name==='Capela');if(chapel&&chapel.open<1)chapel.opening=true;
    tell('CHAVE VELHA',2.4);
-   campSay('A chave abriu o portão da Capela. O Pack-a-Punch e as alas do castelo destravaram.',6);
-   campSay('Ela tem espaço pra mais três dentes. Cada coisa grande desta vila guarda um.',6);
+   
+   
    camp.stage='seek';campHud();campObjective();hud();
    // A cena do capítulo vem logo depois da mão guardar a chave; no fim dela, o rádio diz onde ela serve.
    campAfterGrab(()=>{if(camp.on&&camp.stage==='seek')campPlayKeyChapter(()=>{if(camp.stage==='seek')campPathSeek()})});
@@ -121,7 +121,7 @@ function campPathBossDone(id){
  campHud();hud();
  if(camp.key>=4&&!camp.cryptOpen){
    camp.cryptOpen=true;camp.stage='survival';
-   campSay('A chave está completa. O alçapão perto da fonte, na praça, tem a mesma fechadura.',6.5);
+   
    camp.cryptChapterDue=true;campObjective();
  }else{
    camp.stage='seek';campObjective();
@@ -184,9 +184,40 @@ function campLockedSites(){
  for(const ds of districts)if(campDistrictLock(ds))for(const g of ds.gates)out.push({x:g.x,z:g.z,along:true,len:g.halfGate*2,h:2.65});
  return out;
 }
+// (1.29) Quando um portão trancado abre, o cadeado estala, as correntes escorregam e caem no chão.
+let campLockSeen=null;const campLockFalls=[];
+function campLockKey(s){return s.x.toFixed(1)+','+s.z.toFixed(1)}
+function campLockWatch(list){
+ if(!camp.on||camp.tutorial||camp.inCrypt||camp.space){campLockSeen=null;return}
+ const now=new Map(list.map(s=>[campLockKey(s),s]));
+ if(campLockSeen)for(const [k,s] of campLockSeen)if(!now.has(k)&&Math.hypot(cam.x-s.x,cam.z-s.z)<40){
+   campLockFalls.push({...s,t0:clock,side:Math.sign(s.along?cam.z-s.z:cam.x-s.x)||1});sfxCampAt('unlock',s.x,s.z);
+ }
+ campLockSeen=now;
+ for(let i=campLockFalls.length-1;i>=0;i--)if(clock-campLockFalls[i].t0>2.4)campLockFalls.splice(i,1);
+}
+function campDrawLockFall(s){
+ const t=clock-s.t0,off=.2*s.side,P=(u,y,o=0)=>s.along?[s.x+u,y,s.z+off+o*s.side]:[s.x+off+o*s.side,y,s.z+u];
+ const half=s.len*.46,y0=.45,y1=s.h-.5,fall=Math.max(0,t-.3),fade=t>1.9?1-(t-1.9)/.5:1;if(fade<=0)return;
+ // cadeado: abre a haste, cai, quica uma vez e fica no chão
+ const ly=Math.max(.1,1.11-4.9*Math.max(0,t-.18)**2),bounce=t>.65&&t<.95?Math.sin((t-.65)/.3*Math.PI)*.12:0;
+ const [cx,,cz]=P(0,0,Math.min(.4,fall*.5));box(cx,ly+bounce,cz,s.along?.3:.14,.32*fade,s.along?.14:.3,'8a6a34');
+ for(const dir of [-1,1]){
+   const n=Math.max(8,Math.round(Math.hypot(half*2,y1-y0)/.19));
+   for(let i=0;i<=n;i++){
+     const k=i/n,u=(-half+k*half*2)*dir,y=y0+(y1-y0)*k-Math.sin(k*Math.PI)*.16;
+     // cada elo escorrega pro meio e cai com gravidade; os de cima demoram um pouco mais
+     const d=Math.max(0,fall-k*.25),yy=Math.max(.05+((i*7)%3)*.02,y-4.9*d*d),uu=u*(1-Math.min(1,d*1.6)*.35);
+     const [x,,z]=P(uu,0,Math.min(.5,d*.6));
+     box(x,yy-.045,z,.08,.06*fade,.08,i%2?'5e5a54':'77736b');
+   }
+ }
+}
 // Duas correntes em X de um lado ao outro do portão, do lado de quem olha, e um cadeado grande no meio.
 function campDrawLocks(){
- for(const s of campLockedSites()){
+ const sites=campLockedSites();campLockWatch(sites);
+ for(const s of campLockFalls)campDrawLockFall(s);
+ for(const s of sites){
    const dx=cam.x-s.x,dz=cam.z-s.z;if(dx*dx+dz*dz>30*30)continue;
    const side=Math.sign(s.along?dz:dx)||1,off=.2*side;
    const P=(u,y)=>s.along?[s.x+u,y,s.z+off]:[s.x+off,y,s.z+u];
@@ -229,14 +260,22 @@ function campPeekTick(dt){
    const nud=Math.sin(camp.peekNudge*Math.PI)*.22*(camp.peekNudge>0?1:0);
    camp.peekLift=mix(camp.peekLift??.08,tgt+nud,Math.min(1,dt*(nud>0?14:3)));
    if(d<5.2&&!glory&&!campCut){
-     const n={x:hx,z:hz+.55,type:miniId,hp:1,maxHp:1,phase:0,spit:9,spawnAt:clock-9,peek:true,staggered:99,staggerUsed:true,heading:Math.atan2(cam.x-hx,cam.z-hz)};
+     // (1.29) Ela não sai mais do bueiro: fica com a cabeça pra fora, tonta, esperando o pisão.
+     const n={x:hx,z:hz,type:miniId,hp:1,maxHp:1,phase:0,spit:9,spawnAt:clock-9,peek:true,inHole:true,holeX:hx,holeZ:hz,staggered:99,staggerUsed:true,heading:Math.atan2(cam.x-hx,cam.z-hz)};
+     campPeekHold(n,hx,hz);
      mobs.push(n);camp.peekMob=n;sfxCampAt('peek',hx,hz);sound(520,.12,'square');sound(260,.22,'triangle');
    }
    return;
  }
- if(!e.glory){e.staggered=Math.max(e.staggered,2);e.x=hx;e.z=hz+.55;e.shove=0;e.leap=0}
+ if(!e.glory){e.staggered=Math.max(e.staggered,2);campPeekHold(e,hx,hz);e.shove=0;e.leap=0}
+ else if(e.inHole){e.x=e.holdX;e.z=e.holdZ}
  // Longe de novo: ela volta pro bueiro.
  if(d>9&&!e.glory){mobs=mobs.filter(m=>m!==e);camp.peekMob=null;sfxCampAt('peekDuck',hx,hz)}
+}
+// A cabeça no meio do buraco, de frente pra ti; o corpo fica pra trás, embaixo da rua (o desenho corta o resto).
+function campPeekHold(e,hx,hz){
+ const s=breeds[miniId].size,dx=cam.x-hx,dz=cam.z-hz,d=Math.hypot(dx,dz)||1;
+ e.heading=Math.atan2(dx,dz);e.x=e.holdX=hx-dx/d*.38*s+dx/d*.03;e.z=e.holdZ=hz-dz/d*.38*s+dz/d*.03;e.y=.26-1.19*s;
 }
 function campPeekWake(){
  const s=campPathStep();if(!s)return;
