@@ -60,6 +60,7 @@ Os arquivos de `js/` são scripts comuns (não são módulos ES). Tudo o que um 
 | `render/weapon-models.js` | modelos 3D das armas (`makeWeaponModel`) |
 | `render/world-draw.js` | caixa surpresa, power-ups, projéteis e efeitos no mundo |
 | `render/frame.js` | `render()`: monta o quadro inteiro |
+| `render/ambient-occlusion.js` | oclusão de ambiente da campanha: escurece cantos lendo o buffer de profundidade, antes do `nightPass` |
 | `input/controls.js` | mouse, teclado, código dev (9818, F3, F4) e toque |
 | `ui/hud.js` | ícones e blocos de melhorias/power-ups do HUD |
 | `ui/interface.js` | menu, história, morte, configurações e fonte pixelada (`HissUI`) |
