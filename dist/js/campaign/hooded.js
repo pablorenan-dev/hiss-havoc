@@ -79,7 +79,7 @@ function campPlayerNoise(){
 function campMakeNoise(x,z,radius){campNoiseEvents.push({x,z,radius,t:clock})}
 // ---- Encapuzadas ----
 function campSpawnHooded(x,z,state='idle',route=null){
- const hpv=Math.round((5+round*.9)*3*2)/2;
+ const hpv=Math.round((5+round*.9)*4.8*2)/2; // (1.29) era ×3: mais parruda, pra facada pelas costas valer a pena
  const e={x,z,type:0,hooded:true,crypt:true,hp:hpv,maxHp:hpv,phase:Math.random()*6,spit:99,spawnAt:clock,
    heading:Math.random()*TAU,hState:route?'patrol':state,homeX:x,homeZ:z,biteCd:0,listen:Math.random()*3,route,leg:0};
  mobs.push(e);
@@ -216,13 +216,14 @@ function installHoodedHooks(wrapG){
    if(!e||!e.hooded||!camp.on||instant)return orig.apply(this,arguments);
    const a=Math.atan2(cam.x-e.x,cam.z-e.z),front=Math.cos(a-(e.heading??0))>.2;
    const knifing=killStyle==='knife'||killStyle==='dagger';
-   if(knifing&&!front&&e.hState!=='hunt'){
-     tell('FACADA SILENCIOSA',1);sound(180,.08,'triangle');
+   // (1.29) pelas costas a faca mata sempre, mesmo com ela caçando (de frente ela vira pra ti, então é difícil)
+   if(knifing&&!front){
+     if(e.hState!=='hunt')tell('FACADA SILENCIOSA',1);sound(180,.08,'triangle');
      return orig.call(this,e,99999,true,...rest);
    }
    if(e.hState!=='hunt'){e.hState='hunt';e.huntT=3.5;e.alert=.3;e.lastX=cam.x;e.lastZ=cam.z}
    if(front&&!camp.said.has('hoodArmor')){camp.said.add('hoodArmor');0}
-   return orig.call(this,e,qty*(front?.45:1.4),instant,...rest);
+   return orig.call(this,e,qty*(front?.32:1.6),instant,...rest);
  });
 }
 function campHoodedTick(){campNoiseEvents=campNoiseEvents.filter(ev=>clock-ev.t<.25)}
