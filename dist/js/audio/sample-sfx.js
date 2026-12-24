@@ -77,6 +77,8 @@ const sfxCampRecipe={
  transform:[['roar',.9,.6],['bigboom',.8,1,.6],['rockbreak',.5,.8,.3]],
  relicShot:[['bigboom',1,.78],['cannon',.55,.7],['magic',.6,.85,.02],['gong',.42,1.35,.05],['bell',.3,.8,.12]], // (1.29) estrondo + luz benta
  silverShot:[['cannon',1,.8],['bigboom',.6],['bell',.4,1.6,.05]],
+ // (1.29) cadeado abrindo (dois estalos da chave) e as correntes escorregando e batendo no chão
+ unlock:[['lock',1,1],['lock',.7,.78,.16],['chain',.85,1.05,.34],['chain',.8,.9,.62],['metalhit',.45,.85,.9],['chain',.5,.8,1.05]],
 };
 sfxCamp=function(kind,x,z){
  const recipe=sfxCampRecipe[kind];
@@ -101,7 +103,7 @@ flameLoopStart=function(){
 
 // ---- sound(freq, dur, onda): escolhe uma gravação pelo jeito do bipe ----
 // Acordes (vários sound() no mesmo instante) viram uma gravação só.
-const sfxSynthSound=sound;
+const sfxSynthSound=sound;sfxRawSound=sfxSynthSound;
 let sfxSoundAt=-1;
 function sfxSoundPick(f,d,w){
  const saw=w==='sawtooth',sq=w==='square';
