@@ -36,7 +36,9 @@ function ambQuakeWanted(){
 }
 function ambQuakeTick(dt){
  if(!sfxReady()||!sfxHas('quakeloop'))return;
- const want=muted||mode!=='live'?0:ambQuakeWanted();
+ // (1.30) Também na cena do capítulo 2, que mostra a praça tremendo antes da Naja subir.
+ const cut=typeof campCut!=='undefined'&&campCut;
+ const want=muted||(mode!=='live'&&!cut)?0:ambQuakeWanted();
  if(want>0&&!ambQuake){
    try{
      const src=audio.createBufferSource(),g=audio.createGain(),lp=audio.createBiquadFilter();
@@ -69,11 +71,55 @@ function ambFarTick(){
  if(typeof addPunch==='function')addPunch(mix(.003,.007,grow),.004,0);
 }
 function ambFrame(dt){
- try{ambHissTick();ambQuakeTick(dt);ambFarTick()}catch(err){console.error('ambiente',err)}
+ try{ambHissTick();ambQuakeTick(dt);ambFarTick();ambBedsTick(dt)}catch(err){console.error('ambiente',err)}
 }
 // Goles gravados (perk e garrafa da campanha): n goles começando em t0 segundos a partir de agora.
 function sfxGulps(t0,n,gap=.2){
  if(muted||!sfxReady()||!sfxHas('gulp'))return false;
  for(let k=0;k<n;k++)sfxPlayAt('gulp',sfxUi(),audio.currentTime+t0+k*gap,{vol:.55,rate:1.02-k*.05,jitter:.04});
  return true;
+}
+
+// (1.30) Som ambiente de cada lugar da campanha: um fundo gravado em laço, que troca devagar quando o
+// jogador passa de um lugar pro outro. Estrada e vila: grilos e vento. Masmorra: o ronco da pedra e goteiras.
+// Castelo: o salão, o andar de cima e a torre têm cada um o seu ar (e na torre, vento forte).
+// Fica embaixo da trilha do castelo e baixa quando o jogo está pausado ou numa cena. Solo e Co-op não usam.
+const ambPlaces={
+ road:{ambcrickets:.55,ambwind:.45},
+ village:{ambcrickets:.5,ambwind:.22},
+ crypt:{ambcrypt:.5,ambdrips:.55},
+ hall:{ambhall:.5},
+ upper:{ambupper:.55},
+ tower:{ambtower:.4,ambwind:.75},
+};
+const ambBeds={};let ambBedOut=null;
+function ambPlace(){
+ if(typeof camp==='undefined'||!camp.on||mode==='intro'||mode==='over')return null;
+ if(camp.tutorial)return 'road';
+ if(camp.inCrypt)return 'crypt';
+ if(camp.space==='hall'||camp.space==='upper'||camp.space==='tower')return camp.space;
+ return 'village';
+}
+function ambBedsTick(dt){
+ if(!audio||(!muted&&!sfxReady()))return;
+ const place=muted?null:ambPlace(),bedMix=place?ambPlaces[place]:{},quiet=mode==='live'?1:.45;
+ if(!ambBedOut){ambBedOut=audio.createGain();ambBedOut.gain.value=.8;ambBedOut.connect(audio.destination)}
+ const names=new Set([...Object.keys(bedMix),...Object.keys(ambBeds)]);
+ for(const name of names){
+   const want=(bedMix[name]||0)*quiet;let b=ambBeds[name];
+   if(!b){
+     if(want<=0||!sfxHas(name))continue;
+     try{
+       const src=audio.createBufferSource(),g=audio.createGain();
+       src.buffer=sfxPick(name);src.loop=true;g.gain.value=0;src.connect(g);g.connect(ambBedOut);
+       // começa num ponto qualquer do laço, pra não ouvir sempre o mesmo começo
+       src.start(0,Math.random()*src.buffer.duration);
+       b=ambBeds[name]={src,g,level:0};
+     }catch{continue}
+   }
+   // entra em ~1,5 s e sai em ~1 s
+   b.level+=(want-b.level)*(1-Math.exp(-(want>b.level?1.4:2.2)*dt));
+   b.g.gain.setTargetAtTime(b.level,audio.currentTime,.05);
+   if(want<=0&&b.level<.004){try{b.src.stop()}catch{}delete ambBeds[name]}
+ }
 }

@@ -402,3 +402,39 @@ CC0 1.0
   sfx/snakehiss-1..5.ogg ← steam hisses - Marker #1..#5.wav (filtrados pra soar como sibilo, com envelope e tremolo)
 
 Alterações: corte do silêncio inicial, mono, volume normalizado, Opus; os sibilos e o dash foram mixados aqui.
+
+--- Som ambiente da campanha (1.30) ---
+
+"Crickets Ambient Noise - loopable", por Wolfgang_
+https://opengameart.org/content/crickets-ambient-noise-loopable
+CC0 1.0
+  sfx/ambcrickets-1.ogg ← crickets-oneloop.mp3
+
+"Mild Wind Background Noise", por Bashar3A
+https://opengameart.org/content/mild-wind-background-noise
+CC0 1.0
+  sfx/ambwind-1.ogg ← wind background noise 2.wav
+
+"Loopable Dungeon Ambience", por JaggedStone
+https://opengameart.org/content/loopable-dungeon-ambience
+CC0 1.0
+  sfx/ambcrypt-1.ogg ← dungeon_ambient_1.ogg
+
+"Dripping water loop", por qubodup
+https://opengameart.org/content/dripping-water-loop
+CC0 1.0
+  sfx/ambdrips-1.ogg ← atmosbasement.flac
+
+"4 Atmospheric ghostly loops", por qubodup
+https://opengameart.org/content/4-atmospheric-ghostly-loops
+CC0 1.0
+  sfx/ambhall-1.ogg ← at.mp3 (1º laço) · sfx/ambupper-1.ogg ← at.mp3 (4º laço) · sfx/ambtower-1.ogg ← at.mp3 (3º laço)
+
+Alterações nos ambientes: mono, 22 kHz, volume normalizado, emenda do laço com fade cruzado.
+
+--- Cobra dourada da caixa (1.31) ---
+
+"Group giggling", por Nocturnal_Vanguard (AuraVoice)
+https://opengameart.org/content/group-giggling
+CC0 1.0
+  sfx/giggle-1.ogg ← group_giggling.ogg (primeiro 1,8 s, 12% mais agudo, mono, volume normalizado)

@@ -64,8 +64,8 @@ function animateBox(dt){
      // 1.28: a cobra dourada não devolve mais os pontos gastos.
      boxDraw={phase:'joker',t:0,lift:boxDraw.lift};
      tell('COBRA DOURADA! A caixa vai mudar de lugar',3);
-     // (1.29) volta o som sintetizado original da cobra dourada (o Lobo preferiu ao rosnado gravado)
-     {const raw=sfxRawSound||sound;raw(180,.5,'sawtooth');raw(92,.7,'square')}
+     // (1.30) risadinha travessa gravada; sem a gravação, o som sintetizado de antes
+     if(!(typeof sfxNamed==='function'&&sfxNamed('giggle',.9,1))){const raw=sfxRawSound||sound;raw(180,.5,'sawtooth');raw(92,.7,'square')}
    }else if(boxDraw.t>=boxSpin){
      Object.assign(boxDraw,{phase:'ready',t:0,shown:boxDraw.selected});
      tell(guns[boxDraw.selected].name+' · E para pegar',2);sfxNamed('reward',.6,1.1);sound(1010,.25);sound(1520,.18,'triangle');
