@@ -13,7 +13,7 @@ function campPlay(shots,onEnd){
  if(campCut)campCutEnd(true);
  campCut={shots,i:-1,t:0,onEnd,saved:{x:cam.x,y:cam.y,z:cam.z,yaw:cam.yaw,pitch:cam.pitch},roll:cameraRoll,light:flashlight};
  flashlight=false; // a lanterna estourava em parede e chão perto da câmera
- held=touchFire=false;keys={};aimed=false;
+ held=touchFire=false;keys={};aimed=false;zoom=0; // (1.30) a luneta da sniper ficava na tela durante a cena
  document.body.classList.add('cutscene');
  campNextShot();
 }
@@ -391,7 +391,8 @@ function installStoryHooks(wrapG){
  for(const id of ['vigil','campFrags','campGoal']){const el=$(id);if(el)$('campStack').appendChild(el)}
  // Durante a cutscene a partida fica parada; só o relógio anda (animações).
  wrapG('update',orig=>function(dt){
-   if(campCut&&mode==='live'){clock+=dt;campCutTick(dt);if(announcement>0&&(announcement-=dt)<=0)tell('',0);return}
+   if(campCut&&mode==='live'){clock+=dt;campCutTick(dt);window.ambFrame?.(dt);aimed=false;zoom=0;// (1.30) som de fundo e tremor seguem na cena
+if(announcement>0&&(announcement-=dt)<=0)tell('',0);return}
    const r=orig.apply(this,arguments);
    if(camp.on&&mode==='live'){campMarkTick();campKeyHudTick()}else $('campMark').hidden=true;
    return r;
