@@ -192,7 +192,7 @@ function buildStoryCastle(){
  // Galeria das Serpentes: o caixão da mãe no meio, as quatro irmãs em pedestais, o caixão do pêndulo.
  box(scMother.x,0,scMother.z,1.4,.8,2.6,'2a1a1e');blockers.push(hitbox(scMother.x,scMother.z,1.4,2.6,.9));
  for(const s of scStatues){box(s.x,0,s.z,1,.9,1,'4a4452');blockers.push(hitbox(s.x,s.z,1,1,2.6))}
- box(25.8,0,-455.5,1,.7,2.2,'2a1612');blockers.push(hitbox(25.8,-455.5,1,2.2,.8));
+ blockers.push(hitbox(25.8,-455.5,1,2.2,.8)); // (1.29) o caixão do pêndulo é desenhado no scDraw (scDrawPendulumCoffin)
  // Os quadros da Galeria (prints do jogo em pixel) são desenhados em castle-gallery.js.
  // Portas de ferro: patamar (Portão de Sangue, sobe pro andar de cima).
  scDoors.blood=hitbox(0,-471.6,4,.4,scLanding.h+4);blockers.push(scDoors.blood);
@@ -380,8 +380,8 @@ function scEnterCastle(){
    {from:campLook(0,1.8,60,0,2.2,66),to:campLook(0,1.8,63.4,0,2,68),dur:1.4,sfx:()=>{campFootsteps(4,.3);sound(70,1,'sawtooth')}},
    {from:campLook(0,6,-431,0,2,-470),to:campLook(0,4.2,-436,0,3,-470),dur:3.6,card:chapterCards[6],sfx:()=>{scGo('hall',true);sound(55,2.4,'triangle');campStatic(.8,.02)}},
    {from:campLook(-6,2,-444,-10.8,1.4,-446),dur:2.4,line:'Caixões encostados nas paredes. Alguns estão com a tampa entreaberta.',sfx:()=>sound(140,.3,'square')},
-   {from:campLook(0,2.6,-455,0,scLanding.h+1,-471),to:campLook(0,3.6,-458,0,scLanding.h+2,-471),dur:2.6,line:'A escadaria leva pro andar de cima, mas o portão de sangue está fechado.'},
-   {from:campLook(-2,2.2,-446,0,1,-450),dur:2.4,line:'Um altar com três lugares. Só tem um cálice nele, o de ouro, no meio.'}
+   {from:campLook(0,2.6,-455,0,scLanding.h+1,-471),to:campLook(0,3.6,-458,0,scLanding.h+2,-471),dur:2.6},
+   {from:campLook(-2,2.2,-446,0,1,-450),dur:2.4}
  ],()=>{camp.stairs=false;if(camp.space!=='hall')scGo('hall',true);S.hallActive=true;S.stairBudget=18;campChapter(6);tell('O SALÃO DO CONDE',2.2);campObjective()});
 }
 // Portão de sangue aberto: sobe pro andar de cima.
@@ -407,8 +407,8 @@ function scGoTower(){
 const scClockText=m=>{const h=Math.floor(m/60)%12||12,mm=m%60;return h+':'+String(mm).padStart(2,'0')};
 function scTurnClock(){
  const S=scState();
- if(!S.pendulum){tell('O relógio está parado · falta o pêndulo',2);sound(220,.08,'square');return}
- if(S.items.has('pendulo')){S.items.delete('pendulo');campHud();tell('Tu encaixa o pêndulo · o relógio volta a bater',1.8);sfxCampAt('tick',scClock.x,scClock.z);return}
+ if(!S.pendulum){sound(220,.08,'square');return}
+ if(S.items.has('pendulo')){S.items.delete('pendulo');campHud();sfxCampAt('tick',scClock.x,scClock.z);return}
  if(S.clockOpen)return;
  clockGameOpen(); // (1.27) acertar a hora virou o minigame do mostrador (campaign/clock-game.js)
 }
@@ -418,7 +418,7 @@ function scClockSolved(){
  if(!S.clockOpen){
    S.clockOpen=.01;scDoors.bookcase.open=true;scResetNav();
    sfxCampAt('chime',scClock.x,scClock.z);sfxCampAt('gate',-21.75,-454.4);
-   campPlay([{from:campLook(-17,1.8,-446,-21.75,1.6,-454.4),to:campLook(-19,1.7,-450,-21.75,1.4,-456),dur:3,line:'',shake:.01}],()=>tell('A sala secreta abriu',2));
+   campPlay([{from:campLook(-17,1.8,-446,-21.75,1.6,-454.4),to:campLook(-19,1.7,-450,-21.75,1.4,-456),dur:3,line:'',shake:.01}]);
  }
 }
 function scRotateStatue(i){
@@ -434,7 +434,7 @@ function scRotateStatue(i){
 }
 function scAltarSlot(i){
  const S=scState();if(S.altarOpen)return;
- if(i===1){campSay('O cálice de ouro está preso no altar. Ele já espera no meio.',3.5);return}
+ if(i===1){campSay('O cálice de ouro está preso no altar.',3.5);return}
  if(S.altar[i]){S.items.add(S.altar[i]);S.altar[i]=null;sound(500,.05,'triangle');campHud();return}
  const mine=['prata','osso'].filter(c=>S.items.has(c));
  if(!mine.length){campSay('Placa no altar: "O osso descansa onde o sol nasce. A prata, onde ele morre. O ouro, no meio, já espera."',6);return}
@@ -451,7 +451,7 @@ function scAltarSlot(i){
      sound(70,.7,'sawtooth');addPunch(.03,.02,0);
      for(const k of [0,2])if(S.altar[k]){S.items.add(S.altar[k]);S.altar[k]=null}
      fx.push({x:0,y:1.4,z:scAltar.z,t:.6,life:.6,r:1.6,color:'ff2040'});
-     tell('Os cálices tremem e caem',2.4);S.stairBudget+=4;S.stairT=.5;campHud();
+     S.stairBudget+=4;S.stairT=.5;campHud();
    }
  }
 }
@@ -470,7 +470,7 @@ function scPullBook(i=scBookAimed()){
  S.pulled.push(i);sfxCampAt('book',cam.x-1,cam.z);
  const word=S.pulled.map(k=>scBookLetters[k]).join('');
  if(!scWord.startsWith(word)){
-   S.pulled=[];sound(60,.6,'sawtooth');tell('Os livros voltam pro lugar com um estalo',2);
+   S.pulled=[];sound(60,.6,'sawtooth');
    scSpawnAround(-13,-544,3,[0,1,2]);return;
  }
  if(word===scWord){
@@ -514,7 +514,7 @@ function scUpdate(dt){
      if(S.stairT<=0&&mobs.filter(m=>m.castle).length<6){
        S.stairT=S.altarOpen?1.2:4.5;S.stairBudget--;
        const e=scSpawn(Math.random()<.3?1:Math.random()<.5?2:0,(Math.random()-.5)*2.6,-470.4);
-       if(!S.shown.has('stairs')){S.shown.add('stairs');campSay('Escuta: elas estão descendo a escadaria.',3)}
+       if(!S.shown.has('stairs')){S.shown.add('stairs');}
        void e;
      }
    }
@@ -534,7 +534,10 @@ scPerkInteractables(list);scBottleInteractables(list);
    list.push({x:-21.4,z:-438.2,r:1.6,name:'Página solta do diário',desc:'Uma folha arrancada, com letra de menina.',status:'',act:()=>{S.items.add('pagina');campSay('"Papai diz que eu nasci quando o sino bateu nove vezes, e a lua já ia pela metade da hora. Por isso o relógio dele nunca mais andou."',8);campHud()}});
    list.push({x:scClock.x+1.1,z:scClock.z,r:1.9,name:'Relógio de pêndulo · '+scClockText(S.clock),desc:!S.pendulum||S.items.has('pendulo')?'O vidro de baixo está vazio.':'O pêndulo bate, e os ponteiros teimam em voltar.',status:S.clockOpen?'Parado nas 9:30':'',act:scTurnClock});
    if(!S.pendulum)list.push({x:25.8,z:-455.5,r:1.8,name:'Caixão pequeno',desc:'A tampa está pregada pela metade. Tem algo de metal lá dentro.',status:'',act:()=>{
-     S.pendulum=true;S.items.add('pendulo');sound(90,.6,'sawtooth');tell('PÊNDULO DO RELÓGIO',2);campHud();scSpawnAround(25,-452,2,[3,0])}});
+     // (1.29) a tampa é arrancada (rangido e pregos), a mão tira o pêndulo, ele balança na frente do olho e vai pro bolso
+     S.pendulum=true;S.coffinOpenAt=clock;S.items.add('pendulo');camp.grab={at:clock,pendulum:true};
+     sfxCampAt('coffin',25.8,-455.5);sfxNamed('creak',.6,.9,25.8,-455.5);setTimeout(()=>{if(camp.on)sfxNamed('metalhit',.4,1.6)},700);
+     tell('PÊNDULO DO RELÓGIO',2);campHud();scSpawnAround(25,-452,2,[3,0])}});
    if(S.clockOpen>=1&&!S.items.has('prata')&&S.altar[0]!=='prata'&&S.altar[2]!=='prata'&&!S.gotPrata)list.push({x:-21.5,z:-459,r:1.8,name:'Cálice de prata',desc:'Um cálice pesado, com uma lua gravada.',status:'',act:()=>{S.gotPrata=true;S.items.add('prata');tell('CÁLICE DE PRATA',2);sound(880,.2,'triangle');campHud()}});
    scStatues.forEach((s,i)=>list.push({x:s.x,z:s.z,r:1.45,name:'Estátua · '+s.name,desc:'Uma serpente de pedra. Ela gira no pedestal.',status:S.statuesOpen?'Travada':'',act:()=>scRotateStatue(i)}));
    list.push({x:20.5,z:-432.8,r:1.8,name:'Placa da galeria',desc:'Letras gastas na pedra.',status:'',act:()=>campSay('"Três irmãs velam a mãe no caixão. A quarta a traiu: essa dá as costas pra ela."',6)});
@@ -599,9 +602,7 @@ function scDraw(){
    const lid=S.motherLid;box(scMother.x+lid*1.3,.8,scMother.z,1.5,.14,2.7,'3a2428');
    if(lid>=1&&!S.gotOsso)scDrawChalice(scMother.x,.95,scMother.z,'e8dcc0',true);
    // Caixãozinho do pêndulo: a tampa pregada pela metade deixa uma fresta, e o latão brilha lá dentro.
-   if(!S.pendulum){box(25.8,.7,-455.1,1,.1,1.6,'3a2016');box(25.62,.7,-456.35,.6,.1,.5,'3a2016');for(const z of [-455.6,-454.5])box(25.8,.8,z,.04,.04,.04,'8a8478');
-     const gl=.45+.35*Math.sin(clock*2.6);face([[25.4,.81,-456.55],[26.25,.81,-456.55],[26.25,.81,-456.0],[25.4,.81,-456.0]],'0a0604',1);face([[25.92,.815,-456.45],[26.2,.815,-456.45],[26.2,.815,-456.1],[25.92,.815,-456.1]],'ffd060',gl);blob(26.06,.74,-456.3,.07,.02,.07,'d8b858',6,2)}
-   else box(26.6,.1,-455,1,.1,2.2,'3a2016');
+   scDrawPendulumCoffin(S);
    // Cálices no altar.
    S.altar.forEach((c,i)=>{if(c)scDrawChalice(scAltar.x+scAltar.slots[i],1.06,scAltar.z,c==='ouro'?'d8b858':c==='prata'?'c8ccd8':'e8dcc0',false,S.altarOpen>0)});
    // Portão de sangue (grade) sobe quando o altar está certo.
@@ -679,6 +680,45 @@ function scLights(add){
  }
  if(typeof scGalleryLights==='function')scGalleryLights(add);
  campBossCastleLights(add);
+}
+// (1.29) Caixão do pêndulo de verdade: seis lados (mais largo nos ombros), madeira escura com tábuas, cantoneiras de
+// latão, pregos e uma cruz de latão na tampa. A tampa está pregada pela metade e torta, com uma fresta onde o latão
+// brilha. Quando tu pega o pêndulo, ela é arrancada e cai encostada do lado; dentro fica o veludo vermelho com o
+// formato do pêndulo marcado.
+function scCoffinOutline(cx,cz,len,wid,y){
+ // pontos do contorno: pé estreito, ombro largo, cabeça média (eixo z, cabeça pro norte)
+ const h=len/2,pts=[[-.32,-h],[.32,-h],[.5,h*.38],[.4,h],[-.4,h],[-.5,h*.38]];
+ return pts.map(([x,z])=>[cx+x*wid,y,cz+z]);
+}
+function scDrawPendulumCoffin(S){
+ const cx=25.8,cz=-455.5,L=2.2,W=1.05,H=.62,top=.66,wood='3a2016',dark='26140e',brass='c9a048';
+ const base=scCoffinOutline(cx,cz,L,W,0),rim=scCoffinOutline(cx,cz,L,W,H);
+ for(let i=0;i<6;i++){const j=(i+1)%6;face([base[i],base[j],rim[j],rim[i]],i%2?wood:'332016',.9);
+   // faixa de latão em volta, perto da borda
+   const b0=[base[i][0],H-.1,base[i][2]],b1=[base[j][0],H-.1,base[j][2]];face([[b0[0],b0[1],b0[2]],[b1[0],b1[1],b1[2]],[b1[0],b1[1]+.04,b1[2]],[b0[0],b0[1]+.04,b0[2]]],brass,1)}
+ for(const p of rim)box(p[0],H-.06,p[2],.09,.1,.09,'d8b858'); // cantoneiras
+ const open=S.pendulum?clamp((clock-(S.coffinOpenAt??-9))/.55,0,1):0,ease=easeMotion(open);
+ // dentro: veludo vermelho e o formato do pêndulo marcado
+ const inner=scCoffinOutline(cx,cz,L*.9,W*.86,H-.08);face(inner,'5a0a14',1);
+ face([[cx-.05,H-.075,cz-.6],[cx+.05,H-.075,cz-.6],[cx+.05,H-.075,cz+.35],[cx-.05,H-.075,cz+.35]],'3a0610',1);
+ face(Array.from({length:10},(_,i)=>[cx+Math.cos(i*TAU/10)*.16,H-.074,cz+.5+Math.sin(i*TAU/10)*.16]),'3a0610',1);
+ if(!S.pendulum){
+   // pêndulo lá dentro, brilhando pela fresta
+   box(cx,H-.07,cz-.12,.04,.02,.95,'c9a048');blob(cx,H-.05,cz+.5,.15,.03,.15,'d8b858',8,2);
+   const gl=.5+.35*Math.sin(clock*2.6);face(Array.from({length:10},(_,i)=>[cx+Math.cos(i*TAU/10)*.1,H-.02,cz+.5+Math.sin(i*TAU/10)*.1]),'ffd060',gl);
+ }
+ // tampa: pregada torta (fresta do lado da cabeça) até ser arrancada; aí gira pro lado e encosta no chão
+ const lid=scCoffinOutline(0,0,L*1.02,W*1.04,0),piv=[cx+W*.55,0,cz];
+ const tilt=S.pendulum?mix(.06,1.85,ease):.06,shift=S.pendulum?ease*.15:0,yaw=S.pendulum?0:.05;
+ const P=([x,,z],up=0)=>{let px=x*Math.cos(yaw)-z*Math.sin(yaw),pz=x*Math.sin(yaw)+z*Math.cos(yaw);let lx=cx+px+(S.pendulum?0:-.02),ly=H+.04+up+(z>0&&!S.pendulum?.07:0),lz=cz+pz+(S.pendulum?0:.1);
+   // gira em volta da borda leste (x de piv)
+   const dx=lx-piv[0],dy=ly-H;return [piv[0]+dx*Math.cos(tilt)-dy*Math.sin(tilt)+shift,H+dx*Math.sin(tilt)+dy*Math.cos(tilt),lz]};
+ face(lid.map(p=>P(p,.06)),'3e2218',1.05);face(lid.map(p=>P(p,0)),dark,.8);
+ for(let i=0;i<6;i++){const j=(i+1)%6;face([P(lid[i],0),P(lid[j],0),P(lid[j],.06),P(lid[i],.06)],wood,.9)}
+ // cruz de latão e os pregos (os do lado da cabeça soltos)
+ face([P([-.04,0,-.55],.065),P([.04,0,-.55],.065),P([.04,0,.6],.065),P([-.04,0,.6],.065)],brass,1.1);
+ face([P([-.24,0,.25],.065),P([.24,0,.25],.065),P([.24,0,.33],.065),P([-.24,0,.33],.065)],brass,1.1);
+ for(const [x,z,loose] of [[-.3,-.85,0],[.3,-.85,0],[-.42,.2,1],[.42,.2,0],[-.32,.95,1],[.32,.95,1]]){const q=P([x,0,z],.07+(loose&&!S.pendulum?.05:0));box(q[0],q[1],q[2],.035,.035,.035,'8a8478')}
 }
 function scCourtLights(add){
  const S=camp.sc;if(!S||!S.toCastle)return;
