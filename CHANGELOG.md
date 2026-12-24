@@ -9,6 +9,24 @@ O jogo segue [versionamento semântico](https://semver.org/lang/pt-BR/): `MAIOR.
 
 A versão aparece no menu inicial e fica em `GAME_VERSION`, no `dist/js/core/base.js` (até a 1.9.3 ficava no topo do `dist/game.js`).
 
+## [1.31.0] - 2026-12-24
+
+### Sons
+- Som ambiente em cada lugar da campanha, gravado e em laço: grilos e vento na estrada e na vila, ronco de pedra e goteiras na masmorra, um ar próprio no salão, no andar de cima e na torre (na torre com vento forte). Troca devagar ao passar de um lugar pro outro e baixa no pause. Sons CC0 do OpenGameArt (créditos em `dist/sounds/credits.txt`).
+- Cena do capítulo 2 (a praça tremendo antes da Naja): o ronco do chão já toca durante a cena e vai crescendo. Antes, as cenas da campanha paravam todos os sons de fundo.
+- Cobra dourada da caixa de armas: risadinha travessa gravada ("Group giggling", CC0), um pouco mais aguda. Em todos os modos.
+
+### Crocodilo
+- Na tabela ele mira de novo em onde o jogador está na hora do quique, então a volta não erra mais. Sem linha livre e sem tabela ele não desiste: corre pela grade (mais rápido) até ter linha e investe com aviso curto. Sem caminho pela grade ele vai reto deslizando na parede. Chega mais perto pra morder.
+- No teste com o jogador parado atrás de parede em 8 lugares da luta, a 1.30 alcançava em 6; agora alcança nos 8.
+
+### Campanha
+- Placas do Posto, da Escola e do Beco sem o preço: na campanha elas só abrem com a chave (o Beco nunca). Solo continua com o preço.
+- A luneta da sniper some quando começa qualquer cena da campanha, inclusive a morte de um chefe (ela ficava na tela durante a cena).
+
+### Tela de morte
+- Botão provisório REVIVER AQUI logo embaixo do "VOCÊ MORREU": levanta no mesmo lugar com a vida cheia, empurra as cobras grudadas e dá 3 s de folga. Campanha e Solo; no Co-op não aparece.
+
 ## [1.30.0] - 2026-12-24
 
 ### Cenário
