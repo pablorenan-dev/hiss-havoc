@@ -362,7 +362,7 @@ function campEnterCryptNow(fromStairs=false){
 }
 // Subir: a câmera sobe os degraus, corta pro alçapão e sai dele pra praça.
 function campLeaveCrypt(){
- if(camp.guardianAwake&&!camp.guardianDone){tell('A escada está selada enquanto o guardião estiver de pé',1.8);return}
+ if(camp.guardianAwake&&!camp.guardianDone){tell('Selada',1.8);return}
  if(camp.stairs)return;
  if(!camp.on||campCut){campLeaveCryptNow();return}
  camp.stairs=true;
@@ -415,7 +415,7 @@ function campCryptInteractables(list){
    status:camp.guardianAwake&&!camp.guardianDone?'Selada':'',act:campLeaveCrypt});
  campBottleInteractables(list);
  for(const l of cryptLevers)if(!camp.levers?.has(l.id))
-   list.push({x:l.x,z:l.z,r:2.2,name:l.name,desc:'Uma alavanca enferrujada. Puxar faz barulho: tudo que estiver por perto vai ouvir.',status:'',act:()=>campPullLever(l)});
+   list.push({x:l.x,z:l.z,r:2.2,name:l.name,desc:'Uma alavanca enferrujada.',status:'',act:()=>campPullLever(l)});
  const holding=guns[weapon].name;
  if(camp.partOwned)list.push({x:cryptBench[0],z:cryptBench[1],r:2.4,name:camp.partOwned?'Bancada · estabilizador na '+holding:'Bancada',
    desc:camp.partOwned?'Um encaixe só. Encaixa o estabilizador na arma da mão: cerca de 28% menos recuo, mas a mira demora cerca de 24% mais pra entrar. Só vale com essa arma na mão. Dá pra mover pra outra arma aqui.':'Uma bancada velha com um encaixe vazio. A peça está com o guardião.',
@@ -510,6 +510,8 @@ function campGuardianTongue(e,dt){
    if(T.t<=0){T.phase='lash';T.t=.2;T.hit=false;sound(180,.12,'square');sfxCampAt('tongueLash',e.x,e.z)}
    return true;
  }
+ // (1.29) Recolhendo: a língua volta pra boca antes da próxima (antes ela sumia de uma vez).
+ if(T.phase==='back'){T.t-=dt;if(T.t<=0){T.shots--;if(T.shots>0){T.phase='aim';T.t=.38}else e.tongue=null}return true}
  // Esticando: confere se a língua passou por ti (distância até o segmento cabeça → alvo).
  T.t-=dt;const u=clamp(1-T.t/.2,0,1);
  const ex=mix(h[0],T.tx,u),ez=mix(h[2],T.tz,u);
@@ -524,7 +526,7 @@ function campGuardianTongue(e,dt){
      sound(140,.3,'sawtooth');sfxCampAt('tongueHit',cam.x,cam.z);
    }
  }
- if(T.t<=0){T.shots--;if(T.shots>0){T.phase='aim';T.t=.38}else e.tongue=null}
+ if(T.t<=0){T.phase='back';T.t=.16}
  return true;
 }
 function campGuardianThink(e,dt){
@@ -586,12 +588,38 @@ function campDrawTongue(e){
    const blink=Math.sin(clock*30)>0;
    for(let k=0;k<10;k++){if(k%2)continue;const u0=k/10,u1=(k+1)/10,x0=mix(h[0],T.tx,u0),z0=mix(h[2],T.tz,u0),x1=mix(h[0],T.tx,u1),z1=mix(h[2],T.tz,u1);
      face([[x0,.06,z0-.05],[x1,.06,z1-.05],[x1,.06,z1+.05],[x0,.06,z0+.05]],blink?'ff5a8a':'8a2040',1)}
+   // a língua já sai um pouco da boca e chicoteia, provando o ar
+   const d=Math.hypot(T.tx-h[0],T.tz-h[2])||1,r=.9+.25*Math.sin(clock*22);
+   campTongueRibbon(h,h[0]+(T.tx-h[0])/d*r,h[2]+(T.tz-h[2])/d*r,.15,1.6);
    return;
  }
- const u=clamp(1-T.t/.2,0,1),ex=mix(h[0],T.tx,u),ez=mix(h[2],T.tz,u);
- for(let k=0;k<8;k++){const v=k/8,w=(k+1)/8,y0=mix(h[1],.9,v),y1=mix(h[1],.9,w);
-   blob(mix(h[0],ex,v),y0,mix(h[2],ez,v),.12,.08,.12,'d8507a',6,3);
-   if(k===7)blob(mix(h[0],ex,w),y1,mix(h[2],ez,w),.22,.14,.22,'e86a90',6,3)}
+ const u=T.phase==='back'?clamp(T.t/.16,0,1):clamp(1-T.t/.2,0,1);
+ campTongueRibbon(h,mix(h[0],T.tx,u),mix(h[2],T.tz,u),u,T.phase==='back'?.6:1);
+}
+// (1.29) Língua de verdade: uma fita grossa e carnuda que afina até a ponta, com o sulco escuro no meio, um
+// brilho molhado, uma onda de chicote que some quando estica e a ponta bifurcada. Antes era um colar de bolinhas.
+function campTongueRibbon(h,ex,ez,ext,whip){
+ const dx=ex-h[0],dz=ez-h[2],L=Math.hypot(dx,dz)||.01,fx=dx/L,fz=dz/L,sx=-fz,sz=fx,N=16;
+ const pt=v=>{const wave=Math.sin(v*Math.PI*3-clock*28)*(1-ext*.7)*whip*.28*Math.sin(v*Math.PI),sag=Math.sin(v*Math.PI)*.25*(1-ext*.5);
+   return [h[0]+dx*v+sx*wave,mix(h[1]-.05,.85,v)-sag,h[2]+dz*v+sz*wave]};
+ const wid=v=>mix(.2,.09,v),thick=v=>mix(.09,.045,v);
+ for(let k=0;k<N;k++){
+   const v0=k/N,v1=(k+1)/N,a=pt(v0),b=pt(v1),w0=wid(v0),w1=wid(v1),t0=thick(v0),t1=thick(v1);
+   const L0=[a[0]+sx*w0,a[1],a[2]+sz*w0],R0=[a[0]-sx*w0,a[1],a[2]-sz*w0],L1=[b[0]+sx*w1,b[1],b[2]+sz*w1],R1=[b[0]-sx*w1,b[1],b[2]-sz*w1];
+   const dn=(p,t)=>[p[0],p[1]-t,p[2]];
+   face([L0,L1,R1,R0],k%2?'c8406c':'d04a74',1);                                   // em cima
+   face([dn(L0,t0),dn(L1,t1),dn(R1,t1),dn(R0,t0)],'8a2448',.8);                     // embaixo
+   face([L0,L1,dn(L1,t1),dn(L0,t0)],'a8325a',.9);face([R0,R1,dn(R1,t1),dn(R0,t0)],'a8325a',.9);
+   const g0=w0*.18,g1=w1*.18,up=.004;                                               // sulco do meio
+   face([[a[0]+sx*g0,a[1]+up,a[2]+sz*g0],[b[0]+sx*g1,b[1]+up,b[2]+sz*g1],[b[0]-sx*g1,b[1]+up,b[2]-sz*g1],[a[0]-sx*g0,a[1]+up,a[2]-sz*g0]],'7a1c3e',1);
+   if(k%3===1){const o=w0*.55;face([[a[0]+sx*o,a[1]+up*2,a[2]+sz*o],[b[0]+sx*o,b[1]+up*2,b[2]+sz*o],[b[0]+sx*(o-.03),b[1]+up*2,b[2]+sz*(o-.03)],[a[0]+sx*(o-.03),a[1]+up*2,a[2]+sz*(o-.03)]],'f4a0bc',1.15)} // brilho
+ }
+ // ponta bifurcada: duas pontas abrindo pros lados
+ const e=pt(1);
+ for(const sd of [-1,1]){const ang=Math.atan2(fx,fz)+sd*.42,tx=e[0]+Math.sin(ang)*.5,tz=e[2]+Math.cos(ang)*.5,ww=.05;
+   const px=-Math.cos(ang),pz=Math.sin(ang);
+   face([[e[0]+px*ww*sd*0+sx*sd*.02,e[1],e[2]+sz*sd*.02],[e[0]+sx*sd*.09,e[1],e[2]+sz*sd*.09],[tx,e[1]-.03,tz]],'d04a74',1);
+   face([[e[0]+sx*sd*.02,e[1]-.04,e[2]+sz*sd*.02],[e[0]+sx*sd*.09,e[1]-.04,e[2]+sz*sd*.09],[tx,e[1]-.05,tz]],'8a2448',.8)}
 }
 function campDrawCrypt(){
  const g=mobs.find(m=>m.campKind==='guardian');if(g)campDrawTongue(g);

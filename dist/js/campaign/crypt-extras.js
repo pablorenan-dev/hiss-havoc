@@ -179,7 +179,7 @@ function campHeartTick(){
    camp.grab={at:clock,heart:true};
    sound(660,.3,'triangle');sound(990,.4,'triangle');sound(1320,.6,'sine');
    tell('CORAÇÃO DO GUARDIÃO',2.6);
-   campSay('Um cristal do tamanho de um punho, batendo devagar. Quando alguma coisa te acerta, ele acende antes.',6);
+   campSay('Um cristal do tamanho de um punho, batendo devagar.',6);
    campHud();
  }
 }
@@ -197,6 +197,22 @@ function campDrawHeartDrop(){
  const y=1.15+.15*Math.sin(clock*2.4),beat=1+.12*Math.max(0,Math.sin(clock*7));
  blob(d.x,y,d.z,.2*beat,.26*beat,.2*beat,'9a7aff',6,3);blob(d.x,y+.05,d.z,.12,.16,.12,'e0d0ff',5,2);
  for(let k=0;k<6;k++)face([[d.x-.05,.2+k*.6,d.z],[d.x+.05,.2+k*.6,d.z],[d.x+.05,.7+k*.6,d.z],[d.x-.05,.7+k*.6,d.z]],'b89aff',.8-k*.12);
+}
+// (1.29) Pegando o pêndulo: a mão desce na fresta, puxa a haste, o pêndulo balança na frente do olho e vai pro bolso.
+function campDrawPendulumGrab(){
+ const u=(clock-camp.grab.at)/1.9;
+ if(u>=1){camp.grab=null;return false}
+ const reach=easeMotion(clamp((u-.12)/.22,0,1)),lift=easeMotion(clamp((u-.36)/.22,0,1)),away=easeMotion(clamp((u-.84)/.16,0,1));
+ const x=mix(mix(.46,.1,reach),.16,lift)+away*.25,y=mix(mix(-.8,-.62,reach),.13,lift)-away*1.1,z=mix(mix(.5,.78,reach),.62,lift)-away*.1;
+ drawHand([x,y,z],[x+.22,y-.36,z-.3]);
+ if(u>.3){
+   // balança mais forte logo que sai e vai parando
+   const t=Math.max(0,u-.5),sw=Math.sin(t*14)*.55*Math.exp(-t*3.2)*(1-away),len=.27;
+   const bx=x+Math.sin(sw)*len,by=y-Math.cos(sw)*len;
+   for(let k=0;k<7;k++){const v=k/7,w=(k+1)/7;face([[mix(x,bx,v)-.008,mix(y,by,v),z],[mix(x,bx,v)+.008,mix(y,by,v),z],[mix(x,bx,w)+.008,mix(y,by,w),z],[mix(x,bx,w)-.008,mix(y,by,w),z]],'c9a048',1.1)}
+   blob(bx,by,z,.075,.075,.02,'d8b858',10,3);blob(bx-.015,by+.015,z-.012,.03,.03,.01,'fff0b0',6,2);
+ }
+ return true;
 }
 function campDrawHeartGrab(){
  const u=(clock-camp.grab.at)/1.3;

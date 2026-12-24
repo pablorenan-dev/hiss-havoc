@@ -121,7 +121,7 @@ function campPlayNajaChapter(){
  camp.quakeT=clock;
  campPlay([
    {shake:.06,from:campLook(-9,6.5,-21.5,0,0,-8),to:campLook(9,5.5,-21.5,0,0,-8),dur:3.6,card:chapterCards[2],sfx:()=>{sound(48,2.4,'sawtooth');addPunch(.06,.04,.03)}},
-   {shake:.05,from:campLook(-2,1.4,-14,-8,0,-6),to:campLook(2,1.6,-13,7,0,-4),dur:2.8,line:'O chão da praça treme. Alguma coisa grande está subindo.'}
+   {shake:.05,from:campLook(-2,1.4,-14,-8,0,-6),to:campLook(2,1.6,-13,7,0,-4),dur:2.8}
  ]);
 }
 function campPlayNajaRise(e){
@@ -169,8 +169,8 @@ function campPlayCryptChapter(){
 function campPlayDungeonIntro(){
  campPlay([
    {from:[0,3.8,-126.6,Math.PI,-.25],to:[0,1.9,-130.5,Math.PI,-.05],dur:3.2,line:'As Masmorras Esquecidas. Aqui embaixo a vila trancou o que não queria ver.',sfx:()=>campNoise(2,.04,0,250,.5)},
-   {from:[0,1.9,-133,Math.PI,0],to:[0,1.8,-141,Math.PI,0],dur:3.6,line:'Elas usam capuz e têm os olhos costurados. Não enxergam nada. Mas ouvem tudo.',sfx:()=>sound(240,.4,'sawtooth')},
-   {from:[0,1.8,-141,Math.PI,0],dur:2.6,line:'Lá no fundo, uma grade de ferro. E duas correntes que somem pelas paredes, uma pra cada lado.'}
+   {from:[0,1.9,-133,Math.PI,0],to:[0,1.8,-141,Math.PI,0],dur:3.6,line:'Elas usam capuz e têm os olhos costurados.',sfx:()=>sound(240,.4,'sawtooth')},
+   {from:[0,1.8,-141,Math.PI,0],dur:2.6}
  ]);
 }
 function campPlayGuardianIntro(e){
@@ -255,6 +255,7 @@ function campDrawGrab(){
  if(camp.grab.key)return campDrawKeyGrab();
  if(camp.grab.bottle)return campDrawBottleGrab();
  if(camp.grab.heart)return campDrawHeartGrab();
+ if(camp.grab.pendulum)return campDrawPendulumGrab();
  const u=(clock-camp.grab.at)/.9;
  if(u>=1){camp.grab=null;return false}
  const reach=easeMotion(clamp(u/.35,0,1)),back=easeMotion(clamp((u-.5)/.25,0,1)),away=easeMotion(clamp((u-.78)/.22,0,1));
