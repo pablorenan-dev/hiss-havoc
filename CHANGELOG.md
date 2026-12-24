@@ -9,6 +9,32 @@ O jogo segue [versionamento semântico](https://semver.org/lang/pt-BR/): `MAIOR.
 
 A versão aparece no menu inicial e fica em `GAME_VERSION`, no `dist/js/core/base.js` (até a 1.9.3 ficava no topo do `dist/game.js`).
 
+## [1.30.0] - 2026-12-24
+
+### Cenário
+- Oclusão de ambiente na campanha: pé de parede, quinas de sala, base de pedestal, móveis e juntas de degrau ficam mais escuros, como no mundo de verdade. Feita na tela a partir do buffer de profundidade, em meia resolução, sem halo atrás de objetos (`render/ambient-occlusion.js`). Solo e Co-op não mudam.
+
+### Sons
+- Portões da vila: quando a chave abre um portão, o cadeado estala duas vezes, as correntes escorregam, batem no chão e ainda arrastam um pouco.
+- Cobra dourada da caixa de armas: volta o som sintetizado original.
+
+### Chefes do caminho
+- Crocodilo: com parede entre ele e o jogador, ele não investe mais reto contra a parede (batia e ficava tonto na hora). Calcula uma tabela, uma direção que bate numa parede e, quicando, chega no jogador (até duas tabelas), e quica quase sem parar. Sem tabela possível, anda pela grade até ter linha livre. Encostado numa parede, o jogador é mordido em vez de o crocodilo ficar tonto.
+- Mãe-Saltante, 3ª fase: volta a ter 3 saltos emendados; continuam o aviso maior (0,52 s) e os 14 de stamina por desvio.
+- Cobra-cérebro: em 80%, 55% e 30% da vida ela some e volta com 2, 3 e 4 cópias idênticas em volta do jogador; todas andam, atiram (as cópias com tiro falso) e trocam de lugar juntas a cada 6,5 s (5 s abaixo de 35%). Acertar uma cópia estoura num clarão rosa, sacode a mira e tira 6 de vida. A verdadeira faz sombra no chão; as cópias não.
+- Filhote do bueiro: não sai mais do buraco. Atordoada, o glory kill é sempre o pisão na cabeça, dentro do bueiro.
+
+### Cripta e castelo
+- Língua do guardião da cripta: fita grossa e afinando, com sulco no meio, brilho, ondulação de chicote e ponta bifurcada; aparece balançando na boca durante a mira e recolhe depois da chicotada.
+- Galeria das Serpentes: os quadros do enigma das estatuetas só eram desenhados com o jogador dentro da Galeria (x > 11); agora aparecem vistos do salão também. O mesmo vale pro andar de cima.
+- Caixão do pêndulo: caixão de 6 lados com acabamento de latão, veludo vermelho com o formato do pêndulo e tampa pregada torta com cruz. Ao abrir, a tampa gira pra fora e a mão tira o pêndulo, que balança antes de ir pro bolso.
+- Encapuzadas: 4,8x a vida de uma cobra comum (era 3x), de frente levam 32% do dano (era 45%), por trás 160% (era 140%), e a faca pelas costas mata sempre.
+- Boomstick anciã: empurrão no Conde menor e mais curto, e o Conde fica sempre dentro da torre (no chão ele não entra mais na parede).
+- RPG: 4 foguetes de reserva (eram 8). Acerto direto dá 1,7x o dano da explosão; com Pack-a-Punch, 1,5x a mais e raio maior. RPG com Pack-a-Punch fica roxa e ciano, com foguete, rastro e explosão nas mesmas cores.
+
+### Textos
+- Revisão das frases da campanha: 28 frases que narravam o óbvio ou davam a dica saíram (ex.: as falas das fases do Conde, "Ele sobe e não desce mais", "ATRÁS DE TI", "Ela chama as irmãs") e 7 ficaram mais curtas.
+
 ## [1.29.0] - 2026-12-23
 
 ### Passos e movimento
