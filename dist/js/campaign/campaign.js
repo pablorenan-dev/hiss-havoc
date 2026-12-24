@@ -421,6 +421,12 @@ function campSyncLabels(){
    const i=labels.indexOf(l);
    if(want.has(l)&&i<0)labels.push(l);else if(!want.has(l)&&i>=0)labels.splice(i,1);
  }
+ // (1.30) Na campanha o Posto, a Escola e o Beco só abrem com a chave (ou nunca): a placa não mostra preço.
+ for(const d of doors){
+   if(d.name!=='Posto'&&d.name!=='Escola'&&d.name!=='Beco')continue;
+   d.label??=labels.find(l=>l.x===d.x&&l.z===d.z&&l.text.startsWith(d.name.toUpperCase()+' • '));
+   if(d.label)d.label.text=d.name.toUpperCase()+(camp.on?'':' • '+d.cost);
+ }
 }
 function campLights(active){
  const add=(x,y,z,hex,r,k)=>{const n=parseInt(hex,16);active.push({x,y,z,r2:r*r,inv:1/(r*r),r:(n>>16&255)/255*k,g:(n>>8&255)/255*k,b:(n&255)/255*k})};
