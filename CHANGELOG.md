@@ -9,6 +9,32 @@ O jogo segue [versionamento semântico](https://semver.org/lang/pt-BR/): `MAIOR.
 
 A versão aparece no menu inicial e fica em `GAME_VERSION`, no `dist/js/core/base.js` (até a 1.9.3 ficava no topo do `dist/game.js`).
 
+## [1.35.0] - 2026-12-26
+
+### Campanha
+- Cenas com vida: um zumbido grave por baixo, um "vush" a cada troca de câmera e o som da coisa que a câmera mostra (chiado no rádio, rangido em porta e portão, página no livro, clique no toca-fitas, máquina na Pack-a-Punch). Também ganharam poeira passando na frente, câmera na mão bem leve, vinheta com granulado e um piscar escuro em cada corte. Nenhum texto.
+- Portas dos enigmas do castelo (estante, relógio, altar, estatuetas) abrem durante a cena, não depois.
+- Gravações: som de fita rebobinando ao pegar (escolha na página de sons: volume 55%, tom 1,04). Quando as 6 tocam na frente do castelo, sai do toca-fitas uma mensagem ao contrário, com mais eco.
+- Som de morte das cobras por lugar: carne na vila, pedra na cripta (Pedra 1), carne com asas e guincho no castelo.
+- Morcegos: 8 saem da Filha do Drácula quando ela morre e 4 de cada caixão do salão ao abrir. Rodeiam e mergulham em você um de cada vez; tiro ou faca mata.
+- Crocodilo: no dash ele bate no barranco e fica tonto, em vez de subir qualquer parede. A rampa do mirante ele ainda sobe.
+- Cobra-cérebro mais difícil: a verdadeira tem a mesma sombra e o mesmo tiro das cópias, troca de lugar com uma cópia a cada 1,6 a 3 s, anda mais de lado e tem 400 de vida (era 560). A pista que fica são as luzinhas das antenas, que piscam fora do ritmo das cópias.
+- Garrafas de sangue na cripta: 2 (eram 3; a da capela saiu).
+- Cálice de ouro: não fica mais no altar. Vem num dos 6 caixões do salão, sorteado a cada partida, e vai no meio do altar.
+- Quarto da Filha: as velas embaixo dos retratos são sorteadas a cada partida, então a ordem da caixinha de música muda.
+- Chave em forma de rosa: animação própria ao pegar (mostrava uma fita).
+- Biblioteca: a palavra dos livros vermelhos é sorteada entre SANGUE, MORCEGO, CAVEIRA, CAIXAO, CORVO e COBRA. A estante tem as letras dela e algumas a mais. Na mesa de leitura fica um livro aberto com o desenho da coisa, um traço por letra e uma das letras já escrita em dourado.
+- Escada da torre: a câmera para logo abaixo do teto (passava dele e mostrava o céu).
+- Super sopro do Conde: a primeira carga dura 6 s, com um ronco que sobe, a câmera tremendo cada vez mais e o Conde rugindo; as próximas duram 2,4 s. O sopro na torre agora tem um estouro grave bem forte e um clarão.
+
+- Fim da campanha: mais números (precisão, arma favorita, pontos ganhos e gastos, dano, bebidas, faca e chute, distância) e o retrato do personagem numa pose que combina com o jeito de jogar. Quem fecha a campanha em menos de 30 min ganha o perfil Relâmpago.
+
+### Todos os modos
+- Pack-a-Punch: o chute não some mais enquanto a arma está na máquina.
+- Boneco do jogador (Co-op, prévia da sala e retratos) com formas novas feitas no Blender: cabeça com nariz, orelhas e sobrancelha, tronco com ombro e cintura, braços e pernas redondos, mãos com polegar e botas com bico e sola. O script fica em tools/blender/hero_shapes.py.
+- Tela de morte do Solo: o perfil de jogador mostra o personagem numa pose (14 poses: Dois Canos com a Boomstick e a faca, Gastador no meio do dinheiro voando, Mão de Vaca abraçado no saco, Açougueiro chutando, Olho de Águia ajoelhado na sniper e outras). Perfis novos: Dois Canos e Gastador.
+- As poses são montadas em camadas (corpo, roupa, chapéu, o que cada mão segura, pose e cena), com o visual escolhido na sala do Co-op, pra os cosméticos dos perfis entrarem depois sem refazer nada.
+
 ## [1.34.0] - 2026-12-26
 
 ### Todos os modos
