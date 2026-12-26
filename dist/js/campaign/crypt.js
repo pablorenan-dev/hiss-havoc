@@ -283,7 +283,16 @@ function cryptDecor(){
  const [lx,lz]=cryptCastleLadder;
  for(const dz of [-.32,.32]){box(lx,0,lz+dz,.06,velha.wallH+velha.rise,.06,'5a5560')}
  for(let y=.32;y<velha.wallH+velha.rise-.2;y+=.34)box(lx,y,lz,.05,.04,.64,'7a7480');
- face([[lx+.3,velha.wallH+velha.rise*.5,lz-.7],[lx+.3,velha.wallH+velha.rise*.5,lz+.7],[lx-1.1,velha.wallH+velha.rise*.9,lz+.7],[lx-1.1,velha.wallH+velha.rise*.9,lz-.7]],'050407',1);
+ // (1.36) O buraco por onde a escada sobe: antes era uma placa escura que ficava escondida atrás do domo e
+ // não aparecia (o Lobo via a escada sumir na pedra). Agora é um poço quadrado aberto no domo, com beirada de
+ // pedra, paredes escuras subindo e um fio de luz de vela vindo lá de cima.
+ {const hx=lx-.55,hz=lz,dd=Math.hypot(hx-velha.x,hz-velha.z)/velha.r,hy=velha.wallH+velha.rise*Math.sqrt(Math.max(0,1-dd*dd))-.18,R=.62,up=1.6;
+  for(const [ax,az,bx,bz] of [[-R,-R,R,-R],[R,-R,R,R],[R,R,-R,R],[-R,R,-R,-R]]){
+    face([[hx+ax,hy,hz+az],[hx+bx,hy,hz+bz],[hx+bx,hy+up,hz+bz],[hx+ax,hy+up,hz+az]],'0e0c10',1);
+    face([[hx+ax,hy+up*.55,hz+az],[hx+bx,hy+up*.55,hz+bz],[hx+bx,hy+up,hz+bz],[hx+ax,hy+up,hz+az]],'2a1c14',1)}
+  face([[hx-R,hy+up,hz-R],[hx+R,hy+up,hz-R],[hx+R,hy+up,hz+R],[hx-R,hy+up,hz+R]],'5a3a1e',1.3);
+  for(let k=0;k<8;k++){const a=k/8*TAU,c=Math.cos(a),s=Math.sin(a),m=Math.max(Math.abs(c),Math.abs(s));box(hx+c/m*(R+.08),hy-.12,hz+s/m*(R+.08),.34,.2,.34,cryptPick(cryptPal.brick,k,3,1))}
+  face([[hx-.04,hy+up-.05,hz],[hx+.04,hy+up-.05,hz],[hx+.12,.05,hz],[hx-.12,.05,hz]],'6a5030',.12);}
  cryptBlockers.push(hitbox(lx+.05,lz,.3,.9,cryptH));
  for(const [x,z] of [[19.6,-186],[19.6,-180.4]]){box(x,0,z,2.2,.7,1,'45403c');box(x,.7,z,2.3,.1,1.1,'55504a');cryptBlockers.push(hitbox(x,z,2.2,1,.8))}
  for(let k=0;k<7;k++)box(18.7+k*.3,.81,-180.4,.05,.18+cryptHash(k,2,2)*.1,.05,'e8dcc0');

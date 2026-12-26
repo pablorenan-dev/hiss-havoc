@@ -372,7 +372,7 @@ function scExitCrypt(){
  const [hx,hz]=scCourtHatch;
  campPlay([
    {from:campLook(cryptCastleLadder[0]-3.6,1.8,cryptCastleLadder[1]+.4,cryptCastleLadder[0],2,cryptCastleLadder[1]),to:[cryptCastleLadder[0]-.5,1.8,cryptCastleLadder[1],Math.PI/2,-.05],dur:1,sfx:()=>campFootsteps(3,.28)},
-   {from:[cryptCastleLadder[0]-.5,1.8,cryptCastleLadder[1],Math.PI/2,-.05],to:[cryptCastleLadder[0]-.5,4.3,cryptCastleLadder[1],Math.PI/2,.1],dur:2.4,ladder:true,sfx:()=>campLadderClank(8,.3)},
+   {from:[cryptCastleLadder[0]-.5,1.8,cryptCastleLadder[1],Math.PI/2,-.05],to:[cryptCastleLadder[0]-.55,4.75,cryptCastleLadder[1],Math.PI/2,.35],dur:2.6,ladder:true,sfx:()=>campLadderClank(8,.3)},
    {from:campLook(hx,.3,hz,hx+2,1.8,hz+6),to:campLook(hx,1.75,hz-.4,0,4,64),dur:1.4,sfx:()=>{scLeaveCryptToCourt(true);campLadderClank(2,.3);sound(90,.6,'sawtooth')}},
    {from:campLook(0,3,46,0,6,64),to:campLook(0,5,52,0,7,64.4),dur:3.4,card:chapterCards[5],sfx:()=>{campStatic(1.2,.03);sound(55,2,'sawtooth')}},
    {from:campLook(-2.4,1.5,52.4,0,.1,54.2),dur:2.6,line:''}
