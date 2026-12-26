@@ -24,7 +24,7 @@ A versão aparece no menu inicial e fica em `GAME_VERSION`, no `dist/js/core/bas
 - Fitas cassete com modelo novo (no chão, na mão e no inventário), e um gravador de mão ao lado de cada uma.
 - Com as 6 fitas, uma cena mostra um toca-fitas ao lado do Necronomicon. Tocar a fita começa o ritual: grades de sangue fecham o portão, vem a onda vermelha e é preciso matar 66 cobras. No fim a Adaga do Drácula (a mesma do Solo) sobe do círculo e se pega com E.
 - Pack-a-Punch fica apagada até a Naja morrer; aí uma cena mostra a máquina ligando com estrondo.
-- RPG sai da Pack-a-Punch do castelo sem as mãos do personagem.
+- RPG sai da Pack-a-Punch do castelo sem as mãos do personagem, e o aviso pra pegar diz RPG (dizia Besta).
 - Crocodilo sobe o morro do mirante mais rápido.
 - Cobra-cérebro: antes de se dividir ela para, o cérebro brilha, um zumbido sobe e um anel rosa fecha em volta do jogador. As cópias aparecem piscando, sem corpo, por 1 s; os tiros dela e das cópias têm um brilho antes e nunca chegam juntos.
 - Caixinha de música: E gira a manivela (combinação errada trava com um clunk e a caixa treme), o símbolo que vale fica entre dois filetes dourados, e a lua do retrato agora é uma meia-lua.
