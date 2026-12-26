@@ -78,6 +78,32 @@ def wizard():
     band=cyl(.174,.05,(0,.385,-.01),14,2)
     return [brim,c,band]
 make('wizard',wizard)
+# (1.36) cartola: aba (0), copa alta (1), faixa (2)
+def tophat():
+    brim=cyl(.25,.028,(0,.33,-.01),16,0,'y',1,.92)
+    for v in brim.data.vertices:
+        gx=v.co.x;v.co.z+=(gx*gx)*.55          # aba sobe dos lados
+    crown=cyl(.15,.36,(0,.52,-.01),14,1,'y',1,.92);band=cyl(.153,.06,(0,.375,-.01),14,2,'y',1,.92)
+    return [brim,crown,band]
+make('tophat',tophat)
+# chapéu de cowboy: aba larga virada pra cima dos lados (0), copa com amassado em cima (1), faixa (2)
+def cowboy():
+    brim=cyl(.36,.025,(0,.33,-.01),18,0,'y',1,.85)
+    for v in brim.data.vertices:
+        gx=v.co.x;v.co.z+=max(0,abs(gx)-.14)**2*1.9;v.co.z-=max(0,-v.co.y-.18)*.12
+    crown=cyl(.15,.2,(0,.44,-.01),14,1,'y',1,.88)
+    for v in crown.data.vertices:
+        if v.co.z>.5:v.co.z-=.05*max(0,1-abs(v.co.x)/.1)    # amassado no meio da copa
+    band=cyl(.153,.045,(0,.36,-.01),14,2,'y',1,.88)
+    return [brim,crown,band]
+make('cowboy',cowboy)
+# coroa: aro (0), pontas (0), pedras (1)
+def crown():
+    ring=cyl(.165,.08,(0,.35,-.01),14,0)
+    pts=[cone(.04,.0,.12,(math.sin(a)*.155,.44,-.01+math.cos(a)*.155),4,0) for a in [i*math.pi/3 for i in range(6)]]
+    gems=[sphere(.022,(math.sin(a)*.168,.35,-.01+math.cos(a)*.168),1,6,3) for a in [i*math.pi/3+math.pi/6 for i in range(6)]]
+    return [ring]+pts+gems
+make('crown',crown)
 # ---- tronco (a jaqueta vai de y 0 a .72; costas em -z) ----
 # mochila: corpo (0), aba (1), bolso da frente (0)
 make('backpack',lambda:[cube((.4,.5,.14),(0,.38,-.215),0,.035),cube((.38,.13,.155),(0,.6,-.218),1,.02),cube((.26,.16,.05),(0,.27,-.3),0,.015)])
@@ -90,6 +116,21 @@ make('belt',lambda:[cyl(.275,.085,(0,.05,0),12,0,'y',1,.58),cube((.1,.07,.025),(
 # gola de camiseta: 0
 make('jacketCollar',lambda:[cyl(.158,.1,(0,.64,-.01),12,0,'y',1.78,1)])
 make('collar',lambda:[cyl(.15,.035,(0,.715,0),12,0,'y',1,1)])
+# (1.36) terno: lapelas (0), camisa branca no meio (1), gravata (2), lenço no bolso (1)
+def suit():
+    shirt=cube((.14,.3,.02),(0,.56,.146),1,.004)
+    lap=[]
+    for s in [-1,1]:
+        l=cube((.1,.34,.025),(s*.085,.5,.15),0,.004)
+        for v in l.data.vertices:
+            if v.co.z>.55:v.co.x+=s*.05*(v.co.z-.55)/.17   # lapela abre em cima
+        lap.append(l)
+    knot=cube((.05,.045,.03),(0,.68,.162),2,.006);tie=cube((.06,.3,.02),(0,.5,.162),2,.004)
+    for v in tie.data.vertices:
+        if v.co.z<.4:v.co.x*=.6
+    hank=cube((.07,.035,.02),(-.15,.56,.15),1,.004)
+    return [shirt]+lap+[knot,tie,hank]
+make('suit',suit)
 # ---- braço (o braço é ao longo de +z) ----
 # munhequeira com tachas: anel (0), tachas (1); fica centrada em z=0 e o jogo leva pro punho
 make('wristband',lambda:[cyl(.058,.07,(0,0,0),10,0,'z')]+[cube((.022,.022,.022),(math.cos(a)*.06,math.sin(a)*.06,0),1) for a in [i*math.pi/3 for i in range(6)]])

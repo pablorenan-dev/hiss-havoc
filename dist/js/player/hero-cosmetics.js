@@ -18,6 +18,10 @@ const HERO_COSMETICS={
   beanie:{name:'Touca',draw(head,L,col){const hc=L.hatColor||col;heroMesh(head,'hairBack',[HERO_HAIR]);heroMesh(head,'beanie',[hc,coopShade(hc,.72),coopShade(hc,1.25)])}},
   wizard:{name:'Mago',draw(head,L,col){heroWizard(head,L.hatColor||'3b3a9e','d9a521','fff0a0')}},
   wizardRed:{name:'Mago vermelho',draw(head){heroWizard(head,'b81d24',HERO_WHITE,'ffd84a')}},
+  // (1.36) cartola, chapéu de cowboy e coroa
+  tophat:{name:'Cartola',draw(head,L){const hc=L.hatColor||'1b1820';heroMesh(head,'hairBack',[HERO_HAIR]);heroMesh(head,'tophat',[coopShade(hc,.8),hc,hc==='b81d24'?'1b1820':'b81d24'])}},
+  cowboy:{name:'Cowboy',draw(head,L){const hc=L.hatColor||'8a5a2e';heroMesh(head,'hairBack',[HERO_HAIR]);heroMesh(head,'cowboy',[coopShade(hc,.85),hc,coopShade(hc,.45)])}},
+  crown:{name:'Coroa',draw(head){heroMesh(head,'hairFull',[HERO_HAIR]);heroMesh(head,'crown',['d9a521','c4161c'])}},
   none:{name:'Nenhum',draw(head){heroMesh(head,'hairFull',[HERO_HAIR])}}
  },
  shirt:{
@@ -35,6 +39,10 @@ const HERO_COSMETICS={
      coopPart(b,0,.18,.142,.5,.025,.01,'a80f19');coopDigit(b,1,-.06,.42,-.143,HERO_WHITE,1);coopDigit(b,0,.06,.42,-.143,HERO_WHITE,1);
      coopPart(b,.14,.56,.142,.07,.07,.01,HERO_WHITE);coopPart(b,.14,.56,.148,.045,.045,.006,'cf1420');heroBelt(b,c)},
    sleeve(tr,c,extra){heroTeeSleeve(tr,c,extra,'cf1420');heroMesh(tr,'cuff',[HERO_WHITE],{y:-.02,z:.215,s:[1.25,1.25,.5]})}},
+  suit:{name:'Terno',
+   torso(b,c){const col=c.L.shirtColor||'26232c';heroPart(b,'torso',0,.37,0,.51,.7,.285,[col]);heroMesh(b,'suit',[coopShade(col,.72),HERO_WHITE,'8a1020']);
+     for(const y of [.36,.26])coopPart(b,.03,y,.148,.025,.025,.008,'c9b080');heroMesh(b,'belt',['17151b','c9a35a',col])},
+   sleeve(tr,c,extra){const col=c.L.shirtColor||'26232c';heroPart(tr,'limbZ',0,-.02,.12,.14,.14,.26,[col]);heroPart(tr,'limbZ',0,-.02,.3+extra*.5,.115,.115,.16+extra,[col]);heroMesh(tr,'cuff',[HERO_WHITE],{y:-.02,z:.42+extra,s:[1,1,.8]})}},
   metal:{name:'Banda de metal',
    torso(b,c){const F=.142,red='c4161c',bone='e6e1d3';heroPart(b,'torso',0,.38,0,.5,.68,.28,['17151b']);heroMesh(b,'collar',['2a262e']);
      // estampa inventada: letreiro pontudo, caveira com chifres, chamas; turnê nas costas

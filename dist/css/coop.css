@@ -123,3 +123,21 @@ body.coop #arena.livearena #coopTag{display:block}
 @media(max-width:620px){.look-wrap{flex-direction:column;align-items:center}.look-row>span{width:78px}}
 @media(max-height:510px){#coopLookView{width:90px;height:128px}.look-row>span{display:none}}
 #coopPanel .coop-swatch[data-color="2a2632"]{outline:1px solid #8a8496;outline-offset:-4px} /* (1.36) preto visível na lista */
+/* (1.36) visual: resumo na sala + tela própria de personalizar com abas */
+.look-side{display:flex;flex-direction:column;gap:10px;align-items:flex-start;padding-top:6px}
+.look-side b{font-size:12px;color:#e8dcc0;font-weight:400}
+#coopDress{position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;background:#05030ad8}
+#coopDress[hidden]{display:none}
+#coopDress .dress-box{width:min(760px,96vw);max-height:94vh;overflow:auto;background:#120d14;padding:16px 18px;box-shadow:0 0 0 3px #3a2a44,0 0 0 6px #07060b,0 14px 40px #000}
+#coopDress .dress-box>small{display:block;color:#c5ff75;letter-spacing:.14em;font-size:11px;margin-bottom:10px}
+#coopDress .dress-body{display:flex;gap:18px;align-items:flex-start}
+#coopDressView{width:300px;height:428px;flex:none;image-rendering:pixelated;background:radial-gradient(ellipse at 50% 60%,#2a2438 0,#0f0d16 70%);cursor:grab;touch-action:none;box-shadow:0 0 0 3px #07060b}
+#coopDressView:active{cursor:grabbing}
+#coopDress #coopLookOpts{flex:1;min-width:0}
+#coopDress .dress-tabs{display:flex;gap:4px;margin-bottom:12px;flex-wrap:wrap}
+#coopDress .dress-tab{padding:7px 12px;background:#1d1824;color:#a59fb6;border:0;box-shadow:0 3px 0 #07060b;font:inherit;font-size:12px;letter-spacing:.08em;cursor:pointer}
+#coopDress .dress-tab.on{background:#c5ff75;color:#211c2a}
+#coopDress .look-row{flex-direction:column;align-items:flex-start;margin:0 0 12px}
+#coopDress .look-row>span{width:auto;margin-bottom:4px}
+#coopDress #coopDressDone{margin-top:12px}
+@media(max-width:620px){#coopDress .dress-body{flex-direction:column;align-items:center}#coopDressView{width:200px;height:286px}}
