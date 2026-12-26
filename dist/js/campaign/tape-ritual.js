@@ -129,8 +129,17 @@ function tapeTakeDagger(){
 
 // ---- Desenho ----
 function tapeDrawDeck(S){
- const {x,z}=tapeDeck,u=clamp((clock-S.deckAt)/1.2,0,1);if(u<=0)return;
- const y=mix(-.6,0,1-(1-u)*(1-u)),W=.78,H=.4,D=.2,fz=z-D/2-.002,playing=!!S.tapeRitual&&!S.tapeRitual.done;
+ // (1.36) Antes subia do chão. Agora uma fumaça se forma no lugar, fica densa e, quando ela se desfaz, o toca-fitas
+ // já está ali (aparece no meio da fumaça mais grossa).
+ const {x,z}=tapeDeck,t=clock-S.deckAt;
+ if(t>-1.1&&t<1.4){
+   const k=t<.3?clamp((t+1.1)/1.4,0,1):clamp(1-(t-.3)/1.1,0,1);
+   for(let i=0;i<14;i++){const a=i*2.39+clock*(.6+i%3*.2),r=(.18+.35*k)*(1+.25*Math.sin(clock*2+i)),yy=.12+((i*.37+clock*.35)%1)*(.5+.6*k);
+     const s=(.12+.16*k)*(.7+.3*Math.sin(i+clock*3));blob(x+Math.cos(a)*r,yy,z+Math.sin(a)*r*.7,s,s*.8,s,i%3?'5a5462':'3e3a48',6,3)}
+   if(t>.2&&t<.35&&!S.deckPuff){S.deckPuff=true;sfxNamed('whoosh',.5,.7,x,z);sfxNamed('magic',.4,.6,x,z)}
+ }
+ if(t<.3)return;
+ const u=1,y=0,W=.78,H=.4,D=.2,fz=z-D/2-.002,playing=!!S.tapeRitual&&!S.tapeRitual.done;
  box(x,y,z,W,H,D,'2a2a32');box(x,y+H,z,W*.92,.02,D*.9,'8a8c94');
  for(const s of [-1,1])box(x+s*W*.36,y+H+.02,z,.04,.1,.04,'5a5c64');box(x,y+H+.1,z,W*.76,.035,.04,'3a3a42');   // alça
  box(x+W*.3,y+H+.12,z+.05,.012,.42,.012,'b8b8c0');                                                        // antena
