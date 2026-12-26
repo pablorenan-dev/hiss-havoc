@@ -116,7 +116,9 @@ function campCrocThink(e,dt){
      // acerta antes de testar a parede: com o jogador encostado numa parede, ele morde e não fica tonto
      if(dist<1.9&&jumpHeight<1){wound('',30);bossKnock={x:Math.sin(e.dir)*1.4,z:Math.cos(e.dir)*1.4,t:.35};e.act='move';e.bounce=0;e.cdCharge=3;return}
      const sp=(15+e.bounce*1.2)*dt,nx=e.x+Math.sin(e.dir)*sp,nz=e.z+Math.cos(e.dir)*sp;
-     const hitWall=blocked(nx,nz,1.1);
+     // (1.35) no dash ele não escala barranco: subida mais íngreme que ~40° conta como parede (a rampa do mirante tem ~20°)
+     const look=.7,ax=e.x+Math.sin(e.dir)*look,az=e.z+Math.cos(e.dir)*look,steep=floorHeight(ax,az)-floorHeight(e.x,e.z)>look*.85;
+     const hitWall=blocked(nx,nz,1.1)||steep;
      if(hitWall||e.actT<=0){
        if(hitWall){addPunch(.05,.035,.025);sound(60,.5,'sawtooth');fx.push({x:e.x+Math.sin(e.dir)*1.6,y:.8,z:e.z+Math.cos(e.dir)*1.6,t:.45,life:.45,r:1.5,color:'d8d0c0'})}
        if(hitWall&&e.banking){
