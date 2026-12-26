@@ -122,3 +122,4 @@ body.coop #arena.livearena #coopTag{display:block}
 #coopPanel .coop-swatch.auto{background:linear-gradient(135deg,var(--c) 0 55%,#07060b 55% 62%,var(--c) 62%)!important}
 @media(max-width:620px){.look-wrap{flex-direction:column;align-items:center}.look-row>span{width:78px}}
 @media(max-height:510px){#coopLookView{width:90px;height:128px}.look-row>span{display:none}}
+#coopPanel .coop-swatch[data-color="2a2632"]{outline:1px solid #8a8496;outline-offset:-4px} /* (1.36) preto visível na lista */

@@ -156,8 +156,10 @@ function coopDrawNames(){
    ctx.globalAlpha=hidden?.45:1;ctx.font='bold '+size+'px monospace';
    if(p.downed){ctx.globalAlpha=1;const pulse=Math.sin(clock*8)>0,l2='✚ '+p.name+' · '+Math.ceil(p.bleed||0)+'s',w2=ctx.measureText(l2).width;ctx.fillStyle=pulse?'#5a0d16ee':'#14121dee';ctx.fillRect(x-w2/2-3,y-size-4,w2+6,size+7);ctx.fillStyle='#ff6b7a';ctx.fillText(l2,x-w2/2,y-1);continue}
    const label=p.name,w=ctx.measureText(label).width;
-   ctx.fillStyle='#14121dcc';ctx.fillRect(x-w/2-3,y-size-4,w+6,size+7);
-   ctx.fillStyle='#'+p.color;ctx.fillText(label,x-w/2,y-1);
+   // (1.36) a cor preta: o nome fica claro numa placa da cor do jogador com borda clara, pra ler no escuro
+   const dark=p.color==='2a2632';
+   ctx.fillStyle=dark?'#cfc8dc':'#14121dcc';ctx.fillRect(x-w/2-3,y-size-4,w+6,size+7);if(dark){ctx.fillStyle='#2a2632';ctx.fillRect(x-w/2-2,y-size-3,w+4,size+5)}
+   ctx.fillStyle=dark?'#e8e2f0':'#'+p.color;ctx.fillText(label,x-w/2,y-1);
    {ctx.fillStyle='#3a1418';ctx.fillRect(x-w/2-3,y+3,w+6,2);ctx.fillStyle='#ff5468';ctx.fillRect(x-w/2-3,y+3,(w+6)*clamp(p.hp/(p.maxHp||100),0,1),2)}
    ctx.globalAlpha=1;
  }
