@@ -399,7 +399,7 @@ CC0 1.0
 "Steam release sounds", por bart
 https://opengameart.org/content/steam-release-sounds
 CC0 1.0
-  sfx/snakehiss-1..5.ogg ← steam hisses - Marker #1..#5.wav (filtrados pra soar como sibilo, com envelope e tremolo)
+  (até a 1.33) sfx/snakehiss-1..5.ogg ← steam hisses - Marker #1..#5.wav; na 1.34 viraram o sibilo sintetizado, mais abaixo
 
 Alterações: corte do silêncio inicial, mono, volume normalizado, Opus; os sibilos e o dash foram mixados aqui.
 
@@ -456,9 +456,29 @@ https://opengameart.org/content/4-metal-dingsrings
 CC0 1.0
   sfx/bellring-1.ogg ← ding.1 (sino do relógio, deixado soar)
 
-"Deep Bone Crack/Break SFX", por Zane Little Music
-https://opengameart.org/content/deep-bone-crackbreak-sfx
+--- Sons escolhidos pelo Lobo na página de sons (1.34) ---
+
+"Squish Sounds Effects", por EZduzziteh
+https://opengameart.org/content/squish-sounds-effects
 CC0 1.0
-  sfx/headshot-1.ogg ← Deep Break 9 misturado com ding.4 de "4 Metal Dings/Rings" (StarNinjas, CC0), os dois começando juntos no primeiro milésimo
+"Metal Clang Explosions Zing", por Teh_Bucket
+https://opengameart.org/content/metal-clang-explosions-zing
+CC0 1.0
+  sfx/headshot-1.ogg ← squish misturado com um clang de metal, os dois começando juntos (corte de 5 ms no começo; no jogo toca 6% mais agudo)
+
+"Buzzsaw sound effect", por Spring Spring
+https://opengameart.org/content/buzzsaw-sound-effect
+CC0 1.0
+"Air whoosh", por pyranostudios
+https://opengameart.org/content/air-whoosh
+CC0 1.0
+  sfx/sawshot-1.ogg ← saw.wav misturado com whoosh2_0.wav (tiro da Ceifadora; no jogo toca 40% mais agudo)
+
+"63 Digital sound effects (lasers, phasers, space etc.)", por Kenney (enviado por smoke_th)
+https://opengameart.org/content/63-digital-sound-effects-lasers-phasers-space-etc
+CC0 1.0
+  sfx/raygun-1.ogg ← laser1.mp3 (tiro da Raygun; no jogo toca 30% mais agudo)
+
+  sfx/snakehiss-1..5.ogg ← sintetizados no próprio projeto (ruído filtrado com tremor, "sibilo com chocalho"); não vêm de gravação
 
 Alterações: mono, 22 kHz, volume normalizado, cortes no começo e no fim.
