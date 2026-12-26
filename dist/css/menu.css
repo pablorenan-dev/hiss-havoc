@@ -14,10 +14,6 @@ body[data-state=intro] #startbox #campBtn,body[data-state=intro] #startbox #coop
 body[data-state=intro] #startbox #storyBtn,body[data-state=intro] #startbox #settingsBtn,body[data-state=intro] #startbox #instructions{grid-column:span 2;min-width:0;font-size:12px;text-align:center;margin:0 0 12px;padding:9px 4px;background:#16141fdd}
 body[data-state=intro] #startbox #storyBtn::before,body[data-state=intro] #startbox #settingsBtn::before,body[data-state=intro] #startbox #instructions::before{content:none}
 /* Chaves de teste: só o nome e o estado; a explicação fica no title (aparece ao parar o mouse). */
-body[data-state=intro] #startbox #demo,body[data-state=intro] #startbox #revive{grid-column:span 3;max-width:none;margin:4px 0 0;padding:7px 8px;gap:8px;background:#16141f99}
-body[data-state=intro] #startbox #demo .demo-txt small,body[data-state=intro] #startbox #revive .demo-txt small{display:none}
-body[data-state=intro] #startbox #demo .demo-txt b,body[data-state=intro] #startbox #revive .demo-txt b{font-size:10px}
-body[data-state=intro] #startbox #demo-state,body[data-state=intro] #startbox #revive-state{font-size:9px;opacity:.75}
 body[data-state=intro] #startbox #menuBest{margin:10px 0 0}
 body[data-state=intro] #startbox #version{margin:4px 0 0;opacity:.6}
 @media(max-width:620px){body[data-state=intro] #startbox #campBtn,body[data-state=intro] #startbox #coopBtn{font-size:12px}

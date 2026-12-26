@@ -143,7 +143,7 @@ function bossThink(e,dt){
 function damageBoss(e,qty,instant,impact){
  if(e.sink>.55||e.act==='under')return false;
  if(bloodEnabled&&impact)emitBlood(e,impact);
- e.hp-=demoMode?e.hp:qty*.65*(instant?2.5:1)*(e.mark>0?1.32:1);e.hurt=.1;
+ e.hp-=qty*.65*(instant?2.5:1)*(e.mark>0?1.32:1);e.hurt=.1;
  if(e.hp>0)return false;
  mobs.splice(mobs.indexOf(e),1);bossesSlain++;kills++;
  const reward=(5000+2500*(bossesSlain-1))*pointScale();points+=reward;

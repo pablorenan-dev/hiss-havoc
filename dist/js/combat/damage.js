@@ -4,8 +4,7 @@ function rayBlock(origin,dir){let nearest=150;for(const b of blockers){if(b.open
 function ellipsoid(o,d,p,r){let a=0,b=0,c=-1;for(let k=0;k<3;k++){let q=(o[k]-p[k])/r[k],v=d[k]/r[k];a+=v*v;b+=2*q*v;c+=q*q}let disc=b*b-4*a*c;if(disc<0)return Infinity;let t=(-b-Math.sqrt(disc))/(2*a);return t>0?t:Infinity}
 function armor(e,origin=cam){return e.type===4&&Math.hypot(origin.x-e.x,origin.z-e.z)>13}
 function damage(e,qty,instant=false,sniper=false,origin=cam,impact=null){
- if(spawnProgress(e)<1||e.mist>0&&!demoMode||e.glory===true)return false;
- if(demoMode)instant=true;
+ if(spawnProgress(e)<1||e.mist>0||e.glory===true)return false;
  if(e.boss)return damageBoss(e,qty,instant,impact);
  if(bloodEnabled&&impact)emitBlood(e,impact);
  if(impact)markWound(e,impact);

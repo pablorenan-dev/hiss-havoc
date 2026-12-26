@@ -618,7 +618,6 @@ function renderSettings(){
   jogo:[
    ['História ao jogar',seg('story',[['always','Sempre'],['first','1ª vez'],['never','Nunca']])],
    ['Avisar antes de fechar a aba (Ctrl+W)',tog('protectKeys',cfg.protectKeys)],
-   ['Modo demo',tog('demo',demoMode)],
   ],
  };
  if(!tabs[cfgTab])cfgTab='som';
@@ -631,7 +630,7 @@ function settingsClick(e){
  if(b.dataset.tab){cfgTab=b.dataset.tab;bindingAction=null;renderSettings();sound(640,.05,'square');$('settings').querySelector('[data-tab="'+cfgTab+'"]')?.focus();return}
  if(b.dataset.bind){bindingAction=b.dataset.bind;bindingError='';renderSettings();$('settings').querySelector('[data-bind="'+bindingAction+'"]')?.focus();return}
  if(b.dataset.key){cfg[b.dataset.key]=b.dataset.val;saveCfg();renderSettings();sound(640,.05,'square')}
- else if(b.dataset.tog){const k=b.dataset.tog;if(k==='blood')toggleBlood();else if(k==='demo')setDemo(!demoMode);else{cfg[k]=!cfg[k];saveCfg()}renderSettings();sound(700,.05,'square');$('settings').querySelector('[data-tog="'+k+'"]')?.focus()}
+ else if(b.dataset.tog){const k=b.dataset.tog;if(k==='blood')toggleBlood();else{cfg[k]=!cfg[k];saveCfg()}renderSettings();sound(700,.05,'square');$('settings').querySelector('[data-tog="'+k+'"]')?.focus()}
  else if(b.id==='cfgReset'){cfg={...DEFAULTS,binds:{...DEFAULT_BINDS}};saveCfg();renderSettings()}
  else if(b.id==='cfgClose')closeSettings();
 }
@@ -662,7 +661,7 @@ function inject(){
  $('perkIntro').innerHTML='<canvas class="pi-canvas"></canvas>';
  const go=$('go');
  go.insertAdjacentHTML('afterend','<button id="storyBtn" type="button">História</button><button id="settingsBtn" type="button">Configurações</button>');
- ($('skipRound')||$('demo')).insertAdjacentHTML('afterend','<button id="quitBtn" type="button">Sair pro menu</button><p id="menuBest"></p>');
+ $('instructions').insertAdjacentHTML('afterend','<button id="quitBtn" type="button">Sair pro menu</button><p id="menuBest"></p>');
  arena.insertAdjacentHTML('beforeend',
  '<div id="menuCaption" aria-hidden="true"><small>SOBREVOANDO</small><b></b></div>'+
  '<div id="fpsMeter" hidden></div>'+
@@ -683,7 +682,7 @@ function updateMenuButtons(){
  const best=store.get('hissBest',null);
  $('menuBest').textContent=best&&best.games?'★ RECORDE: ONDA '+best.round+' · '+nf(best.kills)+' ABATES':'';
  if(mode==='intro')$('go').textContent='▶ JOGAR';
- $('storyBtn').hidden=mode!=='intro';$('quitBtn').hidden=mode!=='paused';$('skipRound').hidden=!(mode==='paused'&&demoMode);
+ $('storyBtn').hidden=mode!=='intro';$('quitBtn').hidden=mode!=='paused';
 }
 function goPressed(){
  if(mode==='intro'){

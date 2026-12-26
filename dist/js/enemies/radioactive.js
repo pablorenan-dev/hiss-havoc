@@ -82,7 +82,7 @@ function updatePoison(dt){
  if(radPoison<=0){radPoisonDps=0;return}
  radPoison=Math.max(0,radPoison-dt);
  if(Math.random()<dt*9)radClick(.04);
- if(demoMode||mode!=='live')return;
+ if(mode!=='live')return;
  hp=Math.max(0,hp-radPoisonDps*dt*woundScale(round)*(perks.has(vestId)?.75:1));
  regenDelay=Math.max(regenDelay,2);
  if(hp<=0){hp=.01;inv=0;wound('Envenenado por radiação',1);return}

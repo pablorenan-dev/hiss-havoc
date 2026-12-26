@@ -285,7 +285,7 @@ function initCampaign(){
    const inCoop=typeof coop!=='undefined'&&coop;
    camp=campFresh(campaignNext&&!inCoop);
    // Solo clássico na primeira vez: liga só o tutorial; no fim dele a campanha desliga e segue o Solo de sempre.
-   if(!camp.on&&!inCoop&&!demoMode&&campTutorialWanted()){camp=campFresh(true);camp.soloTutorial=true}
+   if(!camp.on&&!inCoop&&campTutorialWanted()){camp=campFresh(true);camp.soloTutorial=true}
    camp.started=clock;campCryptReset();campReviveOn();$('campChapter').textContent='';
    const r=orig.apply(this,arguments);
    document.body.classList.toggle('campaign',camp.on);
@@ -351,7 +351,7 @@ function initCampaign(){
    return o;
  });
  // (1.27) Coração do Guardião: segura uma pancada a cada 12 s.
- wrapG('wound',orig=>function(message,amount=32){if(inv<=0&&mode==='live'&&!demoMode&&campHeartBlock(amount))return;return orig.apply(this,arguments)});
+ wrapG('wound',orig=>function(message,amount=32){if(inv<=0&&mode==='live'&&campHeartBlock(amount))return;return orig.apply(this,arguments)});
  wrapG('applyRecoil',orig=>function(){
    if(!campPartOnWeapon())return orig.apply(this,arguments);
    const p=cam.pitch,y=cam.yaw,vp=punch.vp,vr=punch.vr;

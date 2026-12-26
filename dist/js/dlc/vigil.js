@@ -176,7 +176,7 @@ function initVigil(){
      if(e.condessa&&instant){instant=false;qty=Math.max(qty,1)*3}
      // A Condessa aguenta rajada: no escuro quase não sente, e cada janela curta tem um teto de dano
      // (um tiro de escopeta com Pack-a-Punch não derruba mais ela de uma vez).
-     if(e.condessa&&!demoMode&&spawnProgress(e)>=1&&!(e.mist>0)){
+     if(e.condessa&&spawnProgress(e)>=1&&!(e.mist>0)){
        const lit=e.lit>0;
        if(clock-(e.burstAt??-9)>.3){e.burstAt=clock;e.burstDmg=0}
        const room=e.maxHp*(lit?.08:.02)-e.burstDmg;
@@ -575,7 +575,7 @@ function damageCount(e,qty,instant,impact){
  if(e.hidden||e.act==='mistGo'||countIntro>0)return false;
  if(bloodEnabled&&impact)emitBlood(e,impact);
  const mult=.65*(instant?2.2:1)*(e.mark>0?1.32:1)*(e.lit>0?1.35:1)*(e.act==='stun'?2:1)*(silverRounds?1.3:1);
- e.hp-=demoMode?e.hp:qty*mult;e.hurt=.1;
+ e.hp-=qty*mult;e.hurt=.1;
  if(e.hp>0)return false;
  mobs.splice(mobs.indexOf(e),1);kills++;
  countFight=false;countSlain=true;bats=[];bloodRain=[];

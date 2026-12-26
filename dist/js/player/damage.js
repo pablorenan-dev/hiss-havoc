@@ -25,7 +25,7 @@ function addSlash(amount=32){
  el.addEventListener('animationend',()=>el.remove());
  box.appendChild(el);
 }
-function wound(message,amount=32){if(inv>0||mode!=='live')return;if(demoMode){damageFlash=.15;inv=.75;sound(98,.1,'triangle');addSlash(amount);return}regenDelay=5.5;hp=Math.max(0,hp-amount*woundScale(round)*(perks.has(vestId)?.75:1));damageFlash=.46;inv=.75;sfxNamed('hit',.6,.75);sound(98,.19,'triangle');addSlash(amount);hud();if(typeof hitFx==='function')hitFx(message);if(!hp&&(infiniteRevive||perks.delete(6))){hp=Math.ceil(maxHP*.65);inv=3;hud();tell('REVIVE · DE VOLTA',2);
+function wound(message,amount=32){if(inv>0||mode!=='live')return;regenDelay=5.5;hp=Math.max(0,hp-amount*woundScale(round)*(perks.has(vestId)?.75:1));damageFlash=.46;inv=.75;sfxNamed('hit',.6,.75);sound(98,.19,'triangle');addSlash(amount);hud();if(typeof hitFx==='function')hitFx(message);if(!hp&&perks.delete(6)){hp=Math.ceil(maxHP*.65);inv=3;hud();tell('REVIVE · DE VOLTA',2);
  playRevive();return}if(!hp&&typeof campBottleRevive==='function'&&campBottleRevive()){hud();return}if(!hp){setMode('over');tell('Fim de jogo · Onda '+round,999)}}
 // Ground hazards reach only as high as their radius, using the closest point on the player.
 function hazardDistance(x,y,z){
