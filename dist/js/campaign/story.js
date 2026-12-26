@@ -104,6 +104,7 @@ function campPlayBossDeath(e){
  const h=camp.inCrypt?2.6:4.4;
  campPlay([{from:campLook(cx,h,cz,e.x,y+2.2,e.z),to:campLook(mix(cx,e.x,.2),h-.4,mix(cz,e.z,.2),e.x,y+2.4,e.z),dur:bossDeathTime+.7,shake:.03,
    line:e.campKind==='guardian'?'':e.campKind?'':''}]);
+ if(campCut)campCut.eOnly=true; // (1.36) morte de chefe: o clique não pula, só a tecla E
 }
 // Terra mexendo: montinhos andando em volta de pontos fixos da praça antes da Naja subir.
 const campQuakeSpots=[[-8,-6],[7,-4],[-3,4],[9,8],[-10,10]];
@@ -435,9 +436,10 @@ if(announcement>0&&(announcement-=dt)<=0)tell('',0);return}
  const skip=e=>{
    if(!campCut)return;
    if(campCut.holdSkip){e.preventDefault();e.stopImmediatePropagation();return} // (1.34) cena final: só segurando Esc (count134.js)
+   if(campCut.eOnly){e.preventDefault();e.stopImmediatePropagation();if(e.code==='KeyE'&&!e.repeat)campCutEnd(true);return}
    if(['KeyE','Enter','Space','Escape'].includes(e.code)){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)campCutEnd(true)}
    else e.stopImmediatePropagation();
  };
  window.addEventListener('keydown',skip,true);
- $('arena').addEventListener('pointerdown',e=>{if(campCut){e.stopImmediatePropagation();if(!campCut.holdSkip)campCutEnd(true)}},true);
+ $('arena').addEventListener('pointerdown',e=>{if(campCut){e.stopImmediatePropagation();if(!campCut.holdSkip&&!campCut.eOnly)campCutEnd(true)}},true);
 }

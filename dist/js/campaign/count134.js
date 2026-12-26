@@ -11,7 +11,7 @@
 //    um sopro enorme: o chão da torre vai ficando laranja e o fogo cobre tudo; só as torrinhas protegem.
 // 4. Morte nova: ele cai de joelhos, tu ergue a Boomstick anciã de verdade, o tiro sai em câmera lenta com a
 //    bala de prata voando até a cabeça dele, ele racha em luz e vira cinza, sobrando a capa no chão.
-//    Essa cena só pula segurando Esc por 1,5 s (clique, E, espaço e Enter não pulam).
+//    Essa cena só pula segurando E por 1,5 s (1.36; antes era Esc). Clique, espaço e Enter não pulam.
 
 // ---------- 1. Modelos ----------
 function cntHairStrand(p,s,from,dir,n,r,col,sway){
@@ -298,10 +298,10 @@ function installCount134Hooks(wrapG){
  // morte nova
  wrapG('campDraculaDown',orig=>function(e){cntDeath(e)});
  wrapG('campDrawGloryEnd',orig=>function(){if(cntGlory)return cntDrawGloryGun();return orig.apply(this,arguments)});
- // pular essa cena só segurando Esc
+ // pular essa cena só segurando E (1.36: era Esc; agora toda morte de chefe pula só com E)
  let escAt=0;
- window.addEventListener('keydown',ev=>{if(campCut?.holdSkip){ev.preventDefault();ev.stopImmediatePropagation();if(ev.code==='Escape'&&!ev.repeat)escAt=performance.now()}},true);
- window.addEventListener('keyup',ev=>{if(ev.code==='Escape')escAt=0},true);
+ window.addEventListener('keydown',ev=>{if(campCut?.holdSkip){ev.preventDefault();ev.stopImmediatePropagation();if(ev.code==='KeyE'&&!ev.repeat)escAt=performance.now()}},true);
+ window.addEventListener('keyup',ev=>{if(ev.code==='KeyE')escAt=0},true);
  window.addEventListener('pointerdown',ev=>{if(campCut?.holdSkip){ev.stopImmediatePropagation();ev.preventDefault()}},true);
  wrapG('campCutTick',orig=>function(){const c=campCut;if(c?.holdSkip&&escAt&&performance.now()-escAt>1500){escAt=0;campCutEnd(true);return}return orig.apply(this,arguments)});
 }
