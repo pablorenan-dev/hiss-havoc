@@ -199,7 +199,7 @@ function campHud(){
  $('campKey3d').hidden=(camp.key<1&&!camp.keyDrop)||camp.keySpent;
  $('campFragsTxt').innerHTML=
    (camp.partOwned?'<em>'+(camp.partWeapon>=0?'ESTAB. · '+guns[camp.partWeapon].name.toUpperCase():'ESTAB. · NA MOCHILA')+'</em>':'')+
-   (campBottlesHave()?'<em class="bottles" title="Garrafas de sangue">'+Array.from({length:Math.max(3,campBottlesHave())},(_,i)=>i).map(i=>'<i class="cb'+(i<campBottlesLeft()?' full':i<campBottlesHave()?' used':'')+'"></i>').join('')+'</em>':'')+
+   (campBottlesHave()?'<em class="bottles" title="Garrafas de sangue">'+Array.from({length:Math.max(2,campBottlesHave())},(_,i)=>i).map(i=>'<i class="cb'+(i<campBottlesLeft()?' full':i<campBottlesHave()?' used':'')+'"></i>').join('')+'</em>':'')+
    (camp.heart?'<em class="heart'+(clock>=(camp.heartReady||0)?' ready':'')+'" title="Coração do Guardião"><i></i></em>':'')+
    '<em class="tapes">GRAVAÇÕES '+camp.tapes.size+'/'+campTapes.length+'</em>'+(campInvItems().length?'<em class="items">I · ITENS '+campInvItems().length+'</em>':'');
 }

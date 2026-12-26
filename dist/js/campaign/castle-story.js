@@ -60,7 +60,7 @@ let scNav={};
 
 function scState(){
  return camp.sc??=({stage:'ritual',book:false,items:new Set(),pendulum:false,clock:180,clockOpen:0,statues:[1,6,7,0],statuesOpen:0,motherLid:0,
-   altar:[null,'ouro',null],altarOpen:0,coffins:scCoffins.map(()=>({open:0,t:0})),stairBudget:0,stairT:0,hallActive:false,
+   altar:[null,null,null],goldCoffin:Math.floor(Math.random()*scCoffins.length),gotOuro:false,altarOpen:0,coffins:scCoffins.map(()=>({open:0,t:0})), // (1.35) o cálice de ouro vem sorteado num caixão do salãostairBudget:0,stairT:0,hallActive:false,
    books:[],booksOpen:0,pulled:[],dagDone:false,diary:false,rpgDrop:null,relicTaken:false,quartoOpen:0,galCoffin:0,pendCoffin:0,
    ritualDone:false,ritualAnim:0,hatchOpen:0,toCastle:false,shown:new Set()});
 }
@@ -460,14 +460,14 @@ function scRotateStatue(i){
 }
 function scAltarSlot(i){
  const S=scState();if(S.altarOpen)return;
- if(i===1){campSay('O cálice de ouro está preso no altar.',3.5);return}
- if(S.altar[i]){camp.grab={at:clock,chalice:S.altar[i]==='prata'?'c8ccd8':'e8dcc0'};sfxNamed('clink',.45,1.1);S.items.add(S.altar[i]);S.altar[i]=null;sound(500,.05,'triangle');campHud();return}
- const mine=['prata','osso'].filter(c=>S.items.has(c));
- if(!mine.length){campSay('Placa no altar: "O osso descansa onde o sol nasce. A prata, onde ele morre. O ouro, no meio, já espera."',6);return}
+ const chCol=c=>c==='prata'?'c8ccd8':c==='ouro'?'d8b858':'e8dcc0';
+ if(S.altar[i]){camp.grab={at:clock,chalice:chCol(S.altar[i])};sfxNamed('clink',.45,1.1);S.items.add(S.altar[i]);S.altar[i]=null;sound(500,.05,'triangle');campHud();return}
+ const mine=['prata','ouro','osso'].filter(c=>S.items.has(c));
+ if(!mine.length){campSay('Placa no altar: "O osso descansa onde o sol nasce. A prata, onde ele morre. O ouro, no meio, entre os dois."',6);return}
  const pick=mine[0];S.items.delete(pick);S.altar[i]=pick;sound(700,.06,'triangle');campHud();
- camp.grab={at:clock,chalice:pick==='prata'?'c8ccd8':'e8dcc0',put:true};setTimeout(()=>{if(camp.on){sfxNamed('clink',.6,.9);sfxNamed('stone',.35,1.3)}},420);
- if(S.altar[0]&&S.altar[2]){
-   const ok=S.altar[0]==='prata'&&S.altar[2]==='osso';
+ camp.grab={at:clock,chalice:chCol(pick),put:true};setTimeout(()=>{if(camp.on){sfxNamed('clink',.6,.9);sfxNamed('stone',.35,1.3)}},420);
+ if(S.altar[0]&&S.altar[1]&&S.altar[2]){
+   const ok=S.altar[0]==='prata'&&S.altar[1]==='ouro'&&S.altar[2]==='osso';
    if(ok){
      S.altarOpen=.01;scDoors.blood.open=true;scResetNav();sfxCampAt('gate',0,-471.6);sfxCampAt('ritual',0,scAltar.z);S.stairBudget=Math.max(S.stairBudget,6);S.stairT=1;
      campPlay([
@@ -476,7 +476,7 @@ function scAltarSlot(i){
      ],()=>campObjective());
    }else{
      sound(70,.7,'sawtooth');addPunch(.03,.02,0);
-     for(const k of [0,2])if(S.altar[k]){S.items.add(S.altar[k]);S.altar[k]=null}
+     for(const k of [0,1,2])if(S.altar[k]){S.items.add(S.altar[k]);S.altar[k]=null}
      fx.push({x:0,y:1.4,z:scAltar.z,t:.6,life:.6,r:1.6,color:'ff2040'});
      S.stairBudget+=4;S.stairT=.5;campHud();
    }
@@ -569,6 +569,7 @@ scPerkInteractables(list);scBottleInteractables(list);
    if(S.clockOpen>=1&&!S.items.has('prata')&&S.altar[0]!=='prata'&&S.altar[2]!=='prata'&&!S.gotPrata)list.push({x:-21.5,z:-459,r:1.8,name:'Cálice de prata',desc:'Um cálice pesado, com uma lua gravada.',status:'',act:()=>{S.gotPrata=true;S.items.add('prata');camp.grab={at:clock,chalice:'c8ccd8'};sfxNamed('clink',.5,1);tell('CÁLICE DE PRATA',2);sound(880,.2,'triangle');campHud()}});
    scStatues.forEach((s,i)=>list.push({x:s.x,z:s.z,r:1.45,name:'Estátua · '+s.name,desc:'Uma serpente de pedra. Ela gira no pedestal.',status:S.statuesOpen?'Travada':'',act:()=>scRotateStatue(i)}));
    list.push({x:20.5,z:-432.8,r:1.8,name:'Placa da galeria',desc:'Letras gastas na pedra.',status:'',act:()=>campSay('"Três irmãs velam a mãe no caixão. A quarta a traiu: essa dá as costas pra ela."',6)});
+   {const gi=S.goldCoffin??0,gc=S.coffins[gi];if(gc&&gc.open>=1&&!S.gotOuro){const [x,z]=scCoffins[gi];list.push({x:x+(x<0?1:-1),z,r:1.7,name:'Cálice de ouro',desc:'Um cálice pesado, com uma estrela gravada.',status:'',act:()=>{S.gotOuro=true;S.items.add('ouro');camp.grab={at:clock,chalice:'d8b858'};sfxNamed('clink',.5,1);campHud()}})}}
    if(S.motherLid>=1&&!S.gotOsso)list.push({x:scMother.x,z:scMother.z,r:2,name:'Cálice de osso',desc:'Um cálice feito de osso, com um sol gravado.',status:'',act:()=>{S.gotOsso=true;S.items.add('osso');camp.grab={at:clock,chalice:'e8dcc0'};sfxNamed('wood',.5,1.3);tell('CÁLICE DE OSSO',2);sound(880,.2,'triangle');campHud()}});
    scAltar.slots.forEach((dx,i)=>list.push({x:scAltar.x+dx,z:scAltar.z+.95,r:.9,name:'Altar · '+['oeste','meio','leste'][i],desc:S.altar[i]?'Aqui está o cálice de '+S.altar[i]+'. E de novo tira ele.':'Um lugar vazio pra um cálice.',status:S.altarOpen?'Cheio de sangue':'',act:()=>scAltarSlot(i)}));
    if(S.altarOpen>=1)list.push({x:0,z:-470.4,r:2,name:'Portão de sangue',desc:'Sobe pro andar de cima.',status:'',act:scGoUpstairs});
@@ -609,6 +610,7 @@ function scDraw(){
  if(camp.space==='hall'){
    scDrawGalleryArt();
    S.coffins.forEach((c,i)=>scCoffinMesh(scCoffins[i][0],scCoffins[i][1],0,c.open));
+ {const gi=S.goldCoffin??0,gc=S.coffins[gi];if(gc&&gc.open>.6&&!S.gotOuro){const [x,z]=scCoffins[gi];scDrawChalice(x+(x<0?.3:-.3),.55,z,'d8b858',false,false);if(Math.sin(clock*3)>.6)blob(x+(x<0?.3:-.3),1.05,z,.03,.03,.03,'fff0b0',4,2)}}
    // Ponteiros do relógio e o pêndulo balançando quando está no lugar.
    const cx=scClock.x+.4,cy=2.65,cz=scClock.z,h=(S.clock/60)%12,m=S.clock%60;
    // Ponteiro das horas curto e grosso, o dos minutos comprido e fino, com uma pontinha atrás do eixo.

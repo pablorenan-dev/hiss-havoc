@@ -44,6 +44,7 @@ const invModels={
  pendulo(){const m=[];invBox(m,0,.35,0,.06,1.3,.06,'c9a048');invCyl(m,0,-.06,-.45,.42,.06,.42,10,'d8b858','z');invCyl(m,0,-.08,-.45,.3,.08,.3,10,'b89838','z');invBox(m,0,1.02,0,.2,.08,.1,'8a6a2a');return m},
  prata(){return invChalice('c8ccd8','9aa0b0')},
  osso(){return invChalice('e8dcc0','b8a888')},
+ ouro(){return invChalice('d8b858','a88a38')},
  pagina(){const m=[];invBox(m,0,0,0,1.1,.02,1.4,'d8ccb0');for(let k=0;k<7;k++)invBox(m,-.05,.015,-.5+k*.15,.8-(k%3)*.12,.01,.03,'5a4a3a');invBox(m,.5,.02,.62,.12,.01,.14,'c8b898');return m},
  diario(){const m=[];invBox(m,0,0,0,1,.24,1.3,'7a1018');invBox(m,.03,0,0,.92,.18,1.24,'e8dcc0');invBox(m,-.5,0,0,.06,.26,1.3,'5a0a10');invBox(m,0,.13,0,.3,.02,.3,'c9a048');invBox(m,.5,0,0,.06,.1,.2,'c9a048');return m},
  // (1.34) Fita cassete: casca, etiqueta com faixa vermelha, janela com os dois carretéis de fita marrom, recorte de baixo e parafusos.
@@ -68,6 +69,7 @@ function campInvItems(){
  if(S?.items.has('pendulo'))add('pendulo','Pêndulo do relógio','Um disco de latão numa haste comprida. Estava pregado num caixão pequeno.');
  if(S?.items.has('prata'))add('prata','Cálice de prata','Pesado, com uma lua gravada no pé.');
  if(S?.items.has('osso'))add('osso','Cálice de osso','Feito de osso, com um sol gravado na borda.');
+ if(S?.items.has('ouro'))add('ouro','Cálice de ouro','Pesado, com uma estrela gravada. Estava deitado num caixão do salão.');
  if(S?.items.has('pagina'))add('pagina','Página do diário','"Papai diz que eu nasci quando o sino bateu nove vezes, e a lua já ia pela metade da hora. Por isso o relógio dele nunca mais andou."');
  if(S?.items.has('diario'))add('diario','Diário da Filha','"Papai esconde a escada da torre atrás daquilo que eu bebo toda noite. Ele acha que eu não sei ler as lombadas."');
  if(camp.partOwned&&camp.partWeapon<0)add('part','Estabilizador','Uma peça de arma, fria e pesada. Encaixa numa arma na bancada.');

@@ -2,7 +2,7 @@
 // Campanha (1.27): coisas novas da masmorra, todas em volta da luta contra o guardião.
 //  · Barris explosivos na Sala dos Totens: um tiro e eles explodem; machucam o guardião mesmo com os totens
 //    acesos, fazem ele recuar e quebram o totem que estiver perto. Voltam depois de um tempo.
-//  · Três garrafas de sangue escondidas antes da luta (nicho secreto numa cela, ossuário e altar da capela).
+//  · Duas garrafas de sangue escondidas antes da luta (nicho secreto numa cela e ossuário; a da capela saiu na 1.35).
 //    Cada uma vale uma volta quando a vida acaba. A luva pega e guarda a garrafa; elas ficam no painel.
 //  · Nicho secreto: numa das celas abertas, uma pedra solta no fundo. Empurrada, a parede desce e mostra o nicho.
 //  · Coração do Guardião: o que ele larga ao morrer. Um cristal que segura uma pancada a cada 12 s.
@@ -78,8 +78,8 @@ const cryptNicheCell={side:1,i:2};
 function cryptNicheZ(){const c=cryptCells.find(c=>c.side===cryptNicheCell.side&&c.i===cryptNicheCell.i);return (c.z0+c.z1)/2}
 const cryptBottleSpots=[
  {id:'nicho',x:9.85,y:.82,z:0,where:'nicho'},
- {id:'osso',x:-19.0,y:.6,z:-151.8},
- {id:'capela',x:20.25,y:1.12,z:-153.95}
+ {id:'osso',x:-19.0,y:.6,z:-151.8}
+ // (1.35) a da capela saiu: eram 3 garrafas, agora são 2
 ];
 function campBottlesHave(){return (camp.bottleIds||=new Set()).size}
 function campBottlesLeft(){return campBottlesHave()-(camp.bottlesUsed||0)}
