@@ -1,0 +1,21 @@
+/* ---- (1.36) HUD de armas no padrão de arte atual ----
+   Mesmo lugar e o mesmo jeito (nome, munição grande, granadas e as abas das armas), só que com a Vibora Pixel,
+   um painel escuro com borda em degrau, uma barrinha do pente embaixo do número e as abas como teclas de pixel. */
+#arena .arm{position:relative;padding:8px 12px 8px 30px;gap:3px;background:linear-gradient(270deg,#0d0a12e6 70%,transparent)}
+#arena .arm::before{content:"";position:absolute;right:0;top:0;bottom:0;width:3px;background:linear-gradient(#c5ff75,#5a8a2a)}
+#arena .arm small#weapon{font:400 12px "Vibora Pixel",monospace;letter-spacing:.16em;color:#e8dcc0;-webkit-font-smoothing:none}
+#arena #ammo{font:400 40px/.9 "Vibora Pixel",monospace;letter-spacing:.02em;color:#f4f1ea;text-shadow:3px 3px 0 #000,0 3px 0 #000;-webkit-font-smoothing:none}
+#arena #ammo i{font:400 16px "Vibora Pixel",monospace;color:#8a8496;margin-left:6px;text-shadow:2px 2px 0 #000}
+#arena #ammo.low{color:#ffcf5a}#arena #ammo.empty{color:#ff5a4a}
+#ammoBar{display:block;width:128px;height:5px;background:#000a;box-shadow:0 0 0 2px #000;margin:2px 0 3px}
+#ammoBar i{display:block;height:100%;background:repeating-linear-gradient(90deg,#c5ff75 0 5px,#5a8a2a 5px 6px);transition:width .08s steps(4)}
+#ammoBar.low i{background:repeating-linear-gradient(90deg,#ffcf5a 0 5px,#8a6a1a 5px 6px)}
+#ammoBar.pk i{background:repeating-linear-gradient(90deg,#d08aff 0 5px,#6fe8ff 5px 6px)}
+#arena #bombs b{font:400 12px "Vibora Pixel",monospace}
+#arena #slots{gap:4px;margin-top:4px}
+#arena #slots button{font:400 11px "Vibora Pixel",monospace;-webkit-font-smoothing:none;padding:3px 8px 3px 3px;background:#120d16e0;color:#a59fb6;box-shadow:inset 0 0 0 2px #2a2236,0 3px 0 #000}
+#arena #slots button kbd{font:400 10px/15px "Vibora Pixel",monospace;background:#2a2236;color:#e8dcc0;padding:0 5px}
+#arena #slots button[aria-pressed=true]{background:#1b2a15e8;color:#c5ff75;box-shadow:inset 0 0 0 2px #c5ff75,0 3px 0 #000}
+#arena #slots button[aria-pressed=true] kbd{background:#c5ff75;color:#14200c}
+/* arma dentro da Pack-a-Punch: some do HUD até o jogador pegar ela de volta */
+body.pap-busy #arena .arm small#weapon,body.pap-busy #arena #ammo,body.pap-busy #ammoBar,body.pap-busy #arena #slots button[aria-pressed=true]{visibility:hidden}

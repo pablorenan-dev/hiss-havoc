@@ -28,6 +28,8 @@ function papCue(name,at,fn){
  if(papRun.t>=at&&!papRun.cues.has(name)){papRun.cues.add(name);try{fn()}catch{}}
 }
 function papTick(dt){
+ // (1.36) enquanto a arma está na máquina ela some do HUD de armas (volta quando o jogador pega)
+ document.body.classList.toggle('pap-busy',!!papRun);
  if(!papRun)return;
  if(mode!=='live'||typeof campCut!=='undefined'&&campCut)return;
  papRun.t+=dt;aimed=false;
@@ -69,11 +71,11 @@ function papDraw(){
  const r=papRun;if(!r||!r.from)return;
  const s=r.site,t=r.t,[mx,my,mz]=s.mouth,inside=s.inside;
  const working=t>=papT.enter&&t<papT.work;
- let pos=null,pk=false,spin=0;
+ let pos=null,pk=false,spin=0,size=.9; // (1.36) a arma voltava pequena (.82), parecendo miniatura
  if(t<papT.enter-.25){
    // Voa da mão até a frente da abertura.
    const u=papEase((t-papT.lower)/(papT.enter-.25-papT.lower));
-   pos=papLerp(r.from,s.mouth,u);pos[1]+=Math.sin(u*Math.PI)*.18;
+   pos=papLerp(r.from,s.mouth,u);pos[1]+=Math.sin(u*Math.PI)*.18;size=1.25-.35*u;
  }else if(t<papT.enter){
    pos=papLerp(s.mouth,inside,papEase((t-(papT.enter-.25))/.25));
  }else if(t>=papT.work){
@@ -83,10 +85,10 @@ function papDraw(){
    pos=papLerp(inside,s.mouth,u);
    // Sai de ponta e vira de lado pra mostrar a arma nova; pronta, sobe um pouco e balança.
    spin=Math.PI/2*papEase((t-papT.work-.3)/.5);
-   pos[1]+=.12*papEase((t-papT.work-.3)/.5);
+   pos[1]+=.12*papEase((t-papT.work-.3)/.5);size=.9+.42*papEase((t-papT.work-.2)/.6);
    if(r.ready){pos[1]+=.04*Math.sin(clock*2.2);spin+=.18*Math.sin(clock*1.3)}
  }
- if(pos)drawBoxWeapon(r.w,pos,spin,.82,pk);
+ if(pos)drawBoxWeapon(r.w,pos,spin,size,pk);
  // Luz da abertura: roxa e ciano batendo enquanto trabalha, depois um brilho calmo com a arma pronta.
  const glow=working?.55+.45*Math.sin(clock*22):t>=papT.work?.35+.15*Math.sin(clock*4):0;
  const col=working&&Math.sin(clock*9)>0?'6fe8ff':'c46bff';

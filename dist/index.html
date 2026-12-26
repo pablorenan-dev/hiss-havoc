@@ -24,6 +24,7 @@
     <link rel="stylesheet" href="css/coop.css">
     <link rel="stylesheet" href="css/campaign.css">
     <link rel="stylesheet" href="css/prompt.css">
+    <link rel="stylesheet" href="css/hud-arm.css">
     <link rel="stylesheet" href="css/menu.css">
   </head>
   <body data-state="intro">
@@ -68,7 +69,7 @@
         </div>
         <div class="bottom">
           <div class="health"><span class="hp-icon" id="lifeIcon" aria-hidden="true"></span><div class="hp-body"><div class="hp-bar" role="img" aria-label="Vida"><i id="lifeFill"></i><span id="lifeText">100</span></div><span class="stam" aria-label="Stamina"><i id="energy"></i></span></div></div>
-          <div class="arm"><div class="arm-head"><small id="weapon">PISTOLA</small><span id="bombs"></span></div><b id="ammo">12<i>/ 12</i></b><div id="slots"><button id="slot0">1 Pistola</button><button id="slot1">2 Vazio</button><button id="slot2" hidden>3 Vazio</button></div></div>
+          <div class="arm"><div class="arm-head"><small id="weapon">PISTOLA</small><span id="bombs"></span></div><b id="ammo">12<i>/ 12</i></b><span id="ammoBar" aria-hidden="true"><i></i></span><div id="slots"><button id="slot0">1 Pistola</button><button id="slot1">2 Vazio</button><button id="slot2" hidden>3 Vazio</button></div></div>
         </div>
         <button id="use"><strong id="offer"></strong><span id="desc"></span></button>
         <button id="menu" aria-label="Pausar partida">Ⅱ</button>
@@ -197,6 +198,7 @@
     <script src="js/enemies/navigation.js"></script>
     <script src="js/player/damage.js"></script>
     <script src="js/ui/hit-fx.js"></script>
+    <script src="js/ui/ammo-bar.js"></script>
     <script src="js/enemies/snakes.js"></script>
     <script src="js/enemies/boss-naja.js"></script>
     <script src="js/combat/damage.js"></script>
