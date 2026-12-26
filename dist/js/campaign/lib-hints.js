@@ -37,6 +37,19 @@ function libHintShot(){
  }
 }
 function installLibHintHooks(wrapG){
- wrapG('campDraw',orig=>function(){const r=orig.apply(this,arguments);try{libHintDraw()}catch(err){console.error('livros',err)}return r});
+ wrapG('campDraw',orig=>function(){const r=orig.apply(this,arguments);try{libHintDraw()}catch(err){console.error('livros',err)}try{campCutSelfDraw()}catch(err){}return r});
  wrapG('campShootBells',orig=>function(){const r=orig.apply(this,arguments);try{libHintShot()}catch(err){console.error('livros',err)}return r});
+}
+// ---- (1.36) O jogador aparece nas cenas ----
+// Antes, quando a câmera saía da cabeça do jogador numa cena, ele ficava invisível. Agora o boneco dele (o
+// modelo do Blender com o visual escolhido na sala) fica de pé onde ele estava, com a arma na mão. Nas cenas em
+// primeira pessoa (escada, glory kill) ou com a câmera colada nele, não aparece.
+function campCutSelfDraw(){
+ if(!camp.on||!campCut||typeof coopDrawAvatar!=='function')return;
+ const sh=campCut.shots[campCut.i];if(!sh||sh.ladder||sh.glory)return;
+ const s=campCut.saved;if(!s)return;
+ if(Math.hypot(cam.x-s.x,cam.z-s.z)<1.6)return;
+ const look=typeof coopSavedLook==='function'?coopSavedLook():undefined;
+ const p={x:s.x,z:s.z,jump:floorHeight(s.x,s.z),yaw:s.yaw,pitch:0,weapon,packed,walk:0,speed:0,color:(typeof COOP_COLORS!=='undefined'?COOP_COLORS[0]:'5ad1ff'),look,hp:100,maxHp:100};
+ try{coopDrawAvatar(p)}catch(err){}
 }
