@@ -9,6 +9,32 @@ O jogo segue [versionamento semântico](https://semver.org/lang/pt-BR/): `MAIOR.
 
 A versão aparece no menu inicial e fica em `GAME_VERSION`, no `dist/js/core/base.js` (até a 1.9.3 ficava no topo do `dist/game.js`).
 
+## [1.33.0] - 2026-12-26
+
+### Animações
+- Pack-a-Punch: a arma desce, entra na máquina, ela trabalha com som e faísca, e a arma sai flutuando até tu pegar com E. Vale na vila e na forja do castelo.
+- Colete: o personagem veste o colete em primeira pessoa, com som de pano e de velcro.
+- Cálices: animação de pegar e de colocar no altar, com som de metal, osso e pedra.
+
+### Campanha
+- Revive: na campanha dá pra comprar uma vez só; depois a máquina apaga.
+- Relógio: ao acertar a hora toca um sino longo, e o mostrador fica vermelho e escorre sangue, no relógio da parede e na tela do enigma.
+- Quarto da Filha: tapete, guarda-roupa, manequim com vestido, mesinha de chá e criado-mudo. Quatro retratos com velas embaixo dão a ordem dos tambores de uma caixinha de música, que guarda a chave em forma de rosa. Sem ela o alçapão da torre não abre.
+- Objetivos do andar de cima não dizem mais o que fazer (saiu "Pega o diário que ela deixou cair").
+- Antessala da torre: o castiçal saiu da frente da escada e foi pros lados; a sala ganhou tapete com borda dourada, moldura na escada, estandartes e duas serpentes de pedra.
+
+### Chefes
+- Mãe-Saltante leva metade do dano fora do atordoamento; atordoada, leva o mesmo de antes.
+- Filha do Drácula: espinhos de sangue saem do chão em anéis (com aviso antes), e abaixo da metade da vida ela dá dois avanços seguidos.
+- Conde: 2900 de vida (era 2400).
+
+### Som
+- Headshot tem som próprio: estalo de osso com um ding curto (CC0, Zane Little Music e StarNinjas).
+- Risadinha da cobra dourada da caixa mais aguda.
+
+### Desempenho
+- O desenho do cenário ficou de 24% a 37% mais rápido por quadro (Solo, vila, salão e andar de cima), com a mesma imagem: faces fora da visão e o lado de trás das caixas não são mais desenhados, e os triângulos não criam lixo de memória.
+
 ## [1.32.0] - 2026-12-26
 
 ### Tutorial
