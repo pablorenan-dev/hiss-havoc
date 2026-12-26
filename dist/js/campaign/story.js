@@ -199,7 +199,8 @@ function campTapeInteractables(list){
  for(const t of campTapes){
    if(camp.tapes.has(t.id)||(t.z<cryptLimit)!==camp.inCrypt)continue;
    list.push({x:t.x,z:t.z,r:2,name:'Gravação '+t.id+' de '+campTapes.length,desc:'Um gravador velho de fita. Ouve o que ficou gravado.',status:'',act:()=>{
-     camp.tapes.add(t.id);campSay(t.text,7.5);campStatic(.8,.04);campHud();camp.grab={at:clock,id:t.id};sound(1400,.04,'square');
+     camp.tapes.add(t.id);campSay(t.text,7.5);campStatic(.8,.04);sfxNamed('tapehiss',.7,.95+Math.random()*.1); // (1.35) chiado de fita ao pegar
+    campHud();camp.grab={at:clock,id:t.id};sound(1400,.04,'square');
      tell('GRAVAÇÃO '+camp.tapes.size+'/'+campTapes.length,1.6);
    }});
  }

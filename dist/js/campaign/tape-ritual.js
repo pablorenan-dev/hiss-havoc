@@ -64,7 +64,10 @@ function tapeStart(){
  campStatic(1.4,.06);sfxNamed('click',.8,.8);
  const [cx,cz]=ritualCenter;
  campPlay([
-   {from:campLook(tapeDeck.x-.8,1.2,tapeDeck.z-1.8,tapeDeck.x,.3,tapeDeck.z),dur:1.6,sfx:()=>{campVoice?.(0,.06,true)}},
+   // (1.35) o toca-fitas solta uma gravação ao contrário (voz grave invertida, com eco e chiado de fita gasta)
+   {from:campLook(tapeDeck.x-.8,1.2,tapeDeck.z-1.8,tapeDeck.x,.3,tapeDeck.z),to:campLook(tapeDeck.x-.5,.9,tapeDeck.z-1.2,tapeDeck.x,.3,tapeDeck.z),dur:3.4,sfx:()=>{sfxNamed('backmask',1,1,tapeDeck.x,tapeDeck.z);sfxNamed('tapehiss',.5,.8)}},
+   {from:campLook(cx+7,3.2,cz-7,cx,.2,cz),to:campLook(cx-7,3.2,cz-7,cx,.2,cz),dur:3.2,shake:.008},
+   {from:campLook(tapeDeck.x+.6,.7,tapeDeck.z-.9,tapeDeck.x,.35,tapeDeck.z),to:campLook(tapeDeck.x+.4,.6,tapeDeck.z-.6,tapeDeck.x,.35,tapeDeck.z),dur:2.2,shake:.012,sfx:()=>campStatic(1.2,.05)},
    {from:campLook(9,7,49,cx,0,cz),to:campLook(-6,6,50,cx,0,cz),dur:2.8,shake:.02,sfx:()=>{sfxCampAt('ritual',cx,cz);sfxNamed('gong',.8,.5);sound(55,2,'sawtooth')}},
    {from:campLook(0,2.4,57,0,2.2,63.8),to:campLook(0,2.2,58.6,0,2.2,63.8),dur:1.8,sfx:()=>{sfxNamed('gate',.8,.6);sfxNamed('chain',.6,.8)}}
  ],()=>campObjective());

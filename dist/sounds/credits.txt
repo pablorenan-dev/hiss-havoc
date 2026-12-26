@@ -482,3 +482,7 @@ CC0 1.0
   sfx/snakehiss-1..5.ogg ← sintetizados no próprio projeto (ruído filtrado com tremor, "sibilo com chocalho"); não vêm de gravação
 
 Alterações: mono, 22 kHz, volume normalizado, cortes no começo e no fim.
+
+--- Gravações (1.35) ---
+  sfx/tapehiss-1.ogg ← sintetizado no próprio projeto (clique, motor e chiado de fita), sem gravação de terceiros
+  sfx/backmask-1.ogg ← sintetizado no próprio projeto: voz grave inventada (sílabas sem sentido), eco, invertida, com chiado e estalos de fita
