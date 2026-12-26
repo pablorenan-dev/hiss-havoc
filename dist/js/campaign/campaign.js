@@ -76,7 +76,7 @@ function campRadioTick(dt){
  campStatic(.55,.05,campPanTo(campRadioPos[0],campRadioPos[1]));
 }
 // Áudio: chiado (ruído filtrado), estalos tipo contador Geiger e uma "voz" de rádio sintética.
-function campNoise(dur,gain=.05,pan=0,freq=1800,q=.8,delay=0){
+function campNoise(dur,gain=.05,pan=0,freq=1800,q=.8,delay=0,bus=null){
  if(muted)return;
  try{
    audio??=new AudioContext();
@@ -86,11 +86,12 @@ function campNoise(dur,gain=.05,pan=0,freq=1800,q=.8,delay=0){
    src.buffer=buf;f.type='bandpass';f.frequency.value=freq;f.Q.value=q;
    g.gain.setValueAtTime(gain,t);g.gain.exponentialRampToValueAtTime(.0004,t+dur);
    src.connect(f);f.connect(g);
-   if(audio.createStereoPanner){const p=audio.createStereoPanner();p.pan.value=clamp(pan,-1,1);g.connect(p);p.connect(audio.destination)}else g.connect(audio.destination);
+   const out=bus?audioBus(bus):audio.destination;
+   if(audio.createStereoPanner){const p=audio.createStereoPanner();p.pan.value=clamp(pan,-1,1);g.connect(p);p.connect(out)}else g.connect(out);
    src.start(t);
  }catch{}
 }
-function campStatic(dur,gain=.05,pan=0){campNoise(dur,gain,pan,1600,.6)}
+function campStatic(dur,gain=.05,pan=0){campNoise(dur,gain,pan,1600,.6,0,'voice')}
 function campTicks(count,spread,gain=.07,pan=0){for(let i=0;i<count;i++)campNoise(.012,gain,pan,3200,1.2,Math.random()*spread)}
 function campVoice(pan=0,gain=.05,fake=false){
  if(muted)return;
@@ -104,12 +105,13 @@ function campVoice(pan=0,gain=.05,fake=false){
      f.type='bandpass';f.frequency.value=950+i*120;f.Q.value=3;
      g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(gain,t+.04);g.gain.exponentialRampToValueAtTime(.0003,t+.21);
      o.connect(f);f.connect(g);
-     if(audio.createStereoPanner){const p=audio.createStereoPanner();p.pan.value=clamp(pan,-1,1);g.connect(p);p.connect(audio.destination)}else g.connect(audio.destination);
+     const out=audioBus('voice');
+     if(audio.createStereoPanner){const p=audio.createStereoPanner();p.pan.value=clamp(pan,-1,1);g.connect(p);p.connect(out)}else g.connect(out);
      o.start(t);o.stop(t+.23);
    }
-   campNoise(1.3,gain*.5,pan,1500,.7);
+   campNoise(1.3,gain*.5,pan,1500,.7,0,'voice');
    // A voz falsa tem um sibilo por baixo e repete a última sílaba.
-   if(fake){campNoise(.9,gain*.9,pan,5200,2,.9);campTicks(6,1.2,gain*1.2,pan)}
+   if(fake){campNoise(.9,gain*.9,pan,5200,2,.9,'voice');campTicks(6,1.2,gain*1.2,pan)}
  }catch{}
 }
 // Lado do som (esquerda/direita) de um ponto do mapa, pela direção da câmera.
@@ -166,7 +168,7 @@ function campObjective(){
  else if(camp.tutorial)text='';
  else if(sc!==null)text=sc;
  else if(camp.inCrypt)text=camp.guardianDone?(camp.partDrop?'Pega a peça que o guardião largou':camp.partOwned&&camp.partWeapon<0?'Bancada: encaixa o estabilizador numa arma':'A passagem secreta atrás da Sala dos Totens sobe pro castelo'):camp.guardianAwake?'O guardião':cryptGate&&cryptGate.open?'A grade subiu · entra na Sala dos Totens':'Acha as duas alavancas ('+(camp.levers?camp.levers.size:0)+'/2)';
- else if(camp.stage==='waves')text=camp.najaDown?'':round<3?'Sobrevive · o rádio na praça está chiando':round<campNajaRound?'Sobrevive · o chão da praça treme cada vez mais':'A Naja Rainha';
+ else if(camp.stage==='waves')text=camp.najaDown?'':round<3?'Sobrevive · o rádio na praça está chiando':round<campNajaRound?'Sobrevive':'A Naja Rainha';
  else if(camp.stage==='key')text='';
  else if(camp.stage==='seek')text=campPathObjective();
  else if(camp.stage==='encounter')text=campPathFightHint();

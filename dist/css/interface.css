@@ -143,6 +143,13 @@ body:not([data-state=live]) #fpsMeter{display:none}
 .cfg-tog span{display:block;width:24px;height:12px;background:#2a2735;position:relative}
 .cfg-tog span i{position:absolute;left:2px;top:2px;width:8px;height:8px;background:#7d778f}
 .cfg-tog[aria-pressed=true] span{background:#2d4a18}.cfg-tog[aria-pressed=true] span i{left:14px;background:var(--lime)}
+.cfg-tabs{display:flex;gap:4px;margin:0 0 6px;flex-wrap:wrap}
+#settings .cfg-tabs button{flex:1;font-size:10px;padding:9px 8px 10px;margin:0;color:#a9a3bb;background:#16141f;box-shadow:0 -2px 0 0 #2d2a3c,0 2px 0 0 #07060b}
+#settings .cfg-tabs button[aria-selected=true]{background:var(--lime);color:#11200a}
+.cfg-box{display:flex;flex-direction:column;height:min(560px,100%)}
+#cfgRows{flex:1;min-height:0;display:flex;flex-direction:column}
+.cfg-page{flex:1;min-height:0;overflow-y:auto;padding-right:6px}
+.cfg-row label small{display:block;margin-top:5px;font-size:10px;color:#7d778f}
 .cfg-actions{display:flex;justify-content:space-between;gap:10px;margin-top:16px;flex-wrap:wrap}
 #cfgClose{background:var(--lime)!important;color:#11200a!important}
 #cfgReset{font-size:10px!important}

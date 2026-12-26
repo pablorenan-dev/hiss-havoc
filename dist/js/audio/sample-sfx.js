@@ -161,7 +161,7 @@ function sfxBlip(){
 campStatic=function(dur,gain=.05){
  if(muted)return;sfxBankLoad();
  if(!sfxHas('static'))return sfxSynthStatic.apply(this,arguments);
- try{sfxPlayAt('static',sfxUi(),audio.currentTime,{vol:gain*5,rate:1,len:dur})}catch{}
+ try{sfxPlayAt('static',audioBus('voice'),audio.currentTime,{vol:gain*5*.55,rate:1,len:dur})}catch{}
 };
 
 // ---- Trilha do castelo (campanha): valsa de salão assombrado no castelo e música de chefe ----
@@ -173,7 +173,7 @@ function sfxMusicEl(id){
  const tr=sfxTracks[id];
  if(!tr.el){
    const el=new Audio(tr.src);el.loop=true;el.preload='auto';el.volume=1;tr.el=el;tr.level=0;
-   try{const node=audio.createMediaElementSource(el);tr.gain=audio.createGain();tr.gain.gain.value=0;node.connect(tr.gain);tr.gain.connect(audio.destination)}catch{tr.gain=null}
+   try{const node=audio.createMediaElementSource(el);tr.gain=audio.createGain();tr.gain.gain.value=0;node.connect(tr.gain);tr.gain.connect(audioBus('music'))}catch{tr.gain=null}
  }
  return tr;
 }
@@ -193,7 +193,7 @@ setInterval(()=>{
    sfxMusicEl(id);
    const target=id===want?tr.vol*quiet:0;
    tr.level+=Math.sign(target-tr.level)*Math.min(Math.abs(target-tr.level),.03);
-   if(tr.gain)tr.gain.gain.value=tr.level;else tr.el.volume=clamp(tr.level*volumeGain(),0,1);
+   if(tr.gain)tr.gain.gain.value=tr.level;else tr.el.volume=clamp(tr.level*volumeGain()*busGain('music'),0,1);
    if(tr.level>.001&&tr.el.paused){if(id===want&&id!==sfxMusicOn)tr.el.currentTime=0;tr.el.play().catch(()=>{})}
    if(tr.level<=.001&&!tr.el.paused)tr.el.pause();
  }

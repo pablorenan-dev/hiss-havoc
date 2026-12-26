@@ -19,7 +19,7 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 // ================= CONFIGURAÇÕES =================
 const DEFAULT_BINDS={forward:'KeyW',back:'KeyS',left:'KeyA',right:'KeyD',run:'ShiftLeft',jump:'Space',knife:'KeyV',kick:'KeyB',grenade:'KeyG',dash:'KeyX',slide:'KeyC',reload:'KeyR',use:'KeyE',light:'KeyF',slot1:'Digit1',slot2:'Digit2',slot3:'Digit3',lookLeft:'ArrowLeft',lookRight:'ArrowRight'};
 const BIND_LABELS={forward:'Mover para frente',back:'Mover para trás',left:'Mover à esquerda',right:'Mover à direita',run:'Correr',jump:'Pular',knife:'Faca / parry',kick:'Chute',grenade:'Granada',dash:'Dash',slide:'Deslizar/agachar',reload:'Recarregar',use:'Usar/comprar',light:'Lanterna',slot1:'Arma 1',slot2:'Arma 2',slot3:'Arma 3',lookLeft:'Olhar à esquerda',lookRight:'Olhar à direita'};
-const DEFAULTS={volume:80,sens:1,invertY:false,fov:100,res:'normal',fps:false,story:'first',protectKeys:true,binds:{...DEFAULT_BINDS}};
+const DEFAULTS={volume:80,sfxVol:100,ambVol:55,musicVol:80,voiceVol:100,sens:1,invertY:false,fov:100,res:'normal',fps:false,story:'first',protectKeys:true,binds:{...DEFAULT_BINDS}};
 let cfg={...DEFAULTS,...store.get('hissSettings',{})};
 cfg.binds={...DEFAULT_BINDS,...(cfg.binds||{})};
 delete cfg.binds.parry; // o parry saiu dos atalhos: agora é o próprio golpe da faca
@@ -31,10 +31,26 @@ const RES={leve:[360,225],normal:[480,300],nitida:[640,400]};
 function saveCfg(){store.set('hissSettings',cfg);applyCfg()}
 function applyCfg(){
  masterGains.forEach(g=>{try{g.gain.value=volumeGain()}catch{}});
+ audioBusSync();
  $('fpsMeter').hidden=!cfg.fps;
  resize();
 }
 const volumeGain=()=>(cfg.volume/100)**1.6;
+// (1.32) Volumes separados: efeitos, som ambiente, música e rádio/vozes têm cada um seu ganho antes do mestre.
+const BUS_KEYS={sfx:'sfxVol',amb:'ambVol',music:'musicVol',voice:'voiceVol'};
+const busGain=kind=>((cfg[BUS_KEYS[kind]]??100)/100)**1.6;
+const busNodes=[];
+const busKey=Symbol('buses');
+// Saída de um grupo (amb, music, voice) já passando pelo volume geral. O resto do jogo cai no grupo 'sfx'.
+function audioBus(kind,ctx=audio){
+ if(!ctx)return null;
+ const sfxOut=ctx.destination,buses=ctx[busKey];
+ if(!buses)return sfxOut;
+ if(!buses[kind]){const g=ctx.createGain();g.gain.value=busGain(kind);g.connect(buses.master);buses[kind]=g;busNodes.push([kind,g])}
+ return buses[kind];
+}
+function audioBusSync(){busNodes.forEach(([k,g])=>{try{g.gain.value=busGain(k)}catch{}})}
+window.audioBus=audioBus;window.busGain=busGain;window.volumeGain=volumeGain;
 // Volume geral: toda saída de som do jogo passa por um ganho mestre (o jogo liga tudo em audio.destination).
 const masterGains=[];
 (()=>{
@@ -44,8 +60,11 @@ const masterGains=[];
  const key=Symbol('master');
  Object.defineProperty(proto,'destination',{configurable:true,get(){
    const real=desc.get.call(this);
-   if(!this[key]){const g=this.createGain();g.gain.value=volumeGain();g.connect(real);this[key]=g;masterGains.push(g)}
-   return this[key];
+   if(!this[key]){
+     const g=this.createGain();g.gain.value=volumeGain();g.connect(real);this[key]=g;masterGains.push(g);
+     const s=this.createGain();s.gain.value=busGain('sfx');s.connect(g);this[busKey]={master:g,sfx:s};busNodes.push(['sfx',s]);
+   }
+   return this[busKey].sfx;
  }});
 })();
 
@@ -566,25 +585,44 @@ function openSettings(){
 function closeSettings(focus=true){if(!settingsOpen)return;settingsOpen=false;$('settings').hidden=true;if(focus)$('settingsBtn')?.focus({preventScroll:true})}
 function seg(key,opts){return '<div class="cfg-seg" role="radiogroup">'+opts.map(([v,l])=>'<button type="button" role="radio" data-key="'+key+'" data-val="'+v+'" aria-checked="'+(cfg[key]===v)+'">'+l+'</button>').join('')+'</div>'}
 function tog(key,on,label){return '<button type="button" class="cfg-tog" data-tog="'+key+'" aria-pressed="'+on+'"><span><i></i></span>'+(on?'LIGADO':'DESLIGADO')+'</button>'}
+// (1.32) O menu ficou em abas: Som, Imagem, Controles e Jogo, cada aba só com o que é dela.
+const CFG_TABS=[['som','Som'],['imagem','Imagem'],['controles','Controles'],['jogo','Jogo']];
+let cfgTab='som';
+function volRow(label,key,hint){return [label,'<input type="range" min="0" max="100" step="5" data-range="'+key+'" value="'+cfg[key]+'" aria-label="'+label+'"><output>'+cfg[key]+'%</output>',null,hint]}
 function renderSettings(){
- const rows=[
-  ['Volume geral','<input type="range" min="0" max="100" step="5" data-range="volume" value="'+cfg.volume+'" aria-label="Volume geral"><output>'+cfg.volume+'%</output>'],
-  ['Sensibilidade do mouse','<input type="range" min="0.3" max="2.5" step="0.1" data-range="sens" value="'+cfg.sens+'" aria-label="Sensibilidade"><output>'+Number(cfg.sens).toFixed(1).replace('.',',')+'×</output>'],
-  ['Inverter eixo Y',tog('invertY',cfg.invertY)],
-  ['Campo de visão','<input type="range" min="80" max="150" step="1" data-range="fov" value="'+cfg.fov+'" aria-label="Campo de visão"><output>'+cfg.fov+'%</output>'],
-  ['Resolução',seg('res',[['leve','Leve'],['normal','Normal'],['nitida','Nítida']])],
-  ['Sangue nos acertos',tog('blood',bloodEnabled)],
-  ['Modo demo',tog('demo',demoMode)],
-  ['Mostrar FPS',tog('fps',cfg.fps)],
-  ['Avisar antes de fechar a aba (Ctrl+W)',tog('protectKeys',cfg.protectKeys)],
-  ['História ao jogar',seg('story',[['always','Sempre'],['first','1ª vez'],['never','Nunca']])],
+ const tabs={
+  som:[
+   volRow('Volume geral','volume'),
+   volRow('Efeitos','sfxVol','Tiros, cobras, passos, caixa e chefes'),
+   volRow('Som ambiente','ambVol','Grilos, vento e o fundo de cada lugar'),
+   volRow('Música','musicVol','Trilha do castelo e dos chefes'),
+   volRow('Rádio e vozes','voiceVol','Chiado e voz do rádio'),
+  ],
+  imagem:[
+   ['Campo de visão','<input type="range" min="80" max="150" step="1" data-range="fov" value="'+cfg.fov+'" aria-label="Campo de visão"><output>'+cfg.fov+'%</output>'],
+   ['Resolução',seg('res',[['leve','Leve'],['normal','Normal'],['nitida','Nítida']])],
+   ['Sangue nos acertos',tog('blood',bloodEnabled)],
+   ['Mostrar FPS',tog('fps',cfg.fps)],
+  ],
+  controles:[
+   ['Sensibilidade do mouse','<input type="range" min="0.3" max="2.5" step="0.1" data-range="sens" value="'+cfg.sens+'" aria-label="Sensibilidade"><output>'+Number(cfg.sens).toFixed(1).replace('.',',')+'×</output>'],
+   ['Inverter eixo Y',tog('invertY',cfg.invertY)],
   ['Atalhos do teclado','<div class="bind-grid">'+Object.entries(BIND_LABELS).map(([key,label])=>'<button type="button" class="bind-key'+(bindingAction===key?' listening':'')+'" data-bind="'+key+'"><span>'+label+'</span><b>'+esc(bindingAction===key?(bindingError||'Aperte uma tecla'):bindName(cfg.binds[key]))+'</b></button>').join('')+'</div><small class="bind-note">O golpe da faca também dá o parry (V ou o botão lateral M4 do mouse). Esc cancela a troca.</small>','binds']
- ];
- $('cfgRows').innerHTML=rows.map(([l,c,k])=>'<div class="cfg-row'+(k?' cfg-'+k:'')+'"><label>'+l+'</label><div class="cfg-ctl">'+c+'</div></div>').join('');
+  ],
+  jogo:[
+   ['História ao jogar',seg('story',[['always','Sempre'],['first','1ª vez'],['never','Nunca']])],
+   ['Avisar antes de fechar a aba (Ctrl+W)',tog('protectKeys',cfg.protectKeys)],
+   ['Modo demo',tog('demo',demoMode)],
+  ],
+ };
+ if(!tabs[cfgTab])cfgTab='som';
+ const bar='<div class="cfg-tabs" role="tablist">'+CFG_TABS.map(([id,l])=>'<button type="button" role="tab" data-tab="'+id+'" aria-selected="'+(cfgTab===id)+'">'+l+'</button>').join('')+'</div>';
+ $('cfgRows').innerHTML=bar+'<div class="cfg-page" role="tabpanel">'+tabs[cfgTab].map(([l,c,k,h])=>'<div class="cfg-row'+(k?' cfg-'+k:'')+'"><label>'+l+(h?'<small>'+h+'</small>':'')+'</label><div class="cfg-ctl">'+c+'</div></div>').join('')+'</div>';
 }
 function bindName(code){return ({KeyW:'W',KeyA:'A',KeyS:'S',KeyD:'D',ShiftLeft:'Shift',ShiftRight:'Shift',Space:'Espaço',ArrowUp:'↑',ArrowDown:'↓',ArrowLeft:'←',ArrowRight:'→',Digit1:'1',Digit2:'2',Digit3:'3',ControlLeft:'Ctrl',ControlRight:'Ctrl'})[code]||code.replace(/^Key/,'').replace(/^Digit/,'')}
 function settingsClick(e){
  const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.tab){cfgTab=b.dataset.tab;bindingAction=null;renderSettings();sound(640,.05,'square');$('settings').querySelector('[data-tab="'+cfgTab+'"]')?.focus();return}
  if(b.dataset.bind){bindingAction=b.dataset.bind;bindingError='';renderSettings();$('settings').querySelector('[data-bind="'+bindingAction+'"]')?.focus();return}
  if(b.dataset.key){cfg[b.dataset.key]=b.dataset.val;saveCfg();renderSettings();sound(640,.05,'square')}
  else if(b.dataset.tog){const k=b.dataset.tog;if(k==='blood')toggleBlood();else if(k==='demo')setDemo(!demoMode);else{cfg[k]=!cfg[k];saveCfg()}renderSettings();sound(700,.05,'square');$('settings').querySelector('[data-tog="'+k+'"]')?.focus()}
@@ -595,7 +633,20 @@ function settingsInput(e){
  const r=e.target.dataset.range;if(!r)return;
  cfg[r]=Number(e.target.value);store.set('hissSettings',cfg);
  if(r==='volume')masterGains.forEach(g=>{try{g.gain.value=volumeGain()}catch{}});
- e.target.nextElementSibling.textContent=r==='volume'||r==='fov'?cfg[r]+'%':cfg.sens.toFixed(1).replace('.',',')+'×';
+ if(r.endsWith('Vol'))audioBusSync();
+ e.target.nextElementSibling.textContent=r==='sens'?cfg.sens.toFixed(1).replace('.',',')+'×':cfg[r]+'%';
+}
+
+// Ao soltar o controle de volume, toca uma amostra daquele grupo pra ouvir o nível.
+function settingsPreview(e){
+ const r=e.target.dataset.range;if(!r||muted||!audio||!(r==='volume'||r.endsWith('Vol')))return;
+ try{
+   audio.resume?.();
+   if(r==='ambVol'&&typeof sfxHas==='function'&&sfxHas('ambcrickets'))sfxPlayAt('ambcrickets',audioBus('amb'),audio.currentTime,{vol:.8,len:1.4,jitter:0});
+   else if(r==='voiceVol'&&typeof campVoice==='function')campVoice(0,.05,false);
+   else if(r==='musicVol'&&typeof sfxHas==='function'&&sfxHas('gong'))sfxPlayAt('gong',audioBus('music'),audio.currentTime,{vol:.35,len:1,jitter:0});
+   else blip();
+ }catch{}
 }
 
 // ================= MONTAGEM =================
@@ -657,7 +708,7 @@ function init(){
  $('dsMenu').onclick=()=>setMode('intro');
  $('storySkip').onclick=()=>endStory(true);
  $('storyCanvas').onclick=()=>nextScene();
- $('settings').addEventListener('click',settingsClick);$('settings').addEventListener('input',settingsInput);
+ $('settings').addEventListener('click',settingsClick);$('settings').addEventListener('input',settingsInput);$('settings').addEventListener('change',settingsPreview);
  $('settings').addEventListener('click',e=>{if(e.target.id==='settings')closeSettings()});
  window.addEventListener('keydown',keyCapture,true);
  window.addEventListener('resize',()=>{if(storyOn)fitStory()});
