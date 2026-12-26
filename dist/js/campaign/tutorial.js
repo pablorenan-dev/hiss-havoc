@@ -33,7 +33,7 @@ const tutSteps=[
  {id:'run',title:'Correr',keys:()=>['~SEGURA',tutKey('run')],hint:'Segura pra correr até a fita. Correr gasta a barra de fôlego.'},
  {id:'jump',title:'Pular',keys:()=>[tutKey('jump')],hint:'Um tronco caiu na estrada. Pula por cima.'},
  {id:'knife',title:'Faca',keys:()=>[tutKey('knife')],hint:'Uma cobra saiu do chão, e uma árvore seca caiu na cabeça dela. Tonta assim ela não morde: chega perto e corta.'},
- {id:'kick',title:'Chute',keys:()=>[tutKey('kick')],hint:'O chute empurra todas as cobras na tua frente. Chuta essa pra longe da cerca.'},
+ {id:'kick',title:'Chute',keys:()=>[tutKey('kick')],hint:'O chute empurra todas as cobras na tua frente. Chuta essa contra a cerca.'},
  {id:'dash',title:'Dash',keys:()=>[tutKey('dash'),'~+ DIREÇÃO'],hint:'Um impulso curto e rápido pra qualquer lado. Serve pra sair de um bote.'},
  {id:'slide',title:'Slide',keys:()=>['~CORRENDO',tutKey('slide')],hint:'Um poste caiu atravessado. Corre e desliza por baixo dele.'},
  {id:'hop',title:'Bunny hop',keys:()=>[tutKey('jump'),'~AO POUSAR ×3'],hint:'Pula de novo no instante em que tocar o chão. Três seguidos e tu não perde a velocidade.'},
@@ -81,7 +81,7 @@ function buildTutorial(){
  ground(tutDummySpots.knife[0],tutDummySpots.knife[1],1.6,1.6,'2f2a22',.006);
  box(tutDummySpots.kick[0]+.7,0,tutDummySpots.kick[1],.12,1.1,.12,'6a5a40');ground(tutDummySpots.kick[0],tutDummySpots.kick[1],1.6,1.6,'2f2a22',.006);
  box(-3.4,0,tutDummySpots.kick[1]+.2,.1,1.1,.1,'5a4a36');box(3.4,0,tutDummySpots.kick[1]+.2,.1,1.1,.1,'5a4a36');
- for(const h of [.45,.85])box(0,h,tutDummySpots.kick[1]+.2,6.8,.08,.06,'6a5a44');
+ // (1.34) As tábuas da cerca são desenhadas no tutDraw, porque quebram quando a cobra é chutada contra elas.
  // Poste caído (desliza por baixo): apoiado num caixote e numa pedra.
  box(3.7,0,tutPoleZ,.9,.95,.9,'5a4a34');blob(-3.7,.4,tutPoleZ,.6,.55,.6,'4a4a50',6,3);
  box(0,.95,tutPoleZ,8.4,.3,.3,'5a4a3a');box(2.6,1.25,tutPoleZ,1.4,.08,.08,'3a3a3a');
@@ -139,7 +139,7 @@ function tutKnifeScene(t){
  if(!e)return;
  if(!t.knifeRise&&t.done.has('jump')){
    t.knifeRise=clock;e.spawnAt=clock;
-   sound(70,.6,'sawtooth');sfxReady()&&sfxRumble(sfxOut(e.x,e.z,1),audio.currentTime,.3);
+   sound(70,.6,'sawtooth');sfxReady()&&sfxRumble(sfxOut(e.x,e.z,1),audio.currentTime,.9,.3);
    
  }
  if(t.knifeRise&&!t.treeT&&clock-t.knifeRise>1.1){
@@ -306,7 +306,39 @@ function tutBlocked(x,z,r){
  if(Math.abs(x-tutCrash.x)<.9+r&&Math.abs(z-tutCrash.z)<2+r)return true;
  if(Math.abs(x-3.7)<.45+r&&Math.abs(z-tutPoleZ)<.45+r)return true;
  if(Math.abs(x-tutTree.x)<.3+r&&Math.abs(z-tutTree.z)<.3+r)return true;
+ // (1.34) Até a árvore cair na cabeça da cobra da faca, não dá pra chegar perto dela (parede invisível no meio do caminho).
+ if(t&&!t.treeHit&&z>tutKnifeWall-r&&z<tutKnifeWall+.4)return true;
  return false;
+}
+
+// ---- (1.34) Cerca da cobra do chute: as duas tábuas se partem onde a cobra bate. Os pedaços do meio voam pra frente
+// girando e caem na estrada; os dos lados ficam presos nos postes e despencam até a ponta quebrada bater no chão.
+const tutFenceZ=tutDummySpots.kick[1]+.2,tutKnifeWall=tutDummySpots.knife[1]-2.6;
+const tutFenceFly=[[-1.1,.1,-.9,1],[.1,1.3,.8,-1]];   // [x0,x1,vx,sentido do giro]
+function tutFenceBreak(e){
+ const t=camp.tut;if(!t||t.fenceAt)return;t.fenceAt=clock;
+ sfxNamed('snap',.8,.9,e.x,tutFenceZ);sfxNamed('wood',.7,.8,e.x,tutFenceZ);setTimeout(()=>{if(camp.on)sfxNamed('wood',.45,1.1,e.x,tutFenceZ+2.2)},420);
+ addPunch(.03,.02,.02);
+ for(let i=0;i<18;i++){const h=Math.random()<.5?.45:.85,a=(Math.random()-.5)*1.6;
+  motes.push({x:(Math.random()-.5)*1.6,y:h+.04,z:tutFenceZ,vx:Math.sin(a)*2.4,vy:1.4+Math.random()*2.6,vz:2+Math.random()*3,t:0,life:.8+Math.random()*.6,size:.035+Math.random()*.04,color:Math.random()<.5?'8a7458':'6a5a44',grav:9})}
+}
+function tutFencePlank(x0,x1,h,pivot,pitch,yaw,roll,move){const s=layer.length;box((x0+x1)/2,h,tutFenceZ,x1-x0,.08,.06,'6a5a44');xform(s,pivot,pitch,yaw,roll,move)}
+function tutDrawFence(t){
+ const z=tutFenceZ;
+ if(!t.fenceAt){for(const h of [.45,.85])box(0,h,z,6.8,.08,.06,'6a5a44');return}
+ const dt=clock-t.fenceAt;
+ for(const h of [.45,.85]){
+  // Lados: presos no poste, a ponta quebrada desce até o chão e quica um pouco.
+  for(const [x0,x1,px,sg] of [[-3.4,-1.1,-3.4,1],[1.3,3.4,3.4,-1]]){
+   const len=x1-x0,target=Math.asin(Math.min(.95,h/len)),u=clamp(dt/.32,0,1),b=dt>.32?Math.sin(Math.PI*clamp((dt-.32)/.28,0,1))*.14:0;
+   const a=target*(u*u)*(1-b);tutFencePlank(x0,x1,h,[px,h+.04,z],0,-sg*.22*u,sg*a,[0,0,0])}
+  // Meio: dois pedaços voam pra frente girando e param deitados na estrada.
+  for(const [x0,x1,vx,sp] of tutFenceFly){
+   const vy=1.8+h*1.4,vz=4.6,g=12,y0=h+.04,land=(vy+Math.sqrt(vy*vy+2*g*(y0-.05)))/g,tt=Math.min(dt,land);
+   const spins=Math.max(1,Math.round(9*land/Math.PI)),rate=spins*Math.PI/land,cx=(x0+x1)/2;
+   const move=[vx*tt,vy*tt-.5*g*tt*tt-(y0-.05)*(dt>=land?1:0)*0,vz*tt];if(dt>=land)move[1]=.05-y0;
+   tutFencePlank(x0,x1,h,[cx,y0,z],rate*tt*sp,1.4*tt*sp,.5*tt,move)}
+ }
 }
 
 // ---- Interação e marcador ----
@@ -424,6 +456,7 @@ function tutPanel(){
 // ---- Desenho e luzes ----
 function tutDraw(){
  const t=camp.tut;if(!t)return;
+ tutDrawFence(t);
  // Fitas de isolamento (zebradas; arrebentadas quando o passo termina).
  for(const g of tutGates){
    box(-4.05,0,g.z,.3,.9,.3,'d86a20');box(4.05,0,g.z,.3,.9,.3,'d86a20');box(-4.05,.55,g.z,.32,.1,.32,'e8e8e8');box(4.05,.55,g.z,.32,.1,.32,'e8e8e8');
@@ -495,7 +528,7 @@ function installTutorialHooks(wrapG){
    if(!e.tutKind)return orig.apply(this,arguments);
    settle(e,dt);
    if(e.shove>0){const a=Math.min(e.shove,dt*10);move(e,e.pushX*a,e.pushZ*a,.4);e.shove-=a;
-     if(e.tutKind==='kick'&&!e.kicked){e.kicked=true;e.kickT=.7;camp.tut?.done.add('kick!')}}
+     if(e.tutKind==='kick'&&!e.kicked){e.kicked=true;e.kickT=.7;camp.tut?.done.add('kick!');tutFenceBreak(e)}}
    if(e.kicked&&(e.kickT-=dt)<=0){tutKill(e,null);return}
    let want=Math.atan2(cam.x-e.x,cam.z-e.z),d=want-e.heading;d=Math.atan2(Math.sin(d),Math.cos(d));
    e.heading+=d*Math.min(1,dt*2.5);
