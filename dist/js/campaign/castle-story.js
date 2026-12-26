@@ -443,7 +443,8 @@ function scGoTower(){
  camp.stairs=true;
  campPlay([
    {from:campLook(-20.5,1.8,-560,-20.5,2.2,-566),to:[-20.5,1.8,-565,Math.PI,-.05],dur:1,sfx:()=>campFootsteps(3,.28)},
-   {from:[-20.5,1.8,-564.8,Math.PI,-.05],to:[-20.5,4.3,-564.8,Math.PI,.15],dur:2.6,ladder:true,sfx:()=>campLadderClank(9,.29)},
+   // (1.35) a câmera para logo abaixo do teto (antes passava dele e mostrava o céu), olhando pro alçapão
+   {from:[-20.5,1.8,-564.8,Math.PI,-.05],to:[-20.5,3.55,-564.95,Math.PI,.5],dur:2.6,ladder:true,sfx:()=>campLadderClank(9,.29)},
    {from:campLook(0,.4,-602.3,0,1.6,-610),to:campLook(0,1.8,-603.4,0,1.6,-612),dur:1.4,sfx:()=>{scGo('tower',true);sound(60,1.4,'sawtooth')}}
  ],()=>{camp.stairs=false;if(camp.space!=='tower')scGo('tower',true);S.stage='tower';campStartDracula()});
 }
