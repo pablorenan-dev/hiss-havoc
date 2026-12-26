@@ -9,6 +9,20 @@ O jogo segue [versionamento semântico](https://semver.org/lang/pt-BR/): `MAIOR.
 
 A versão aparece no menu inicial e fica em `GAME_VERSION`, no `dist/js/core/base.js` (até a 1.9.3 ficava no topo do `dist/game.js`).
 
+## [1.32.0] - 2026-12-26
+
+### Tutorial
+- A árvore que cai em cima da cobra virou um tronco inteiro: afina até a ponta quebrada, tem casca, nós, raízes arrancadas com terra e galhos tortos. Antes eram bolotas em fila.
+- Viatura: o porta-malas tem fundo de verdade, a tampa abre com espessura e as lanternas são novas. A pistola fica numa maleta com espuma recortada, com dois pentes e uma caixa de balas, e a cena de pegar a arma mostra a maleta.
+
+### Som
+- Volumes separados nas configurações: geral, efeitos, som ambiente, música e rádio/vozes. O som ambiente começa mais baixo (55%).
+- Ambiente escolhido pelo Lobo: a vila ficou só com o vento nas ruas vazias (sem grilos) e a torre com vento forte e rajadas ("wind whoosh loop", SketchMan3, CC0). Estrada, masmorra, salão e andar de cima seguem iguais.
+- O ronco do chão toca só na cena da praça tremendo e para mesmo se o som for desligado no meio dele. O tremor longe que tocava sozinho entre a onda 3 e a Naja saiu.
+
+### Interface
+- Menu de configurações em abas (Som, Imagem, Controles e Jogo), com uma linha explicando cada volume e uma amostra do som ao soltar o controle.
+
 ## [1.31.0] - 2026-12-24
 
 ### Sons
