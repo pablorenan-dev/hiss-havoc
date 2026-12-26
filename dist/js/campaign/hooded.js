@@ -101,7 +101,32 @@ function campHoodedThink(e,dt){
    e.huntT=3.5;
  }
  e.alert=Math.max(0,(e.alert||0)-dt);
- if(e.hState==='hunt'){
+ // (1.36) Luz: elas não enxergam, mas sentem a luz no rosto. Lanterna nelas acende um "?" e elas viram e
+ // vêm devagar até a luz; mais de 1,5 s de luz e vira caça. Apagando antes, vão até onde sentiram, farejam e voltam.
+ if(e.hState!=='hunt'){
+   let lit=false;
+   if(flashlight&&d<15&&d>.5){
+     const fx0=Math.sin(cam.yaw)*Math.cos(cam.pitch),fy0=Math.sin(cam.pitch),fz0=Math.cos(cam.yaw)*Math.cos(cam.pitch);
+     const hy=(e.y??floorHeight(e.x,e.z))+.9,vx=e.x-cam.x,vy=hy-cam.y,vz=e.z-cam.z,vl=Math.hypot(vx,vy,vz);
+     if((vx*fx0+vy*fy0+vz*fz0)/vl>Math.cos(.33)&&(camp.inCrypt&&typeof cryptRayWall==='function'?cryptRayWall([cam.x,cam.y,cam.z],[vx/vl,vy/vl,vz/vl]):rayBlock([cam.x,cam.y,cam.z],[vx/vl,vy/vl,vz/vl]))>=vl-.4)lit=true; // grade de cela deixa a luz passar
+   }
+   if(lit){
+     e.lit=(e.lit||0)+dt;e.lastX=cam.x;e.lastZ=cam.z;
+     if(e.hState!=='sus'){e.hState='sus';e.susT=0;sound(320+Math.random()*40,.12,'sine')}
+     e.susT=3.2;
+     if(e.lit>1.5){e.hState='hunt';e.huntT=3.5;e.alert=.6;e.lit=0;sound(240+Math.random()*60,.3,'sawtooth')}
+   }else e.lit=Math.max(0,(e.lit||0)-dt*.7);
+ }
+ if(e.hState==='sus'){
+   // desconfiada: vira pra luz e anda devagar até onde sentiu
+   e.susT-=dt;e.phase+=dt*1.4;
+   const tx=e.lastX??e.x,tz=e.lastZ??e.z;e.heading=turnTo(e.heading??0,Math.atan2(tx-e.x,tz-e.z),dt*3);
+   if(Math.hypot(tx-e.x,tz-e.z)>1.2&&e.lit>0)dungeonWalk(e,tx,tz,.55,dt);
+   if(e.susT<=0){e.hState='search';e.searchT=4}
+ }
+ if(e.hState==='hunt')camp.stealthBroken=true;
+ if(e.hState==='sus'){}
+ else if(e.hState==='hunt'){
    e.huntT-=dt;
    if(e.huntT<=0){e.hState='search';e.searchT=5}
    if(e.alert>0){e.phase+=dt*8;return} // levanta a cabeça e sibila antes de avançar
@@ -113,7 +138,7 @@ function campHoodedThink(e,dt){
    e.searchT-=dt;
    if(e.lastX!==undefined&&Math.hypot(e.lastX-e.x,e.lastZ-e.z)>.8)dungeonWalk(e,e.lastX,e.lastZ,1.6,dt);
    else e.heading+=Math.sin(clock*1.7+e.listen)*dt*1.6;
-   if(e.searchT<=0)e.hState='idle';
+   if(e.searchT<=0)e.hState=e.route?'patrol':'idle'; // (1.36) as de ronda voltam pra ronda
  }else if(e.hState==='patrol'){
    // Ronda: vai e volta encostada numa parede, devagar, parando pra escutar nas pontas.
    const [tx,tz]=e.route[e.leg%e.route.length];
@@ -156,6 +181,12 @@ function campDrawHoodExtras(e){
  // Língua bífida saindo do escuro quando está caçando ou ouviu alguma coisa.
  if(e.hState==='hunt'||e.alert>0){const f=.06*Math.sin(clock*18);blob(...at(0,y-.14,.74+f),.03*s,.016*s,.08*s,'c84a5a',4,2);for(const side of [-1,1])blob(...at(side*.025,y-.14,.84+f),.012*s,.01*s,.04*s,'c84a5a',3,2)}
  if(e.alert>0)for(let k=0;k<3;k++)blob(...at((k-1)*.22,y+.7+k*.04,.2),.05*s,.05*s,.05*s,'e8d8b0',4,2);
+ // (1.36) o "?" da desconfiada, de pixel, virado pra câmera
+ if(e.hState==='sus'){
+   const top=p(w,y+1.05,0),ry=Math.atan2(cam.x-top[0],cam.z-top[2]),rx=Math.cos(ry),rz=-Math.sin(ry),q=.12*s*(1+.08*Math.sin(clock*6));
+   const Q=['.##.','#..#','...#','..#.','.#..','....','.#..'];
+   Q.forEach((row,r)=>[...row].forEach((c,k)=>{if(c==='#')blob(top[0]+rx*(k-1.5)*q,top[1]+(6-r)*q,top[2]+rz*(k-1.5)*q,q*.48,q*.48,q*.48,(e.lit||0)>.9?'ffb070':'f0e4c8',4,2)}));
+ }
 }
 // ---- Morte das Encapuzadas (1.27) ----
 // No lugar do corpo comum: o corpo vira cristal (do rabo até o capuz, rachando e clareando), tomba no chão

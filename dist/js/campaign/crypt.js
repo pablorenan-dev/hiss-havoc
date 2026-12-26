@@ -32,6 +32,9 @@ const cryptShapes=[
  {n:'totens',k:'circle',x:0,z:-177,r:13.6,wallH:5.6,rise:3.4,ceil:'dome',st:'brick',pri:4},
  {n:'antiga',k:'path',pts:[[12.1,-180.6],[15.1,-182.2],[17.6,-183]],w:1.3,wallH:2.9,rise:.5,ceil:'vaultPath',st:'rough',pri:1,secret:true},
  {n:'criptaVelha',k:'circle',x:20,z:-183.2,r:4,wallH:3.6,rise:1.6,ceil:'dome',st:'rough',pri:3,secret:true},
+ // (1.36) A toca: um buraco baixo entre os ossos, do poço até o Ossuário, por fora das celas. Só passa agachado
+ // (a colisão fecha a entrada pra quem está de pé, crypt.js · campCryptBlocked). Desvia das duas de ronda do corredor.
+ {n:'toca',k:'path',pts:[[-3.3,-130.3],[-7.2,-131.7],[-10.7,-134.6],[-10.9,-146.6],[-12.1,-150.4]],w:.72,wallH:1.42,rise:.22,ceil:'vaultPath',st:'rough',pri:1,crawl:true},
  // (1.27) Nicho secreto atrás do fundo da terceira cela da direita (abre com a pedra solta, crypt-extras.js).
  {n:'nicho',k:'rect',x0:8.0,x1:10.5,z0:-147.9,z1:-146.2,wallH:2.4,rise:.2,ceil:'flat',st:'rough',pri:1,secret:'nicho'}
 ];
@@ -299,9 +302,11 @@ function cryptDecor(){
  for(let k=0;k<9;k++){const t=k/8;ground(mix(15.6,22.6,t),mix(-185,-183.4,t)+Math.sin(k*1.7)*.2,.5+cryptHash(k,1,1)*.4,.3,'5a1418',.016)}
  {const p=cryptOnCircle(velha,Math.PI/2,.02);cryptSconce(p.x,p.z,p.nx,p.nz)}
 }
+function campCryptInToca(x,z){const s=cryptShapes.find(q=>q.n==='toca');if(!s||cryptSdf(s,x,z)>0)return false;for(const q of cryptAllShapes)if(q!==s&&cryptOpen(q)&&cryptSdf(q,x,z)<-.05)return false;return true}
 function campCryptBlocked(x,z,r){
  if(z<tutLimit)return tutBlocked(x,z,r);
  if(cryptInside(x,z)<r)return true;
+ if(campCryptInToca(x,z)&&!crouching())return true; // (1.36) a toca só pra quem está agachado
  return cryptBlockers.some(b=>!b.open&&!b.walkable&&Math.abs(x-b.x)<b.w+r&&Math.abs(z-b.z)<b.d+r);
 }
 // Tiro e linha de visão param na parede de verdade (anda pelo raio usando a folga até a parede).
@@ -398,14 +403,15 @@ function campLeaveCryptNow(fromStairs=false){
 function campPullLever(l){
  if(camp.levers.has(l.id))return;
  camp.levers.add(l.id);(camp.leverAt||={})[l.id]=clock;
- campMakeNoise(l.x,l.z,26);
+ campMakeNoise(l.x,l.z,9); // (1.36) era 26: a alavanca só chama quem está na mesma sala
  sound(160,.25,'square');setTimeout(()=>{if(!camp.on)return;sound(70,.6,'sawtooth');addPunch(.03,.02,0)},450);
  const first=camp.levers.size===1;
  setTimeout(()=>{
    if(!camp.on||!camp.inCrypt)return;
    sound(55,1.4,'sawtooth');sound(90,1,'square');addPunch(.09,.06,.04);campNoise(1.6,.06,0,240,.7);
-   campMakeNoise(0,-150,40);
+   campMakeNoise(l.x,l.z,10); // (1.36) era (0,-150,40): acordava a masmorra inteira
    if(first){
+     campMakeNoise(0,-148,6); // as portas das celas rangem: só as de perto ouvem
      camp.cellsAt=clock;
      for(const c of cryptCells)if(c.door)c.door.open=true;
      resetDungeonPaths();
@@ -491,8 +497,17 @@ function campWakeGuardian(){
  const e=campMakeBoss('guardian',0,-178,Math.round(1150*(1+Math.max(0,round-8)*.05))); // (1.27) era 1400
  e.crypt=true;e.cdSpit=999;e.shockT=6;
  fx.push({x:e.x,y:.1,z:e.z,t:1.2,life:1.2,r:6,color:'9a7aff',ring:true});
+ // (1.36) Quem chegou sem nenhuma Encapuzada ter caçado acha o guardião dormindo: ele respira fundo, enrolado,
+ // e a primeira facada nele tira um quarto da vida. Barulho perto, encostar de pé ou qualquer dano acordam.
+ if(!camp.stealthBroken){e.sleeping=true;e.sink=.18;e.breathT=0;e.spawnAt=clock-9;return}
  sound(60,1.2,'sawtooth');
  campPlayGuardianIntro(e);
+}
+function campGuardianWake(e,stabbed=false){
+ if(!e.sleeping)return;e.sleeping=false;e.sink=0;
+ sound(60,1.2,'sawtooth');sound(45,1.4,'square');addPunch(.05,.04,.03);
+ if(stabbed){for(let k=0;k<3;k++)setTimeout(()=>{if(camp.on)sfxNamed('deathflesh',.6,.8,e.x,e.z)},k*120)}
+ setTimeout(()=>{if(camp.on&&mobs.includes(e))campPlayGuardianIntro(e)},stabbed?500:150);
 }
 // Acorda o guardião direto (usado nos testes e se a grade abrir por outro caminho).
 function campSpawnGuardian(){if(!camp.guardianAwake)campWakeGuardian()}
@@ -541,6 +556,13 @@ function campGuardianTongue(e,dt){
  return true;
 }
 function campGuardianThink(e,dt){
+ if(e.sleeping){
+   e.breathT-=dt;if(e.breathT<=0){e.breathT=3.2;sound(48,1.4,'sine');sound(70,.9,'triangle')}
+   e.phase+=dt*.6;e.sink=.18+.03*Math.sin(clock*2);
+   const d=Math.hypot(cam.x-e.x,cam.z-e.z);
+   if((d<3.2&&!crouching())||campNoiseEvents.some(ev=>clock-ev.t<.2&&Math.hypot(ev.x-e.x,ev.z-e.z)<Math.min(ev.radius,14)))campGuardianWake(e);
+   return;
+ }
  if(campGuardianTongue(e,dt)){e.phase+=dt*3;return}
  e.shockT-=dt;
  if(e.shockT<=0&&e.act==='move'){

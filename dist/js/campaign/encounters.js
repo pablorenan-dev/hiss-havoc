@@ -285,6 +285,7 @@ function campBossDamage(e,qty,instant,impact){
  if(e.campKind==='croc'||e.campKind==='brain'){mul=campPathDamageMul(e);if(!mul)return false}
  if(e.campKind==='daughter'&&(e.act==='dagMist'||e.mistT>0))return false;
  if(e.campKind==='dracula'){mul=campDracDamageMul(e);if(!mul)return false}
+ if(e.campKind==='guardian'&&e.sleeping){const stab=killStyle==='knife'||killStyle==='dagger';campGuardianWake(e,stab);if(stab){e.hp-=e.maxHp*.25;e.hurt=.25;if(impact&&bloodEnabled)emitBlood(e,impact);return false}}
  if(e.campKind==='guardian'&&campShieldUp()){mul=.06;campArmorHint(e,'')}
  if(bloodEnabled&&impact&&mul>=1)emitBlood(e,impact);
  e.hp-=demoMode?e.hp:qty*.65*(instant&&mul>=1?2.5:1)*mul*(e.mark>0?1.32:1);
