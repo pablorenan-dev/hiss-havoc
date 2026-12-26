@@ -182,3 +182,14 @@ body[data-state="intro"] #bossBar,body[data-state="campEnd"] #bossBar,body[data-
 #musicBoxCv{width:min(520px,90vw);height:auto;aspect-ratio:280/200;image-rendering:pixelated}
 #musicBox .cg-keys{display:flex;gap:18px;font:10px "Vibora Pixel",monospace;color:#cfc4b0}
 #musicBox kbd{display:inline-block;min-width:14px;padding:3px 5px;margin-right:4px;background:#2a2230;border-bottom:2px solid #0e0a12;color:#f0e6d0;font:inherit;text-align:center}
+
+/* (1.35) Cenas com vinheta, granulado e um piscar escuro em cada corte (campaign/cut-life.js) */
+#cutFx{position:fixed;inset:0;pointer-events:none;z-index:4;opacity:0;transition:opacity .6s;
+ background:radial-gradient(ellipse at 50% 50%,transparent 45%,rgba(0,0,0,.55) 100%)}
+#cutFx::after{content:"";position:absolute;inset:-50%;opacity:.07;
+ background-image:repeating-radial-gradient(circle at 17% 32%,#fff 0 1px,transparent 1px 3px),repeating-radial-gradient(circle at 71% 64%,#000 0 1px,transparent 1px 4px);
+ animation:cut-grain .35s steps(3) infinite}
+body.cutscene #cutFx{opacity:1}
+#cutFx.dip{animation:cut-dip .22s ease-out}
+@keyframes cut-dip{0%{background-color:rgba(0,0,0,.85)}100%{background-color:transparent}}
+@keyframes cut-grain{0%{transform:translate(0,0)}33%{transform:translate(-3%,2%)}66%{transform:translate(2%,-3%)}100%{transform:translate(0,0)}}
