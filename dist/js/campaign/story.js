@@ -256,6 +256,7 @@ function campDrawGrab(){
  if(camp.grab.bottle)return campDrawBottleGrab();
  if(camp.grab.heart)return campDrawHeartGrab();
  if(camp.grab.pendulum)return campDrawPendulumGrab();
+ if(camp.grab.chalice)return campDrawChaliceGrab();
  const u=(clock-camp.grab.at)/.9;
  if(u>=1){camp.grab=null;return false}
  const reach=easeMotion(clamp(u/.35,0,1)),back=easeMotion(clamp((u-.5)/.25,0,1)),away=easeMotion(clamp((u-.78)/.22,0,1));

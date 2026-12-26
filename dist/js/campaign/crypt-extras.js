@@ -223,6 +223,29 @@ function campDrawHeartGrab(){
  if(u>.24){const beat=1+.15*Math.max(0,Math.sin(clock*9));blob(x-.01,y+.11,z+.05,.05*beat,.065*beat,.05*beat,'9a7aff',6,3);blob(x-.02,y+.13,z+.03,.02,.03,.02,'e8deff',4,2)}
  return true;
 }
+// (1.33) Cálice na mão: ao pegar, a mão vai até ele, levanta na frente da vista e guarda;
+// ao colocar no altar, ele vem na mão, desce pra frente e a mão solta.
+function campDrawChaliceGrab(){
+ const g=camp.grab,len=g.put?1.25:1.45,u=g.hold??(clock-g.at)/len;   // hold: quadro fixo (revisão de cena)
+ if(u>=1){camp.grab=null;return false}
+ let x,y,z,show;
+ if(!g.put){
+   const reach=easeMotion(clamp(u/.3,0,1)),lift=easeMotion(clamp((u-.3)/.3,0,1)),away=easeMotion(clamp((u-.82)/.18,0,1));
+   x=mix(mix(.46,.08,reach),.03,lift);y=mix(mix(-.8,-.52,reach),-.24,lift)-away*.9;z=mix(mix(.5,.74,reach),.56,lift);
+   show=u>.27;
+ }else{
+   const come=easeMotion(clamp(u/.25,0,1)),place=easeMotion(clamp((u-.3)/.3,0,1)),release=easeMotion(clamp((u-.62)/.2,0,1)),away=easeMotion(clamp((u-.82)/.18,0,1));
+   x=mix(.42,.05,come);y=mix(-.9,-.3,come)-place*.24-away*.6;z=mix(.45,.58,come)+place*.24-release*.12;
+   show=u<.66;
+ }
+ if(show){
+   const first=layer.length,cx=x-.03,cy=y-.06,cz=z+.04;
+   scDrawChalice(cx,cy,cz,g.chalice,false,false);
+   for(let i=first;i<layer.length;i++)layer[i].v=layer[i].v.map(([a,b,c])=>[cx+(a-cx)*.62,cy+(b-cy)*.62,cz+(c-cz)*.62]);
+ }
+ drawHand([x,y,z],[x+.22,y-.36,z-.3]);
+ return true;
+}
 
 // ---- Alavancas e portas das celas ----
 // Alavanca de parede: placa de ferro com rebites, caixa da engrenagem, braço com cabo de madeira e uma corrente
