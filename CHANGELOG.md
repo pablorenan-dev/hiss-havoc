@@ -18,9 +18,43 @@ A versão aparece no menu inicial e fica em `GAME_VERSION`, no `dist/js/core/bas
 - Música no menu: "Névoa", feita no próprio projeto (piano velho meio desafinado, drone grave, vento e metal arrastando ao longe), em laço. Some ao começar a partida.
 - Cobra amarela prepara o pulo em 1,4 s (era 1,65 s).
 - Últimas cobras da onda: o marcador agora é um ícone de cobra em pixel art, de uma cor só, e acompanha a cobra a cada quadro (antes pulava de 50 em 50 ms).
+- Dano sem texto: a tela pisca vermelha e, na lava e no fogo, as bordas da tela pegam fogo (ui/hit-fx.js).
+- Tela de morte do Solo refeita: o retrato do boneco fica em destaque e a tela se monta em etapas.
+- HUD de armas refeito (css/hud-arm.css e ui/ammo-bar.js): nome, munição com barrinha de pente e as duas armas em fichas.
+- Arma do Pack-a-Punch no tamanho certo na máquina, e ela some do canto da tela enquanto está lá dentro.
+- Golpe de faca com som novo, um corte seco (opção "Golpe de faca" na página de sons).
+- Pés em primeira pessoa: olhando pro chão aparecem as canelas e as botas do boneco do Blender, balançando no passo.
+- Cartola, chapéu de cowboy, coroa e terno, também feitos no Blender.
+- Co-op: tela de Personalizar própria (botão na sala), com abas pra cada parte do visual; preto entrou nas cores.
+- Menu com o ícone da cabeça da cobra.
+- Todas as caixinhas de interação seguem um estilo só, num arquivo só (css/prompt.css).
+- Chefes desviam pro lado quando tu mira neles por um tempo.
 
 ### Campanha
 - Vento da vila mais alto: o arquivo era uns 10 dB mais baixo que os outros fundos e quase não se ouvia.
+- Morte dos chefes com mais carne (som "chefe-explode-carne") e, pra pular, só E (o clique não pula mais); a do Conde pula segurando E.
+- Fim da campanha no estilo da tela de morte, com o mapa do caminho visto de cima e gráficos (abates por arma, dano por trecho).
+- Boomstick com Pack-a-Punch: o tiro pra baixo ainda levanta, mas uns 2 m (era quase 6), uma vez por pulo.
+- Crocodilo: nada pelo chão a 15 m/s com rastro de radiação, não atravessa mais parede (sem caminho ele mergulha e sai na rampa) e cospe uma bola de radiação reta e rápida que tira bastante vida e deixa lento. Com a boca aberta, tiro dentro dela dá 2,2x; parry faz a bola explodir.
+- Ilusões da cobra-cérebro soltam powerups falsos.
+- Masmorra: luz da lanterna numa Encapuzada faz ela desconfiar ("?" na cabeça) e, se tu segue iluminando, ela vem atrás. No escuro dá pra passar. Alavancas fazem barulho só na sala delas. Uma toca de agachar liga o poço ao Ossuário. Se nenhuma te caçou, o guardião está dormindo e a primeira facada tira 25%.
+- Feixe de luz da sala do totem saiu de cima do chefe; hitmarker e HUD de combate somem nas cenas.
+- Coração do guardião com animação própria na tela.
+- Buraco no teto pra escada de ferro do castelo; a câmera da subida entra por ele.
+- Ritual das 6 fitas: as 66 cobras não contam mais pras 30 do portão, e a porta abre só no fim do ritual.
+- Toca-fitas do ritual surge de uma fumaça que se forma e se desfaz.
+- Inventário solta o mouse; roda e PgDn rolam o texto das fitas.
+- Enigma das estatuetas: a traidora é sorteada, a pista é a fuligem nela e o Necronomicon não diz mais o nome.
+- Correntes da Boomstick anciã quebram com tiro na corrente.
+- RPG: tiro direto no chefe 204→112.
+- Morcegos param na pausa, no inventário e no Necronomicon.
+- Filha do Drácula: espinhos maiores (círculos de 2 m, 5 a 6 por vez, segunda onda, 32 de dano e arremesso); a RPG cai dela quando morre; a escada da luta termina num arco com portas entreabertas, não num quadro.
+- Conde: sem alcançar a torrinha, ele chega perto, cospe fogo nela e se afasta.
+- Biblioteca: o rótulo solto saiu, as estantes vazias ganharam livros e 3 livros brilhando dão até 3 letras a mais quando tu atira neles.
+- Caixinha de música toca uma valsa, com o som vindo dela e sumindo quando tu te afasta.
+- Caixões refeitos com 6 lados (o da Mãe e os do salão).
+- Necronomicon: as Encapuzadas ganharam desenho novo, com capuz em sino e faixa nos olhos.
+- O boneco do jogador aparece nas cenas, onde ele estava, com o visual da sala.
 
 ## [1.35.0] - 2026-12-26
 
