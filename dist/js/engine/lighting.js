@@ -94,21 +94,9 @@ function nightPass(){
  const ambR=tone?tone.amb[0]:(bloodMoon?.50:.30)*dim,ambG=tone?tone.amb[1]:(bloodMoon?.30:.33)*dim,ambB=tone?tone.amb[2]:(bloodMoon?.32:.44)*dim;
  const fogR=tone?tone.fog[0]:bloodMoon?62:27,fogG=tone?tone.fog[1]:bloodMoon?18:31,fogB=tone?tone.fog[2]:bloodMoon?26:49,density=tone?tone.density:bloodMoon?.034:.04;
  const count=active.length;
- // (1.33) Cada luz só cobre um pedaço da tela: projeta a esfera dela e guarda o retângulo. Em cada linha só entram
- // as luzes daquela faixa, e em cada pixel só as que cobrem a coluna. O resultado é o mesmo, com bem menos conta.
- const rx0=new Int16Array(count),rx1=new Int16Array(count),ry0=new Int16Array(count),ry1=new Int16Array(count),rowLights=new Int32Array(count);
- {const diag=Math.abs(cameraRoll)>.001;
-  for(let j=0;j<count;j++){const l=active[j],r=Math.sqrt(l.r2),ry=r/.75,c=coords([l.x,l.y,l.z]),R=Math.max(r,ry);
-   if(c[2]+R<.12){rx0[j]=1;rx1[j]=0;ry0[j]=1;ry1[j]=0;continue}
-   if(c[2]-R<.25||diag){if(c[2]-R<.25){rx0[j]=0;rx1[j]=width-1;ry0[j]=0;ry1[j]=height-1;continue}}
-   const zn=c[2]-R,sx=hw+c[0]*focal/c[2],sy=hh-c[1]*focal/c[2],ex=(r*focal/zn)+Math.abs(c[0])*focal*(1/zn-1/c[2])+2,ey=(ry*focal/zn)+Math.abs(c[1])*focal*(1/zn-1/c[2])+2;
-   let e2x=ex,e2y=ey;if(diag){const m=Math.max(ex,ey)+Math.abs(Math.sin(cameraRoll))*Math.hypot(sx-hw,sy-hh);e2x=e2y=m}
-   rx0[j]=Math.max(0,Math.floor(sx-e2x));rx1[j]=Math.min(width-1,Math.ceil(sx+e2x));ry0[j]=Math.max(0,Math.floor(sy-e2y));ry1[j]=Math.min(height-1,Math.ceil(sy+e2y));
-  }}
  if(fogDensity!==density){fogDensity=density;for(let i=0;i<1024;i++)fogTable[i]=1-Math.exp(-i/6*density)}
  for(let y=0;y<height;y++){
    const sy0=y-hh;
-   let rowCount=0;for(let j=0;j<count;j++)if(y>=ry0[j]&&y<=ry1[j])rowLights[rowCount++]=j;
    let lastD=-1,lr=0,lg=0,lb=0,keep=1,fr=0,fg=0,fb=0;
    for(let x=0,i=y*width;x<width;x++,i++){
      const d=depth[i];
@@ -134,8 +122,7 @@ function nightPass(){
        const k=(row*lightCols+col)*3,fade=wy<4.5?1:wy>8.5?0:(8.5-wy)*.25;
        lr+=lightMap[k]*fade;lg+=lightMap[k+1]*fade;lb+=lightMap[k+2]*fade;
      }
-     for(let jj=0;jj<rowCount;jj++){
-       const j=rowLights[jj];if(x<rx0[j]||x>rx1[j])continue;
+     for(let j=0;j<count;j++){
        const l=active[j],dx=wx-l.x,dy=(wy-l.y)*.75,dz=wz-l.z,q=dx*dx+dy*dy+dz*dz;
        if(q<l.r2){const t=1-q*l.inv,s=t*t;lr+=l.r*s;lg+=l.g*s;lb+=l.b*s}
      }
