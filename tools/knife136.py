@@ -16,9 +16,9 @@ opts['faca-rasgo']=mixz((speed(w3,1.5),1),(np.concatenate([np.zeros(int(.05*SR))
 opts['faca-silvo']=mixz((sweep(.17,1800,6500,2.5),1),(biquad(bl,5000,.7,'hp')[:int(.06*SR)],.3))
 opts['faca-facao']=mixz((speed(w1,1.0),1),(biquad(sn,900,1.2,'lp')[:int(.15*SR)],.5))
 for k,a in opts.items():save(k,a)
-# padrão no jogo: corte seco, em três tons
+# padrão no jogo: silvo rápido (escolha do Lobo na página de sons, 1.36.1), em três tons
 import shutil
-base=opts['faca-corte-seco']
+base=opts['faca-silvo']
 for i,r in enumerate([1.0,1.08,.93],1):
     a=np.clip(norm(speed(base,r)),-1,1);pcm=(a*32767).astype(np.int16).tobytes();b=io.BytesIO();w=wave.open(b,'wb');w.setnchannels(1);w.setsampwidth(2);w.setframerate(SR);w.writeframes(pcm);w.close()
     subprocess.run(['ffmpeg','-v','error','-y','-f','wav','-i','-','-c:a','libvorbis','-q:a','5',D+'knife-%d.ogg'%i],input=b.getvalue(),check=True)

@@ -9,6 +9,11 @@ O jogo segue [versionamento semântico](https://semver.org/lang/pt-BR/): `MAIOR.
 
 A versão aparece no menu inicial e fica em `GAME_VERSION`, no `dist/js/core/base.js` (até a 1.9.3 ficava no topo do `dist/game.js`).
 
+## [1.36.1] - 2026-12-26
+
+### Todos os modos
+- Golpe de faca com o som "Silvo rápido" (escolha na página de sons; na 1.36.0 era o corte seco).
+
 ## [1.36.0] - 2026-12-26
 
 ### Todos os modos
