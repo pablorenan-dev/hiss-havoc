@@ -168,8 +168,17 @@ function buildStoryCastle(){
    for(let k=0;k<12;k++){const z0=-472-k*.6,y=scLanding.h+(k+1)*.4;box(0,scLanding.h+k*.4,z0-.3,4,.4,.6,k%2?'3a2c34':'342830');face([[-1.3,y+.01,z0],[1.3,y+.01,z0],[1.3,y+.01,z0-.6],[-1.3,y+.01,z0-.6]],'6a0a16',1)}
    box(0,scLanding.h,-480.1,4,top-scLanding.h,1.8,'342830');face([[-1.3,top+.01,-479.2],[1.3,top+.01,-479.2],[1.3,top+.01,-481],[-1.3,top+.01,-481]],'6a0a16',1);
    for(const s of [-1,1])for(const z of [-474.5,-478.5]){const y=scLanding.h+(-472-z)/.6*.4+1.6;box(s*1.82,y,z,.16,.12,.4,'2a2018');box(s*1.8,y+.12,z,.1,.3,.1,'3a2a20');blob(s*1.8,y+.55,z,.07,.14,.07,'ffb040',5,2)}
-   box(0,top+.8,-480.85,2.6,2,.1,'c9a048');box(0,top+.92,-480.78,2.3,1.75,.06,'2a1418');
-   blob(0,top+1.95,-480.72,.42,.55,.05,'d8c8b8',8,3);box(0,top+1.05,-480.72,1.2,.7,.05,'5a0a14');
+   // (1.36) Lá no alto a escada não termina mais num quadro: tem um arco de pedra aberto, com as portas de
+   // ferro entreabertas, e por dentro os degraus continuam subindo pro andar de cima (com luz de vela lá no fundo).
+   // O retrato do Conde ficou pequeno, em cima do arco.
+   {const zw=-480.86,ay=top+2.6;
+    face([[-1.05,top+.01,zw+.02],[1.05,top+.01,zw+.02],[1.05,ay,zw+.02],[-1.05,ay,zw+.02]],'070406',1);
+    for(let k=0;k<5;k++)face([[-1,top+.01+k*.32,zw+.015],[1,top+.01+k*.32,zw+.015],[1,top+.01+k*.32+.05,zw+.015],[-1,top+.01+k*.32+.05,zw+.015]],k<4?'1e1418':'3a2410',1);
+    face([[-.5,top+1.7,zw+.012],[.5,top+1.7,zw+.012],[.4,top+2.3,zw+.012],[-.4,top+2.3,zw+.012]],'4a2a10',.6);
+    for(const s of [-1,1]){box(s*1.22,top,zw+.1,.36,ay-top,.28,'4a3a40');box(s*1.22,top,zw+.1,.5,.3,.36,'3e3038');
+      box(s*.74,top,zw+.32,.08,ay-top-.15,.62,'2a2228');for(let k=0;k<3;k++)box(s*.74,top+.4+k*.7,zw+.32,.1,.06,.66,'5a5058')}
+    for(let k=0;k<7;k++){const a=Math.PI*k/6,x=Math.cos(a)*1.22,y=ay+Math.sin(a)*.55;box(x,y-.16,zw+.1,.34,.32,.3,k%2?'4a3a40':'54444a')}
+    box(0,ay+.85,zw+.06,1.1,.8,.08,'c9a048');box(0,ay+.9,zw+.1,.96,.68,.05,'2a1418');blob(0,ay+1.3,zw+.14,.2,.26,.04,'d8c8b8',8,3);box(0,ay+.98,zw+.13,.6,.32,.04,'5a0a14');}
    blockers.push(hitbox(0,-476.6,4,9.2,13));}
  // Colunas, caixões, bandeiras, janelas góticas com vitral vermelho e o lustre.
  for(const [x,z] of scColumns){box(x,0,z,1.1,scH,1.1,'3e3038');box(x,0,z,1.5,.5,1.5,'2e2228');box(x,scH-.6,z,1.4,.4,1.4,'4a3a40');blockers.push(hitbox(x,z,1.1,1.1,scH))}
@@ -436,6 +445,7 @@ function scGoUpstairs(){
  camp.stairs=true;
  campPlay([
    {from:campLook(0,2.6,-459,0,scLanding.h+2,-472),to:campLook(0,scLanding.h+1.9,-468.6,0,scLanding.h+2.2,-472),dur:1.8,line:'O portão de sangue aberto. Lá em cima, alguém cantarola.',sfx:()=>{sfxCampAt('gate',0,-471.6);campFootsteps(5,.3)}},
+   {from:campLook(0,scLanding.h+4.2,-475.5,0,scLanding.h+6.6,-481),to:campLook(0,scLanding.h+6.5,-479.9,0,scLanding.h+7.2,-482),dur:1.6,sfx:()=>{campFootsteps(5,.26);sfxNamed('creak',.5,.8)}},
    {from:campLook(0,2,-521,0,1.6,-540),to:campLook(0,1.8,-523,0,1.4,-556),dur:2.2,sfx:()=>scGo('upper',true)}
  ],()=>{camp.stairs=false;if(camp.space!=='upper')scGo('upper',true);S.stage='upper';if(!S.dagDone&&!S.dagStarted){S.dagStarted=true;campStartDaughter()}campObjective()});
 }
