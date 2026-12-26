@@ -97,11 +97,17 @@ function buildTutorial(){
  box(p.x,.36,p.z+2.26,1.8,.2,.08,'2a2a30');box(p.x,.36,p.z-2.26,1.8,.2,.08,'2a2a30'); // para-choques
  box(p.x,.48,p.z-2.3,.5,.16,.02,'e8e8d8');                                // placa
  for(const [dx,dz] of [[-.92,-1.45],[.92,-1.45],[-.92,1.45],[.92,1.45]]){box(p.x+dx,0,p.z+dz,.24,.6,.62,'0c0c0e');box(p.x+dx*1.08,.2,p.z+dz,.04,.2,.24,'8a8a92')} // rodas e calotas
- box(p.x-.62,.55,p.z-2.28,.38,.16,.04,'b02020');box(p.x+.62,.55,p.z-2.28,.38,.16,.04,'b02020'); // lanternas
  box(p.x-.6,.5,p.z+2.29,.36,.14,.04,'f0f0d0');box(p.x+.6,.5,p.z+2.29,.36,.14,.04,'f0f0d0');   // faróis
  box(p.x,1.48,p.z+.35,1.3,.06,.32,'2a2a30');                              // base do giroflex
- box(p.x,.62,p.z-1.9,1.7,.12,.7,'0a0a0c');                                // fundo do porta-malas (aberto)
- box(p.x-.25,.68,p.z-1.85,.5,.1,.32,'2a2a2e');box(p.x+.35,.68,p.z-1.95,.3,.12,.2,'3a3020'); // a caixa da pistola e a munição
+ // (1.31) Porta-malas: poço com paredes e carpete; a maleta da pistola é desenhada no tutDraw.
+ box(p.x,.64,p.z-1.9,1.66,.03,.72,'141418');                              // carpete
+ for(const sd of [-1,1])box(p.x+sd*.8,.6,p.z-1.9,.06,.18,.72,'1a1a20');   // laterais do poço
+ box(p.x,.6,p.z-2.22,1.66,.16,.06,'1a1a20');box(p.x,.6,p.z-1.56,1.66,.3,.06,'1a1a20');
+ box(p.x,.76,p.z-2.24,1.7,.03,.1,'9a9aa4');                               // beirada do porta-malas
+ box(p.x-.62,.52,p.z-2.3,.46,.2,.05,'7a1010');box(p.x-.62,.55,p.z-2.33,.36,.12,.02,'ff3030'); // lanternas maiores
+ box(p.x+.62,.52,p.z-2.3,.46,.2,.05,'7a1010');box(p.x+.62,.55,p.z-2.33,.36,.12,.02,'ff3030');
+ box(p.x,.52,p.z-2.31,.3,.1,.03,'d8d8d8');                                // luz de ré
+ box(p.x,.24,p.z-2.3,1.84,.12,.12,'1a1a20');                             // degrau do para-choque
  campText('POLICIA',p.x+.97,.82,p.z-.6,0,1,.08,'1a2a6a');
  campText('POLICIA',p.x-.97,.82,p.z+1.2,0,-1,.08,'1a2a6a');
  // Linha de tiro: estacas e um morrinho de terra atrás.
@@ -147,14 +153,63 @@ function tutKnifeScene(t){
    tell('BONK!',1.1);
  }
 }
+// (1.31) Maleta da pistola no porta-malas: espuma com o molde da arma, a pistola deitada de lado,
+// dois pentes e uma caixinha de balas. A pistola some quando a mão pega ela (fim da 1ª tomada da cena).
+function tutDrawGunCase(p,t){
+ const cx=p.x-.22,cz=p.z-1.9,y=.67;
+ box(cx,y,cz,.7,.08,.44,'202024');box(cx,y+.08,cz,.66,.025,.4,'2c2c30');          // maleta e espuma
+ const gone=t.done.has('gun!')&&!(campCut&&campCut.i===0),top=y+.106;
+ // molde da pistola na espuma (sempre lá; com a arma em cima ele fica escondido)
+ box(cx,top-.004,cz+.03,.34,.006,.085,'0c0c0e');box(cx+.11,top-.004,cz-.07,.09,.006,.14,'0c0c0e');
+ if(!gone){
+   box(cx,top,cz+.03,.32,.05,.075,'3d424c');                                        // ferrolho
+   for(let k=0;k<5;k++)box(cx+.08+k*.016,top+.05,cz+.03,.006,.004,.07,'262a30');    // serrilhado
+   box(cx-.17,top+.012,cz+.03,.03,.026,.03,'0e0e10');                               // boca do cano
+   box(cx-.13,top+.05,cz+.03,.02,.012,.012,'9aa0a8');box(cx+.14,top+.05,cz+.03,.024,.012,.03,'9aa0a8'); // miras
+   box(cx+.02,top,cz-.035,.24,.045,.06,'22242a');                                   // armação
+   box(cx+.11,top,cz-.1,.085,.042,.15,'18181c');                                    // cabo
+   for(let k=0;k<4;k++)box(cx+.11,top+.042,cz-.06-k*.03,.075,.004,.008,'101012');   // textura do cabo
+   box(cx-.005,top,cz-.075,.06,.04,.012,'22242a');box(cx-.035,top,cz-.06,.012,.04,.04,'22242a'); // guarda-mato
+   box(cx+.012,top+.004,cz-.06,.012,.03,.03,'5a5e66');                              // gatilho
+ }
+ for(const k of [0,1]){const mx=cx+.24+k*.07;box(mx,top,cz+.05,.045,.04,.15,'1c1c20');box(mx,top+.04,cz+.115,.03,.012,.02,'c8a040')} // pentes
+ box(cx+.62,y,cz+.02,.22,.1,.14,'5a4a2a');box(cx+.62,y+.1,cz+.02,.2,.01,.12,'3a2e1a');  // caixa de balas
+ for(let i=0;i<4;i++)for(let j=0;j<2;j++)box(cx+.54+i*.05,y+.1,cz-.02+j*.06,.02,.03,.02,'d0a848');
+}
+// (1.31) Árvore seca de verdade: tronco contínuo afinando, com curva, casca em faixas, nós, raízes arrancadas
+// e galhos tortos com gravetos. Gira inteira em volta da base (o pé da árvore) quando cai.
+function tutLimb(at,a0,a1,r0,r1,cols,sides=7){
+ const [ax,ay,az]=at(a0[0],a0[1],a0[2]),[bx,by,bz]=at(a1[0],a1[1],a1[2]);
+ let dx=bx-ax,dy=by-ay,dz=bz-az;const L=Math.hypot(dx,dy,dz)||1;dx/=L;dy/=L;dz/=L;
+ let ux=Math.abs(dy)<.9?0:1,uy=Math.abs(dy)<.9?1:0,uz=0;
+ let px=dy*uz-dz*uy,py=dz*ux-dx*uz,pz=dx*uy-dy*ux;const pl=Math.hypot(px,py,pz)||1;px/=pl;py/=pl;pz/=pl;
+ const qx=dy*pz-dz*py,qy=dz*px-dx*pz,qz=dx*py-dy*px;
+ const ring=(cx,cy,cz,r,i)=>{const t=TAU*i/sides,c=Math.cos(t),s=Math.sin(t);return [cx+(px*c+qx*s)*r,cy+(py*c+qy*s)*r,cz+(pz*c+qz*s)*r]};
+ for(let i=0;i<sides;i++){
+   const t=TAU*(i+.5)/sides,ny=py*Math.cos(t)+qy*Math.sin(t),nx=px*Math.cos(t)+qx*Math.sin(t);
+   const k=.62+.5*Math.max(0,ny*.8+nx*.35);
+   face([ring(ax,ay,az,r0,i),ring(ax,ay,az,r0,i+1),ring(bx,by,bz,r1,i+1),ring(bx,by,bz,r1,i)],cols[i%cols.length],k);
+ }
+}
 function tutDrawTree(){
- const a=tutTreeAngle(),{x,z,len}=tutTree,dirX=-Math.sin(a),dirY=Math.cos(a);
- const at=u=>[x+dirX*len*u,dirY*len*u,z];
- for(let k=0;k<12;k++){const u=k/11,[px,py,pz]=at(u),r=mix(.3,.13,u);blob(px,py,pz,r,r*1.2,r,(k%2)?'6a5240':'5a4434',6,3)}
- // Galhos secos.
- for(const [u,side,l] of [[.55,1,.7],[.72,-1,.55],[.85,1,.4]]){
-   const [bx,by,bz]=at(u),ex=bx+(dirX*.4+side*dirY*.8)*l,ey=by+(dirY*.4-side*dirX*.8)*l;
-   for(let k=1;k<=3;k++)blob(mix(bx,ex,k/3),mix(by,ey,k/3),bz,.08,.08,.08,'5a4434',5,2);
+ const a=tutTreeAngle(),{x,z,len}=tutTree,ca=Math.cos(a),sa=Math.sin(a);
+ // local: u = ao longo do tronco (0 no pé, 1 na ponta), s = de lado no plano da queda, w = pra fora dele
+ const at=(u,s,w)=>{const ly=u*len;return [x+s*ca-ly*sa,s*sa+ly*ca,z+w]};
+ const bark=['5c4532','4a3727','6a5340','4a3727'],dry=['6a5442','574334'];
+ const path=[[0,0,0],[.16,.06,.03],[.34,.02,-.05],[.52,.09,.02],[.7,.04,.07],[.86,.1,.03],[1,.06,-.02]];
+ for(let k=0;k<path.length-1;k++){const [u0,s0,w0]=path[k],[u1,s1,w1]=path[k+1];tutLimb(at,[u0,s0,w0],[u1,s1,w1],mix(.33,.11,u0)*(k?1:1.25),mix(.33,.11,u1),bark,8)}
+ // ponta quebrada em lascas
+ {const [tx,ty,tz]=at(1,.06,-.02);for(const [s,w,h] of [[.06,.04,.22],[-.05,-.03,.15],[0,.07,.12]]){const [ex,ey,ez]=at(1+h/len,.06+s,-.02+w);face([[tx-.05,ty,tz],[tx+.05,ty,tz],[ex,ey,ez]],'8a7458',1);face([[tx,ty,tz-.05],[tx,ty,tz+.05],[ex,ey,ez]],'6a5442',.8)}}
+ // nós na casca
+ for(const [u,s,w] of [[.25,.2,.1],[.48,-.17,.06],[.66,.13,-.1]]){const [kx,ky,kz]=at(u,s,w);blob(kx,ky,kz,.07,.07,.07,'3a2a1c',6,3)}
+ // raízes arrancadas, com terra
+ for(const [s,w,l] of [[.45,.1,.45],[-.4,.18,.4],[.1,-.42,.42],[-.15,.4,.35]]){tutLimb(at,[.02,0,0],[-.04,s,w],.12,.03,dry,5);tutLimb(at,[-.04,s,w],[-.09,s*1.4,w*1.4],.03,.01,dry,4)}
+ {const [gx,gy,gz]=at(-.01,0,0);blob(gx,gy,gz,.32,.2,.32,'3a3024',7,3)}
+ // galhos tortos com gravetos
+ for(const [u,s,w,l,tw] of [[.46,1,.25,.95,1],[.6,-1,-.2,.8,-1],[.74,1,-.35,.7,1],[.86,-1,.3,.55,-1],[.93,1,.1,.4,1]]){
+   const b0=[u,0,0],b1=[u+l*.35/len*4,s*l*.6,w*l],b2=[u+l*.6/len*4,s*l*.95,w*l*1.4];
+   tutLimb(at,b0,b1,.075,.045,dry,5);tutLimb(at,b1,b2,.045,.015,dry,4);
+   tutLimb(at,b1,[b1[0]+.06,b1[1]+s*.1,b1[2]+tw*.25],.025,.008,dry,3);
  }
 }
 // Cabeça amassada: dentro do desenho da cobra, tudo que vem depois da cabeça fica achatado pra baixo.
@@ -281,12 +336,12 @@ function tutMarkTarget(){
 // ---- Pegar a arma (cutscene curta + a pistola subindo na mão) ----
 function tutTakeGun(){
  const t=camp.tut;if(!t||t.done.has('gun!'))return;
- t.done.add('gun!');
+ t.done.add('gun!');t.gunAt=clock;
  sound(180,.3,'square');campNoise(.4,.05,.3,1200,.8);
  const [tx,tz]=tutTrunk;
  campPlay([
-   {from:campLook(tx-1.4,1.8,tz-2.6,tx,.9,tz+.3),to:campLook(tx-.8,1.6,tz-1.9,tx,.9,tz+.3),dur:2.6,line:'No porta-malas: uma pistola e dois pentes. Ainda tem o cheiro de quem saiu correndo.',sfx:()=>sound(140,.25,'triangle')},
-   {from:campLook(tx-.5,1.3,tz-1.6,tx,.95,tz+.2),to:campLook(tx-.4,1.2,tz-1.3,tx,1.05,tz+.1),dur:1.6,line:'',sfx:()=>{sound(520,.06,'square');sound(260,.1,'triangle')}}
+   {from:campLook(tx-1.3,2.1,tz-2.4,tx-.1,.7,tz+.75),to:campLook(tx-.7,1.9,tz-1.7,tx-.15,.68,tz+.7),dur:2.6,line:'No porta-malas: uma pistola e dois pentes. Ainda tem o cheiro de quem saiu correndo.',sfx:()=>sound(140,.25,'triangle')},
+   {from:campLook(tx-.35,1.6,tz-.9,tx-.2,.72,tz+.7),to:campLook(tx-.3,1.45,tz-.7,tx-.2,.9,tz+.6),dur:1.6,line:'',sfx:()=>{sound(520,.06,'square');sound(260,.1,'triangle')}}
  ],()=>{
    t.armed=true;
    slots[active]={weapon:0,ammo:12,reserve:36,packed:false};({weapon,ammo,reserve}=slots[active]);packed=false;
@@ -395,8 +450,14 @@ function tutDraw(){
  // Giroflex da viatura e porta-malas abrindo.
  const p=tutCar,blink=Math.sin(clock*7)>0;
  box(p.x-.35,1.56,p.z+.3,.6,.12,.3,blink?'ff2a3a':'5a1018');box(p.x+.35,1.56,p.z+.3,.6,.12,.3,blink?'2a3a9a':'3050ff');
- const a=t.trunk*1.25,hx=p.x,hy=.95,hz=p.z-1.4;
- face([[hx-.9,hy,hz],[hx+.9,hy,hz],[hx+.9,hy+Math.sin(a)*.9,hz-Math.cos(a)*.9],[hx-.9,hy+Math.sin(a)*.9,hz-Math.cos(a)*.9]],'1c1c24',1);
+ // (1.31) Tampa com espessura (branca por fora, forro escuro por dentro) que abre quando tu pega a arma,
+ // e a maleta com a pistola e dois pentes. Depois da cena fica o molde vazio da pistola na espuma.
+ const open=t.gunAt?clamp((clock-t.gunAt)/.7,0,1):0,a=(1-(1-open)*(1-open))*1.25,hx=p.x,hy=.95,hz=p.z-1.46;
+ const L=(u,w,h)=>[hx+u,hy+Math.sin(a)*w+Math.cos(a)*h,hz-Math.cos(a)*w+Math.sin(a)*h];
+ for(const [h,col,k] of [[.06,'e6e6ea',1.05],[0,'15151a',.7]])face([L(-.88,0,h),L(.88,0,h),L(.88,.82,h),L(-.88,.82,h)],col,k);
+ face([L(-.88,.82,0),L(.88,.82,0),L(.88,.82,.06),L(-.88,.82,.06)],'d0d0d4',.9);
+ face([L(-.3,.5,.065),L(.3,.5,.065),L(.3,.62,.065),L(-.3,.62,.065)],'1a2a6a',1);   // faixa azul da tampa
+ tutDrawGunCase(p,t);
  if(!t.done.has('gun!')&&Math.sin(clock*4)>0)blob(tutTrunk[0],1.0,tutTrunk[1]+.6,.1,.05,.1,'ffe08a',5,2);
  // A árvore seca que cai na cabeça da cobra da faca.
  tutDrawTree();
