@@ -247,6 +247,10 @@ function buildStoryCastle(){
  // Prateleira da parede oeste: livros comuns em volta dos oito vermelhos (que ficam no meio da fileira, um a cada 1,5 m).
  for(let z=-549.85;z<-537.6;z+=.1){const near=scBookLetters.some((_,i)=>Math.abs(z-(scShelf.z0+i*scShelf.step))<.17);if(near)continue;
    const h=.34+((z*37)%4+4)%4*.05;box(scShelf.x+.3,1.37,z,.2,h,.085,['4a2a1c','2a3a4a','3a4a2a','5a4a2a','3a2a3a'][((((z*10)|0)%5)+5)%5])}
+ // (1.36) As estantes das paredes estavam vazias (só as tábuas): agora todas as prateleiras têm livro.
+ {const cols=['4a2a1c','2a3a4a','3a4a2a','5a4a2a','3a2a3a','5a2a1c','2a2a2a'],hsh=(a,b)=>((Math.sin(a*12.9898+b*78.233)*43758.5453)%1+1)%1;
+  for(const k of [0,2,3,4])for(let z=-549.85;z<-537.6;z+=.1){const y=.46+k*.85,h=.3+hsh(z,k)*.22;if(hsh(z*3,k)<.06)continue;box(scShelf.x+.3,y,z,.2,h,.085,cols[(hsh(z,k*7)*7)|0])}
+  for(const [x0,x1,zf] of [[-19.4,-14.6,-532.5-.22],[-15.3,-11.5,-555.4+.22]])for(let k=0;k<5;k++){let bx=x0;while(bx<x1){const w=.07+hsh(bx,k)*.06,h=.3+hsh(bx*2,k)*.24;if(hsh(bx*5,k)>.07)box(bx+w/2,.46+k*.85,zf,w,h,.16,cols[(hsh(bx,k*3)*7)|0]);bx+=w+.012}}}
  box(-14,0,-545,2.2,.8,1.1,'4a2a1c');blockers.push(hitbox(-14,-545,2.2,1.1,.9));
  scDoors.shelf=hitbox(-20.75,-556,2.5,.4,3);blockers.push(scDoors.shelf);
  // Escada da torre (de ferro, presa na parede norte da sala escondida).
@@ -282,7 +286,7 @@ function buildStoryCastle(){
  scBuildQuarto();   // (1.33) móveis, retratos e a caixinha de música (castle-quarto.js)
  for(const [x,z] of scCandles)if(scSpaceOf(z)==='upper')scCandle(x,z);
  for(const c of scChandeliers)if(c.sp==='upper')scChandelier(c);
- labels.push({x:-17,y:3,z:-534,text:'BIBLIOTECA',range:7});
+ // (1.36) o rótulo "BIBLIOTECA" que ficava solto no ar saiu (texto óbvio)
 
  scBuildPerkShrines('upper');
 
@@ -639,7 +643,7 @@ function scDrawReadingBook(S){
  lib.pic.forEach((row,r)=>[...row].forEach((c,k)=>{if(c==='#')box(x+.27-(k-3)*px,y+.04,z+(r-3)*px,px*.92,.006,px*.92,lib.col)}));
  const n=lib.word.length,gap=.075,x0=x-.27+(n-1)*gap/2;
  for(let i=0;i<n;i++){const bx=x0-i*gap;box(bx,y+.04,z+.12,.05,.005,.012,'3a2a1a');
-   if(i===lib.shown){const g=scGlyphs[lib.word[i]],q=.015;g.forEach((row,r)=>[...row].forEach((c,k)=>{if(c==='1')box(bx-(k-1)*q,y+.042,z+.04+(r-2)*q,q*.9,.004,q*.9,'c9a048')}))}}
+   if(i===lib.shown||(lib.extra||[]).includes(i)){const g=scGlyphs[lib.word[i]],q=.015;g.forEach((row,r)=>[...row].forEach((c,k)=>{if(c==='1')box(bx-(k-1)*q,y+.042,z+.04+(r-2)*q,q*.9,.004,q*.9,'c9a048')}))}}
 }
 function scDrawRedBook(i,L,S){
  const z=scShelf.z0+i*scShelf.step,pulled=S.pulled.includes(i)||S.booksOpen,out=pulled?.2:0,x=scShelf.x+.3+out,y=1.37,h=.6,w=.2,d=.15;
