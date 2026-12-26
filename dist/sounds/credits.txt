@@ -489,3 +489,6 @@ Alterações: mono, 22 kHz, volume normalizado, cortes no começo e no fim.
   sfx/deathflesh-1..3.ogg ← "Squish Sounds Effects" (EZduzziteh, CC0) misturado com "8 wet squish, slurp impacts" (XF3DeX, CC0, https://opengameart.org/content/8-wet-squish-slurp-impacts)
   sfx/deathstone-1.ogg ← rockbreak e stone já do jogo (créditos acima), misturados
   sfx/deathbat-1.ogg ← squish, flutter e squeak já do jogo (créditos acima), misturados
+
+--- Música do menu (1.36) ---
+  music/menu.ogg ← composta no próprio projeto (tools/menu_music.py: piano velho, drone grave, vento e metal arrastando, feitos com numpy), sem gravação de terceiros

@@ -167,7 +167,7 @@ campStatic=function(dur,gain=.05){
 // ---- Trilha do castelo (campanha): valsa de salão assombrado no castelo e música de chefe ----
 // "Apparitions Ball" (bobjt) e "8-bit Monstervania" (Hydrogene), CC0. Toca só dentro do castelo da
 // campanha; troca pra música de chefe enquanto a Filha do Drácula ou o Conde estão vivos.
-const sfxTracks={castle:{src:'sounds/music/castelo.ogg',vol:.32},boss:{src:'sounds/music/conde.ogg',vol:.3}};
+const sfxTracks={castle:{src:'sounds/music/castelo.ogg',vol:.32},boss:{src:'sounds/music/conde.ogg',vol:.3},menu:{src:'sounds/music/menu.ogg',vol:.4}}; // (1.36) menu: música própria
 let sfxMusicOn=null;
 function sfxMusicEl(id){
  const tr=sfxTracks[id];
@@ -178,6 +178,8 @@ function sfxMusicEl(id){
  return tr;
 }
 function sfxMusicWant(){
+ // (1.36) No menu (fora da história de abertura) toca a música do menu, em todos os modos.
+ if(!muted&&mode==='intro'&&document.getElementById('story')?.hidden!==false)return 'menu';
  if(muted||typeof camp==='undefined'||!camp.on||mode==='intro'||mode==='over')return null;
  if(!['hall','upper','tower'].includes(camp.space)||camp.inCrypt)return null;
  if(mobs.some(m=>m.boss&&(m.campKind==='dracula'||m.campKind==='daughter')))return 'boss';
