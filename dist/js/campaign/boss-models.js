@@ -161,7 +161,9 @@ function campDrawBrain(e){
  // Veias escuras por cima dos gomos.
  for(const side of [-1,1])for(let k=0;k<3;k++)d(side*.16,headY+.58-k*.03,-.18+k*.18,.09,.015,.02,'6a2050',5,2);
  // Antenas com luz na ponta.
- for(const side of [-1,1]){for(let k=0;k<4;k++)d(side*(.12+k*.04),headY+.72+k*.1,-.05,.02,.06,.02,'8a8a9a',5,3);d(side*.28,headY+1.12,-.05,.05,.05,.05,dim?'6a5a7a':L.mark,6,3)}
+ // (1.35) as luzes das antenas piscam juntas nas cópias; a de verdade pisca no contratempo (o único jeito de saber qual é)
+ const blinkOn=e.campKind==='brain'&&Math.sin(clock*3.2+(e.brainClone?0:Math.PI))>.75;
+ for(const side of [-1,1]){for(let k=0;k<4;k++)d(side*(.12+k*.04),headY+.72+k*.1,-.05,.02,.06,.02,'8a8a9a',5,3);d(side*.28,headY+1.12,-.05,.05,.05,.05,dim?'6a5a7a':blinkOn?'ffffff':L.mark,6,3)}
  // Olhos grandes e calmos (ela pensa antes de atacar).
  for(const side of [-1,1]){d(side*.22,headY+.06,.32,.11,.12,.08,'fffaf0',8,4);d(side*.22,headY+.06,.39,.05,.07,.03,dim?'3a3a4a':'4a2a6a',6,3);d(side*.2,headY+.1,.41,.02,.02,.01,'ffffff',4,2)}
  d(0,headY-.14,.4,.12,.02,.03,'3a2030',6,2);

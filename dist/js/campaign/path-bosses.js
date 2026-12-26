@@ -18,7 +18,7 @@ function campStartPathBoss(id,scale){
    campSay('RÁDIO · …um crocodilo. Verde. Brilhando. O couro dele parece pedra.',5.5);
    tell('O POSTO · CROCODILO RADIOATIVO',2.8);
  }else{
-   const e=campMakeBoss('brain',brainSpot[0],brainSpot[1],Math.round(560*scale)); // (1.27) era 820: bem difícil demais
+   const e=campMakeBoss('brain',brainSpot[0],brainSpot[1],Math.round(400*scale)); // (1.27) era 820: bem difícil demais; (1.35) 560→400: menos vida, mais difícil de achar e de acertar
    Object.assign(e,{cdBolt:2.5,cdBlink:9,cdPulse:9,blinks:0,clones:false,nextBlink:e.maxHp*.75});
    camp.brainMem={left:1,right:1,still:0,jumps:0,lastSide:0,said:false};
    campSay('RÁDIO · …é pequena. Mas o cérebro dela é maior que a cabeça. E ela está prestando atenção em ti.',5.5);
@@ -239,7 +239,7 @@ function campBrainBolt(e,fake){
  // Mira onde tu vai estar e puxa pro lado que tu costuma fugir; parado, ela não erra.
  // (1.27) Menos certeira (mira menos à frente e puxa menos pro lado) e com dano e área menores que o veneno comum.
  const x=cam.x+velocityX*lead*.7+sideX*bias*.9,z=cam.z+velocityZ*lead*.7+sideZ*bias*.9;
- venom.push({src,x,z,t:0,duration:clamp(len/13,.6,1.4),from:e,color:'ff7ae0',ring:'ffb8f0',radius:fake?.8:1.2,size:fake?.8:1.1,dmg:fake?8:16,hitR:fake?1.1:1.5});
+ venom.push({src,x,z,t:0,duration:clamp(len/13,.6,1.4),from:e,color:'ff7ae0',ring:'ffb8f0',radius:1.1,size:1,dmg:fake?8:16,hitR:fake?1.1:1.5}); // (1.35) mesmo tamanho nas cópias
  sfxCampAt('psyBolt',e.x,e.z);
 }
 function campBrainThink(e,dt){
@@ -282,9 +282,12 @@ function campBrainThink(e,dt){
  if(e.cdPulse<=0&&dist<14){e.act='brainPulse';e.actT=1.3;e.cdPulse=frac<.5?9:11;sound(240,.9,'sine');return}
  campBrainWindup(e,dt);if(e.cdBolt<=0&&campBrainBoltReady(e)){campBrainBolt(e,false);if(frac<.33)setTimeout(()=>{if(mobs.includes(e))campBrainBolt(e,false)},260);e.cdBolt=(m.still>1.6?1.4:2.4)*(frac<.33?.85:1)}
  // Mantém distância (8 a 12 m) andando de lado.
- const want=dist<8?-1:dist>12?1:0,sx=-dz/dist,sz=dx/dist,str=Math.sin(clock*.8+e.phase*.1)>0?1:-1;
- const mvx=(dx/dist*want+sx*str*.7)*3.1*dt,mvz=(dz/dist*want+sz*str*.7)*3.1*dt;
+ const want=dist<8?-1:dist>12?1:0,sx=-dz/dist,sz=dx/dist,str=Math.sin(clock*1.7+e.phase*.1)>0?1:-1;
+ const mvx=(dx/dist*want+sx*str*.8)*4.4*dt,mvz=(dz/dist*want+sz*str*.8)*4.4*dt;
  if(!blocked(e.x+mvx,e.z+mvz,.7)){e.x+=mvx;e.z+=mvz}
+ // (1.35) de tempos em tempos troca de lugar com uma cópia na hora (um estalo rosa nas duas)
+ const live=(e.copies||[]).filter(c=>mobs.includes(c));
+ if(live.length&&clock>(e.swapAt??0)){e.swapAt=clock+1.6+Math.random()*1.4;const c=live[Math.floor(Math.random()*live.length)];for(const m of [e,c])fx.push({x:m.x,y:1,z:m.z,t:.25,life:.25,r:.9,color:'ff7ae0',ring:true});[e.x,c.x]=[c.x,e.x];[e.z,c.z]=[c.z,e.z];sound(1100,.08,'sine')}
 }
 function campPathBossesUpdate(dt){
  if(camp.brainMem)campBrainLearn(dt);
@@ -309,13 +312,13 @@ function campBrainSplit(e,n){
    const c={x,z,type:0,hp:1,maxHp:1,phase:e.phase+k,spit:99,spawnAt:clock-9,brainClone:true,master:e,cdBolt:2.4+k*.9,hurt:0,brainIn:clock+1.1};
    mobs.push(c);e.copies.push(c);
  });
- e.act='brainHold';e.actT=.5;e.cdBolt=2+Math.random()*.6*n;e.shuffleAt=clock+6.5;
+ e.act='brainHold';e.actT=.5;e.cdBolt=2+Math.random()*.6*n;e.shuffleAt=clock+4;
  sfxCampAt('psyBolt',cam.x,cam.z);sound(900,.4,'sine');sound(450,.5,'triangle');addPunch(.03,.02,.03);
 }
 function campBrainShuffle(e){
  const all=[e,...e.copies.filter(c=>mobs.includes(c))],spots=campBrainRing(all.length,8.5+Math.random()*2);
  all.sort(()=>Math.random()-.5).forEach((m,k)=>{const [x,z]=spots[k]||[m.x,m.z];fx.push({x:m.x,y:1,z:m.z,t:.4,life:.4,r:1.2,color:'ff7ae0',ring:true});m.x=x;m.z=z;fx.push({x,y:1,z,t:.5,life:.5,r:1.5,color:'ff7ae0',ring:true})});
- e.shuffleAt=clock+(e.hp/e.maxHp<.35?5:6.5);e.act='brainHold';e.actT=.35;
+ e.shuffleAt=clock+(e.hp/e.maxHp<.35?2.6:3.4);e.act='brainHold';e.actT=.35;
  sound(1200,.15,'sine');sound(600,.2,'sine');
 }
 function campBrainCopiesTick(dt){
@@ -325,8 +328,8 @@ function campBrainCopiesTick(dt){
    const dx=cam.x-c.x,dz=cam.z-c.z,dist=Math.hypot(dx,dz)||.01;
    c.heading=turnTo(c.heading??0,Math.atan2(dx,dz),dt*6);
    // anda igual a ela: mantém 8 a 12 m, de lado
-   const want=dist<8?-1:dist>12?1:0,sx=-dz/dist,sz=dx/dist,str=Math.sin(clock*.8+c.phase*.1)>0?1:-1;
-   const mvx=(dx/dist*want+sx*str*.7)*3.1*dt,mvz=(dz/dist*want+sz*str*.7)*3.1*dt;
+   const want=dist<8?-1:dist>12?1:0,sx=-dz/dist,sz=dx/dist,str=Math.sin(clock*1.7+c.phase*.1)>0?1:-1;
+   const mvx=(dx/dist*want+sx*str*.8)*4.4*dt,mvz=(dz/dist*want+sz*str*.8)*4.4*dt;
    if(!blocked(c.x+mvx,c.z+mvz,.7)){c.x+=mvx;c.z+=mvz}
    c.cdBolt-=dt;campBrainWindup(c,dt);if(c.cdBolt<=0&&campBrainBoltReady(c)){c.cdBolt=2.6+Math.random();campBrainBolt(c,true)}
  }
@@ -345,8 +348,8 @@ function campDrawPathBosses(){
  box((x0+x1)/2,y-.1,z1,x1-x0+.1,.12,.12,'4e5257');
  for(const px of [x0+.25,x1-.25])box(px,0,z1-.12,.12,y,.12,'55595e');
  // (1.29) A cérebro de verdade faz sombra no chão; as cópias, não.
- const br=mobs.find(m=>m.boss&&m.campKind==='brain');
- if(br&&br.act!=='brainBlink'){const fy=floorHeight(br.x,br.z)+.025;face(Array.from({length:14},(_,i)=>[br.x+Math.cos(i*TAU/14)*1.05,fy,br.z+Math.sin(i*TAU/14)*.85]),'07060a',1)}
+ // (1.35) agora todas fazem a mesma sombra: a sombra entregava a de verdade
+ for(const br of mobs.filter(m=>(m.boss&&m.campKind==='brain'&&m.act!=='brainBlink')||m.brainClone)){const fy=floorHeight(br.x,br.z)+.025;face(Array.from({length:14},(_,i)=>[br.x+Math.cos(i*TAU/14)*1.05,fy,br.z+Math.sin(i*TAU/14)*.85]),'07060a',1)}
  // Chuva ácida: riscos verdes caindo em volta do jogador (não debaixo dos abrigos).
  const a=camp.acid;if(!a)return;
  const n=Math.round(150*(a.fade||0)*Math.min(1,(a.until-clock)/1.2));
