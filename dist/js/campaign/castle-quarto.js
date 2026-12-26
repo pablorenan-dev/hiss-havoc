@@ -26,7 +26,16 @@ function qtWallQuad(p,u,y,w,h,col,shade=1,off=0){
 // Símbolo pequeno pintado no retrato (ela segurando na frente do vestido).
 function qtSymbolOnWall(p,sym,y,off,k=1.8){
  const Q=(u,yy,w,h,col,o)=>qtWallQuad(p,u*k,y+(yy-y)*k,w*k,h*k,col,1,o);
- if(sym==='lua'){Q(0,y,.2,.2,'e8dcc0',off);Q(.06,y+.02,.15,.17,'3a0a14',off+.002)}
+ if(sym==='lua'){
+   // (1.34) Meia-lua de verdade, em quadradinhos (antes eram dois retângulos e parecia um livro).
+   const n=12,R=.11,c=R*2/n;
+   for(let i=0;i<n;i++)for(let j=0;j<n;j++){
+     const u=-R+(i+.5)*c,v=-R+(j+.5)*c;
+     if(u*u+v*v>R*R||(u-.055)**2+(v-.03)**2<(R*.85)**2)continue;
+     Q(u,y+v,c+.002,c+.002,(u+v)<-.05?'fff4d8':'e8dcc0',off);
+   }
+   Q(.05,y+.07,.012,.012,'fff8e8',off+.001);Q(.075,y-.06,.01,.01,'fff8e8',off+.001);
+ }
  else if(sym==='rosa'){Q(0,y,.16,.16,'c01830',off);Q(0,y,.07,.07,'7a0818',off+.002);Q(0,y-.17,.03,.2,'3a6a2a',off)}
  else if(sym==='morcego'){Q(0,y,.08,.12,'0e0a10',off);for(const s of [-1,1]){Q(s*.1,y+.02,.12,.06,'0e0a10',off);Q(s*.17,y-.01,.06,.05,'0e0a10',off)}}
  else{Q(0,y-.03,.14,.14,'a00818',off);Q(0,y+.07,.08,.08,'a00818',off);Q(0,y+.13,.03,.05,'a00818',off)}
@@ -100,7 +109,7 @@ function scTowerLocked(S){
 function musicBoxEnsureDom(){
  if($('musicBox'))return;
  document.body.insertAdjacentHTML('beforeend','<div id="musicBox" hidden aria-hidden="true"><canvas id="musicBoxCv" width="280" height="200"></canvas>'+
-   '<div class="cg-keys"><span><kbd>A</kbd><kbd>D</kbd> escolher</span><span><kbd>W</kbd><kbd>S</kbd> girar</span><span><kbd>Esc</kbd> sair</span></div></div>');
+   '<div class="cg-keys"><span><kbd>A</kbd><kbd>D</kbd> escolher</span><span><kbd>W</kbd><kbd>S</kbd> girar</span><span><kbd>E</kbd> girar a manivela</span><span><kbd>Esc</kbd> sair</span></div></div>');
 }
 function musicBoxOpen(){
  const S=scState();if(musicBox||S.qtOpenAt)return;
@@ -117,7 +126,13 @@ function musicBoxClose(){
 function musicBoxTurn(dir){
  const g=musicBox,S=scState();if(!g||g.win)return;
  S.qtDials[g.sel]=(S.qtDials[g.sel]+dir+4)%4;g.turn[g.sel]=dir;sfxNamed('click',.35,1.3);sound(900+g.sel*120,.03,'square');
- if(S.qtDials.every((d,i)=>d===qtAnswer[i])){
+ musicBoxCheck(false);
+}
+// (1.34) Abre sozinha quando a combinação fica certa; com E a manivela gira e, errada, trava com um clunk.
+function musicBoxCheck(crank){
+ const g=musicBox,S=scState();if(!g||g.win)return;
+ if(!S.qtDials.every((d,i)=>d===qtAnswer[i])){if(crank){g.shake=.35;g.crank=.5;sfxNamed('lock',.5,.8);sound(120,.12,'square')}return}
+ {
    g.win={t:0};
    // cantiga de ninar da caixinha
    [784,659,698,587,659,523,587,494].forEach((f,i)=>setTimeout(()=>{if(camp.on)sound(f,.4,'triangle')},250+i*230));
@@ -126,13 +141,14 @@ function musicBoxTurn(dir){
 }
 function musicBoxFrame(now){
  const g=musicBox;if(!g)return;
- const dt=Math.min(.2,(now-g.last)/1000);g.last=now;g.t+=dt;g.turn=g.turn.map(v=>v*Math.max(0,1-dt*8));
+ const dt=Math.min(.2,(now-g.last)/1000);g.last=now;g.t+=dt;g.turn=g.turn.map(v=>v*Math.max(0,1-dt*8));g.shake=Math.max(0,g.shake-dt);g.crank=Math.max(0,(g.crank||0)-dt);
  if(g.win){g.win.t+=dt;if(g.win.t>=2.4){const S=scState();S.qtOpenAt=clock;musicBoxClose();sfxNamed('lid',.6,.9,qtBox.x,qtBox.z);return}}
  musicBoxDraw();requestAnimationFrame(musicBoxFrame);
 }
 function musicBoxDraw(){
  const g=musicBox,cv=$('musicBoxCv'),c=cv.getContext('2d'),W=cv.width,H=cv.height,S=scState();
  c.imageSmoothingEnabled=false;c.clearRect(0,0,W,H);
+ c.save();if(g.shake>0)c.translate(Math.round(Math.sin(g.t*70)*3*g.shake/.35),0);
  c.fillStyle='#2a0a10';c.fillRect(10,40,260,140);c.fillStyle='#4a1420';c.fillRect(16,46,248,128);
  c.fillStyle='#d8b058';c.fillRect(10,40,260,6);c.fillRect(10,174,260,6);
  c.fillStyle='#3a1018';c.fillRect(30,0,220,42);c.fillStyle='#d8b058';c.fillRect(30,36,220,4);
@@ -146,8 +162,12 @@ function musicBoxDraw(){
    c.save();c.beginPath();c.rect(x,y,44,74);c.clip();
    for(const k of [-1,0,1]){const s=qtSymbols[(S.qtDials[i]+k+4)%4];musicBoxSymbol(c,s,x+22,y+37+k*40+off,k?.45:1)}
    c.restore();
+   c.fillStyle=sel?'#d8b058':'#6a4a2a';c.fillRect(x,y+18,44,2);c.fillRect(x,y+54,44,2);
    c.fillStyle='#ffffff10';c.fillRect(x,y,8,74);
  }
+ // manivela do lado direito (gira um pouco quando o E é apertado)
+ {const a=(g.crank||0)*9+(g.win?g.t*6:0),cx=266,cy=110;c.fillStyle='#d8b058';c.fillRect(cx-2,cy-2,8,4);c.fillRect(cx+4+Math.round(Math.cos(a)*7)-2,cy+Math.round(Math.sin(a)*7)-2,4,4)}
+ c.restore();
  if(g.win){c.fillStyle='rgba(255,220,150,'+(.12*Math.sin(g.t*8)+.12)+')';c.fillRect(0,0,W,H)}
 }
 function musicBoxSymbol(c,s,x,y,a){
@@ -169,6 +189,7 @@ function installMusicBoxHooks(wrapG){
    else if(k==='KeyD'||k==='ArrowRight'){musicBox.sel=(musicBox.sel+1)%4;sound(500,.03,'square')}
    else if(k==='KeyW'||k==='ArrowUp')musicBoxTurn(1);
    else if(k==='KeyS'||k==='ArrowDown')musicBoxTurn(-1);
+   else if(k==='KeyE'||k==='Enter'||k==='Space')musicBoxCheck(true);
  },true);
  window.addEventListener('keyup',e=>{if(musicBox){e.preventDefault();e.stopImmediatePropagation()}},true);
  window.addEventListener('mousedown',e=>{if(!musicBox)return;e.preventDefault();e.stopImmediatePropagation()},true);
