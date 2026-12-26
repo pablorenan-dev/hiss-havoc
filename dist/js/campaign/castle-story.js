@@ -251,6 +251,7 @@ function buildStoryCastle(){
  box(19,0,-550,3,.6,2.2,'3a1a22');box(19,.6,-550,3,.2,2.2,'8a1a2a');for(const [dx,dz] of [[-1.4,-1],[1.4,-1],[-1.4,1],[1.4,1]])box(19+dx,0,-550+dz,.1,3,.1,'2a1a14');box(19,3,-550,3,.1,2.2,'5a0a14');
  blockers.push(hitbox(19,-550,3,2.2,1));blockers.push(hitbox(23.2,-538,.8,1.7,1)); // a penteadeira é desenhada em castle-gallery.js (a gaveta abre)
  scDoors.quarto=hitbox(9.75,-544,.4,4,3);blockers.push(scDoors.quarto);
+ scBuildQuarto();   // (1.33) móveis, retratos e a caixinha de música (castle-quarto.js)
  for(const [x,z] of scCandles)if(scSpaceOf(z)==='upper')scCandle(x,z);
  for(const c of scChandeliers)if(c.sp==='upper')scChandelier(c);
  labels.push({x:-17,y:3,z:-534,text:'BIBLIOTECA',range:7});
@@ -572,7 +573,8 @@ scPerkInteractables(list);scBottleInteractables(list);
      list.push({x:scShelf.x+1.1,z,r:.85,name:'Livro vermelho · '+L,desc:'Uma lombada vermelha com uma letra dourada.',status:S.booksOpen?'Aberto':S.pulled.includes(i)?'Puxado':'',act:()=>scPullBook(i)})});
    if(S.rpgDrop)list.push({x:S.rpgDrop.x,z:S.rpgDrop.z,r:1.6,name:'RPG',desc:'O lança-foguetes que ela guardava. Pegar troca pela arma da mão (ou ocupa um espaço vazio).',status:'',act:()=>{S.rpgDrop=null;campGiveSpecial('rpg')}});
    if(S.diaryDrop&&!S.diary)list.push({x:S.diaryDrop.x,z:S.diaryDrop.z,r:1.6,name:'Diário da Filha',desc:'Um diário de capa vermelha.',status:'',act:()=>{S.diary=true;S.items.add('diario');campSay('"Papai esconde a escada da torre atrás daquilo que eu bebo toda noite. Ele acha que eu não sei ler as lombadas."',8);campHud()}});
-   if(S.booksOpen>=1)list.push({x:-20.5,z:-564.6,r:1.8,name:'Escada da torre',desc:'Sobe pro alto da torre.',status:'',act:scGoTower});
+   if(S.booksOpen>=1)list.push({x:-20.5,z:-564.6,r:1.8,name:'Escada da torre',desc:'Sobe pro alto da torre.',status:'',act:()=>{if(!scTowerLocked(S)){if(S.items.delete('rosa')){S.towerUnlocked=true;sfxNamed('lock',.6,.9,-20.5,-565.6);campHud()}scGoTower()}}});
+   scQuartoInteractables(list,S);
    if(S.quartoOpen>0&&!S.quartoLoot){
      if(!S.drawerAt)list.push({x:22.2,z:-538,r:1.8,name:'Penteadeira',desc:'A gaveta de cima tem um puxador de latão.',status:'',act:()=>{S.drawerAt=clock;sfxDrawer()}});
      else if(clock-S.drawerAt>.55)list.push({x:22.2,z:-538,r:1.8,name:'Munição e granadas',desc:'Caixas de munição, duas granadas e um frasco.',status:'',act:()=>{S.quartoLoot=true;hp=maxHP;reserve=Math.max(reserve,magazineCapacity()*4);grenades=grenadeLimit();hud();tell('MUNIÇÃO E GRANADAS',1.8);sound(880,.12,'triangle');sound(660,.1,'triangle')}});
@@ -655,6 +657,7 @@ function scDraw(){
    if(S.diaryDrop&&!S.diary){const {x,z}=S.diaryDrop;box(x,.05,z,.4,.08,.3,'7a1020')}
    // (1.33) espinhos de sangue da Filha (desenhados no mundo, fora do corpo dela)
    for(const m of mobs)if(m.campKind==='daughter')campDrawDagSpikes(m);
+   scDrawQuarto(S);
    for(const [x,z] of scCandles)if(scSpaceOf(z)==='upper'){const f=Math.sin(clock*13+x*3)>0;for(const dx of [-.16,0,.16])blob(x+dx,1.66+Math.abs(dx),z,.035,.07,.035,f?'ffd080':'ffb050',4,2)}
  }else if(camp.space==='tower'){
    campDrawTowerBells();
@@ -711,7 +714,8 @@ function scLights(add){
    const ch=scChandeliers.filter(c=>c.sp===camp.space).map(c=>({...c,d:Math.hypot(c.x-cam.x,c.z-cam.z)})).sort((a,b)=>a.d-b.d)[0];
    if(ch)add(ch.x,ch.y-.6,ch.z,'ffc890',ch.r,.9);
    if(camp.space==='hall'){add(0,7,-445,'b03040',18,.45);if(!S.pendulum)add(25.8,1.2,-455.5,'ffc060',3.2,.35+.15*Math.sin(clock*2.2));if(S.altarOpen>0)add(0,2,scAltar.z,'ff2040',4,.8);if(cam.x>9)add(20.5,4.6,-445,'ffe2b8',13,.6)}
-   if(camp.space==='upper'){add(0,5,-540,'8a3050',16,.4);add(cam.x<0?-6:6,4.2,clamp(cam.z,-556,-524),'ffd8a8',9,.45)}
+   if(camp.space==='upper'){add(0,5,-540,'8a3050',16,.4);if(cam.x>10.5)add(17.2,3.4,-544,'b05060',11,.55);   // (1.33) luz do quarto dela
+add(cam.x<0?-6:6,4.2,clamp(cam.z,-556,-524),'ffd8a8',9,.45)}
  }
  if(typeof scGalleryLights==='function')scGalleryLights(add);
  campBossCastleLights(add);
@@ -779,14 +783,14 @@ function scObjective(){
  }
  if(camp.space==='upper'){
    if(!S.dagDone)return 'A Filha do Drácula';
-   if(!S.booksOpen)return S.diary?'Biblioteca: puxa os livros vermelhos na ordem certa':'Pega o diário que ela deixou cair';
-   return 'A escada da torre, atrás da estante';
+   // (1.33) Sem dizer o que fazer: só pra onde ir.
+   return 'A torre do Conde';
  }
  return campDraculaObjective();
 }
 function scItemsText(){
  const S=camp.sc;if(!S)return '';
- const names={pendulo:'pêndulo',prata:'cálice de prata',osso:'cálice de osso',diario:'diário',pagina:'página do diário',necro:'Necronomicon'};
+ const names={pendulo:'pêndulo',prata:'cálice de prata',osso:'cálice de osso',diario:'diário',pagina:'página do diário',necro:'Necronomicon',rosa:'chave em forma de rosa'};
  return [...S.items].map(i=>names[i]).filter(Boolean).join(' · ');
 }
 function installCastleStoryHooks(wrapG){
