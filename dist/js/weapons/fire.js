@@ -92,7 +92,7 @@ if(target){hit=true;heads||=head;const lethal=insta>0||(weapon===2&&max<=4.5&&!t
 if(packed){
  if(weapon===7&&!dead)target.slow=1.65;
  if(weapon===6&&dead)hp=Math.min(maxHP,hp+8);
- if(weapon===0&&!dead)target.burn=2;
+ // (1.34) a pistola melhorada não queima mais: as balas explodem no impacto (pistolBlast, mais embaixo)
  if(weapon===1&&!dead)target.slow=2.4;
  if(weapon===2)for(const e of mobs){if(e===target||Math.hypot(e.x-target.x,e.z-target.z)>2.8)continue;const a=Math.atan2(e.x-target.x,e.z-target.z);e.pushX=Math.sin(a);e.pushZ=Math.cos(a);e.shove=1.5}
 }
@@ -111,4 +111,17 @@ for(let k=0,from=max,hitList=new Set([target]);k<extra;k++){
  const strength=gun.damage*.76*(packed?(weapon===2?2.5:1.65):1)*(weapon===6?.85**(k+1):.65)*(next.head?3:1)*gunScale(weapon);
  if(damage(next.enemy,strength,insta>0||weapon===2&&next.distance<=4.5&&!next.enemy.boss,false,cam,bloodEnabled?o.map((value,i)=>value+d[i]*next.distance):null)){penetrationKills++;if(next.head){points+=8;headKill=true}if(weapon===6&&packed)hp=Math.min(maxHP,hp+8)}
  heads||=next.head;
-}if(weapon===2&&!dead&&!impulse.has(target)){impulse.add(target);target.pushX=Math.sin(a);target.pushZ=Math.cos(a);target.shove=1.85}if(dead&&head){points+=8*pointScale();headKill=true}}let dist=Math.min(max,22);fx.push({x:o[0]+d[0]*dist,y:o[1]+d[1]*dist,z:o[2]+d[2]*dist,t:.20,life:.20,r:.25,color:head?'ffe284':'ffd096'})}if(weapon===2)boomSplash();killStyle=null;applyRecoil();if(hit){hitFlash=.19;$('hitmarker').classList.toggle('critical',heads);$('hitmarker').hidden=false;if(headKill)headshotSound()}if(penetrationKills)awardPenetration(penetrationKills);else if(heads)tell('HEADSHOT!',.55);else if(hit)tell('ACERTO!',.33);if(!ammo)reload();hud()}
+}if(weapon===2&&!dead&&!impulse.has(target)){impulse.add(target);target.pushX=Math.sin(a);target.pushZ=Math.cos(a);target.shove=1.85}if(dead&&head){points+=8*pointScale();headKill=true}}if(weapon===0&&packed&&(target||reach<(gun.range??100)-.01))pistolBlast(o.map((v,i)=>v+d[i]*Math.max(.2,max-.05)),target);let dist=Math.min(max,22);fx.push({x:o[0]+d[0]*dist,y:o[1]+d[1]*dist,z:o[2]+d[2]*dist,t:.20,life:.20,r:.25,color:head?'ffe284':'ffd096'})}if(weapon===2)boomSplash();killStyle=null;applyRecoil();if(hit){hitFlash=.19;$('hitmarker').classList.toggle('critical',heads);$('hitmarker').hidden=false;if(headKill)headshotSound()}if(penetrationKills)awardPenetration(penetrationKills);else if(heads)tell('HEADSHOT!',.55);else if(hit)tell('ACERTO!',.33);if(!ammo)reload();hud()}
+
+// (1.34) Pistola com Pack-a-Punch: cada bala é um mini explosivo que estoura onde bate (cobra, parede ou chão).
+// Fere as cobras num raio de 1,8 m (menos que uma granada) e nunca o jogador.
+function pistolBlast(at,direct){
+ const [x,y,z]=at,R=1.8,base=guns[0].damage*.76*1.65*gunScale(0)*.85;
+ const was=killStyle;killStyle='blast';
+ try{for(const e of [...mobs]){if(e===direct||spawnProgress(e)<1)continue;const dd=Math.hypot(e.x-x,e.z-z);if(dd>R)continue;damage(e,base*(1-dd/R*.5),false,false,{x,z},null)}}finally{killStyle=was}
+ fx.push({x,y,z,t:.18,life:.18,r:1.2,color:'ffb347'});
+ fx.push({x,y:Math.max(y,floorHeight(x,z)+.05),z,t:.28,life:.28,r:.9,color:'ffd28a',ring:true});
+ for(let i=0;i<10;i++){const a=Math.random()*TAU,sp=1.5+Math.random()*3;motes.push({x,y,z,vx:Math.cos(a)*sp,vy:1+Math.random()*3,vz:Math.sin(a)*sp,t:0,life:.3+Math.random()*.3,size:.035+Math.random()*.03,color:i%3?'ffb347':'ffe08a',grav:9})}
+ const dc=Math.hypot(x-cam.x,z-cam.z);if(dc<8)addPunch(.012*(1-dc/8),(Math.random()-.5)*.02,.01);
+ sfxNamed('boom',.32,1.7+Math.random()*.2,x,z);
+}
