@@ -193,3 +193,5 @@ body.cutscene #cutFx{opacity:1}
 #cutFx.dip{animation:cut-dip .22s ease-out}
 @keyframes cut-dip{0%{background-color:rgba(0,0,0,.85)}100%{background-color:transparent}}
 @keyframes cut-grain{0%{transform:translate(0,0)}33%{transform:translate(-3%,2%)}66%{transform:translate(2%,-3%)}100%{transform:translate(0,0)}}
+#cutFx.flash{opacity:1;animation:cut-flash .5s ease-out}
+@keyframes cut-flash{0%{background-color:rgba(255,170,60,.55)}100%{background-color:transparent}}

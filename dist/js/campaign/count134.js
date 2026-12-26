@@ -133,18 +133,23 @@ function scBuildTurrets(){
 function cntBreathTick(e,dt){
  const B=e.breath;if(!B)return false;
  B.t+=dt;
+ // (1.35) A primeira carga é longa e forte (6 s, som e luz crescendo, câmera tremendo); as outras, 2,4 s.
+ if(B.C==null){e.breaths=(e.breaths||0)+1;B.C=e.breaths===1?6:2.4}
+ const C=B.C;
  const center=[scTower.x,scTower.z];
- if(B.t<3.2){
+ if(B.t<C){
    // sobe pro meio e carrega
    e.x=mix(e.x,center[0],dt*2.5);e.z=mix(e.z,center[1]-.5,dt*2.5);e.fly=mix(e.fly||0,3.2,dt*2.5);
    e.heading=turnTo(e.heading??0,Math.atan2(cam.x-e.x,cam.z-e.z),dt*3);
-   if(!B.s1&&B.t>.1){B.s1=1;sfxCampAt('dracCharge',e.x,e.z);sound(50,3,'sawtooth');sound(75,3,'triangle')}
-   if(!B.s2&&B.t>1.6){B.s2=1;sfxCampAt('fireball',e.x,e.z);sound(110,1.6,'sawtooth')}
+   if(!B.s1&&B.t>.1){B.s1=1;sfxCampAt('dracCharge',e.x,e.z);cntBreathRise(C);if(C>4){sfxCampAt('roar',e.x,e.z)}}
+   if(!B.s2&&B.t>C*.5){B.s2=1;sfxCampAt('fireball',e.x,e.z);sfxCampAt('dracCharge',e.x,e.z)}
+   if(C>4&&!B.s4&&B.t>C-1.4){B.s4=1;sfxCampAt('roar',e.x,e.z)}
+   const u=B.t/C;if(Math.random()<dt*(4+u*14))addPunch(.004+u*u*.02,.002+u*.012,0);
    if(Math.random()<dt*14){const a=Math.random()*TAU,r=3+Math.random()*5;motes.push({x:scTower.x+Math.sin(a)*r,y:.2,z:scTower.z+Math.cos(a)*r,vx:-Math.sin(a)*2,vy:2+Math.random()*2,vz:-Math.cos(a)*2,t:0,life:.8,size:.05,color:'ffb050',grav:-1})}
    return true;
  }
- if(B.t<5.4){
-   if(!B.s3){B.s3=1;sfxCampAt('bigboom',e.x,e.z);sfxCampAt('fire',e.x,e.z);addPunch(.08,.04,.05)}
+ if(B.t<C+2.2){
+   if(!B.s3){B.s3=1;cntBreathBlast(e,C>4)}
    const onMain=Math.hypot(cam.x-scTower.x,cam.z-scTower.z)<scTower.R+.2&&!cntSafe(cam.x,cam.z);
    if(onMain&&mode==='live'){B.hurtT=(B.hurtT||0)-dt;if(B.hurtT<=0){B.hurtT=.55;inv=0;wound('Sopro do Conde',24)}}
    for(const m of [...mobs])if(!m.boss&&Math.hypot(m.x-scTower.x,m.z-scTower.z)<scTower.R&&!cntSafe(m.x,m.z)&&Math.random()<dt*3)damage(m,999,false,false,{x:e.x,z:e.z},null);
@@ -152,11 +157,31 @@ function cntBreathTick(e,dt){
  }
  e.breath=null;e.cdBreath=24+Math.random()*6;e.act='move';return false;
 }
+// subida de tom da carga: dois serrotes e um ruído grave, que vão subindo e ficando mais altos até o sopro
+function cntBreathRise(C){
+ if(muted||!audio)return;
+ try{const now=audio.currentTime,out=typeof sfxBus!=='undefined'&&sfxBus?sfxBus:audio.destination,g=audio.createGain(),f=audio.createBiquadFilter();
+   f.type='lowpass';f.frequency.setValueAtTime(220,now);f.frequency.exponentialRampToValueAtTime(2400,now+C);
+   g.gain.setValueAtTime(.0001,now);g.gain.exponentialRampToValueAtTime(C>4?.32:.22,now+C);g.gain.setValueAtTime(.0001,now+C+.02);
+   for(const [a,b,t] of [[38,150,'sawtooth'],[57,226,'sawtooth'],[29,60,'square']]){const o=audio.createOscillator();o.type=t;o.frequency.setValueAtTime(a,now);o.frequency.exponentialRampToValueAtTime(b,now+C);o.connect(f);o.start(now);o.stop(now+C+.05)}
+   const len=Math.ceil(audio.sampleRate*(C+.1)),buf=audio.createBuffer(1,len,audio.sampleRate),d=buf.getChannelData(0);for(let k=0;k<len;k++)d[k]=Math.random()*2-1;
+   const n=audio.createBufferSource(),nf=audio.createBiquadFilter();n.buffer=buf;nf.type='bandpass';nf.frequency.setValueAtTime(300,now);nf.frequency.exponentialRampToValueAtTime(3000,now+C);nf.Q.value=.8;n.connect(nf);nf.connect(f);n.start(now);
+   f.connect(g);g.connect(out)}catch{}
+}
+// o sopro batendo na torre: estouro grande, fogo, um baque grave bem forte e a câmera chacoalhando
+function cntBreathBlast(e,first){
+ sfxCampAt('bigboom',e.x,e.z);sfxNamed('bigboom',1,.7);sfxCampAt('fire',e.x,e.z);sfxNamed('fire',.9,.8);sfxCampAt('boom',scTower.x+4,scTower.z);
+ try{if(!muted&&audio){const now=audio.currentTime,o=audio.createOscillator(),g=audio.createGain();o.type='sine';o.frequency.setValueAtTime(70,now);o.frequency.exponentialRampToValueAtTime(24,now+1.6);
+   g.gain.setValueAtTime(first?.9:.7,now);g.gain.exponentialRampToValueAtTime(.0001,now+1.8);o.connect(g);g.connect(typeof sfxBus!=='undefined'&&sfxBus?sfxBus:audio.destination);o.start(now);o.stop(now+1.9)}}catch{}
+ addPunch(first?.16:.11,first?.08:.05,.06);
+ const el=$('cutFx');if(el){el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash')}
+}
 function cntDrawBreath(e){
  const B=e.breath;if(!B)return;
  const {h}=bossParts(e);
- if(B.t<3.2){
-   const u=B.t/3.2,r=.2+u*1.1,fl=Math.sin(clock*30)>0;
+ const C=B.C||3.2;
+ if(B.t<C){
+   const u=B.t/C,r=.2+u*(C>4?1.6:1.1),fl=Math.sin(clock*30)>0;
    blob(h[0],h[1],h[2],r,r,r,fl?'ffd070':'ff7020',10,5);blob(h[0],h[1],h[2],r*.6,r*.6,r*.6,'fff0c0',8,4);
    // o chão da torre vai acendendo de fora pra dentro (as torrinhas ficam escuras)
    const R=scTower.R*Math.min(1,u*1.15);
@@ -164,7 +189,7 @@ function cntDrawBreath(e){
      face([[scTower.x+Math.sin(a)*R,.02,scTower.z+Math.cos(a)*R],[scTower.x+Math.sin(b)*R,.02,scTower.z+Math.cos(b)*R],[scTower.x+Math.sin(b)*(R-.5),.02,scTower.z+Math.cos(b)*(R-.5)],[scTower.x+Math.sin(a)*(R-.5),.02,scTower.z+Math.cos(a)*(R-.5)]],c,.7+u*.5)}
  }else{
    // fogo cobrindo a torre toda
-   const k=Math.min(1,(B.t-3.2)/.3)*Math.min(1,(5.4-B.t)/.4);
+   const k=Math.min(1,(B.t-C)/.3)*Math.min(1,(C+2.2-B.t)/.4);
    for(let i=0;i<46;i++){const a=i*2.39,r=Math.sqrt((i+.5)/46)*scTower.R,x=scTower.x+Math.sin(a)*r,z=scTower.z+Math.cos(a)*r;if(cntSafe(x,z))continue;
      const f=(clock*3+i*.37)%1,y=.2+f*2.6;blob(x,y,z,(.8-f*.5)*k,(1-f*.6)*k,(.8-f*.5)*k,f<.3?'fff0a0':f<.6?'ff9a30':'c03010',6,3)}
    for(let i=0;i<5;i++){const t=i/5;blob(mix(h[0],scTower.x,t),mix(h[1],.6,t),mix(h[2],scTower.z,t),.7+t*.6,.7+t*.6,.7+t*.6,i%2?'ffb040':'fff0b0',8,4)}
