@@ -219,3 +219,6 @@ body.cutscene #cutFx{opacity:1}
 @media(prefers-reduced-motion:reduce){#campStats *{animation:none!important}}
 /* (1.36) nas cenas o hitmarker, os riscos de faca, os avisos de cuspe, as marcas das últimas cobras e o fogo das bordas também somem */
 body.cutscene #hitmarker,body.cutscene #slashes,body.cutscene #gloryHint,body.cutscene #pickup,body.cutscene #spitWarns,body.cutscene #stragglerMarks,body.cutscene #burnFx{visibility:hidden}
+/* (1.36) barra de rolagem do texto do inventário no tom do painel (era a branca do navegador) */
+.inv-txt p{scrollbar-width:thin;scrollbar-color:#8a6a3a #1a1210}
+.inv-txt p::-webkit-scrollbar{width:8px}.inv-txt p::-webkit-scrollbar-track{background:#1a1210}.inv-txt p::-webkit-scrollbar-thumb{background:#8a6a3a;border:2px solid #1a1210}

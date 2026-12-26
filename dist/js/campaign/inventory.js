@@ -111,7 +111,8 @@ function invEnsureDom(){
  });
  window.addEventListener('pointermove',e=>{if(!campInv?.drag)return;invSpin(e.clientX-campInv.drag.x,e.clientY-campInv.drag.y);campInv.drag={x:e.clientX,y:e.clientY}});
  window.addEventListener('pointerup',()=>{if(campInv)campInv.drag=null});
- $('campInv').addEventListener('wheel',e=>{if(!campInv?.look)return;e.preventDefault();invZoom(e.deltaY<0?1:-1)},{passive:false});
+ // a roda em cima do texto rola o texto; no modelo, aproxima
+ $('campInv').addEventListener('wheel',e=>{if(!campInv?.look)return;if(e.target.closest?.('.inv-txt'))return;e.preventDefault();invZoom(e.deltaY<0?1:-1)},{passive:false});
 }
 function invSpin(dx,dy){campInv.yaw+=dx*.012;campInv.tilt=clamp(campInv.tilt+dy*.01,-1.3,1.3);campInv.auto=false}
 function invZoom(d){campInv.zoom=clamp(campInv.zoom*(d>0?1.15:1/1.15),.6,2.6)}
@@ -121,15 +122,17 @@ function campInvOpen(){
  campInv={items:campInvItems(),sel:0,look:false,yaw:0,tilt:-.45,zoom:1,auto:true,meshes:{}};
  held=touchFire=false;keys={};aimed=false;
  $('campInv').hidden=false;document.body.classList.add('inv-open');
+ // (1.36) solta o mouse: com ele preso o texto das gravações não rolava (a roda só aproximava o modelo)
+ campInv.relock=!!document.pointerLockElement;if(document.pointerLockElement)document.exitPointerLock();
  invRenderList();sound(300,.06,'triangle');sound(180,.12,'sine');
  requestAnimationFrame(invFrame);
 }
-function campInvClose(){if(!campInv)return;campInv=null;$('campInv').hidden=true;document.body.classList.remove('inv-open');keys={};held=false;sound(220,.06,'triangle')}
+function campInvClose(){if(!campInv)return;const relock=campInv.relock;campInv=null;if(relock&&mode==='live'&&typeof lockPointer==='function')lockPointer();$('campInv').hidden=true;document.body.classList.remove('inv-open');keys={};held=false;sound(220,.06,'triangle')}
 function invMesh(id){return campInv.meshes[id]??=invFixNormals(invModels[id]())}
 function invRenderList(){
  const it=campInv.items;
  $('invGrid').innerHTML=it.length?it.map((x,i)=>'<button type="button" class="inv-slot'+(i===campInv.sel?' sel':'')+'" data-i="'+i+'"><canvas width="48" height="48"></canvas><span>'+x.name+'</span></button>').join(''):'<p class="inv-empty">Nada ainda.</p>';
- $('invKeys').textContent=campInv.look?'Mouse ou setas giram · roda ou + − aproxima · Esc volta':'Setas escolhem · E inspeciona · I fecha';
+ $('invKeys').textContent=campInv.look?'Arraste ou setas giram · + − aproxima · roda ou PgDn rola o texto · Esc volta':'Setas escolhem · E inspeciona · I fecha';
 }
 function invInspect(on){
  if(!campInv.items.length)return;
@@ -166,6 +169,7 @@ function installInventoryHooks(wrapG){
      else if((e.code==='KeyE'||e.code==='Enter')&&campInv.items[campInv.sel]?.read)invRead();
      else if(['ArrowLeft','KeyA'].includes(e.code))invSpin(-14,0);else if(['ArrowRight','KeyD'].includes(e.code))invSpin(14,0);
      else if(['ArrowUp','KeyW'].includes(e.code))invSpin(0,-14);else if(['ArrowDown','KeyS'].includes(e.code))invSpin(0,14);
+     else if(['PageDown','PageUp'].includes(e.code)){const t=document.querySelector('#campInv .inv-txt p');if(t)t.scrollTop+=(e.code==='PageDown'?1:-1)*t.clientHeight*.8}
      else if(['Equal','NumpadAdd'].includes(e.code))invZoom(1);else if(['Minus','NumpadSubtract'].includes(e.code))invZoom(-1);
      return;
    }
@@ -181,10 +185,11 @@ function installInventoryHooks(wrapG){
  // Com o ponteiro preso, o próprio movimento do mouse gira o item na inspeção; clique não atira.
  window.addEventListener('mousemove',e=>{if(campInv?.look&&document.pointerLockElement)invSpin(e.movementX,e.movementY)},true);
  window.addEventListener('mousedown',e=>{if(campInv&&!e.target.closest?.('#campInv')){e.preventDefault();e.stopImmediatePropagation();if(campInv.look&&e.button===2)invInspect(false)}},true);
- window.addEventListener('wheel',e=>{if(campInv?.look&&document.pointerLockElement){invZoom(e.deltaY<0?1:-1)}},{passive:true});
+ window.addEventListener('wheel',e=>{if(campInv?.look&&document.pointerLockElement){const t=document.querySelector('#campInv .inv-txt p');if(t&&t.scrollHeight>t.clientHeight)t.scrollTop+=e.deltaY;else invZoom(e.deltaY<0?1:-1)}},{passive:true});
  // No celular: tocar no painel de itens (canto de cima) abre o inventário.
  document.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'&&e.target.closest?.('#campFrags'))campInvOpen()});
  wrapG('update',orig=>function(){if(campInv)return;return orig.apply(this,arguments)});
  wrapG('look',orig=>function(){if(campInv)return;return orig.apply(this,arguments)});
- wrapG('setMode',orig=>function(m){if(campInv&&m!=='live')campInvClose();return orig.apply(this,arguments)});
+ // soltar o mouse ao abrir o inventário não pausa o jogo (é o próprio inventário que solta)
+ wrapG('setMode',orig=>function(m){if(campInv&&m==='paused'&&!document.pointerLockElement)return;if(campInv&&m!=='live')campInvClose();return orig.apply(this,arguments)});
 }
