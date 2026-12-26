@@ -54,11 +54,17 @@ function cutLifeTick(dt){
  if(Math.random()<dt*9){const a=cam.yaw+(Math.random()-.5)*1.2,r=1.5+Math.random()*3;
    motes.push({x:cam.x+Math.sin(a)*r,y:cam.y+(Math.random()-.5)*1.4,z:cam.z+Math.cos(a)*r,vx:(Math.random()-.5)*.25,vy:-.05+Math.random()*.1,vz:(Math.random()-.5)*.25,t:0,life:2.5,size:.012+Math.random()*.012,color:Math.random()<.5?'c8c0b0':'a89c8c',grav:0})}
 }
+// (1.35) As portas dos enigmas do castelo também andam durante a cena (antes só abriam depois, com a câmera já fora).
+function cutLifeDoors(dt){
+ const S=camp.sc;if(!S)return;
+ for(const k of ['clockOpen','statuesOpen','altarOpen','booksOpen','quartoOpen'])if(S[k]>0&&S[k]<1)S[k]=Math.min(1,S[k]+dt*.5);
+ if(S.statuesOpen>0)S.motherLid=Math.min(1,S.motherLid+dt*.6);
+}
 function installCutLifeHooks(wrapG){
  if(!$('cutFx'))document.body.insertAdjacentHTML('beforeend','<div id="cutFx" aria-hidden="true"></div>');
  wrapG('campPlay',orig=>function(){const r=orig.apply(this,arguments);if(campCut&&!cutLife.bed)cutLifeStart();return r});
  wrapG('campNextShot',orig=>function(){const r=orig.apply(this,arguments);if(campCut&&campCut.i!==cutLife.lastShot){cutLife.lastShot=campCut.i;cutLifeShot(campCut)}return r});
  wrapG('campCutEnd',orig=>function(){cutLifeStop();cutLife.lastShot=-1;return orig.apply(this,arguments)});
  // balanço de câmera na mão, bem leve, quando o plano não tem tremida própria
- wrapG('campCutTick',orig=>function(dt){const r=orig.apply(this,arguments);const c=campCut;if(c){const s=c.shots[c.i];if(s&&!s.shake&&!s.glory&&!s.ladder){cam.yaw+=Math.sin(clock*.9)*.0035+Math.sin(clock*2.3)*.0015;cam.pitch+=Math.sin(clock*1.3)*.0025}cutLifeTick(dt)}return r});
+ wrapG('campCutTick',orig=>function(dt){const r=orig.apply(this,arguments);const c=campCut;if(c){const s=c.shots[c.i];if(s&&!s.shake&&!s.glory&&!s.ladder){cam.yaw+=Math.sin(clock*.9)*.0035+Math.sin(clock*2.3)*.0015;cam.pitch+=Math.sin(clock*1.3)*.0025}cutLifeTick(dt);cutLifeDoors(dt)}return r});
 }
