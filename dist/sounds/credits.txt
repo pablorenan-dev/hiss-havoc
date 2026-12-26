@@ -430,6 +430,11 @@ https://opengameart.org/content/4-atmospheric-ghostly-loops
 CC0 1.0
   sfx/ambhall-1.ogg ← at.mp3 (1º laço) · sfx/ambupper-1.ogg ← at.mp3 (4º laço) · sfx/ambtower-1.ogg ← at.mp3 (3º laço)
 
+"wind whoosh loop", por SketchMan3
+https://opengameart.org/content/wind-whoosh-loop
+CC0 1.0
+  sfx/ambwoosh-1.ogg ← wind woosh loop.ogg (1.32, rajadas da torre)
+
 Alterações nos ambientes: mono, 22 kHz, volume normalizado, emenda do laço com fade cruzado.
 
 --- Cobra dourada da caixa (1.31) ---

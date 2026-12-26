@@ -1,7 +1,7 @@
 'use strict';
 // (1.29) Sons de fundo que vêm do mundo:
 // - as cobras sibilam de vez em quando (cada uma tem o próprio relógio, as grandes mais grave);
-// - antes da Naja Rainha subir, o chão da praça ronca e vai crescendo até ela sair da terra.
+// - na cena antes da Naja Rainha subir, o chão da praça ronca e vai crescendo (só na cena, desde a 1.32).
 let ambHissNext=0,ambQuake=null,ambRumbleNext=0;
 
 function ambHissTick(){
@@ -35,10 +35,12 @@ function ambQuakeWanted(){
  return clamp(.35+(clock-camp.quakeT)/14*.65,0,1);
 }
 function ambQuakeTick(dt){
- if(!sfxReady()||!sfxHas('quakeloop'))return;
+ // (1.32) Com o som desligado no meio do ronco, ainda roda pra baixar e parar o laço (antes ele seguia tocando).
+ if(!ambQuake&&(!sfxReady()||!sfxHas('quakeloop')))return;
  // (1.30) Também na cena do capítulo 2, que mostra a praça tremendo antes da Naja subir.
  const cut=typeof campCut!=='undefined'&&campCut;
- const want=muted||(mode!=='live'&&!cut)?0:ambQuakeWanted();
+ // (1.32) Pedido do Lobo: o ronco toca só dentro da cena, não segue no jogo depois dela.
+ const want=muted||!cut?0:ambQuakeWanted();
  if(want>0&&!ambQuake){
    try{
      const src=audio.createBufferSource(),g=audio.createGain(),lp=audio.createBiquadFilter();
@@ -55,23 +57,12 @@ function ambQuakeTick(dt){
  q.g.gain.setTargetAtTime(q.level*.9,audio.currentTime,.05);
  q.lp.frequency.setTargetAtTime(300+q.level*500,audio.currentTime,.1);
  // Tremidas soltas no meio do ronco: pedra rolando e terra caindo.
- if(want>0&&clock>ambRumbleNext){ambRumbleNext=clock+1.6+Math.random()*2.2;sfxPlayAt('rumble',sfxBus,audio.currentTime,{vol:.25+q.level*.35,rate:.75})}
- if(want<=0&&q.level<.01){try{q.src.stop()}catch{}ambQuake=null}
+ if(want>0&&!muted&&clock>ambRumbleNext){ambRumbleNext=clock+1.6+Math.random()*2.2;sfxPlayAt('rumble',sfxBus,audio.currentTime,{vol:.25+q.level*.35,rate:.75})}
+ if(want<=0&&(q.level<.01||muted)){try{q.g.gain.setTargetAtTime(0,audio.currentTime,.02);q.src.stop(audio.currentTime+.1)}catch{}ambQuake=null}
 }
-// Nas ondas antes da Naja (3 a 6) o chão já dá umas tremidas longe, cada vez mais fortes.
-let ambFarNext=0;
-function ambFarTick(){
- if(typeof camp==='undefined'||!camp.on||camp.stage!=='waves'||camp.najaDown||camp.tutorial||mode!=='live'||muted)return;
- if(typeof campNajaRound==='undefined'||round<3||round>=campNajaRound||!sfxReady()||!sfxHas('quake'))return;
- if(!ambFarNext){ambFarNext=clock+12+Math.random()*10;return}
- if(clock<ambFarNext)return;
- const grow=clamp((round-2)/(campNajaRound-3),0,1);
- ambFarNext=clock+mix(34,18,grow)*(.75+Math.random()*.5);
- try{sfxPlayAt('quake',sfxBus,audio.currentTime,{vol:mix(.14,.34,grow),rate:.8,len:2.2})}catch{}
- if(typeof addPunch==='function')addPunch(mix(.003,.007,grow),.004,0);
-}
+// (1.32) O tremor longe que tocava sozinho entre a onda 3 e a Naja saiu: o Lobo quer o tremor só na cena da Naja.
 function ambFrame(dt){
- try{ambHissTick();ambQuakeTick(dt);ambFarTick();ambBedsTick(dt)}catch(err){console.error('ambiente',err)}
+ try{ambHissTick();ambQuakeTick(dt);ambBedsTick(dt)}catch(err){console.error('ambiente',err)}
 }
 // Goles gravados (perk e garrafa da campanha): n goles começando em t0 segundos a partir de agora.
 function sfxGulps(t0,n,gap=.2){
@@ -81,16 +72,16 @@ function sfxGulps(t0,n,gap=.2){
 }
 
 // (1.30) Som ambiente de cada lugar da campanha: um fundo gravado em laço, que troca devagar quando o
-// jogador passa de um lugar pro outro. Estrada e vila: grilos e vento. Masmorra: o ronco da pedra e goteiras.
-// Castelo: o salão, o andar de cima e a torre têm cada um o seu ar (e na torre, vento forte).
+// jogador passa de um lugar pro outro. Estrada: grilos e vento. Vila: só vento (1.32). Masmorra: o ronco da pedra e goteiras.
+// Castelo: o salão e o andar de cima têm cada um o seu ar; a torre, vento forte com rajadas (1.32).
 // Fica embaixo da trilha do castelo e baixa quando o jogo está pausado ou numa cena. Solo e Co-op não usam.
 const ambPlaces={
  road:{ambcrickets:.55,ambwind:.45},
- village:{ambcrickets:.5,ambwind:.22},
+ village:{ambwind:.5},                 // (1.32) escolha do Lobo: só o vento nas ruas vazias, sem grilos
  crypt:{ambcrypt:.5,ambdrips:.55},
  hall:{ambhall:.5},
  upper:{ambupper:.55},
- tower:{ambtower:.4,ambwind:.75},
+ tower:{ambwind:.75,ambwoosh:.38},     // (1.32) escolha do Lobo: vento forte e rajadas
 };
 const ambBeds={};let ambBedOut=null;
 function ambPlace(){
@@ -103,7 +94,7 @@ function ambPlace(){
 function ambBedsTick(dt){
  if(!audio||(!muted&&!sfxReady()))return;
  const place=muted?null:ambPlace(),bedMix=place?ambPlaces[place]:{},quiet=mode==='live'?1:.45;
- if(!ambBedOut){ambBedOut=audio.createGain();ambBedOut.gain.value=.8;ambBedOut.connect(audio.destination)}
+ if(!ambBedOut){ambBedOut=audio.createGain();ambBedOut.gain.value=.8;ambBedOut.connect(audioBus('amb'))}
  const names=new Set([...Object.keys(bedMix),...Object.keys(ambBeds)]);
  for(const name of names){
    const want=(bedMix[name]||0)*quiet;let b=ambBeds[name];
