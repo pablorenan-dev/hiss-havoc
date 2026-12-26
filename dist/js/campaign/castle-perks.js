@@ -52,7 +52,7 @@ function scPerkInteractables(list){
    const id=s.id,cost=scPerkCost(id);
    // (1.32) Arma na forja: some o aviso enquanto ela trabalha; quando sai, só pegar.
    if(id===3&&typeof papRun!=='undefined'&&papRun){
-     if(papRun.ready&&papRun.site.x===s.x&&papRun.site.z===s.z)list.push({x:s.x,z:s.z-1,r:1.7,name:'Pegar '+guns[papRun.w].name,desc:'',status:'',act:()=>scPerkBuy(s)});
+     if(papRun.ready&&papRun.site.x===s.x&&papRun.site.z===s.z)list.push({x:s.x,z:s.z-1,r:1.7,name:'Pegar '+(camp.specials?.[papRun.slot]?campSpecialName[camp.specials[papRun.slot]]:guns[papRun.w].name),desc:'',status:'',act:()=>scPerkBuy(s)});
      continue;
    }
    list.push({x:s.x,z:s.z-1,r:1.7,name:scPerkName[id]+' · '+cost+' pontos',

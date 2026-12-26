@@ -28,6 +28,18 @@ A versão aparece no menu inicial e fica em `GAME_VERSION`, no `dist/js/core/bas
 - Crocodilo sobe o morro do mirante mais rápido.
 - Cobra-cérebro: antes de se dividir ela para, o cérebro brilha, um zumbido sobe e um anel rosa fecha em volta do jogador. As cópias aparecem piscando, sem corpo, por 1 s; os tiros dela e das cópias têm um brilho antes e nunca chegam juntos.
 - Caixinha de música: E gira a manivela (combinação errada trava com um clunk e a caixa treme), o símbolo que vale fica entre dois filetes dourados, e a lua do retrato agora é uma meia-lua.
+- Boomstick anciã: na exposição atrás do Conde ela aparece com o mesmo modelo da mão, presa por três correntes a cadeados em postes de ferro; um tiro em cada cadeado arrebenta a corrente, e com as três soltas ela desce e se pega com E. Ao pegar, o personagem fica olhando a arma de lado antes de usar. O dano continua o mesmo.
+- Conde: cada fase muda o corpo. Fase 1 com cabelo penteado pra trás, têmporas grisalhas, gola alta e medalhão; fase 2 com juba arrepiada, orelhas pontudas, capa rasgada e braços com garras; fase 3 com orelhonas, focinho e gola de pelo; fase 4 com chifres, rachaduras de brasa e névoa vermelha. Na troca de fase, fumaça escura gira em volta dele.
+- Conde: parry na bola de fogo manda a bola de volta nele, onde ele estiver (até voando), e tira pouca vida.
+- Torre: duas torrinhas com telhado ligadas por pontes. A partir da fase 2, de vez em quando o Conde sobe pro meio e carrega um sopro enorme (o chão vai ficando laranja de fora pra dentro); o fogo cobre a torre toda e só as torrinhas protegem.
+- Morte do Conde refeita: ele cai, tu ergue a Boomstick anciã de verdade, a bala de prata voa em câmera lenta até a cabeça dele, ele racha em luz e vira cinza, sobrando a capa. A cena só pula segurando Esc por 1,5 s.
+- Filha do Drácula: franja, mechas emoldurando o rosto, cabelo comprido balançando e laço vermelho.
+
+### Sons (escolhas na página de sons)
+- Headshot: squish + clang, tom 1,06, corte de 5 ms.
+- Sibilo das cobras: sibilo com chocalho.
+- Ceifadora: serra girando + zuum, tom 1,40 (antes era um bipe).
+- Raygun: laser longo, tom 1,30 (antes eram apitos sintetizados).
 
 ## [1.33.0] - 2026-12-26
 
