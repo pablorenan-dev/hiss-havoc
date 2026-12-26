@@ -644,7 +644,15 @@ function installCastleBossHooks(wrapG){
  wrapG('adsLift',orig=>function(){return camp.on&&campSpecialNow()==='rpg'?-.015:orig.apply(this,arguments)});
  wrapG('adsTurn',orig=>function(){return camp.on&&campSpecialNow()==='rpg'?0:orig.apply(this,arguments)});
  wrapG('reload',orig=>function(){const before=reloading,r=orig.apply(this,arguments);if(camp.on&&campSpecialNow()==='rpg'&&reloading>0&&!before){reloading*=2.6;reloadTotal*=2.6;stopReloadSound();campRpgReloadSfx(reloadTotal)}return r});
- wrapG('makeWeaponModel',orig=>function(age){
+ wrapG('makeWeaponModel',orig=>function(age,p,h,bare){
+   // (1.34) Modelo solto (Pack-a-Punch, caixa, avatar do co-op): a arma sai sem as mãos. E aqui não se usa
+   // campSpecialNow(), que apagaria o RPG da mão enquanto a caixa desenha outra arma.
+   if(bare){
+     const k=camp.on?camp.specials?.[active]:null;
+     if(k==='rpg'&&weapon===campSpecialBase.rpg){const dh=drawHand;drawHand=()=>{};try{campDrawRpgModel(age)}finally{drawHand=dh}return}
+     if(k==='relic'&&weapon===campSpecialBase.relic){const r=campWithRelicColors(()=>orig.apply(this,arguments));campRelicOrnaments(layer.length);return r}
+     return orig.apply(this,arguments);
+   }
    if(camp.on&&campSpecialNow()==='rpg'){campDrawRpgModel(age);return}
    if(camp.on&&campSpecialNow()==='relic'){const r=campWithRelicColors(()=>orig.apply(this,arguments));campRelicOrnaments(layer.length);return r}
    return orig.apply(this,arguments);
