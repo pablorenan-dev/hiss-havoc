@@ -615,7 +615,7 @@ function campShowStats(){
  let pr=null;try{pr=HissUI.profileOf(st,[{id:'speed',icon:'stamina',name:'Relâmpago',desc:'Atravessou a vila, a cripta e o castelo num piscar de olhos.',score:t>0&&t<1800?2.6-t/1800:0}])}catch{}
  let el=$('campStats');
  if(!el){document.body.insertAdjacentHTML('beforeend','<div id="campStats" hidden><small>FIM DA CAMPANHA</small><div class="stampWrap"><div class="stamp"><i>VILA VÍBORA</i><b>VILA SALVA</b><i>★ ★ ★</i></div></div><div class="cs-body"><div class="cs-hero"><canvas id="campPose" width="96" height="120" aria-hidden="true"></canvas><b id="campArch"></b><p id="campArchDesc"></p></div><dl></dl></div><div class="row"><button id="campSolo" type="button">Jogar o Solo</button><button id="campMenu" type="button">Voltar ao menu</button></div></div>');el=$('campStats')}
- el.querySelector('dl').innerHTML=rows.map(([k,v])=>'<dt>'+k+'</dt><dd>'+v+'</dd>').join('');
+ el.querySelector('dl').innerHTML=rows.map(([k,v],i)=>'<dt style="--i:'+i+'">'+k+'</dt><dd style="--i:'+i+'">'+v+'</dd>').join('');
  if(pr){$('campArch').textContent=pr.main.name.toUpperCase();$('campArchDesc').textContent=pr.main.desc;try{heroRender($('campPose'),{pose:heroPoseFor(pr.main.id)})}catch(err){console.error('retrato',err)}}
  el.hidden=false;document.body.classList.add('campEnd');
  // (1.29) O selo: cai de cima, bate na tela (tremida e um baque) e o resto aparece depois.

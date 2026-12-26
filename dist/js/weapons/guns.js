@@ -27,9 +27,12 @@ function applyRecoil(){
  cam.pitch=clamp(cam.pitch+strength,-verticalLimit,verticalLimit);
  cam.yaw+=strength*sprayDrift[sprayIndex++%sprayDrift.length];
  if(weapon===2){
-   const force=packed?37:12;
+   // (1.36) Rocket jump da Boomstick com Pack-a-Punch mais fraco (pedido do Lobo): ainda levanta, uns 2 m em vez
+   // de 5,4 m, só uma vez por pulo, e atirando pro chão o empurrão pra trás quase some (antes atravessava o mapa).
+   const rocket=packed&&!onGround&&!boostLanding&&jumpHeight>floorHeight(cam.x,cam.z)+.06&&shotPitch<-.52;
+   const force=(packed?(onGround?37:22):12)*(rocket?.3:1);
    recoilX=-Math.sin(cam.yaw)*force;recoilZ=-Math.cos(cam.yaw)*force;
-   if(packed&&!onGround&&jumpHeight>floorHeight(cam.x,cam.z)+.06&&shotPitch<-.52){jumpSpeed=Math.max(jumpSpeed,13.6);boostLanding=true}
+   if(rocket){jumpSpeed=Math.max(jumpSpeed,8.4);boostLanding=true}
  }
  if(weapon!==crossbowId&&weapon!==flameId)emitSmoke();
  const [pp,pr,pf]=shotPunch[weapon];addPunch(pp*(aimed?.7:1),pr*(sprayIndex%2?1:-1),pf);

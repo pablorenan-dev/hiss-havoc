@@ -205,3 +205,15 @@ body.cutscene #cutFx{opacity:1}
 #campStats dl{grid-template-columns:auto auto auto auto;margin:0}
 @media (max-width:760px){#campStats dl{grid-template-columns:auto auto}}
 #campStats.stamped .cs-hero{animation:campFadeUp .5s .95s both}
+/* (1.36) fim da campanha: retrato maior em destaque e tudo se montando aos poucos, como na tela de morte */
+#campStats .cs-hero{width:300px}
+#campStats .cs-hero canvas{width:272px;height:340px}
+#campStats.stamped .cs-hero canvas{animation:cs-build 1s steps(10) both 1.1s}
+@keyframes cs-build{0%{clip-path:inset(100% 0 0 0);filter:brightness(3) saturate(0)}70%{filter:brightness(1.4)}100%{clip-path:inset(0);filter:none}}
+#campStats.stamped .cs-hero b{animation:cs-type .5s steps(8) both 2.1s}
+@keyframes cs-type{0%{clip-path:inset(0 100% 0 0)}100%{clip-path:inset(0)}}
+#campStats.stamped .cs-hero p{animation:campFadeUp .4s 2.5s both}
+#campStats.stamped dl{animation:campFadeUp .35s .95s both}
+#campStats.stamped dl dt,#campStats.stamped dl dd{animation:campFadeUp .25s both;animation-delay:calc(1.3s + var(--i)*110ms)}
+#campStats.stamped .row{animation:campFadeUp .5s 3.1s both}
+@media(prefers-reduced-motion:reduce){#campStats *{animation:none!important}}

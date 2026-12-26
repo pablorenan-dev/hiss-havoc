@@ -440,14 +440,14 @@ function fillDeathScreen(){
  $('dsWaves').innerHTML=shown.map((v,i)=>'<div class="ds-bar'+(off+i+1===rounds?' last':'')+'" title="Onda '+(off+i+1)+': '+v+'"><i style="--h:'+Math.max(v?1:0,Math.round(v/mx*10))+'"></i><small>'+(off+i+1)+'</small></div>').join('');
  // Abates por arma.
  const wl=Object.entries(st.byWeapon||{}).sort((a,b)=>b[1]-a[1]).slice(0,5),wm=Math.max(1,...wl.map(w=>w[1]));
- $('dsWeapons').innerHTML=wl.length?wl.map(([n,v],i)=>'<div class="ds-w'+(i===0?' fav':'')+'"><span>'+esc(n)+(i===0?' ★':'')+'</span><i style="--w:'+Math.max(1,Math.round(v/wm*12))+'"></i><b>'+v+'</b></div>').join(''):'<p class="ds-empty">Nenhuma cobra caiu dessa vez.</p>';
+ $('dsWeapons').innerHTML=wl.length?wl.map(([n,v],i)=>'<div class="ds-w'+(i===0?' fav':'')+'" style="--i:'+i+'"><span>'+esc(n)+(i===0?' ★':'')+'</span><i style="--w:'+Math.max(1,Math.round(v/wm*12))+'"></i><b>'+v+'</b></div>').join(''):'<p class="ds-empty">Nenhuma cobra caiu dessa vez.</p>';
  // Perfil do jogador.
  $('dsArch').textContent=pr.main.name.toUpperCase();
  $('dsArchDesc').textContent=pr.main.desc;
  $('dsArch2').textContent=pr.second&&pr.second.score>0?'Também tem um quê de '+pr.second.name:'';
  $('dsIcon').innerHTML=hudIcon(pr.main.icon);
  try{heroRender($('dsPose'),{pose:heroPoseFor(pr.main.id)})}catch(err){console.error('retrato',err)}
- $('dsTraits').innerHTML=pr.traits.map(([n,v])=>{const f=Math.round(v*10);return '<div class="ds-tr"><small>'+n+'</small><span>'+'<i class="on"></i>'.repeat(f)+'<i></i>'.repeat(10-f)+'</span></div>'}).join('');
+ $('dsTraits').innerHTML=pr.traits.map(([n,v],ti)=>{const f=Math.round(v*10);return '<div class="ds-tr" style="--i:'+ti+'"><small>'+n+'</small><span>'+'<i class="on"></i>'.repeat(f)+'<i></i>'.repeat(10-f)+'</span></div>'}).join('');
 }
 
 // ================= HISTÓRIA (CUTSCENE) =================
@@ -667,11 +667,14 @@ function inject(){
  '<div id="menuCaption" aria-hidden="true"><small>SOBREVOANDO</small><b></b></div>'+
  '<div id="fpsMeter" hidden></div>'+
  '<section id="deathScreen" hidden aria-live="polite"><canvas id="deathDrips"></canvas><div class="ds-scroll"><div class="ds-top"><h2 id="dsTitle" aria-label="Você morreu"></h2><p id="dsCause"></p><button id="dsRevive" type="button">♥ REVIVER AQUI</button></div>'+
-  '<div class="ds-panel"><div class="ds-head"><div class="ds-round"><small>SOBREVIVESTE ATÉ A</small><b>ONDA <span id="dsRound"></span></b><em id="dsBest"></em></div><span id="dsRecord" class="ds-badge">★ NOVO RECORDE</span></div>'+
+  // (1.36) o retrato é o destaque; os números ficam em volta e a tela vai se montando aos poucos
+  '<div class="ds-panel"><div class="ds-layout">'+
+  '<div class="ds-hero"><div class="ds-pose-wrap"><canvas id="dsPose" class="ds-pose" width="128" height="160" aria-hidden="true"></canvas></div><span id="dsIcon" class="ds-pf-ic" hidden></span>'+
+  '<div class="ds-pf"><small>PERFIL DE JOGADOR</small><b id="dsArch"></b><p id="dsArchDesc"></p><small id="dsArch2"></small></div><div id="dsTraits"></div></div>'+
+  '<div class="ds-side"><div class="ds-head"><div class="ds-round"><small>SOBREVIVESTE ATÉ A</small><b>ONDA <span id="dsRound"></span></b><em id="dsBest"></em></div><span id="dsRecord" class="ds-badge">★ NOVO RECORDE</span></div>'+
   '<div class="ds-grid" id="dsStats"></div>'+
   '<div class="ds-cols"><div class="ds-card"><h3>ABATES POR ONDA</h3><div id="dsWaves" class="ds-bars"></div></div>'+
-  '<div class="ds-card"><h3>ARMAS</h3><div id="dsWeapons"></div></div>'+
-  '<div class="ds-card ds-profile"><h3>PERFIL DE JOGADOR</h3><div class="ds-pf"><canvas id="dsPose" class="ds-pose" width="96" height="120" aria-hidden="true"></canvas><span id="dsIcon" class="ds-pf-ic"></span><div><b id="dsArch"></b><p id="dsArchDesc"></p><small id="dsArch2"></small></div></div><div id="dsTraits"></div></div></div>'+
+  '<div class="ds-card"><h3>ARMAS</h3><div id="dsWeapons"></div></div></div></div></div>'+
   '<div class="ds-actions"><button id="dsAgain" type="button">▶ JOGAR NOVAMENTE</button><button id="dsMenu" type="button">MENU PRINCIPAL</button></div></div></div></section>'+
  '<section id="story" hidden aria-label="História"><canvas id="storyCanvas"></canvas><div class="st-text"><p id="storyLine" aria-live="polite"></p></div><div id="storyBar"></div><button id="storySkip" type="button">PULAR ▶▶</button><small class="st-hint">ESC · ENTER</small></section>'+
  '<section id="settings" hidden role="dialog" aria-label="Configurações"><div class="cfg-box"><h2>CONFIGURAÇÕES</h2><div id="cfgRows"></div><div class="cfg-actions"><button id="cfgReset" type="button">Restaurar padrão</button><button id="cfgClose" type="button">▶ Voltar</button></div></div></section>');
