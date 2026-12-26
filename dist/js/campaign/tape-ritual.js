@@ -112,7 +112,9 @@ function tapeFinish(S){
      S.daggerAt=clock+.5;sfxCampAt('ritual',cx,cz);sfxNamed('gong',.9,.4);sound(48,2.4,'sawtooth');
      setTimeout(()=>{if(camp.on){sfxNamed('bellring',.7,.7);fx.push({x:cx,y:.3,z:cz,t:1,life:1,r:4,color:'ff2a4a',ring:true})}},1600)}},
    {from:campLook(cx+1.6,1.6,cz-2.2,cx,1.5,cz),dur:1.4}
- ],()=>campObjective());
+ ],()=>{campObjective();
+   // (1.36) se o portão ainda estava fechado, quem abre é o fim do ritual das 66
+   if(typeof castleGate!=='undefined'&&castleGate&&castleGate.open<1&&!castleGate.opening&&S.book){ritualSouls=ritualNeed()-1;absorbSoul()}});
 }
 function tapeDaggerPos(S){
  const [cx,cz]=ritualCenter,u=clamp((clock-S.daggerAt)/2.2,0,1),e=1-(1-u)*(1-u);

@@ -407,7 +407,8 @@ function scBookRitual(){
    {from:campLook(0,13,48,0,0,59.8),to:campLook(0,12,51,0,0,59.8),dur:2.6,line:''}
  ],()=>{S.ritualAnim=Math.max(S.ritualAnim,.01);tell('RITUAL DE SANGUE',2.6);campObjective()});
 }
-function campaignRitualReady(){return !camp.on||!!camp.sc?.book}
+// (1.36) durante o ritual das 66 (as fitas) as mortes não contam pras 30 almas do portão: o portão só abre no fim dele
+function campaignRitualReady(){return !camp.on||(!!camp.sc?.book&&!(camp.sc.tapeRitual&&!camp.sc.tapeRitual.done))}
 function campaignRitualDone(){
  if(!camp.on)return;
  const S=scState();S.ritualDone=true;S.ritualAnim=Math.max(S.ritualAnim,1);
