@@ -586,6 +586,17 @@ function scDraw(){
    for(const [ang,len,w,col] of [[h/12*TAU,.26,.045,'1a1410'],[m/60*TAU,.42,.022,'2a1a14']]){const ca=Math.cos(ang),sa=Math.sin(ang),bx=-.07;
      face([[cx,cy+ca*bx-sa*w,cz+sa*bx-ca*w],[cx,cy+ca*bx+sa*w,cz+sa*bx+ca*w],[cx,cy+ca*len+sa*w*.4,cz+sa*len+ca*w*.4],[cx,cy+ca*(len+.05),cz+sa*(len+.05)],[cx,cy+ca*len-sa*w*.4,cz+sa*len-ca*w*.4]],col,1)}
    blob(cx+.005,cy,cz,.012,.045,.045,'c9a048',6,2);
+   // (1.33) Depois de acertada a hora o mostrador fica vermelho e sangra pela frente do relógio.
+   if(S.clockOpen>0){
+     const k=S.clockBledAt!=null?clamp((clock-S.clockBledAt)/1.2,0,1):1,fx=scClock.x+.371;
+     face(Array.from({length:16},(_,i)=>[fx,cy+Math.cos(i*TAU/16)*.48,cz-Math.sin(i*TAU/16)*.48]),'9a1414',.25+.75*k);
+     for(const [dz,d,sp] of [[-.3,0,1],[-.12,.3,.8],[.05,.1,1.15],[.22,.45,.9],[.34,.2,1]]){
+       const len=S.clockBledAt!=null?clamp((clock-S.clockBledAt-.3-d)*sp*.9,0,1.75):1.6,y0=cy-Math.sqrt(Math.max(0,.48*.48-dz*dz))+.04;
+       if(len<=0)continue;
+       face([[fx+.005,y0,cz+dz-.022],[fx+.005,y0,cz+dz+.022],[fx+.005,y0-len,cz+dz+.016],[fx+.005,y0-len,cz+dz-.016]],'7a0808',1);
+       blob(fx+.01,y0-len,cz+dz,.012,.03,.025,'8a0a0a',5,2);
+     }
+   }
    if(S.pendulum){const sw=Math.sin(clock*3)*.18;box(scClock.x+.37,.7,scClock.z+sw,.03,.7,.03,'c9a048');blob(scClock.x+.38,.65,scClock.z+sw*1.4,.03,.12,.12,'d8b858',6,3)}
    // A estante desliza pro lado.
    const bo=S.clockOpen;box(-21.75-bo*2.4,0,-454.3,2.5,3,.45,'3a2418');for(let k=0;k<4;k++)box(-21.75-bo*2.4,.5+k*.7,-454.08,2.4,.06,.04,'2a1810');

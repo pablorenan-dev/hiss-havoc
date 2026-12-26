@@ -286,7 +286,7 @@ function initCampaign(){
    camp=campFresh(campaignNext&&!inCoop);
    // Solo clássico na primeira vez: liga só o tutorial; no fim dele a campanha desliga e segue o Solo de sempre.
    if(!camp.on&&!inCoop&&!demoMode&&campTutorialWanted()){camp=campFresh(true);camp.soloTutorial=true}
-   camp.started=clock;campCryptReset();$('campChapter').textContent='';
+   camp.started=clock;campCryptReset();campReviveOn();$('campChapter').textContent='';
    const r=orig.apply(this,arguments);
    document.body.classList.toggle('campaign',camp.on);
    $('campRadio').classList.remove('on');campObjective();campHud();campSyncLabels();
@@ -320,6 +320,7 @@ function initCampaign(){
    if(camp.inCrypt||camp.tutorial||camp.space){near=null;$('use').style.display='none'}
    // Pack-a-Punch e alas do castelo ficam selados até a Naja cair.
    if(near&&near.id===3&&!camp.najaDown){$('offer').textContent='Pack-a-Punch · Selado';$('desc').textContent=''}
+   if(near&&near.id===6&&camp.reviveSold){near=null;$('use').style.display='none'}
    const it=campNearby();
    if(!it)return;
    const shopDist=near?Math.hypot(near.x-cam.x,near.z-cam.z):Infinity;
@@ -328,6 +329,14 @@ function initCampaign(){
    $('use').style.display='block';
    $('offer').textContent=it.name+' · '+(it.status||'E');
    $('desc').textContent=it.desc;
+ });
+ // (1.33) Pedido do Lobo: na campanha o Revive se compra uma vez só; depois a máquina apaga.
+ wrapG('buy',orig=>function(){
+   if(!camp.on||!near||near.camp||near.id!==6)return orig.apply(this,arguments);
+   if(camp.reviveSold)return;
+   const before=points,r=orig.apply(this,arguments);
+   if(points<before){camp.reviveSold=true;campReviveOff()}
+   return r;
  });
  wrapG('buy',orig=>function(){
    if(camp.on&&mode==='live'&&near&&near.camp){if(!near.camp.status)near.camp.act();else tell(near.camp.status);return}
@@ -375,7 +384,7 @@ function campDraw(){
  if(camp.inCrypt){campDrawCrypt();return}
  campDrawRockets();
  if(camp.space){scDraw();return}
- scDraw();campDrawDecor();campDrawLocks();campDrawQuake();
+ scDraw();campDrawDecor();campDrawLocks();campDrawQuake();campDrawReviveOff();
  const [rx,rz]=campRadioPos,y=1.32;
  box(rx,y,rz,.7,.38,.32,'4a3b2c');box(rx,y+.06,rz-.17,.5,.22,.02,'2b2620');
  box(rx-.17,y+.14,rz-.18,.14,.14,.02,camp.radioT>0&&Math.sin(clock*30)>0?'ffcf7a':'7a5a32');
@@ -442,4 +451,34 @@ function campLights(active){
  if(camp.cryptOpen)add(campHatch[0],.5,campHatch[1],'a070ff',3,.6);
  campEncounterLights(add);
  campDecorLights(add);
+}
+// (1.33) Máquina de Revive apagada na campanha depois da única compra: frente escura, sem placa e sem luz.
+const campReviveSpot={x:-26,z:-18.45};
+let campReviveSaved=null;
+function campReviveParts(){
+ const label=labels.find(l=>/^REVIVE/.test(l.text||'')&&Math.abs(l.x-campReviveSpot.x)<.1);
+ const light=lights.find(L=>Math.abs(L.x-campReviveSpot.x)<.1&&Math.abs(L.z-campReviveSpot.z)<.1);
+ return {label,light};
+}
+function campReviveOff(){
+ const {label,light}=campReviveParts();
+ if(!campReviveSaved)campReviveSaved={text:label?.text,rgb:light?[light.r,light.g,light.b]:null};
+ if(label)label.text='';
+ if(light){light.r=light.g=light.b=0}
+ sfxNamed('powerdown',.6,1,campReviveSpot.x,campReviveSpot.z);
+}
+function campReviveOn(){
+ if(!campReviveSaved)return;
+ const {label,light}=campReviveParts();
+ if(label&&campReviveSaved.text)label.text=campReviveSaved.text;
+ if(light&&campReviveSaved.rgb)[light.r,light.g,light.b]=campReviveSaved.rgb;
+ campReviveSaved=null;
+}
+function campDrawReviveOff(){
+ if(!camp.reviveSold)return;
+ const {x,z}=campReviveSpot,f=z+.49;
+ face([[x-.52,.12,f],[x+.52,.12,f],[x+.52,2.3,f],[x-.52,2.3,f]],'15141b',.9);
+ // tela e lâmpadas apagadas (ficam um pouco à frente da porta)
+ face([[x-.45,1.56,z+.63],[x+.45,1.56,z+.63],[x+.45,2.24,z+.63],[x-.45,2.24,z+.63]],'1b1b24',.9);
+ for(let n=0;n<3;n++)face([[x+(n-1)*.24-.06,1.72,z+.64],[x+(n-1)*.24+.06,1.72,z+.64],[x+(n-1)*.24+.06,1.98,z+.64],[x+(n-1)*.24-.06,1.98,z+.64]],'2a3340',.8);
 }

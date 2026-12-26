@@ -25,9 +25,13 @@ function clockGameClose(save=true){
 }
 function clockGameTick(back){sfxCampAt('tick',scClock.x,scClock.z);if(back)sound(180,.04,'square')}
 function clockGameLock(){
- const g=clockGame;if(!g||g.spin)return;
+ const g=clockGame;if(!g||g.spin||g.win)return;
  if(g.min===570){
-   sfxCampAt('chime',scClock.x,scClock.z);clockGameClose();scClockSolved();return;
+   // (1.33) Acertou: um sino longo e o mostrador fica vermelho, sangrando, antes de fechar.
+   g.win={t:0};
+   if(!sfxNamed('bellring',.9,1))sfxCampAt('chime',scClock.x,scClock.z);
+   sfxNamed('bell',.45,.7);sound(52,1.6,'sine');
+   return;
  }
  // Batida errada: um acorde desafinado e os ponteiros voltam correndo pras 3:00.
  sound(233,.5,'sawtooth');sound(247,.5,'sawtooth');g.shake=.4;g.spin={from:g.min,t:0};
@@ -35,6 +39,11 @@ function clockGameLock(){
 function clockGameFrame(now){
  const g=clockGame;if(!g)return;
  const dt=Math.min(.2,(now-g.last)/1000);g.last=now;g.t+=dt;g.pend+=dt;g.shake=Math.max(0,g.shake-dt);
+ if(g.win){
+   g.win.t+=dt;
+   if(g.win.t>=2.4){clockGameClose();scState().clockBledAt=clock;scClockSolved();return}
+   clockGameDraw();requestAnimationFrame(clockGameFrame);return;
+ }
  if(g.spin){
    g.spin.t+=dt;const u=Math.min(1,g.spin.t/.8);
    let to=180;if(to>g.spin.from)to-=720;
@@ -63,7 +72,8 @@ function clockGameDraw(){
  // mostrador
  const cx=120,cy=100,R=78;
  const disc=(r,col)=>{c.fillStyle=col;c.beginPath();c.arc(cx,cy,r,0,Math.PI*2);c.fill()};
- disc(R+8,'#8a6a2a');disc(R+4,'#c9a048');disc(R,'#e8dcc0');disc(R-16,'#efe4ca');
+ const red=g.win?Math.min(1,g.win.t/1.1):0,mixC=(a,b)=>'#'+[0,1,2].map(i=>Math.round(parseInt(a.substr(1+i*2,2),16)*(1-red)+parseInt(b.substr(1+i*2,2),16)*red).toString(16).padStart(2,'0')).join('');
+ disc(R+8,'#8a6a2a');disc(R+4,mixC('#c9a048','#8a1010'));disc(R,mixC('#e8dcc0','#9a1414'));disc(R-16,mixC('#efe4ca','#b01a1a'));
  c.fillStyle='#1a1410';c.textAlign='center';c.textBaseline='middle';c.font='10px "Vibora Pixel",monospace';
  const roman=['XII','I','II','III','IV','V','VI','VII','VIII','IX','X','XI'];
  for(let k=0;k<12;k++){const a=k/12*Math.PI*2;c.fillText(roman[k],cx+Math.sin(a)*(R-9),cy-Math.cos(a)*(R-9)+1)}
@@ -79,6 +89,17 @@ function clockGameDraw(){
  c.strokeStyle='#8a7a5a';c.lineWidth=2;c.beginPath();c.moveTo(120,204);c.lineTo(px,py);c.stroke();
  c.fillStyle='#c9a048';c.beginPath();c.arc(px,py,9,0,Math.PI*2);c.fill();c.fillStyle='#e8c870';c.fillRect(px-3,py-4,3,3);
  c.fillStyle='#ffffff14';c.fillRect(76,202,10,72);
+ // (1.33) sangue escorrendo do mostrador pela caixa, gota por gota
+ if(g.win){
+   const drips=[[78,.0,1],[96,.25,.8],[118,.1,1.2],[139,.4,.9],[160,.18,1.05],[104,.55,.6],[148,.7,.7]];
+   for(const [x,d,sp] of drips){
+     const u=Math.max(0,g.win.t-.35-d)*sp,len=Math.min(150,u*95),y0=cy+Math.sqrt(Math.max(0,R*R-(x-cx)*(x-cx)))-6;
+     if(len<=0)continue;
+     c.fillStyle='#7a0808';c.fillRect(x-2,y0,4,len);c.fillStyle='#b01818';c.fillRect(x-1,y0,2,len);
+     c.fillStyle='#7a0808';c.beginPath();c.arc(x,y0+len,3.2,0,Math.PI*2);c.fill();
+   }
+   c.fillStyle='rgba(120,0,0,'+(.18*Math.min(1,g.win.t))+')';c.fillRect(0,0,W,H);
+ }
  c.restore();
 }
 function installClockGameHooks(wrapG){
