@@ -5,6 +5,8 @@ from mathutils import Vector
 OUT=sys.argv[sys.argv.index('--')+1]
 def clear():
     bpy.ops.object.select_all(action='SELECT');bpy.ops.object.delete()
+    global MATS
+    MATS=[bpy.data.materials.new('m%d'%i) for i in range(4)]
 def apply_all(o):
     bpy.context.view_layer.objects.active=o;o.select_set(True)
     for m in list(o.modifiers):bpy.ops.object.modifier_apply(modifier=m.name)
@@ -18,6 +20,8 @@ def join(objs,name):
     for o in objs:o.select_set(True)
     bpy.context.view_layer.objects.active=objs[0];bpy.ops.object.join();o=bpy.context.object;o.name=name;return o
 def set_mat(o,idx):
+    o.data.materials.clear()
+    for m in MATS:o.data.materials.append(m)
     for p in o.data.polygons:p.material_index=idx
 def deform(o,f):
     for v in o.data.vertices:v.co=Vector(f(v.co.x,v.co.y,v.co.z))
@@ -49,7 +53,7 @@ clear();o=cube('torso')
 deform(o,lambda x,y,z:(x*(1 if z>0 else .86),y*(1.0 if z>0 else .92)-(.035 if z>0 and y<0 else 0),z))
 bevel(o,.1);apply_all(o);shapes['torso']=export(o)
 # 4. cabeça: queixo mais estreito, nariz, orelhas e sobrancelha (material 1 = pele mais escura)
-clear();h=cube('head');deform(h,lambda x,y,z:(x*(.84 if z<-.2 else 1),y*(.9 if z<-.2 and y<0 else 1),z));bevel(h,.16,1);apply_all(h)
+clear();h=cube('head');deform(h,lambda x,y,z:(x*(.84 if z<-.2 else 1),y*(.9 if z<-.2 and y<0 else 1),z));bevel(h,.16,1);apply_all(h);set_mat(h,0)
 nose=cube('nose',(.13,.12,.16),(0,-.53,-.05));set_mat(nose,1)
 ears=[cube('ear',(.07,.13,.2),(s*.52,.02,0)) for s in (-1,1)]
 for e in ears:set_mat(e,1)
@@ -58,7 +62,7 @@ o=join([h,nose,brow]+ears,'headJ')
 # normaliza pela cabeça sem nariz e orelhas: a caixa do jogo é a da cabeça
 shapes['head']=export(o,ww=([-.5,-.5,-.5],[.5,.5,.5]))
 # 5. bota: bico arredondado e mais baixo, salto atrás, sola (material 1)
-clear();b=cube('boot');deform(b,lambda x,y,z:(x*(.9 if y>.2 else 1),y,z-(.22 if y<-.25 and z>0 else 0)));bevel(b,.12,1);apply_all(b)
+clear();b=cube('boot');deform(b,lambda x,y,z:(x*(.9 if y>.2 else 1),y,z-(.22 if y<-.25 and z>0 else 0)));bevel(b,.12,1);apply_all(b);set_mat(b,0)
 sole=cube('sole',(1.04,1.04,.16),(0,0,-.5));set_mat(sole,1)
 o=join([b,sole],'bootJ');shapes['boot']=export(o,ww=([-.5,-.58,-.5],[.5,.5,.5]))
 # 6. mão: luva com o polegar do lado de dentro (+x do jogo; o lado esquerdo espelha)
