@@ -385,7 +385,9 @@ function campBrainCopiesTick(dt){
  // cópia que levou tiro: estoura num clarão rosa e a cabeça do jogador gira
  for(const b of mobs){if(!b.boss||b.campKind!=='brain'||!b.copies)continue;
    for(const c of b.copies)if(!mobs.includes(c)&&!c.popped){c.popped=true;fx.push({x:c.x,y:1.2,z:c.z,t:.5,life:.5,r:2.4,color:'ffb8f0'});fx.push({x:c.x,y:.3,z:c.z,t:.7,life:.7,r:4,color:'ff7ae0',ring:true});
-     sfxCampAt('psyBolt',c.x,c.z);sound(300,.6,'sine');addPunch(.07,.06,.05);cam.yaw+=(Math.random()<.5?-1:1)*.18;wound('Ilusão',6);b.shuffleAt=Math.min(b.shuffleAt||0,clock+1.2)}
+     sfxCampAt('psyBolt',c.x,c.z);sound(300,.6,'sine');addPunch(.07,.06,.05);cam.yaw+=(Math.random()<.5?-1:1)*.18;wound('Ilusão',6);b.shuffleAt=Math.min(b.shuffleAt||0,clock+1.2);
+     // (1.36) a ilusão deixa um powerup falso: igual aos de verdade, mas some piscando junto com as antenas das cópias
+     if(Math.random()<.7){const kinds=['insta','double','freeze','nuke','ammo'].filter(k=>dropKinds[k]);drops.push({x:c.x,z:c.z,time:14,kind:kinds[Math.floor(Math.random()*kinds.length)],fake:true})}}
  }
 }
 // O lodo do Posto: pisar nele queima e deixa lento (usa o mesmo lodo das radioativas).
@@ -437,6 +439,15 @@ function installPathHooks(wrapG){
    // (1.29) dentro do bueiro: só o que fica no buraco e acima da rua aparece
    if(e.inHole)for(let i=layer.length-1;i>=start;i--){const v=layer[i].v;if(v.every(q=>q[1]<-.01)||v.some(q=>Math.hypot(q[0]-e.holeX,q[2]-e.holeZ)>.45))layer.splice(i,1)}}}return orig.apply(this,arguments)});
  // (1.29) o filhote do bueiro sempre morre no pisão, ali mesmo no buraco
+ // (1.36) powerup falso das ilusões: não dá nada, estoura em rosa, gira a cabeça e machuca um pouco
+ wrapG('collectDrop',orig=>function(drop){
+   if(!drop||!drop.fake)return orig.apply(this,arguments);
+   drop.time=0;
+   fx.push({x:drop.x,y:floorHeight(drop.x,drop.z)+1,z:drop.z,t:.5,life:.5,r:2,color:'ffb8f0'});fx.push({x:drop.x,y:.3,z:drop.z,t:.6,life:.6,r:3,color:'ff7ae0',ring:true});
+   sfxCampAt('psyBolt',drop.x,drop.z);sound(300,.5,'sine');sound(150,.4,'sawtooth');addPunch(.06,.05,.05);cam.yaw+=(Math.random()<.5?-1:1)*.35;
+   wound('Ilusão',10);
+ });
+ wrapG('drawDrop',orig=>function(drop){if(drop&&drop.fake&&Math.sin(clock*3.2)>.75)return;return orig.apply(this,arguments)});
  wrapG('pickGloryKind',orig=>function(e){if(e&&e.inHole)return lastGloryKind='stomp';return orig.apply(this,arguments)});
  wrapG('damage',orig=>function(e){if(e&&e.brainIn>clock)return false;return orig.apply(this,arguments)});
  wrapG('drawSpawningSnake',orig=>function(e){if(e&&e.brainIn>clock&&Math.floor(clock*14)%2)return;return orig.apply(this,arguments)});
