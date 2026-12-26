@@ -49,7 +49,26 @@ const scAltar={x:0,z:-450,slots:[-1.1,0,1.1]};
 const scClock={x:-24.4,z:-441};
 const scStatues=[{x:17.2,z:-440.6,name:'MIRELA'},{x:23.8,z:-440.6,name:'LÍVIA · A QUE TRAIU',traitor:true},{x:17.2,z:-449.4,name:'DORA'},{x:23.8,z:-449.4,name:'ÁGATA'}];
 const scMother={x:20.5,z:-445};
-const scBookLetters=['G','V','E','S','R','A','U','N'],scWord='SANGUE';
+const scBookLetters=['G','V','E','S','R','A','U','N']; // só o tamanho e as posições da fileira (as letras da partida vêm de scLib)
+// (1.35) A palavra da estante é sorteada a cada partida. Na mesa de leitura fica um livro aberto com um
+// desenho (o que a palavra é) e uma fileira de traços, um por letra, com uma letra já escrita em dourado.
+// A estante tem as letras da palavra e algumas a mais pra confundir; errar a ordem chama cobras.
+const scLibWords=[
+ {w:'SANGUE',pic:['...#...','..###..','.#####.','.#####.','#######','.#####.','..###..'],col:'a00818'},
+ {w:'MORCEGO',pic:['#.....#','##.#.##','#######','.##.##.','.#####.','..#.#..','.......'],col:'1a1018'},
+ {w:'CAVEIRA',pic:['.#####.','#######','#..#..#','#######','.##.##.','..###..','..#.#..'],col:'2a2018'},
+ {w:'CAIXAO',pic:['..###..','.#####.','#######','.#####.','.#####.','..###..','...#...'],col:'3a2016'},
+ {w:'CORVO',pic:['.......','....##.','...####','.####..','######.','..###..','..#.#..'],col:'1a1a22'},
+ {w:'COBRA',pic:['.....##','....#.#','...##..','..##...','.##....','##.....','#......'],col:'2a8a3a'}
+];
+function scLib(S){
+ if(!S.lib){const o=scLibWords[Math.floor(Math.random()*scLibWords.length)],L=[...o.w];
+   const pool='BDEGILMNPRSTU'.split('').filter(c=>!o.w.includes(c));
+   while(L.length<scBookLetters.length)L.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]);
+   for(let i=L.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[L[i],L[j]]=[L[j],L[i]]}
+   S.lib={word:o.w,pic:o.pic,col:o.col,letters:L,shown:1+Math.floor(Math.random()*(o.w.length-1))}}
+ return S.lib;
+}
 const scShelf={x:-23.6,z0:-549.5,step:1.5};
 const scCandles=[[-3,-433.5],[3,-433.5],[-6.2,-460],[6.2,-460],[-1.8,-448.6],[1.8,-448.6],[-24,-450],[-14.4,-437.5],[24.6,-433.5],[26.2,-452.4],
  [-21.5,-461.8],[-7,-524],[7,-524],[-7,-540],[7,-540],[-7,-556],[7,-556],[-22.6,-534],[-11.6,-554],[22.6,-536],[22.6,-552],[-22.2,-565.1],[-18.8,-565.1]];   // (1.33) os dois da escada da torre ficam dos lados dela
@@ -495,12 +514,12 @@ function scPullBook(i=scBookAimed()){
  if(i<0)return;
  if(S.pulled.includes(i))return;
  S.pulled.push(i);sfxCampAt('book',cam.x-1,cam.z);
- const word=S.pulled.map(k=>scBookLetters[k]).join('');
- if(!scWord.startsWith(word)){
+ const lib=scLib(S),word=S.pulled.map(k=>lib.letters[k]).join('');
+ if(!lib.word.startsWith(word)){
    S.pulled=[];sound(60,.6,'sawtooth');
    scSpawnAround(-13,-544,3,[0,1,2]);return;
  }
- if(word===scWord){
+ if(word===lib.word){
    S.booksOpen=.01;scDoors.shelf.open=true;scResetNav();sfxCampAt('gate',-20.75,-556);
    campPlay([{from:campLook(-16,1.8,-550,-20.75,1.6,-556),to:campLook(-18.5,1.7,-552.5,-20.75,1.4,-558),dur:3,line:'',shake:.01}],()=>campObjective());
  }
@@ -575,7 +594,7 @@ scPerkInteractables(list);scBottleInteractables(list);
    if(S.altarOpen>=1)list.push({x:0,z:-470.4,r:2,name:'Portão de sangue',desc:'Sobe pro andar de cima.',status:'',act:scGoUpstairs});
  }else if(camp.space==='upper'){
    // Cada livro vermelho é o seu próprio ponto de E, na frente da lombada (antes só os do meio da estante pegavam).
-   scBookLetters.forEach((L,i)=>{const z=scShelf.z0+i*scShelf.step;
+   scLib(S).letters.forEach((L,i)=>{const z=scShelf.z0+i*scShelf.step;
      list.push({x:scShelf.x+1.1,z,r:.85,name:'Livro vermelho · '+L,desc:'Uma lombada vermelha com uma letra dourada.',status:S.booksOpen?'Aberto':S.pulled.includes(i)?'Puxado':'',act:()=>scPullBook(i)})});
    if(S.rpgDrop)list.push({x:S.rpgDrop.x,z:S.rpgDrop.z,r:1.6,name:'RPG',desc:'O lança-foguetes que ela guardava. Pegar troca pela arma da mão (ou ocupa um espaço vazio).',status:'',act:()=>{S.rpgDrop=null;campGiveSpecial('rpg')}});
    if(S.diaryDrop&&!S.diary)list.push({x:S.diaryDrop.x,z:S.diaryDrop.z,r:1.6,name:'Diário da Filha',desc:'Um diário de capa vermelha.',status:'',act:()=>{S.diary=true;S.items.add('diario');campSay('"Papai esconde a escada da torre atrás daquilo que eu bebo toda noite. Ele acha que eu não sei ler as lombadas."',8);campHud()}});
@@ -592,7 +611,23 @@ scPerkInteractables(list);scBottleInteractables(list);
 
 // ---- Desenho ----
 // Letras de 3×5 pontos pras lombadas dos livros vermelhos.
-const scGlyphs={G:['111','100','101','101','111'],V:['101','101','101','101','010'],E:['111','100','110','100','111'],S:['111','100','111','001','111'],R:['110','101','110','101','101'],A:['010','101','111','101','101'],U:['101','101','101','101','111'],N:['101','111','111','111','101']};
+const scGlyphs={A:['010','101','111','101','101'],B:['110','101','110','101','110'],C:['111','100','100','100','111'],D:['110','101','101','101','110'],E:['111','100','110','100','111'],
+ G:['111','100','101','101','111'],I:['111','010','010','010','111'],L:['100','100','100','100','111'],M:['101','111','111','101','101'],N:['101','111','111','111','101'],
+ O:['111','101','101','101','111'],P:['110','101','110','100','100'],R:['110','101','110','101','101'],S:['111','100','111','001','111'],T:['111','010','010','010','010'],
+ U:['101','101','101','101','111'],V:['101','101','101','101','010'],X:['101','101','010','101','101']};
+// (1.35) O livro aberto na mesa de leitura: o desenho na página da esquerda; na da direita, um traço por
+// letra e uma das letras já escrita em dourado.
+function scDrawReadingBook(S){
+ const lib=scLib(S),x=-14,z=-545,y=.81;
+ box(x,y-.01,z,1.1,.03,.8,'4a1a14');                       // capa aberta
+ box(x-.27,y+.02,z,.5,.02,.72,'d8ccb0');box(x+.27,y+.02,z,.5,.02,.72,'d8ccb0');box(x,y+.02,z,.03,.03,.72,'8a7a60');
+ const px=.055;
+ // quem lê está do lado sul da mesa, olhando pro norte: pra essa pessoa, +x é a esquerda
+ lib.pic.forEach((row,r)=>[...row].forEach((c,k)=>{if(c==='#')box(x+.27-(k-3)*px,y+.04,z+(r-3)*px,px*.92,.006,px*.92,lib.col)}));
+ const n=lib.word.length,gap=.075,x0=x-.27+(n-1)*gap/2;
+ for(let i=0;i<n;i++){const bx=x0-i*gap;box(bx,y+.04,z+.12,.05,.005,.012,'3a2a1a');
+   if(i===lib.shown){const g=scGlyphs[lib.word[i]],q=.015;g.forEach((row,r)=>[...row].forEach((c,k)=>{if(c==='1')box(bx-(k-1)*q,y+.042,z+.04+(r-2)*q,q*.9,.004,q*.9,'c9a048')}))}}
+}
 function scDrawRedBook(i,L,S){
  const z=scShelf.z0+i*scShelf.step,pulled=S.pulled.includes(i)||S.booksOpen,out=pulled?.2:0,x=scShelf.x+.3+out,y=1.37,h=.6,w=.2,d=.15;
  // Capa de couro vinho, cantos mais escuros, faixas douradas e a letra em relevo dourado na lombada.
@@ -658,7 +693,7 @@ function scDraw(){
    scDrawUpperDecor();scDrawDresser();
    const sh=S.booksOpen;box(-20.75-sh*2.4,0,-555.9,2.5,3,.45,'3a2418');
    // Livros vermelhos: os puxados ficam pra fora.
-   scBookLetters.forEach((L,i)=>scDrawRedBook(i,L,S));
+   scLib(S).letters.forEach((L,i)=>scDrawRedBook(i,L,S));scDrawReadingBook(S);
    const q=easeMotion(S.quartoOpen);box(9.75,0,-544-q*1.9,.3,3,2*(1-q)+.05,'3a1a14');
    if(S.rpgDrop){const {x,z}=S.rpgDrop,y=.9+.12*Math.sin(clock*3);campDrawRpgWorld(x,y,z);for(let k=0;k<5;k++)face([[x-.04,.2+k*.6,z],[x+.04,.2+k*.6,z],[x+.04,.7+k*.6,z],[x-.04,.7+k*.6,z]],'ff6060',.8-k*.14)}
    if(S.diaryDrop&&!S.diary){const {x,z}=S.diaryDrop;box(x,.05,z,.4,.08,.3,'7a1020')}
