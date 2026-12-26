@@ -37,7 +37,7 @@ function knife(){
  // Cobra atordoada perto: a faca vira execução (glory kill).
  if(tryGlory())return;
  knifeTime=knifeDuration;cool=Math.max(cool,.37);
- sfxNamed('knife',.6);sound(330,.14,'triangle');
+ sfxNamed('knife',.6); // (1.36) som novo do golpe (corte seco); o sound(330) que tocava junto saiu
  // O parry acompanha o golpe da faca/adaga: V, M4 e o botão de toque rebatem cuspes.
  if(typeof parry==='function')parry(true);
 }
