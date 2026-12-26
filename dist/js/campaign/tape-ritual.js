@@ -182,7 +182,7 @@ function tapeDrawDagger(S){
  blob(p.x,p.y+.34,p.z,.045,.045,.045,'d8a23a',6,3);
 }
 function tapeDrawCourt(S){
- if(S.deckAt&&clock>=S.deckAt)tapeDrawDeck(S);
+ if(S.deckAt&&clock>=S.deckAt-1.1)tapeDrawDeck(S);
  tapeDrawBars(S);tapeDrawDagger(S);
 }
 function tapeLights(add){
