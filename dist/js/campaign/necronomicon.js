@@ -36,6 +36,34 @@ function nkTitle(g,roman,title,y){
  return y+40;
 }
 // Corpo de cobra em tinta: círculos seguindo uma curva, contorno escuro, aguada de cor por dentro e hachura na barriga.
+// (1.36) Encapuzada pra ilustração: corpo pálido enrolado em três voltas, pescoço subindo e o capuz de pano
+// escuro em forma de sino caindo até o pescoço, com a ponta caída pra trás, a boca do capuz no escuro e a faixa
+// suja nos olhos. back = mais apagada (fica atrás).
+function nkHooded(g,cx,by,s,back){
+ const a=back?.45:1,body=back?'a09a88':'cfc6ae',belly='e6dcc4',cloth=back?'5a3838':'4a2424',dark='2a1212';
+ for(let k=2;k>=0;k--){const ry=(5.5-k)*s,rx=(22-k*4.5)*s,yy=by-k*7*s;
+   g.globalAlpha=a;g.fillStyle='#'+necroInk;g.beginPath();g.ellipse(cx,yy,rx+1.2,ry+1.2,0,0,TAU);g.fill();
+   g.fillStyle=nkCol(k%2?body:'bdb49c');g.beginPath();g.ellipse(cx,yy,rx,ry,0,0,TAU);g.fill();
+   g.strokeStyle='#'+necroInk;g.lineWidth=1;g.globalAlpha=a*.35;for(let i=-2;i<=2;i++){g.beginPath();g.moveTo(cx+i*rx*.35,yy-ry*.6);g.lineTo(cx+i*rx*.35+2*s,yy+ry*.6);g.stroke()}g.globalAlpha=1}
+ // pescoço
+ const nx=cx+2*s,top=by-46*s;g.globalAlpha=a;
+ nkPoly(g,[[nx-7*s,by-18*s],[nx+7*s,by-18*s],[nx+5*s,top+10*s],[nx-5*s,top+10*s]],necroInk);
+ nkPoly(g,[[nx-5.6*s,by-18*s],[nx+5.6*s,by-18*s],[nx+3.8*s,top+10*s],[nx-3.8*s,top+10*s]],body);
+ nkPoly(g,[[nx-1.6*s,by-18*s],[nx+2.2*s,by-18*s],[nx+1.6*s,top+10*s],[nx-1*s,top+10*s]],belly);
+ // capuz: sino com a ponta caída pra trás, abas dos lados
+ const hx=nx,hy=top;
+ nkPoly(g,[[hx-15*s,hy+14*s],[hx-13*s,hy-2*s],[hx-6*s,hy-12*s],[hx+4*s,hy-14*s],[hx+12*s,hy-8*s],[hx+15*s,hy+2*s],[hx+16*s,hy+15*s],[hx+6*s,hy+19*s],[hx-6*s,hy+19*s]],necroInk);
+ nkPoly(g,[[hx-13.6*s,hy+13*s],[hx-11.8*s,hy-1*s],[hx-5.4*s,hy-10.8*s],[hx+3.6*s,hy-12.6*s],[hx+10.8*s,hy-7*s],[hx+13.6*s,hy+2*s],[hx+14.6*s,hy+13.6*s],[hx+5.4*s,hy+17.6*s],[hx-5.4*s,hy+17.6*s]],cloth);
+ nkPoly(g,[[hx+4*s,hy-12*s],[hx+14*s,hy-16*s],[hx+24*s,hy-12*s],[hx+28*s,hy-4*s],[hx+22*s,hy-6*s],[hx+12*s,hy-6*s]],necroInk);
+ nkPoly(g,[[hx+5*s,hy-11*s],[hx+14*s,hy-14.6*s],[hx+23*s,hy-11*s],[hx+26*s,hy-5*s],[hx+21*s,hy-7*s],[hx+12*s,hy-7*s]],'3a1c1c');
+ // boca do capuz (rosto no escuro), faixa dos olhos e língua
+ g.fillStyle='#120808';g.beginPath();g.ellipse(hx-1*s,hy+5*s,7.6*s,8.4*s,0,0,TAU);g.fill();
+ nkPoly(g,[[hx-8*s,hy+1*s],[hx+6.4*s,hy+1*s],[hx+6.4*s,hy+3.6*s],[hx-8*s,hy+3.6*s]],back?'5e5646':'8a7e64');
+ nkPoly(g,[[hx-9.6*s,hy+1.6*s],[hx-7.6*s,hy+2.2*s],[hx-10*s,hy+6*s]],back?'5e5646':'8a7e64');
+ if(!back){nkPoly(g,[[hx-1.2*s,hy+9*s],[hx+.6*s,hy+9*s],[hx+.2*s,hy+14*s],[hx-.8*s,hy+14*s]],'a83040');nkPoly(g,[[hx-.8*s,hy+14*s],[hx-2.4*s,hy+17*s],[hx-.4*s,hy+15*s]],'a83040');nkPoly(g,[[hx,hy+14*s],[hx+1.6*s,hy+17*s],[hx+.2*s,hy+15*s]],'a83040')}
+ // pontos do pano e uma costura
+ g.globalAlpha=a*.5;g.fillStyle='#'+necroInk;for(let i=0;i<9;i++)g.fillRect(Math.round(hx-11*s+i*2.6*s),Math.round(hy+15*s+(i%2)),1,1);g.globalAlpha=1;
+}
 function nkSnakePath(n,fn){const pts=[];for(let i=0;i<=n;i++)pts.push(fn(i/n));return pts}
 function nkSnake(g,pts,o={}){
  const thick=o.thick??5,tint=o.tint??'8aa060',n=pts.length;
@@ -193,11 +221,13 @@ const necroPagesDef=[
    let y=22;
    nkFrame(g,16,y,necroPW-32,92);
    nkHatch(g,17,y+1,necroPW-34,90,4,.25);
-   for(const [x0,yy,s] of [[24,y+56,1],[88,y+70,-1],[122,y+44,1]])nkSnake(g,nkSnakePath(16,t=>[x0+t*60*s+(s<0?60:0),yy+Math.sin(t*6)*8]),{thick:5,tint:'7a8a70',cloth:'3a3448'});
+   // (1.36) desenho refeito: uma Encapuzada grande de pé, com o capuz em sino, a boca do capuz escura e a faixa
+   // nos olhos, e duas mais atrás, apagadas, como no jogo
+   nkHooded(g,50,y+84,.58,true);nkHooded(g,164,y+82,.62,true);nkHooded(g,104,y+86,.86,false);
    y+=100;
    nkText(g,'As Encapuzadas',18,y,16,necroInk);y+=22;
    y=nkPara(g,'As primeiras. Foram levadas pra cripta com capuz, pra não verem a luz, e a vila trancou tudo e esqueceu delas.',18,y,necroPW-36);
-   y=nkPara(g,'Cegas, mas não surdas. Quando morrem, viram cristal e depois pó.',18,y+6,necroPW-36);
+   y=nkPara(g,'Cegas, mas sentem a luz no rosto, e não são surdas. Quando morrem, viram cristal e depois pó.',18,y+6,necroPW-36);
    nkPageNo(g,7);
  },
  // IV · As que Guardam (chefes)
