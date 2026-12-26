@@ -580,7 +580,7 @@ scPerkInteractables(list);scBottleInteractables(list);
      else if(clock-S.drawerAt>.55)list.push({x:22.2,z:-538,r:1.8,name:'Munição e granadas',desc:'Caixas de munição, duas granadas e um frasco.',status:'',act:()=>{S.quartoLoot=true;hp=maxHP;reserve=Math.max(reserve,magazineCapacity()*4);grenades=grenadeLimit();hud();tell('MUNIÇÃO E GRANADAS',1.8);sound(880,.12,'triangle');sound(660,.1,'triangle')}});
    }
  }else if(camp.space==='tower'){
-   if(!S.relicTaken)list.push({x:scTower.x,z:scTower.z-5.4,r:1.8,name:'Boomstick anciã',desc:'Uma espingarda velha, de cano gravado, com cartuchos de prata. Pegar troca pela arma da mão (ou ocupa um espaço vazio).',status:'',act:()=>{S.relicTaken=true;campGiveSpecial('relic')}});
+   if(!S.relicTaken&&relicFree(relicState())&&clock-(S.relicFreeAt??-99)>1.4)list.push({x:scTower.x,z:scTower.z-5.4,r:1.8,name:'Boomstick anciã',desc:'Uma espingarda velha, de cano gravado, com cartuchos de prata. Pegar troca pela arma da mão (ou ocupa um espaço vazio).',status:'',act:()=>{S.relicTaken=true;campGiveSpecial('relic');camp.relicInspect=clock+.3}});
  }
 }
 
@@ -661,8 +661,7 @@ function scDraw(){
    for(const [x,z] of scCandles)if(scSpaceOf(z)==='upper'){const f=Math.sin(clock*13+x*3)>0;for(const dx of [-.16,0,.16])blob(x+dx,1.66+Math.abs(dx),z,.035,.07,.035,f?'ffd080':'ffb050',4,2)}
  }else if(camp.space==='tower'){
    campDrawTowerBells();
-   if(!S.relicTaken){const y=1.25+.05*Math.sin(clock*2);box(scTower.x,y,scTower.z-6.4,1,.1,.12,'b8bcc8');box(scTower.x-.5,y-.04,scTower.z-6.4,.4,.16,.14,'5a4a3a');
-     for(let k=0;k<6;k++)face([[scTower.x-.05,1.3+k*.5,scTower.z-6.4],[scTower.x+.05,1.3+k*.5,scTower.z-6.4],[scTower.x+.05,1.7+k*.5,scTower.z-6.4],[scTower.x-.05,1.7+k*.5,scTower.z-6.4]],'e8f0ff',.7-k*.1)}
+   relicDraw(relicState()); // (1.34) a arma de verdade, presa por três correntes (relic-chains.js)
    for(const [x,z] of scTowerTorches)blob(x,2.1+.05*Math.sin(clock*8+x),z,.22,.34,.22,Math.sin(clock*11+z)>0?'ff9a40':'ff7020',6,3);
  }
 }

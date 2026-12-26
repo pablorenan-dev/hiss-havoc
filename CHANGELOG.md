@@ -9,6 +9,26 @@ O jogo segue [versionamento semântico](https://semver.org/lang/pt-BR/): `MAIOR.
 
 A versão aparece no menu inicial e fica em `GAME_VERSION`, no `dist/js/core/base.js` (até a 1.9.3 ficava no topo do `dist/game.js`).
 
+## [1.34.0] - 2026-12-26
+
+### Todos os modos
+- Pistola com Pack-a-Punch: as balas viram mini explosivos que estouram onde batem (cobra, parede ou chão) e ferem as cobras em volta. Não queima mais.
+- Pack-a-Punch: a arma some de vez da mão enquanto está na máquina, em qualquer campo de visão.
+- Headshot: o som toca na hora (o arquivo tinha 100 ms de silêncio e o ding vinha aos 300 ms) e só quando o tiro na cabeça mata.
+- Ceifadora: a cobra morta pela serra perde a cabeça, igual à faca.
+- Revive: animação nova com asinhas em pixel art que abrem, batem, ganham auréola e soltam penas.
+- Fim de onda: quando sobram até 3 cobras e passam 20 s sem nenhuma morte, cada uma ganha um losango vermelho visto através das paredes (fica até a onda fechar).
+
+### Campanha
+- Tutorial: a cerca quebra quando a cobra chutada bate nela; a cobra da faca tem uma barreira invisível até a árvore cair na cabeça dela.
+- Fitas cassete com modelo novo (no chão, na mão e no inventário), e um gravador de mão ao lado de cada uma.
+- Com as 6 fitas, uma cena mostra um toca-fitas ao lado do Necronomicon. Tocar a fita começa o ritual: grades de sangue fecham o portão, vem a onda vermelha e é preciso matar 66 cobras. No fim a Adaga do Drácula (a mesma do Solo) sobe do círculo e se pega com E.
+- Pack-a-Punch fica apagada até a Naja morrer; aí uma cena mostra a máquina ligando com estrondo.
+- RPG sai da Pack-a-Punch do castelo sem as mãos do personagem.
+- Crocodilo sobe o morro do mirante mais rápido.
+- Cobra-cérebro: antes de se dividir ela para, o cérebro brilha, um zumbido sobe e um anel rosa fecha em volta do jogador. As cópias aparecem piscando, sem corpo, por 1 s; os tiros dela e das cópias têm um brilho antes e nunca chegam juntos.
+- Caixinha de música: E gira a manivela (combinação errada trava com um clunk e a caixa treme), o símbolo que vale fica entre dois filetes dourados, e a lua do retrato agora é uma meia-lua.
+
 ## [1.33.0] - 2026-12-26
 
 ### Animações

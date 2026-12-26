@@ -650,7 +650,7 @@ function installCastleBossHooks(wrapG){
    if(bare){
      const k=camp.on?camp.specials?.[active]:null;
      if(k==='rpg'&&weapon===campSpecialBase.rpg){const dh=drawHand;drawHand=()=>{};try{campDrawRpgModel(age)}finally{drawHand=dh}return}
-     if(k==='relic'&&weapon===campSpecialBase.relic){const r=campWithRelicColors(()=>orig.apply(this,arguments));campRelicOrnaments(layer.length);return r}
+     if((k==='relic'||relicShow)&&weapon===campSpecialBase.relic){const r=campWithRelicColors(()=>orig.apply(this,arguments));campRelicOrnaments(layer.length);return r}
      return orig.apply(this,arguments);
    }
    if(camp.on&&campSpecialNow()==='rpg'){campDrawRpgModel(age);return}
