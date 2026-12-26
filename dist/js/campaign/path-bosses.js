@@ -13,7 +13,7 @@ const crocSpot=[33,-15.5],brainSpot=[-30,-13]; // (1.27) o crocodilo nascia dent
 function campStartPathBoss(id,scale){
  if(id==='croc'){
    const e=campMakeBoss('croc',crocSpot[0],crocSpot[1],Math.round(950*scale));
-   Object.assign(e,{cdCharge:3,cdTail:2,cdPuddle:2,dives:0,mouth:0,bounce:0});
+   Object.assign(e,{cdCharge:3,cdTail:2,cdPuddle:2,cdSpit:5,dives:0,mouth:0,bounce:0,swim:0});
    camp.acid=null;
    campSay('RÁDIO · …um crocodilo. Verde. Brilhando. O couro dele parece pedra.',5.5);
    tell('O POSTO · CROCODILO RADIOATIVO',2.8);
@@ -38,6 +38,8 @@ function campPathDamageMul(e){
    if(e.act==='crocStun')return 1.8;
    if(e.act==='crocSpew'||e.act==='crocRear')return .7; // lá em cima, de barriga e boca pro céu
    const a=Math.atan2(cam.x-e.x,cam.z-e.z),front=Math.cos(a-(e.heading??0))>.55;
+   // (1.36) abrindo a boca pra cuspir a bola, dentro da boca dói mais ainda
+   if(front&&e.act==='crocSpit'&&e.mouth>.3)return 2.2;
    if(front&&(e.mouth>.3||e.act==='crocWind'))return 1.5;
    campArmorHint(e,'');
    return front?.45:.2;
@@ -76,6 +78,45 @@ function crocPlan(e,lead){
    const cost=h.d+leg+turn*2;if(!best||cost<best.cost)best={dir:a,bank:true,cost};
  }
  return best;
+}
+// (1.36) Volta pro mirante "nadando" no chão: afunda até só as costas e os olhos aparecerem, vai bem mais rápido e
+// deixa um rastro largo de radiação. Antes, longe demais, a grade de navegação não achava caminho, o tempo
+// acabava e ele ia em linha reta atravessando parede. Agora sem caminho ele mergulha inteiro e sobe no pé da rampa.
+function crocTrail(e){
+ const last=e.trailAt;if(last&&Math.hypot(e.x-last[0],e.z-last[1])<1.1)return;
+ e.trailAt=[e.x,e.z];
+ sludge.push({x:e.x,z:e.z,t:.3,life:9,r:1.35+Math.random()*.25,spin:Math.random()*TAU});
+ if(sludge.length>140)sludge.shift();
+ const y=floorHeight(e.x,e.z);
+ for(let k=0;k<6;k++){const a=Math.random()*TAU,sp=1+Math.random()*2;radDrips.push({x:e.x+Math.sin(e.heading)*1.6,y:y+.2,z:e.z+Math.cos(e.heading)*1.6,vx:Math.sin(a)*sp,vy:1.5+Math.random()*2,vz:Math.cos(a)*sp,r:.06,t:0})}
+ fx.push({x:e.x,y:y+.08,z:e.z,t:.45,life:.45,r:1.6,color:'9dff3a',ring:true});
+}
+function crocSwim(e,dt){
+ if(e.dig){
+   // Sem caminho: some no chão, reaparece no pé da rampa.
+   e.dig+=dt;e.sink=Math.min(1,.19+e.dig*1.6);
+   if(e.dig>.6&&!e.dug){e.dug=true;e.x=crocRamp.x;e.z=crocRamp.z-2.2;e.heading=0;e.trailAt=null;sfxCampAt('mineBoom',e.x,e.z)}
+   if(e.dug){e.sink=Math.max(.19,1-(e.dig-.6)*2);if(e.dig>1.1){e.dig=0;e.dug=false}}
+   return;
+ }
+ e.swim=Math.min(1,(e.swim||0)+dt*3);e.sink=.19*e.swim;
+ const bx=e.x,bz=e.z;
+ slither(e,crocRamp.x,crocRamp.z,15,dt);
+ e.phase+=dt*6;
+ crocTrail(e);
+ const moved=Math.hypot(e.x-bx,e.z-bz);
+ e.stuckT=moved<dt*1.5?(e.stuckT||0)+dt:0;
+ e.swimSnd=(e.swimSnd||0)-dt;if(e.swimSnd<=0){e.swimSnd=.32;sound(55+Math.random()*15,.3,'sawtooth');if(typeof radNoise==='function')radNoise(.3,'lowpass',700,160,.12,.6)}
+ if(e.stuckT>.8){e.dig=.001;e.stuckT=0}
+}
+function crocSurface(e,dt){if(e.dig)return;e.swim=Math.max(0,(e.swim||0)-dt*4);e.sink=.19*e.swim}
+// (1.36) Bola de radiação: reta e rápida, tira bastante vida e deixa lento. Não tem rebate: no parry ela estoura na cara.
+function crocSpitBall(e){
+ const c=campCrocParts(e).h,src=[c[0],c[1]+.1,c[2]];
+ const tx=cam.x+velocityX*.25,tz=cam.z+velocityZ*.25,len=Math.hypot(tx-src[0],tz-src[2]);
+ venom.push({src,x:tx,z:tz,endY:floorHeight(tx,tz)+.9,t:0,duration:clamp(len/30,.22,.95),from:e,rad:'croc',croc:true,arc:.35,color:'7dff2a',ring:'b6ff3a',radius:1.5,size:1.7});
+ sound(120,.35,'sawtooth');sound(240,.2,'square');if(typeof radNoise==='function')radNoise(.35,'bandpass',1400,400,.22,1.2);
+ fx.push({x:src[0],y:src[1],z:src[2],t:.3,life:.3,r:.8,color:'b6ff3a',plasma:true});
 }
 function crocHunt(e){e.act='move';e.bounce=0;e.banking=false;e.hunt=4;e.planT=0;e.cdCharge=Math.min(e.cdCharge||0,0)}
 function crocStartCharge(e,lead){
@@ -167,14 +208,20 @@ function campCrocThink(e,dt){
      // Primeiro até o pé da rampa (pela grade de navegação); depois rampa acima, em linha reta.
      e.actT-=dt;e.phase+=dt*10;
      if(e.climb===0){
-       slither(e,crocRamp.x,crocRamp.z,8.4,dt);
-       if(Math.hypot(e.x-crocRamp.x,e.z-crocRamp.z)<1.4||e.actT<=0)e.climb=1;
+       crocSwim(e,dt);
+       if(!e.dig&&Math.hypot(e.x-crocRamp.x,e.z-crocRamp.z)<1.4)e.climb=1;
        return;
      }
+     crocSurface(e,dt);
      {const tx=e.climb===1?crocRamp.x:crocDeck.x,tz=e.climb===1?crocRamp.z:crocDeck.z,ddx=tx-e.x,ddz=tz-e.z,d=Math.hypot(ddx,ddz)||.01,st=Math.min(d,10*dt);
       e.x+=ddx/d*st;e.z+=ddz/d*st;e.heading=turnTo(e.heading??0,Math.atan2(ddx,ddz),dt*8);
       if(d<.3&&e.climb===1)e.climb=2;}
      if(e.climb===2&&Math.hypot(e.x-crocDeck.x,e.z-crocDeck.z)<.4){e.act='crocRear';e.actT=1.1;sound(70,1.1,'sawtooth');sound(140,.8,'triangle');addPunch(.03,.02,.02)}
+     return;
+   case 'crocSpit':
+     e.actT-=dt;e.phase+=dt*3;crocFace(e,cam.x,cam.z,dt,5);e.mouth=1;e.lunge=Math.min(.25,(e.lunge||0)+dt);
+     if(!e.spat&&e.actT<=.25){e.spat=true;crocSpitBall(e)}
+     if(e.actT<=0){e.act='move';e.lunge=0;e.cdSpit=frac<.4?3.4:4.8}
      return;
    case 'crocRear':
      e.actT-=dt;e.phase+=dt*4;crocFace(e,cam.x,cam.z,dt,2);e.mouth=1;e.lunge=Math.min(.5,(e.lunge||0)+dt*.6);
@@ -190,12 +237,14 @@ function campCrocThink(e,dt){
    // Qualquer outra pose (rugido da troca de fase, etc.) só espera o tempo dela.
    default:e.actT=(e.actT||0)-dt;e.phase+=dt*4;if(e.actT<=0)e.act='move';return;
  }
- e.cdCharge-=dt;e.cdTail-=dt;e.cdPuddle-=dt;
+ crocSurface(e,dt);
+ e.cdCharge-=dt;e.cdTail-=dt;e.cdPuddle-=dt;e.cdSpit=(e.cdSpit??4)-dt;
  // A cada terço da vida ele sobe no mirante e faz chover ácido.
  if(((e.dives===0&&frac<.66)||(e.dives===1&&frac<.33))&&!camp.acid){e.dives++;crocStartAcid(e);return}
  if(e.cdPuddle<=0){e.cdPuddle=2.4;sludge.push({x:e.x,z:e.z,t:.2,life:7,r:1.1,spin:Math.random()*TAU})}
  const side=Math.abs(Math.sin(Math.atan2(dx,dz)-(e.heading??0)))>.6||Math.cos(Math.atan2(dx,dz)-(e.heading??0))<0;
  if(dist<4.2&&e.cdTail<=0&&side){e.act='crocTail';e.actT=.55;sound(200,.3,'triangle');return}
+ if(e.cdSpit<=0&&dist>6&&dist<26&&crocClear(e.x,e.z,cam.x,cam.z)){e.act='crocSpit';e.actT=.85;e.spat=false;sound(80,.6,'sawtooth');return}
  e.hunt=Math.max(0,(e.hunt||0)-dt);e.planT=(e.planT||0)-dt;
  // Testa o caminho de vez em quando (são dezenas de raios); caçando, testa mais vezes.
  if(e.cdCharge<=0&&dist>4&&dist<30&&e.planT<=0){
@@ -404,7 +453,7 @@ function installPathHooks(wrapG){
  });
 }
 function campCrocParts(e){
- const s=2,angle=e.heading??Math.atan2(cam.x-e.x,cam.z-e.z),floor=e.y??floorHeight(e.x,e.z),sink=(e.sink||0)*.9,lunge=e.lunge||0;
+ const s=2,angle=e.heading??Math.atan2(cam.x-e.x,cam.z-e.z),floor=e.y??floorHeight(e.x,e.z),sink=(e.sink||0)*2.2,lunge=e.lunge||0;
  const p=(a,y,b)=>[e.x+(a*Math.cos(angle)+b*Math.sin(angle))*s,floor+(y-sink)*s,e.z+(-a*Math.sin(angle)+b*Math.cos(angle))*s];
  const spine=t=>p(Math.sin(e.phase-t*4)*.14*t,.36-.12*t,.55-3.1*t);
  return {s,p,h:p(0,.42,1.05+lunge),spine,w:0,headY:.42,lunge};

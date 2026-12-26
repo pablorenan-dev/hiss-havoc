@@ -131,7 +131,8 @@ function campDrawCroc(e){
  for(let k=0;k<9;k++){const c=spine(k/10);blob(c[0],c[1]+(.27-k*.02)*s,c[2],.07*s,.08*s,.09*s,k%2?glow:'2a4a26',5,3)}
  // Quatro patas curtas.
  const step=Math.sin(e.phase*1.6);
- for(const t of [.12,.5])for(const side of [-1,1]){const c=spine(t),n=spine(t+.02),dx=n[0]-c[0],dz=n[2]-c[2],l=Math.hypot(dx,dz)||1,off=.3*s;
+ // (1.36) nadando no chão as patas ficam escondidas
+ if(!(e.sink>.05))for(const t of [.12,.5])for(const side of [-1,1]){const c=spine(t),n=spine(t+.02),dx=n[0]-c[0],dz=n[2]-c[2],l=Math.hypot(dx,dz)||1,off=.3*s;
    blob(c[0]+dz/l*off*side,Math.max(floorHeight(c[0],c[2])+.1*s,c[1]-.18*s),c[2]-dx/l*off*side+step*side*.06*s,.1*s,.09*s,.13*s,body,6,3)}
  // Cabeça: focinho comprido, olhos em cima, dentes e a boca que abre (o ponto fraco, vermelho por dentro).
  const at=(a,y,z)=>p(a,y,z+lunge),d=(a,y,z,rx,ry,rz,c,n=8,m=4)=>blob(...at(a,y,z),rx*s,ry*s,rz*s,c,n,m);

@@ -48,7 +48,7 @@ function parry(fromKnife=false){
  parryCheck();
 }
 function parryable(shot){
- if(!shot.from||shot.reflected)return false;
+ if(!shot.from||shot.reflected||shot.croc)return false;
  const left=shot.duration-shot.t;
  if(left>parryWindow||left<0)return false;
  const p=venomPosition(shot),eyeY=cam.y-.25;
@@ -59,6 +59,8 @@ function venomPosition(shot){
  return [mix(shot.src[0],shot.x,u),mix(shot.src[1],shot.endY??floorHeight(shot.x,shot.z)+.07,u)+(shot.arc??3.7)*4*u*(1-u),mix(shot.src[2],shot.z,u)];
 }
 function parryCheck(){
+ // (1.36) a bola do crocodilo não volta: o parry estoura ela ali mesmo, em radiação
+ for(const shot of venom){if(!shot.croc||shot.reflected)continue;const left=shot.duration-shot.t;if(left<0||left>parryWindow)continue;const q=venomPosition(shot);if(Math.hypot(q[0]-cam.x,q[1]-(cam.y-.25),q[2]-cam.z)>parryReach)continue;shot.x=q[0];shot.z=q[2];shot.endY=q[1];shot.duration=shot.t}
  let caught=0;
  for(const shot of venom){
    if(!parryable(shot))continue;
