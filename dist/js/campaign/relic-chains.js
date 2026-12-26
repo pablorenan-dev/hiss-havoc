@@ -22,7 +22,9 @@ function relicShootLocks(){
  const wall=rayBlock(o,dir);
  relicLocks.forEach((L,i)=>{
    if(S.relicChains[i])return;
-   const d=ellipsoid(o,dir,[L.x,L.y,L.z],[.5,.5,.5]);
+   // (1.36) o tiro pegava só no cadeado (pequeno, lá na parede); agora vale acertar o cadeado ou a própria corrente
+   let d=ellipsoid(o,dir,[L.x,L.y,L.z],[.6,.6,.6]);
+   for(let k=1;k<8&&!(d<wall+.6);k++){const u=k/8;d=Math.min(d,ellipsoid(o,dir,[mix(L.x,relicSpot.x,u),mix(L.y,relicSpot.y+.3,u),mix(L.z,relicSpot.z,u)],[.32,.32,.32]))}
    if(!(d<wall+.6&&d<45))return;
    S.relicChains[i]=clock;
    sfxNamed('metalhit',.7,.8,L.x,L.z);sfxNamed('chain',.8,1,L.x,L.z);
