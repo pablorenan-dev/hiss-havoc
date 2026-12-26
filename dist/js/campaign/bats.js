@@ -13,6 +13,7 @@ function campBatSpawn(x,y,z,n,hostile){
 function campBatsTick(dt){
  if(!campBats.length)return;
  if(!camp.on||mode==='over'){campBats=[];return}
+ if(mode!=='live'||(typeof campInv!=='undefined'&&campInv)||(typeof necro!=='undefined'&&necro))return; // (1.36) na pausa, no inventário e no livro eles param
  for(const b of campBats){
    b.t+=dt;b.ph+=dt*(b.state==='dive'?30:22);
    if(!b.hostile){b.vy+=dt*1.5;b.x+=b.vx*dt;b.y+=b.vy*dt;b.z+=b.vz*dt;b.vx*=.98;b.vz*=.98;continue}
