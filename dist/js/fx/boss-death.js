@@ -44,7 +44,9 @@ function bossDeathTick(){
    fx.push({x:e.x,y:y+1.5,z:e.z,t:.6,life:.6,r:5.5,color:'e0202c'},{x:e.x,y:y+.1,z:e.z,t:.9,life:.9,r:10,color:'a01020',ring:true});
    addPunch(.09,.06,.05);
    splatterScreen(Math.hypot(cam.x-e.x,cam.z-e.z),'blast');
-   if(typeof sfxReady==='function'&&sfxReady()){const o=sfxOut(e.x,e.z,1.4,14),t=audio.currentTime;sfxBoom(o,t,.7,1);noiseBurst(t,.5,'bandpass',900,240,.5,1.2,.004,o);for(let k=0;k<8;k++)noiseBurst(t+.15+Math.random()*.7,.08,'bandpass',500+Math.random()*700,300,.18,3,.003,o)}
+   // (1.36) estouro de carne gravado (pedido do Lobo: mais gore); sem ele, o estrondo sintetizado de antes
+   if(typeof sfxHas==='function'&&sfxHas('bossdeath')&&sfxReady()){sfxNamed('bossdeath',1,1,e.x,e.z);sfxBoom(sfxOut(e.x,e.z,1.4,14),audio.currentTime,.35,1)}
+   else if(typeof sfxReady==='function'&&sfxReady()){const o=sfxOut(e.x,e.z,1.4,14),t=audio.currentTime;sfxBoom(o,t,.7,1);noiseBurst(t,.5,'bandpass',900,240,.5,1.2,.004,o);for(let k=0;k<8;k++)noiseBurst(t+.15+Math.random()*.7,.08,'bandpass',500+Math.random()*700,300,.18,3,.003,o)}
  }
  bossDeaths=bossDeaths.filter(d=>!d.done);
 }

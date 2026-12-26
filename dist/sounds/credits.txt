@@ -492,3 +492,4 @@ Alterações: mono, 22 kHz, volume normalizado, cortes no começo e no fim.
 
 --- Música do menu (1.36) ---
   music/menu.ogg ← composta no próprio projeto (tools/menu_music.py: piano velho, drone grave, vento e metal arrastando, feitos com numpy), sem gravação de terceiros
+  sfx/bossdeath-1.ogg ← crush, gush, tear e squish já do jogo (créditos acima) e um baque sintetizado, misturados
