@@ -195,7 +195,7 @@ function campRelicOrnaments(start){
 function campStartDaughter(){
  const S=scState();
  const e=campMakeBoss('daughter',dagSpot[0],dagSpot[1],Math.round(1150*(1+Math.max(0,round-14)*.04)));
- Object.assign(e,{castle:true,cdDagger:2.4,cdDash:6,cdMist:10,adds:false,mistAt:[.7,.4]});
+ Object.assign(e,{castle:true,cdDagger:2.4,cdDash:6,cdMist:10,cdSpike:5,spikes:[],chain:false,adds:false,mistAt:[.7,.4]});
  campPlay([
    {from:campLook(0,1.9,-534,0,1.2,-559.5),to:campLook(0,1.6,-545,0,1.2,-559.5),dur:2.6,line:'',sfx:()=>{sound(80,.8,'sawtooth');sound(160,.3,'square')}},
    {from:campLook(1.8,1.8,-551,0,2,-554),to:campLook(1,1.9,-550.5,0,2.1,-554),dur:2.8,card:chapterCards[7],sfx:()=>{sound(55,2,'triangle');campStatic(.6,.02)}},
@@ -208,6 +208,7 @@ function campDagThink(e,dt){
  const dx=cam.x-e.x,dz=cam.z-e.z,dist=Math.hypot(dx,dz)||.01,frac=e.hp/e.maxHp;
  const face=k=>{e.heading=turnTo(e.heading??0,Math.atan2(dx,dz),dt*k)};
  if(campCut)return;
+ campDagSpikesTick(e,dt);
  if(!e.adds&&frac<.5){e.adds=true;for(const s of [-1,1])scSpawn(vampId,e.x+s*2.5,e.z+1);sfxCampAt('summon',e.x,e.z)}
  switch(e.act){
    case 'dagWind':face(8);e.actT-=dt;if(e.actT<=0){e.act='dagDash';e.actT=.5;e.dir=Math.atan2(dx,dz);sound(300,.25,'sawtooth')}return;
@@ -216,7 +217,8 @@ function campDagThink(e,dt){
      if(!blocked(nx,nz,.7)){e.x=nx;e.z=nz}else e.actT=0;
      fx.push({x:e.x,y:.6,z:e.z,t:.3,life:.3,r:.5,color:'a01020'});
      if(dist<1.7&&!e.hitDash){e.hitDash=true;wound('Arrancada da Filha do Drácula',22)}
-     if(e.actT<=0){e.act='move';e.hitDash=false}
+     // (1.33) Da metade pra baixo ela emenda uma segunda arrancada, mirando de novo.
+     if(e.actT<=0){e.hitDash=false;if(frac<.5&&!e.chain){e.chain=true;e.act='dagWind';e.actT=.38;sound(190,.3,'sawtooth')}else{e.chain=false;e.act='move'}}
      return;
    }
    case 'dagMist':{
@@ -239,7 +241,41 @@ function campDagThink(e,dt){
  e.cdDagger-=dt;e.cdDash-=dt;e.cdMist-=dt;
  if(e.cdDagger<=0){e.cdDagger=frac<.5?1.7:2.4;campBloodFan(e,frac<.5?5:3,'ff2040',.5);sound(700,.08,'square')}
  if(e.cdDash<=0&&dist<16){e.cdDash=frac<.5?4.5:6;e.act='dagWind';e.actT=.75;sound(160,.4,'sawtooth');if(!camp.said.has('dagDash')){camp.said.add('dagDash');}}
+ e.cdSpike-=dt;
+ if(e.cdSpike<=0&&dist<20){e.cdSpike=frac<.5?5:7.5;campDagSpikes(e,frac<.5?4:3)}
  if(e.cdMist<=0||e.mistAt.length&&frac<e.mistAt[0]){if(e.mistAt.length&&frac<e.mistAt[0])e.mistAt.shift();e.cdMist=frac<.5?8:11;e.act='dagMist';e.actT=1.6;sound(120,.6,'triangle')}
+}
+// (1.33) Espinhos de sangue: ela marca o chão onde o jogador está (e uns passos em volta), o círculo
+// escurece por um instante e os espinhos saem da pedra. Parado no lugar, pega; andando, escapa.
+function campDagSpikes(e,n){
+ const a0=Math.random()*TAU;
+ e.spikes.push({x:cam.x,z:cam.z,t:0});
+ for(let k=1;k<n;k++){const a=a0+k*TAU/(n-1),r=2.3;const x=cam.x+Math.sin(a)*r,z=cam.z+Math.cos(a)*r;if(!blocked(x,z,.4))e.spikes.push({x,z,t:-.12*k})}
+ sfxCampAt('bloodFan',e.x,e.z);sound(90,.5,'triangle');
+}
+function campDagSpikesTick(e,dt){
+ if(!e.spikes?.length)return;
+ for(const s of e.spikes){
+   s.t+=dt;
+   if(!s.hit&&s.t>=.85){s.hit=true;sfxNamed('stone',.5,1.4,s.x,s.z);sfxNamed('blade',.35,.8,s.x,s.z);addPunch(.01,.006,0);
+     if(Math.hypot(cam.x-s.x,cam.z-s.z)<1.35)wound('Espinhos de sangue da Filha do Drácula',20)}
+ }
+ e.spikes=e.spikes.filter(s=>s.t<1.35);
+}
+function campDrawDagSpikes(e){
+ for(const s of e.spikes||[]){
+   if(s.t<0)continue;
+   const y=floorHeight(s.x,s.z)+.06;
+   if(s.t<.85){
+     const k=s.t/.85,pul=.5+.5*Math.sin(clock*20);
+     face(Array.from({length:12},(_,i)=>[s.x+Math.cos(i*TAU/12)*1.35,y,s.z+Math.sin(i*TAU/12)*1.35]),k>.6&&pul>.5?'7a0014':'4a000a',.7+.5*k);
+     for(let i=0;i<12;i++){const a=i*TAU/12+clock;blob(s.x+Math.cos(a)*1.35,y+.03,s.z+Math.sin(a)*1.35,.05,.03,.05,'c01830',4,2)}
+   }else{
+     const up=clamp((s.t-.85)/.1,0,1),down=clamp((s.t-1.12)/.23,0,1),h=1.5*up*(1-down);
+     for(let i=0;i<7;i++){const a=i*TAU/7+s.x,r=i?.75:0,x=s.x+Math.cos(a)*r,z=s.z+Math.sin(a)*r,hh=h*(i?.8:1.2);
+       face([[x-.12,y,z],[x+.12,y,z],[x,y+hh,z]],'9a0a1c',1.1);face([[x,y,z-.12],[x,y,z+.12],[x,y+hh,z]],'6a0614',1)}
+   }
+ }
 }
 function campBloodFan(e,n,color,arc){
  const {h}=bossParts(e),base=Math.atan2(cam.x-e.x,cam.z-e.z),d=Math.hypot(cam.x-e.x,cam.z-e.z);
@@ -262,7 +298,7 @@ function campDaughterDown(e){
 // ---- O Drácula ----
 function campStartDracula(){
  const S=scState();if(S.dracStarted)return;S.dracStarted=true;
- const e=campMakeBoss('dracula',dracSpot[0],dracSpot[1],Math.round(2400*(1+Math.max(0,round-14)*.04)));
+ const e=campMakeBoss('dracula',dracSpot[0],dracSpot[1],Math.round(2900*(1+Math.max(0,round-14)*.04)));   // (1.33) era 2400: o Lobo pediu um pouco mais de vida
  Object.assign(e,{castle:true,dPhase:1,cdSpit:2.6,cdBite:2,cdSummon:10,cdWave:6,cdHop:7,cdRain:4,cdVolley:3,cdDive:6,orbit:0,fly:0,marks:[],relicHint:false});
  camp.dracula={start:clock};
  campPlay([

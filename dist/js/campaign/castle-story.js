@@ -653,6 +653,8 @@ function scDraw(){
    const q=easeMotion(S.quartoOpen);box(9.75,0,-544-q*1.9,.3,3,2*(1-q)+.05,'3a1a14');
    if(S.rpgDrop){const {x,z}=S.rpgDrop,y=.9+.12*Math.sin(clock*3);campDrawRpgWorld(x,y,z);for(let k=0;k<5;k++)face([[x-.04,.2+k*.6,z],[x+.04,.2+k*.6,z],[x+.04,.7+k*.6,z],[x-.04,.7+k*.6,z]],'ff6060',.8-k*.14)}
    if(S.diaryDrop&&!S.diary){const {x,z}=S.diaryDrop;box(x,.05,z,.4,.08,.3,'7a1020')}
+   // (1.33) espinhos de sangue da Filha (desenhados no mundo, fora do corpo dela)
+   for(const m of mobs)if(m.campKind==='daughter')campDrawDagSpikes(m);
    for(const [x,z] of scCandles)if(scSpaceOf(z)==='upper'){const f=Math.sin(clock*13+x*3)>0;for(const dx of [-.16,0,.16])blob(x+dx,1.66+Math.abs(dx),z,.035,.07,.035,f?'ffd080':'ffb050',4,2)}
  }else if(camp.space==='tower'){
    campDrawTowerBells();
