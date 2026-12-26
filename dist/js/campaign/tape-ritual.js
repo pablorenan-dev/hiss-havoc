@@ -23,6 +23,7 @@ function papDrawSeal(){
  const lit=papSealLit();if(lit>=1)return;
  // Apagada: as três luzes e a lâmpada do lado ficam escuras por cima das coloridas.
  const {x,z}=papSeal,fz=z-.625;
+ face([[x-.51,.12,z-.485],[x+.51,.12,z-.485],[x+.51,2.29,z-.485],[x-.51,2.29,z-.485]],'2a3048',1);
  for(let n=0;n<3;n++){const cx=x+(n-1)*.24;face([[cx-.065,1.69,fz],[cx+.065,1.69,fz],[cx+.065,1.99,fz],[cx-.065,1.99,fz]],'1c2230',1)}
  face([[x+.265,1.18,fz+.05],[x+.395,1.18,fz+.05],[x+.395,1.41,fz+.05],[x+.265,1.41,fz+.05]],'2a2a26',1);
  face([[x-.43,1.61,fz+.06],[x+.43,1.61,fz+.06],[x+.43,2.2,fz+.06],[x-.43,2.2,fz+.06]],'141824',1);

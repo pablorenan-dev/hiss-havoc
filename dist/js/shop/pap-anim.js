@@ -175,6 +175,9 @@ function papInstall(){
  const W=(name,fn)=>{window[name]=fn(window[name])};
  W('drawMysteryBox',o=>function(){const r=o.apply(this,arguments);try{papDraw()}catch(err){console.error('pap',err)}return r});
  W('drinkLowered',o=>function(){return Math.max(o.apply(this,arguments),papLowered(),vestLowered())});
+ // (1.34) Com a arma toda abaixada (dentro da Pack-a-Punch, vestindo o colete ou bebendo), ela não é desenhada:
+ // só abaixar não bastava com o campo de visão alto, a arma ainda aparecia no canto de baixo.
+ W('drawWeapon',o=>function(){if(!weaponSwap&&!glory&&!(knifeTime>0)&&!(tossTime>0)&&drinkLowered()>=.999){layer=[];return}return o.apply(this,arguments)});
  W('drawBottle',o=>function(){const r=o.apply(this,arguments);try{drawVest()}catch(err){console.error('colete',err)}return r});
  W('update',o=>function(dt){const r=o.apply(this,arguments);papTick(dt);vestTick(dt);return r});
  W('reset',o=>function(){papRun=null;vestRun=null;return o.apply(this,arguments)});
