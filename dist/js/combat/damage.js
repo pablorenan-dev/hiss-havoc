@@ -13,7 +13,7 @@ function damage(e,qty,instant=false,sniper=false,origin=cam,impact=null){
  e.hp-=instant?e.hp:qty*resistance*(e.mark>0?1.32:1)*(e.lit>0?1.35:1);if(e.hp<=0){mobs.splice(mobs.indexOf(e),1);addCorpse(e,impact);if(!e.nuked)points+=(44+e.type*10)*pointScale();castleKill(e);
 kills++;dryKills++;
 if(redWave&&!spawnLeft&&!mobs.some(other=>other.type===redId)){drops.push({x:e.x,z:e.z,time:25,kind:'ammo'});grenades=Math.min(grenadeLimit(),grenades+1)}
-else if(!e.nuked)rollDrop(e);sfxNamed('squeak',.26,.85+Math.random()*.5,e.x,e.z);sound(180,.16,'triangle');sound(860,.24,'sine');return true}tryStagger(e);return false}
+else if(!e.nuked)rollDrop(e);snakeDeathSfx(e);return true}tryStagger(e);return false}
 const pointScale=()=>doublePoints>0?2:1;
 // Peso de cada power-up no sorteio. A Dedetização é a mais rara.
 const dropKinds={ammo:{weight:28,label:'▰ MUNIÇÃO MÁXIMA',color:'89efa1'},insta:{weight:17,label:'✦ INSTA-KILL',color:'f4bf57'},

@@ -486,3 +486,6 @@ Alterações: mono, 22 kHz, volume normalizado, cortes no começo e no fim.
 --- Gravações (1.35) ---
   sfx/tapehiss-1.ogg ← sintetizado no próprio projeto (clique, motor e chiado de fita), sem gravação de terceiros
   sfx/backmask-1.ogg ← sintetizado no próprio projeto: voz grave inventada (sílabas sem sentido), eco, invertida, com chiado e estalos de fita
+  sfx/deathflesh-1..3.ogg ← "Squish Sounds Effects" (EZduzziteh, CC0) misturado com "8 wet squish, slurp impacts" (XF3DeX, CC0, https://opengameart.org/content/8-wet-squish-slurp-impacts)
+  sfx/deathstone-1..2.ogg ← rockbreak e stone já do jogo (créditos acima), misturados
+  sfx/deathbat-1..2.ogg ← squish, flutter e squeak já do jogo (créditos acima), misturados

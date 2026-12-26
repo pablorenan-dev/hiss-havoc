@@ -533,7 +533,8 @@ function scUpdate(dt){
    S.coffins.forEach((c,i)=>{
      const [x,z]=scCoffins[i];
      if(!c.open&&!c.t&&S.hallActive&&Math.hypot(cam.x-x,cam.z-z)<4.2){c.t=.01;sfxCampAt('coffin',x,z)}
-     if(c.t>0&&c.open<1){c.open=Math.min(1,c.open+dt*1.6);if(c.open>=1){const e=scSpawn(Math.random()<.35?vampId:[0,2,3][i%3],x+(x<0?1.2:-1.2),z);e.spawnAt=clock-.6;if(i%2)scSpawn(0,x+(x<0?1.6:-1.6),z+.9)}}
+     if(c.t>0&&c.open<1){c.open=Math.min(1,c.open+dt*1.6);if(c.open>=1){campBatSpawn(x+(x<0?.6:-.6),1.6,z,4,true); // (1.35) morcegos saem do caixão
+       const e=scSpawn(Math.random()<.35?vampId:[0,2,3][i%3],x+(x<0?1.2:-1.2),z);e.spawnAt=clock-.6;if(i%2)scSpawn(0,x+(x<0?1.6:-1.6),z+.9)}}
    });
    // Elas descem a escadaria enquanto o salão estiver acordado.
    if(S.hallActive&&S.stairBudget>0){
