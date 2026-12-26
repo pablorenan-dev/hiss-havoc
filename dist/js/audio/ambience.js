@@ -77,7 +77,8 @@ function sfxGulps(t0,n,gap=.2){
 // Fica embaixo da trilha do castelo e baixa quando o jogo está pausado ou numa cena. Solo e Co-op não usam.
 const ambPlaces={
  road:{ambcrickets:.55,ambwind:.45},
- village:{ambwind:.5},                 // (1.32) escolha do Lobo: só o vento nas ruas vazias, sem grilos
+ village:{ambwind:1.4},                // (1.32) escolha do Lobo: só o vento nas ruas vazias, sem grilos. (1.36) o arquivo do vento
+                                       // é uns 10 dB mais baixo que os outros fundos (-38 contra -27 LUFS); antes, na vila, quase não se ouvia
  crypt:{ambcrypt:.5,ambdrips:.55},
  hall:{ambhall:.5},
  upper:{ambupper:.55},

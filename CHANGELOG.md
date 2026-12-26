@@ -9,6 +9,19 @@ O jogo segue [versionamento semântico](https://semver.org/lang/pt-BR/): `MAIOR.
 
 A versão aparece no menu inicial e fica em `GAME_VERSION`, no `dist/js/core/base.js` (até a 1.9.3 ficava no topo do `dist/game.js`).
 
+## [1.36.0] - 2026-12-26
+
+### Todos os modos
+- Cosméticos do boneco refeitos no Blender (tools/blender/hero_cosmetics.py): boné com copa redonda e aba curva, touca com barra e pompom, os dois chapéus de mago com aba, cone torto e faixa, cabelo, mochila com aba e bolso, alças, ombreiras, gola, cinto com fivela e bolsas, punho da jaqueta e munhequeira com tachas. As estampas (zíper, o 10 da colorada, a camiseta de banda) seguem como estavam.
+- Cada cosmético é uma peça separada num catálogo (player/hero-cosmetics.js), pronta pros perfis: um item novo é só mais uma entrada ali.
+- Nariz, orelhas e sobrancelha com a pele mais escura e bota com sola escura (na 1.35 saíam da mesma cor).
+- Música no menu: "Névoa", feita no próprio projeto (piano velho meio desafinado, drone grave, vento e metal arrastando ao longe), em laço. Some ao começar a partida.
+- Cobra amarela prepara o pulo em 1,4 s (era 1,65 s).
+- Últimas cobras da onda: o marcador agora é um ícone de cobra em pixel art, de uma cor só, e acompanha a cobra a cada quadro (antes pulava de 50 em 50 ms).
+
+### Campanha
+- Vento da vila mais alto: o arquivo era uns 10 dB mais baixo que os outros fundos e quase não se ouvia.
+
 ## [1.35.0] - 2026-12-26
 
 ### Campanha

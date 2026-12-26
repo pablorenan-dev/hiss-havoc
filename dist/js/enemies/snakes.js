@@ -130,7 +130,7 @@ if(e.type===3){
     }
     return;
   }
-  if(!e.rest&&dist<6.1&&Math.abs(floor-jumpHeight)<1.4&&attackLine()&&walkableLine(e.x,e.z,cam.x,cam.z)){e.windup=1.65;e.heading=Math.atan2(dx,dz);sound(310,.23,'triangle');return}
+  if(!e.rest&&dist<6.1&&Math.abs(floor-jumpHeight)<1.4&&attackLine()&&walkableLine(e.x,e.z,cam.x,cam.z)){e.windup=1.4;e.heading=Math.atan2(dx,dz);sound(310,.23,"triangle");return} // (1.36) era 1,65 s: a amarela prepara o pulo um pouco mais rápido (todos os modos)
 }
 if(e.type===1){e.spit-=dt;if(e.spit<=0&&dist>2&&dist<17){
 let src=parts(e).h,dx=cam.x-src[0],dz=cam.z-src[2],len=Math.hypot(dx,dz);
