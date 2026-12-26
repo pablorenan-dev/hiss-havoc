@@ -59,7 +59,7 @@ function rvWingsFrame(now){
  g.putImageData(img,0,0);
  requestAnimationFrame(rvWingsFrame);
 }
-function playRevive(){
+function rvWingsPlay(){
  const effect=$('reviveEffect'),arena=$('arena');
  effect.classList.add('wings');
  effect.classList.remove('active');arena.classList.remove('reviving');void effect.offsetWidth;

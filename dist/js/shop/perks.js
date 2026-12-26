@@ -116,12 +116,8 @@ function showPerkIntro(id){
  el.classList.remove('active');void el.offsetWidth;el.classList.add('active');
 }
 function playRevive(){
- const effect=$('reviveEffect'),arena=$('arena');
- effect.classList.remove('active');arena.classList.remove('reviving');void effect.offsetWidth;
- effect.classList.add('active');arena.classList.add('reviving');
- sfxNamed('coins',.6);sound(70,.5,'sine');setTimeout(()=>{sfxNamed('machine',.5,1.2);sound(523,.16,'triangle');sound(784,.3,'triangle')},620);setTimeout(()=>sound(1046,.4),900);
- const y=floorHeight(cam.x,cam.z)+.08;
- for(let i=0;i<3;i++)fx.push({x:cam.x,y:y+i*.25,z:cam.z,r:3.2+i*1.4,t:.55+i*.12,life:.55+i*.12,color:i?'9fe3ff':'e9fbff',ring:true});
+ // (1.34) A animação de revive agora é a das asinhas em pixel art (js/ui/revive-wings.js).
+ rvWingsPlay();
 }
 function buy(){
  if(mode!=='live'||!near)return;
