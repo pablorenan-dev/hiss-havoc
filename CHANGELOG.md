@@ -33,7 +33,7 @@ A versão aparece no menu inicial e fica em `GAME_VERSION`, no `dist/js/core/bas
 ### Campanha
 - Vento da vila mais alto: o arquivo era uns 10 dB mais baixo que os outros fundos e quase não se ouvia.
 - Morte dos chefes com mais carne (som "chefe-explode-carne") e, pra pular, só E (o clique não pula mais); a do Conde pula segurando E.
-- Fim da campanha no estilo da tela de morte, com o mapa do caminho visto de cima e gráficos (abates por arma, dano por trecho).
+- Fim da campanha no estilo da tela de morte, com o mapa do caminho visto de cima (um quadro por lugar) e gráficos de abates, dano e tempo em cada lugar, mais as armas mais usadas.
 - Boomstick com Pack-a-Punch: o tiro pra baixo ainda levanta, mas uns 2 m (era quase 6), uma vez por pulo.
 - Crocodilo: nada pelo chão a 15 m/s com rastro de radiação, não atravessa mais parede (sem caminho ele mergulha e sai na rampa) e cospe uma bola de radiação reta e rápida que tira bastante vida e deixa lento. Com a boca aberta, tiro dentro dela dá 2,2x; parry faz a bola explodir.
 - Ilusões da cobra-cérebro soltam powerups falsos.
