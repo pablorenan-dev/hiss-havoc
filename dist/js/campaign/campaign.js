@@ -371,7 +371,7 @@ function initCampaign(){
  installPathHooks(wrapG);
  installCastleStoryHooks(wrapG);
  installCastleBossHooks(wrapG);
- installNecroHooks(wrapG);installClockGameHooks(wrapG);installMusicBoxHooks(wrapG);installTapeRitualHooks(wrapG);installRelicHooks(wrapG);
+ installNecroHooks(wrapG);installClockGameHooks(wrapG);installMusicBoxHooks(wrapG);installTapeRitualHooks(wrapG);installRelicHooks(wrapG);installCount134Hooks(wrapG);
  installInventoryHooks(wrapG);
 }
 

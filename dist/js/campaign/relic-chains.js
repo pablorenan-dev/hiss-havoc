@@ -5,7 +5,7 @@
 // cadeado arrebenta a corrente. Com as três soltas, a arma desce até a altura da mão e dá pra pegar com E.
 // Ao pegar, o personagem fica um tempinho olhando a arma de lado antes de usar.
 const relicSpot={x:0,y:1.45,z:-616.4};
-const relicLocks=[1.45,5.95,3.9].map(a=>({a,x:Math.sin(a)*8.7,y:3.7,z:-610+Math.cos(a)*8.7}));
+const relicLocks=[1.0,5.95,3.9].map(a=>({a,x:Math.sin(a)*8.3,y:3.7,z:-610+Math.cos(a)*8.3}));
 let relicShow=false;
 function relicState(){const S=scState();S.relicChains??=[0,0,0];return S}
 function relicFree(S){return (S.relicChains||[]).every(Boolean)}

@@ -265,6 +265,7 @@ function buildStoryCastle(){
  for(let r=2;r<R;r+=2.2)for(let k=0;k<24;k++){const a=k*TAU/24,b=(k+1)*TAU/24;face([[tx+Math.sin(a)*r,.008,tz+Math.cos(a)*r],[tx+Math.sin(b)*r,.008,tz+Math.cos(b)*r],[tx+Math.sin(b)*(r+.06),.008,tz+Math.cos(b)*(r+.06)],[tx+Math.sin(a)*(r+.06),.008,tz+Math.cos(a)*(r+.06)]],'26222c',1)}
  // Parapeito com ameias, e a pedra da torre descendo até se perder lá embaixo.
  for(let k=0;k<32;k++){const a=k*TAU/32,b=(k+1)*TAU/32,o=R+.4,i=R;
+   if(k===7||k===8||k===23||k===24){const p=(ang,rad,y)=>[tx+Math.sin(ang)*rad,y,tz+Math.cos(ang)*rad];face([p(a,o,-40),p(b,o,-40),p(b,o,0),p(a,o,0)],'363040',1);continue} // (1.34) vão das pontes pras torrinhas
    const p=(ang,rad,y)=>[tx+Math.sin(ang)*rad,y,tz+Math.cos(ang)*rad];
    face([p(a,o,-40),p(b,o,-40),p(b,o,1.1),p(a,o,1.1)],k%2?'3a3442':'363040',1);
    face([p(a,i,0),p(b,i,0),p(b,i,1.1),p(a,i,1.1)],'443e4c',.9);
@@ -283,6 +284,9 @@ function buildStoryCastle(){
  // de fogo, e três postes de ferro seguram os sinos de prata (campaign/castle-bosses.js).
  for(const [x,z,w,d,h] of scTowerCover){box(x,0,z,w,h,d,'4a4452');box(x,h,z,w*.8,.25,d*.8,'565060');box(x+w*.2,h+.25,z-d*.1,w*.35,.3,d*.4,'4a4452');blockers.push(hitbox(x,z,w,d,h+.4))}
  for(const b of scTowerBells){box(b.x,0,b.z,.22,4.9,.22,'2a2830');box(b.x,4.9,b.z,1,.12,.12,'3a3840');box(b.x,0,b.z,.6,.3,.6,'3a3440');blockers.push(hitbox(b.x,b.z,.3,.3,5))}
+ scBuildTurrets(); // (1.34) duas torrinhas com telhado ligadas por pontes (count134.js)
+ // postes de ferro dos cadeados que prendem a Boomstick anciã (relic-chains.js)
+ for(const L of relicLocks){box(L.x,0,L.z,.24,L.y+.1,.24,'2a2830');blockers.push(hitbox(L.x,L.z,.15,.15,4))}
  layer=saved;blockers=savedB;
  // (1.27) A passagem antiga e a escada pro adro agora são parte da masmorra (campaign/crypt.js).
 }

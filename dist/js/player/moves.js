@@ -56,7 +56,7 @@ function parryable(shot){
 }
 function venomPosition(shot){
  const u=clamp(shot.t/shot.duration,0,1);
- return [mix(shot.src[0],shot.x,u),mix(shot.src[1],floorHeight(shot.x,shot.z)+.07,u)+(shot.arc??3.7)*4*u*(1-u),mix(shot.src[2],shot.z,u)];
+ return [mix(shot.src[0],shot.x,u),mix(shot.src[1],shot.endY??floorHeight(shot.x,shot.z)+.07,u)+(shot.arc??3.7)*4*u*(1-u),mix(shot.src[2],shot.z,u)];
 }
 function parryCheck(){
  let caught=0;

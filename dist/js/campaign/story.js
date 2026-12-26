@@ -432,9 +432,10 @@ if(announcement>0&&(announcement-=dt)<=0)tell('',0);return}
  wrapG('render',orig=>function(){if(!campCut)return orig.apply(this,arguments);const saved=labels;labels=[];try{return orig.apply(this,arguments)}finally{labels=saved}});
  const skip=e=>{
    if(!campCut)return;
+   if(campCut.holdSkip){e.preventDefault();e.stopImmediatePropagation();return} // (1.34) cena final: só segurando Esc (count134.js)
    if(['KeyE','Enter','Space','Escape'].includes(e.code)){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)campCutEnd(true)}
    else e.stopImmediatePropagation();
  };
  window.addEventListener('keydown',skip,true);
- $('arena').addEventListener('pointerdown',e=>{if(campCut){e.stopImmediatePropagation();campCutEnd(true)}},true);
+ $('arena').addEventListener('pointerdown',e=>{if(campCut){e.stopImmediatePropagation();if(!campCut.holdSkip)campCutEnd(true)}},true);
 }
