@@ -243,7 +243,7 @@ function campDagThink(e,dt){
  if(e.cdDagger<=0){e.cdDagger=frac<.5?1.7:2.4;campBloodFan(e,frac<.5?5:3,'ff2040',.5);sound(700,.08,'square')}
  if(e.cdDash<=0&&dist<16){e.cdDash=frac<.5?4.5:6;e.act='dagWind';e.actT=.75;sound(160,.4,'sawtooth');if(!camp.said.has('dagDash')){camp.said.add('dagDash');}}
  e.cdSpike-=dt;
- if(e.cdSpike<=0&&dist<20){e.cdSpike=frac<.5?5:7.5;campDagSpikes(e,frac<.5?4:3)}
+ if(e.cdSpike<=0&&dist<20){e.cdSpike=frac<.5?4.6:6.8;campDagSpikes(e,frac<.5?6:5)}
  if(e.cdMist<=0||e.mistAt.length&&frac<e.mistAt[0]){if(e.mistAt.length&&frac<e.mistAt[0])e.mistAt.shift();e.cdMist=frac<.5?8:11;e.act='dagMist';e.actT=1.6;sound(120,.6,'triangle')}
 }
 // (1.33) Espinhos de sangue: ela marca o chão onde o jogador está (e uns passos em volta), o círculo
@@ -251,15 +251,18 @@ function campDagThink(e,dt){
 function campDagSpikes(e,n){
  const a0=Math.random()*TAU;
  e.spikes.push({x:cam.x,z:cam.z,t:0});
- for(let k=1;k<n;k++){const a=a0+k*TAU/(n-1),r=2.3;const x=cam.x+Math.sin(a)*r,z=cam.z+Math.cos(a)*r;if(!blocked(x,z,.4))e.spikes.push({x,z,t:-.12*k})}
+ // (1.36) maior e mais perigoso (pedido do Lobo): círculos de 2 m, mais deles, e uma segunda leva logo depois
+ // caindo onde o jogador estava indo.
+ for(let k=1;k<n;k++){const a=a0+k*TAU/(n-1),r=3.4;const x=cam.x+Math.sin(a)*r,z=cam.z+Math.cos(a)*r;if(!blocked(x,z,.4))e.spikes.push({x,z,t:-.12*k})}
  sfxCampAt('bloodFan',e.x,e.z);sound(90,.5,'triangle');
+ setTimeout(()=>{if(!camp.on||!mobs.includes(e)||mode!=='live')return;const lx=cam.x+velocityX*.9,lz=cam.z+velocityZ*.9;if(!blocked(lx,lz,.4))e.spikes.push({x:lx,z:lz,t:0});sound(80,.4,'triangle')},650);
 }
 function campDagSpikesTick(e,dt){
  if(!e.spikes?.length)return;
  for(const s of e.spikes){
    s.t+=dt;
    if(!s.hit&&s.t>=.85){s.hit=true;sfxNamed('stone',.5,1.4,s.x,s.z);sfxNamed('blade',.35,.8,s.x,s.z);addPunch(.01,.006,0);
-     if(Math.hypot(cam.x-s.x,cam.z-s.z)<1.35)wound('Espinhos de sangue da Filha do Drácula',20)}
+     if(Math.hypot(cam.x-s.x,cam.z-s.z)<2.05&&jumpHeight-floorHeight(cam.x,cam.z)<1.2){wound('Espinhos de sangue da Filha do Drácula',32);if(onGround){onGround=false;jumpSpeed=Math.max(jumpSpeed,6.5)}addPunch(.05,.04,.03)}}
  }
  e.spikes=e.spikes.filter(s=>s.t<1.35);
 }
@@ -269,12 +272,13 @@ function campDrawDagSpikes(e){
    const y=floorHeight(s.x,s.z)+.06;
    if(s.t<.85){
      const k=s.t/.85,pul=.5+.5*Math.sin(clock*20);
-     face(Array.from({length:12},(_,i)=>[s.x+Math.cos(i*TAU/12)*1.35,y,s.z+Math.sin(i*TAU/12)*1.35]),k>.6&&pul>.5?'7a0014':'4a000a',.7+.5*k);
-     for(let i=0;i<12;i++){const a=i*TAU/12+clock;blob(s.x+Math.cos(a)*1.35,y+.03,s.z+Math.sin(a)*1.35,.05,.03,.05,'c01830',4,2)}
+     face(Array.from({length:12},(_,i)=>[s.x+Math.cos(i*TAU/12)*1.35,y,s.z+Math.sin(i*TAU/12)*2.05]),k>.6&&pul>.5?'7a0014':'4a000a',.7+.5*k);
+     for(let i=0;i<12;i++){const a=i*TAU/12+clock;blob(s.x+Math.cos(a)*2.05,y+.03,s.z+Math.sin(a)*2.05,.06,.03,.06,'c01830',4,2)}
    }else{
-     const up=clamp((s.t-.85)/.1,0,1),down=clamp((s.t-1.12)/.23,0,1),h=1.5*up*(1-down);
-     for(let i=0;i<7;i++){const a=i*TAU/7+s.x,r=i?.75:0,x=s.x+Math.cos(a)*r,z=s.z+Math.sin(a)*r,hh=h*(i?.8:1.2);
-       face([[x-.12,y,z],[x+.12,y,z],[x,y+hh,z]],'9a0a1c',1.1);face([[x,y,z-.12],[x,y,z+.12],[x,y+hh,z]],'6a0614',1)}
+     const up=clamp((s.t-.85)/.1,0,1),down=clamp((s.t-1.12)/.23,0,1),h=2.6*up*(1-down);
+     for(let i=0;i<13;i++){const a=i*TAU/(i<7?6:6)+s.x+(i<7?0:.5),r=i===0?0:i<7?.85:1.65,x=s.x+Math.cos(a)*r,z=s.z+Math.sin(a)*r,hh=h*(i===0?1.25:i<7?.95:.6),w=i===0?.2:.15;
+       face([[x-w,y,z],[x+w,y,z],[x,y+hh,z]],'9a0a1c',1.1);face([[x,y,z-w],[x,y,z+w],[x,y+hh,z]],'6a0614',1)}
+     if(up>0&&!s.splat){s.splat=true;if(typeof bloodBurst==='function')bloodBurst(s.x,y+.4,s.z,18,0,0,0,1.2)}
    }
  }
 }
