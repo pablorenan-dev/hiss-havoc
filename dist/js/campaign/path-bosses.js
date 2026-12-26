@@ -219,6 +219,17 @@ function campBrainLearn(dt){
  if(Math.hypot(velocityX,velocityZ)<1)m.still+=dt;else m.still=Math.max(0,m.still-dt*2);
  if(!m.said&&Math.max(m.left,m.right)>6&&Math.max(m.left,m.right)>Math.min(m.left,m.right)*2.2){m.said=true}
 }
+// (1.34) Dois tiros (dela ou das cópias) nunca chegam juntos: cada um espera pelo menos 0,65 s do anterior.
+// Antes de atirar, a cabeça de quem vai atirar acende (campBrainWindup), igual na de verdade e nas cópias.
+function campBrainBoltReady(e){
+ if(clock<(camp.brainBoltNext||0)){e.cdBolt=(camp.brainBoltNext-clock)+.05;return false}
+ camp.brainBoltNext=clock+.65;return true;
+}
+function campBrainWindup(e,dt){
+ if(e.cdBolt>.5||e.cdBolt-dt<=-1||e.windAt>clock-.6)return;
+ e.windAt=clock;const h=bossParts(Object.assign({},e,{campKind:'brain',boss:true})).h;
+ fx.push({x:h[0],y:h[1]+.3,z:h[2],t:.45,life:.45,r:.9,color:'ffb8f0'});sfxCampAt('psyBolt',e.x,e.z);
+}
 function campBrainBolt(e,fake){
  const m=camp.brainMem||{left:1,right:1,still:0};
  const src=bossParts(e).h,a=Math.atan2(cam.x-e.x,cam.z-e.z),sideX=Math.cos(a),sideZ=-Math.sin(a);
@@ -243,6 +254,14 @@ function campBrainThink(e,dt){
    }
    return;
  }
+ // (1.34) Antes de se dividir ela avisa: para, o cérebro brilha forte, um zumbido sobe e um anel rosa fecha em
+ // volta do jogador. Só depois as cópias aparecem.
+ if(e.act==='brainSplitCharge'){
+   e.actT-=dt;
+   if(!e.chargeRing&&e.actT<.75){e.chargeRing=1;fx.push({x:cam.x,y:.15,z:cam.z,t:.75,life:.75,r:9,color:'ff7ae0',ring:true,shrink:true})}
+   if(e.actT<=0){e.chargeRing=0;campBrainSplit(e,e.splitN)}
+   return;
+ }
  if(e.act==='brainPulse'){
    e.actT-=dt;
    if(e.actT<=0){bossWaves.push({x:e.x,z:e.z,t:0,life:1.1,r:16,hit:false});fx.push({x:e.x,y:.3,z:e.z,t:1.1,life:1.1,r:16,color:'ff7ae0',ring:true});sound(160,.8,'sine');e.act='move'}
@@ -254,12 +273,12 @@ function campBrainThink(e,dt){
  // (1.29) Embaralhar: em 80%, 55% e 30% da vida ela some e volta junto com cópias iguais a ela, num anel em
  // volta de ti (2, 3 e depois 4 cópias). A cada poucos segundos todas trocam de lugar ao mesmo tempo.
  e.splits??=0;const splitAt=[.8,.55,.3][e.splits];
- if(splitAt!==undefined&&frac<splitAt){e.splits++;campBrainSplit(e,e.splits+1);return}
+ if(splitAt!==undefined&&frac<splitAt){e.splits++;e.splitN=e.splits+1;e.act='brainSplitCharge';e.actT=1.1;e.splitGlow=clock+1.1;sound(220,1.1,'sine');sound(330,1.1,'triangle');setTimeout(()=>sound(660,.5,'sine'),600);return}
  if(e.copies&&e.copies.some(c=>mobs.includes(c))&&clock>(e.shuffleAt||0)){campBrainShuffle(e);return}
  e.losT=rayBlock([e.x,1.4,e.z],[dx/dist,0,dz/dist])<dist-1?(e.losT||0)+dt:0;
  if(e.hp<e.nextBlink||e.cdBlink<=0||e.losT>2.5){e.losT=0;e.nextBlink=Math.min(e.nextBlink,e.hp)-e.maxHp*.25;e.cdBlink=frac<.5?8:10;e.act='brainBlink';e.actT=.6;sound(600,.2,'sine');sound(900,.3,'sine');return}
  if(e.cdPulse<=0&&dist<14){e.act='brainPulse';e.actT=1.3;e.cdPulse=frac<.5?9:11;sound(240,.9,'sine');return}
- if(e.cdBolt<=0){campBrainBolt(e,false);if(frac<.33)setTimeout(()=>{if(mobs.includes(e))campBrainBolt(e,false)},260);e.cdBolt=(m.still>1.6?1.4:2.4)*(frac<.33?.85:1)}
+ campBrainWindup(e,dt);if(e.cdBolt<=0&&campBrainBoltReady(e)){campBrainBolt(e,false);if(frac<.33)setTimeout(()=>{if(mobs.includes(e))campBrainBolt(e,false)},260);e.cdBolt=(m.still>1.6?1.4:2.4)*(frac<.33?.85:1)}
  // Mantém distância (8 a 12 m) andando de lado.
  const want=dist<8?-1:dist>12?1:0,sx=-dz/dist,sz=dx/dist,str=Math.sin(clock*.8+e.phase*.1)>0?1:-1;
  const mvx=(dx/dist*want+sx*str*.7)*3.1*dt,mvz=(dz/dist*want+sz*str*.7)*3.1*dt;
@@ -275,19 +294,20 @@ function campPathBossesUpdate(dt){
 // não fazem sombra) e o tiro dela, que é maior. Atirar numa cópia faz a ilusão estourar na tua cara.
 function campBrainRing(n,r){
  const out=[],a0=Math.random()*Math.PI*2;
- for(let k=0;k<n;k++){for(let tr=0;tr<10;tr++){const a=a0+k*Math.PI*2/n+(Math.random()-.5)*.5,rr=r+(Math.random()-.5)*2,x=cam.x+Math.sin(a)*rr,z=cam.z+Math.cos(a)*rr;if(!blocked(x,z,.9)&&walkableLine(cam.x,cam.z,x,z)){out.push([x,z]);break}if(tr===9)out.push([cam.x+Math.sin(a)*4,cam.z+Math.cos(a)*4])}}
+ for(let k=0;k<n;k++){for(let tr=0;tr<10;tr++){const a=a0+k*Math.PI*2/n+(Math.random()-.5)*.5,rr=r+(Math.random()-.5)*2,x=cam.x+Math.sin(a)*rr,z=cam.z+Math.cos(a)*rr;if(!blocked(x,z,.9)&&walkableLine(cam.x,cam.z,x,z)){out.push([x,z]);break}if(tr===9){let best=null;for(let q=0;q<16&&!best;q++){const aa=a+q*.4,x=cam.x+Math.sin(aa)*rr,z=cam.z+Math.cos(aa)*rr;if(!blocked(x,z,.9))best=[x,z]}out.push(best||[cam.x+Math.sin(a)*7,cam.z+Math.cos(a)*7])}}}
  return out;
 }
 function campBrainSplit(e,n){
  for(const c of e.copies||[])if(mobs.includes(c))mobs.splice(mobs.indexOf(c),1);
  const spots=campBrainRing(n+1,9),real=Math.floor(Math.random()*(n+1));e.copies=[];
+ venom=venom.filter(v=>v.from!==e&&!v.from?.brainClone);e.brainIn=clock+1.1;
  spots.forEach(([x,z],k)=>{
    fx.push({x,y:1,z,t:.6,life:.6,r:1.8,color:'ff7ae0',ring:true});
    if(k===real){e.x=x;e.z=z;return}
-   const c={x,z,type:0,hp:1,maxHp:1,phase:e.phase+k,spit:99,spawnAt:clock-9,brainClone:true,master:e,cdBolt:1.2+k*.45,hurt:0};
+   const c={x,z,type:0,hp:1,maxHp:1,phase:e.phase+k,spit:99,spawnAt:clock-9,brainClone:true,master:e,cdBolt:2.4+k*.9,hurt:0,brainIn:clock+1.1};
    mobs.push(c);e.copies.push(c);
  });
- e.act='brainHold';e.actT=.5;e.cdBolt=1.6;e.shuffleAt=clock+6.5;
+ e.act='brainHold';e.actT=.5;e.cdBolt=2+Math.random()*.6*n;e.shuffleAt=clock+6.5;
  sfxCampAt('psyBolt',cam.x,cam.z);sound(900,.4,'sine');sound(450,.5,'triangle');addPunch(.03,.02,.03);
 }
 function campBrainShuffle(e){
@@ -306,12 +326,12 @@ function campBrainCopiesTick(dt){
    const want=dist<8?-1:dist>12?1:0,sx=-dz/dist,sz=dx/dist,str=Math.sin(clock*.8+c.phase*.1)>0?1:-1;
    const mvx=(dx/dist*want+sx*str*.7)*3.1*dt,mvz=(dz/dist*want+sz*str*.7)*3.1*dt;
    if(!blocked(c.x+mvx,c.z+mvz,.7)){c.x+=mvx;c.z+=mvz}
-   c.cdBolt-=dt;if(c.cdBolt<=0){c.cdBolt=2.6+Math.random();campBrainBolt(c,true)}
+   c.cdBolt-=dt;campBrainWindup(c,dt);if(c.cdBolt<=0&&campBrainBoltReady(c)){c.cdBolt=2.6+Math.random();campBrainBolt(c,true)}
  }
  // cópia que levou tiro: estoura num clarão rosa e a cabeça do jogador gira
  for(const b of mobs){if(!b.boss||b.campKind!=='brain'||!b.copies)continue;
    for(const c of b.copies)if(!mobs.includes(c)&&!c.popped){c.popped=true;fx.push({x:c.x,y:1.2,z:c.z,t:.5,life:.5,r:2.4,color:'ffb8f0'});fx.push({x:c.x,y:.3,z:c.z,t:.7,life:.7,r:4,color:'ff7ae0',ring:true});
-     sfxCampAt('psyBolt',c.x,c.z);sound(300,.6,'sine');addPunch(.07,.06,.05);cam.yaw+=(Math.random()<.5?-1:1)*.35;wound('Ilusão',6);b.shuffleAt=Math.min(b.shuffleAt||0,clock+1.2)}
+     sfxCampAt('psyBolt',c.x,c.z);sound(300,.6,'sine');addPunch(.07,.06,.05);cam.yaw+=(Math.random()<.5?-1:1)*.18;wound('Ilusão',6);b.shuffleAt=Math.min(b.shuffleAt||0,clock+1.2)}
  }
 }
 // O lodo do Posto: pisar nele queima e deixa lento (usa o mesmo lodo das radioativas).
@@ -364,6 +384,8 @@ function installPathHooks(wrapG){
    if(e.inHole)for(let i=layer.length-1;i>=start;i--){const v=layer[i].v;if(v.every(q=>q[1]<-.01)||v.some(q=>Math.hypot(q[0]-e.holeX,q[2]-e.holeZ)>.45))layer.splice(i,1)}}}return orig.apply(this,arguments)});
  // (1.29) o filhote do bueiro sempre morre no pisão, ali mesmo no buraco
  wrapG('pickGloryKind',orig=>function(e){if(e&&e.inHole)return lastGloryKind='stomp';return orig.apply(this,arguments)});
+ wrapG('damage',orig=>function(e){if(e&&e.brainIn>clock)return false;return orig.apply(this,arguments)});
+ wrapG('drawSpawningSnake',orig=>function(e){if(e&&e.brainIn>clock&&Math.floor(clock*14)%2)return;return orig.apply(this,arguments)});
  wrapG('snake',orig=>function(e){if(e.brainClone){campDrawBrain(Object.assign({},e,{campKind:'brain',act:'move',clone:false,boss:true}));return}return orig.apply(this,arguments)});
  // (1.29) cópia da cérebro não vira cadáver de cobra comum (isso entregava qual era cópia): some no clarão
  wrapG('addCorpse',orig=>function(e){if(e&&e.brainClone)return;return orig.apply(this,arguments)});

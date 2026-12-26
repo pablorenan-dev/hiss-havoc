@@ -17,7 +17,7 @@ for(const field of electricFields)drawElectricField(field);
 drawBlood();drawGore();
 for(const shot of projectiles)drawProjectile(shot);
 for(const f of flames)drawFlame(f);
-for(const b of bombs)drawBomb(b);for(let f of fx){let s=f.r*(.2+.8*(1-f.t/f.life));if(f.ring){for(let i=0;i<28;i++){
+for(const b of bombs)drawBomb(b);for(let f of fx){let s=f.r*(.2+.8*(f.shrink?f.t/f.life:1-f.t/f.life));if(f.ring){for(let i=0;i<28;i++){
  const a=i*TAU/28,b=(i+1)*TAU/28,at=(ang,r)=>[f.x+Math.cos(ang)*r,f.y,f.z+Math.sin(ang)*r];
  face([at(a,s),at(b,s),at(b,s-.24),at(a,s-.24)],f.color,1);
  }}else if(f.plasma){for(let i=0;i<9;i++){const a=i*TAU/9;blob(f.x+Math.cos(a)*s*.70,f.y+Math.sin(a*2)*s*.23,f.z+Math.sin(a)*s*.70,s*.19,s*.19,s*.19,f.color,6,3)}}else blob(f.x,f.y,f.z,s,s,s,f.color,8,4)}for(let f of layer)drawFace(f);nightPass();drawBloodMoon();const showWeapon=mode!=='intro'&&!sniperScoped();

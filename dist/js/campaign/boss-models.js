@@ -151,8 +151,8 @@ function campDrawBrain(e){
  blob(...h,.5*s,.4*s,.5*s,body,12,6);
  const at=(a,y,z)=>p(a+w,y,z+.38),d=(a,y,z,rx,ry,rz,c,n=8,m=4)=>blob(...at(a,y,z),rx*s,ry*s,rz*s,c,n,m);
  // Cérebro enorme por cima da cabeça, em gomos, pulsando; nas cópias o brilho é fraco.
- const beat=1+.06*Math.sin(clock*5),glow=Math.sin(clock*7)>.3;
- const lobe=dim?['8a6a84','6e5268']:glow?['e86cbc','b8488e']:['d65aa8','a63c80'];
+ const charging=e.splitGlow>clock,beat=1+(charging?.16:.06)*Math.sin(clock*(charging?18:5)),glow=charging||Math.sin(clock*7)>.3;
+ const lobe=dim?['8a6a84','6e5268']:charging?['ffb8f0','ff7ae0']:glow?['e86cbc','b8488e']:['d65aa8','a63c80'];
  // Dois hemisférios com gomos em arco (cores alternadas pra ler as dobras) e o sulco escuro no meio.
  for(const side of [-1,1])for(let k=0;k<4;k++)for(let r=0;r<2;r++){
   const a=-.9+k*.6,x=side*(.1+r*.13),y=headY+.38+Math.cos(a)*.2-r*.07,z=Math.sin(a)*.3;
