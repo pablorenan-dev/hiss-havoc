@@ -161,15 +161,15 @@ function campCrocThink(e,dt){
      }
      return;
    case 'crocClimb':
-     // Sobe a rampa do mirante correndo.
+     // Sobe a rampa do mirante correndo. (1.34) Mais rápido: 5,6 → 8,4 até o pé da rampa e 6 → 10 rampa acima.
      // Primeiro até o pé da rampa (pela grade de navegação); depois rampa acima, em linha reta.
      e.actT-=dt;e.phase+=dt*10;
      if(e.climb===0){
-       slither(e,crocRamp.x,crocRamp.z,5.6,dt);
+       slither(e,crocRamp.x,crocRamp.z,8.4,dt);
        if(Math.hypot(e.x-crocRamp.x,e.z-crocRamp.z)<1.4||e.actT<=0)e.climb=1;
        return;
      }
-     {const tx=e.climb===1?crocRamp.x:crocDeck.x,tz=e.climb===1?crocRamp.z:crocDeck.z,ddx=tx-e.x,ddz=tz-e.z,d=Math.hypot(ddx,ddz)||.01,st=Math.min(d,6*dt);
+     {const tx=e.climb===1?crocRamp.x:crocDeck.x,tz=e.climb===1?crocRamp.z:crocDeck.z,ddx=tx-e.x,ddz=tz-e.z,d=Math.hypot(ddx,ddz)||.01,st=Math.min(d,10*dt);
       e.x+=ddx/d*st;e.z+=ddz/d*st;e.heading=turnTo(e.heading??0,Math.atan2(ddx,ddz),dt*8);
       if(d<.3&&e.climb===1)e.climb=2;}
      if(e.climb===2&&Math.hypot(e.x-crocDeck.x,e.z-crocDeck.z)<.4){e.act='crocRear';e.actT=1.1;sound(70,1.1,'sawtooth');sound(140,.8,'triangle');addPunch(.03,.02,.02)}
