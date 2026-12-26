@@ -217,3 +217,5 @@ body.cutscene #cutFx{opacity:1}
 #campStats.stamped dl dt,#campStats.stamped dl dd{animation:campFadeUp .25s both;animation-delay:calc(1.3s + var(--i)*110ms)}
 #campStats.stamped .row{animation:campFadeUp .5s 3.1s both}
 @media(prefers-reduced-motion:reduce){#campStats *{animation:none!important}}
+/* (1.36) nas cenas o hitmarker, os riscos de faca, os avisos de cuspe, as marcas das últimas cobras e o fogo das bordas também somem */
+body.cutscene #hitmarker,body.cutscene #slashes,body.cutscene #gloryHint,body.cutscene #pickup,body.cutscene #spitWarns,body.cutscene #stragglerMarks,body.cutscene #burnFx{visibility:hidden}

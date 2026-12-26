@@ -268,9 +268,11 @@ function cryptDecor(){
    box(x,0,z,.5,.9,.5,'3a3640');box(x,.9,z,.9,.2,.9,'2a2830');blob(x,1.22,z,.32,.22,.32,'ff8a30',6,3);cryptBraziers.push([x,z]);cryptBlockers.push(hitbox(x,z,.6,.6,1.1));
  }
  // Rachadura no alto do domo e o feixe de luz fria descendo (poeira no ar).
- {const cz=tot.z,top=tot.wallH+tot.rise-.05;
-  face([[-.5,top,cz-.8],[.6,top,cz-.3],[.3,top,cz+.9],[-.4,top,cz+.5]],'8aa0c8',1.2);
-  for(let k=0;k<5;k++){const y=1+k*1.5;face([[-.45,y,cz],[.45,y,cz],[.6,y+1.4,cz],[-.6,y+1.4,cz]],'5a6a8a',.22+k*.03);face([[0,y,cz-.45],[0,y,cz+.45],[0,y+1.4,cz+.6],[0,y+1.4,cz-.6]],'5a6a8a',.22+k*.03)}}
+ // (1.36) o feixe ficava bem no meio, onde o guardião nasce, e parecia um pilar atravessando a cabeça dele:
+ // agora desce perto da parede oeste, longe do lugar onde ele levanta.
+ {const cz=tot.z-2.5,cx=-7.4,top=tot.wallH+tot.rise-1.6;
+  face([[cx-.5,top,cz-.8],[cx+.6,top,cz-.3],[cx+.3,top,cz+.9],[cx-.4,top,cz+.5]],'8aa0c8',1.2);
+  for(let k=0;k<5;k++){const y=k*1.4;face([[cx-.45,y,cz],[cx+.45,y,cz],[cx+.6,y+1.3,cz],[cx-.6,y+1.3,cz]],'6a7a9a',.16+k*.03);face([[cx,y,cz-.45],[cx,y,cz+.45],[cx,y+1.3,cz+.6],[cx,y+1.3,cz-.6]],'6a7a9a',.16+k*.03)}}
  {const {x,z}=ring(4.95,1.6);box(x,0,z,1.1,.8,2.4,'4a4452');box(x,.8,z,1.2,.12,2.5,'5a5462');cryptBlockers.push(hitbox(x,z,1.1,2.4,.9))}
  // Lápide perto da parede que cai (dá pra ler).
  box(10.6,0,-184.2,1.1,1.05,.22,'55565e');for(let r=0;r<4;r++)for(let k=0;k<6;k++)if(cryptHash(k,r,1)>.3)box(10.15+k*.17,.35+r*.17,-184.08,.1,.04,.02,'2a2a30');

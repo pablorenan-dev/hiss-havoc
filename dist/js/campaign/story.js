@@ -13,7 +13,7 @@ function campPlay(shots,onEnd){
  if(campCut)campCutEnd(true);
  campCut={shots,i:-1,t:0,onEnd,saved:{x:cam.x,y:cam.y,z:cam.z,yaw:cam.yaw,pitch:cam.pitch},roll:cameraRoll,light:flashlight};
  flashlight=false; // a lanterna estourava em parede e chão perto da câmera
- held=touchFire=false;keys={};aimed=false;zoom=0; // (1.30) a luneta da sniper ficava na tela durante a cena
+ held=touchFire=false;keys={};aimed=false;zoom=0;hitFlash=0;{const hm=document.getElementById('hitmarker');if(hm)hm.hidden=true} // (1.30) a luneta da sniper ficava na tela durante a cena
  document.body.classList.add('cutscene');
  campNextShot();
 }
