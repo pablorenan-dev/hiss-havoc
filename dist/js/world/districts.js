@@ -237,7 +237,11 @@ function showNearbyOffer(){
  if(!near)return;
  let offer,status='';
  if(near.fixture){offer=fixtureOffer(near);status=offer.status}
- else if(near.id===3){
+ else if(near.id===3&&papRun){
+   // (1.32) Com a arma na máquina: nada enquanto ela trabalha, depois só pegar.
+   if(!papRun.ready){$('use').style.display='none';return}
+   offer={name:'Pegar '+guns[papRun.w].name,cost:0,desc:''};status='E';
+ }else if(near.id===3){
    offer={name:'Pack-a-Punch',cost:packCost,desc:'Mais balas e disparos mais rápidos. '+specials[weapon]};
    if(packed)status='Ativa';
  }else if(near.id===2&&boxDraw){

@@ -50,6 +50,11 @@ function scPerkInteractables(list){
  if(!spots)return;
  for(const s of spots){
    const id=s.id,cost=scPerkCost(id);
+   // (1.32) Arma na forja: some o aviso enquanto ela trabalha; quando sai, só pegar.
+   if(id===3&&typeof papRun!=='undefined'&&papRun){
+     if(papRun.ready&&papRun.site.x===s.x&&papRun.site.z===s.z)list.push({x:s.x,z:s.z-1,r:1.7,name:'Pegar '+guns[papRun.w].name,desc:'',status:'',act:()=>scPerkBuy(s)});
+     continue;
+   }
    list.push({x:s.x,z:s.z-1,r:1.7,name:scPerkName[id]+' · '+cost+' pontos',
      desc:id===3?'Mais balas e disparos mais rápidos. '+specials[weapon]:offers[id].desc,
      status:scPerkStatus(id),act:()=>scPerkBuy(s)});
@@ -58,7 +63,7 @@ function scPerkInteractables(list){
 function scPerkBuy(s){
  const keep=near;near={x:s.x,z:s.z,id:s.id};
  try{buy()}finally{near=keep}
- if(s.id===3&&packed){s.flash=clock;sound(220,.5,'sawtooth');sound(660,.4,'triangle')}
+ if(s.id===3&&typeof papRun!=='undefined'&&papRun)s.flash=clock;
 }
 // Partes vivas: brasa azul na boca da serpente, brilho da vitrine e o líquido roxo borbulhando.
 function scDrawPerkShrines(){

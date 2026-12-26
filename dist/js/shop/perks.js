@@ -132,14 +132,16 @@ function buy(){
    if(points<pulseRefillCost){tell('Faltam '+(pulseRefillCost-points)+' pontos');return}
    points-=pulseRefillCost;grenades=grenadeLimit();tell('Granadas repostas');hud();return;
  }
- if(drink)return;
+ if(drink||vestRun)return;
  if(castleBuy(id))return;
  if(id===3&&weaponSwap)return;
+ if(id===3&&papRun){papTake();return}          // (1.32) a arma está na máquina: E pega quando ela sai
+ if(id===2&&papRun)return;
  if(id===2&&boxDraw){if(boxDraw.phase==='ready')takeBoxWeapon();else if(boxDraw.phase==='spin')tell('A caixa está girando');else if(boxDraw.phase!=='close')tell('A caixa está mudando de lugar');return}
  if(id===3){
    if(packed){tell('Arma já melhorada');return}
    if(points<packCost){tell('Faltam '+(packCost-points)+' pontos');return}
-   points-=packCost;packed=true;ammo=magazineCapacity();reserve=Math.max(reserve,baseReserve(weapon)*2);stopReloadSound();reloading=reloadTotal=0;tell(specials[weapon],2);sound(880,.3);hud();return;
+   points-=packCost;papStart(near);hud();return;   // (1.32) a melhoria entra quando o jogador pega a arma de volta (pap-anim.js)
  }
  const {name,cost}=offers[id];
  if(perks.has(id)){tell(id===daggerId?'A adaga já é tua':'Melhoria ativa');return}
@@ -155,6 +157,7 @@ function buy(){
    tell('Caixa girando…',1.45);
  }else{
    if(drinkable(id))startDrink(id);
+   else if(id===vestId)vestStart();   // (1.33) a animação de vestir dá o colete no meio (pap-anim.js)
    else{grantPerk(id);tell(name+' ativa')}
  }
  sound(880,.22);hud();
