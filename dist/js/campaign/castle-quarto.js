@@ -139,8 +139,8 @@ function musicBoxCheck(crank){
  {
    g.win={t:0};
    // cantiga de ninar da caixinha
-   [784,659,698,587,659,523,587,494].forEach((f,i)=>setTimeout(()=>{if(camp.on)sound(f,.4,'triangle')},250+i*230));
-   sfxNamed('chime',.5,1.1);
+   // (1.36) no lugar das notas soltas, a caixinha começa a tocar a música dela (mbLoop, abaixo)
+   sfxNamed('chime',.35,1.1);mbWant=true;
  }
 }
 function musicBoxFrame(now){
@@ -182,7 +182,32 @@ function musicBoxSymbol(c,s,x,y,a){
  else{c.fillStyle='#c01020';c.beginPath();c.arc(x,y+4,8,0,Math.PI*2);c.fill();c.beginPath();c.moveTo(x-7,y+1);c.lineTo(x,y-12);c.lineTo(x+7,y+1);c.fill()}
  c.globalAlpha=1;
 }
+// (1.36) A música da caixinha: depois de aberta ela fica tocando a valsa em loop, com som de lugar: vai
+// abaixando com a distância, vem do lado certo, e para quando o jogador se afasta (volta do começo ao chegar perto).
+let mbSrc=null,mbGain=null,mbPan=null,mbWant=false;
+function mbStop(){if(mbSrc){try{mbSrc.stop()}catch{}mbSrc=null}}
+function mbTick(){
+ const S=typeof camp!=='undefined'&&camp.on&&camp.sc;
+ const open=S&&(S.qtOpenAt||mbWant);
+ if(!open||camp.space!=='upper'||muted||mode==='over'||mode==='intro'||typeof audio==='undefined'||!audio){mbStop();return}
+ const ox=qtBox.x,oz=qtBox.z,dx=ox-cam.x,dz=oz-cam.z,d=Math.hypot(dx,dz);
+ if(d>13){mbStop();return}
+ if(!mbSrc){
+   const buf=typeof sfxPick==='function'&&sfxPick('musicbox');if(!buf)return;
+   mbGain=audio.createGain();mbPan=audio.createStereoPanner?audio.createStereoPanner():null;
+   mbSrc=audio.createBufferSource();mbSrc.buffer=buf;mbSrc.loop=true;
+   mbSrc.connect(mbGain);if(mbPan){mbGain.connect(mbPan);mbPan.connect(typeof sfxBus!=='undefined'&&sfxBus?sfxBus:audio.destination)}else mbGain.connect(typeof sfxBus!=='undefined'&&sfxBus?sfxBus:audio.destination);
+   mbGain.gain.value=0;mbSrc.start();
+ }
+ const paused=mode!=='live';
+ const vol=paused?0:.75*clamp(1-(d-1.5)/11,0,1)**1.6;
+ mbGain.gain.setTargetAtTime(vol,audio.currentTime,.08);
+ if(mbPan){let a=Math.atan2(dx,dz)-cam.yaw;a=Math.atan2(Math.sin(a),Math.cos(a));mbPan.pan.setTargetAtTime(clamp(Math.sin(a)*Math.min(1,d/3)*.85,-.85,.85),audio.currentTime,.05)}
+}
 function installMusicBoxHooks(wrapG){
+ wrapG('update',orig=>function(){const r=orig.apply(this,arguments);try{mbTick()}catch(err){}return r});
+ setInterval(()=>{try{if(typeof mode!=='undefined'&&mode!=='live')mbTick()}catch{}},200);
+ wrapG('reset',orig=>function(){mbStop();mbWant=false;return orig.apply(this,arguments)});
  window.addEventListener('keydown',e=>{
    if(!musicBox)return;
    e.preventDefault();e.stopImmediatePropagation();
