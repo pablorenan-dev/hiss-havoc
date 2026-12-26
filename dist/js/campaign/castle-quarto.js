@@ -6,14 +6,17 @@
 // velas (1, 2, 3, 4) os símbolos abrem a caixinha, e dentro dela está a chave em forma de rosa que destranca
 // o alçapão no alto da escada da torre. Nenhum texto diz isso: só os retratos, as velas e a fechadura.
 const qtSymbols=['lua','rosa','morcego','gota'];
-// retratos: posição na parede, para onde olham, o símbolo e quantas velas
+// retratos: posição na parede, para onde olham e o símbolo (as velas são sorteadas, ver qtCandles)
 const qtPortraits=[
- {x:23.94,z:-545.4,nx:-1,nz:0,sym:'lua',candles:3},
- {x:14.2,z:-534.06,nx:0,nz:-1,sym:'rosa',candles:1},
- {x:19.4,z:-534.06,nx:0,nz:-1,sym:'morcego',candles:4},
- {x:14.6,z:-553.94,nx:0,nz:1,sym:'gota',candles:2}
+ {x:23.94,z:-545.4,nx:-1,nz:0,sym:'lua'},
+ {x:14.2,z:-534.06,nx:0,nz:-1,sym:'rosa'},
+ {x:19.4,z:-534.06,nx:0,nz:-1,sym:'morcego'},
+ {x:14.6,z:-553.94,nx:0,nz:1,sym:'gota'}
 ];
-const qtAnswer=qtPortraits.slice().sort((a,b)=>a.candles-b.candles).map(p=>qtSymbols.indexOf(p.sym));
+// (1.35) As velas de cada retrato são sorteadas a cada partida; a resposta sai delas.
+function qtCandles(S){if(!S.qtCandles){const c=[1,2,3,4];for(let i=3;i>0;i--){const j=Math.floor(Math.random()*(i+1));[c[i],c[j]]=[c[j],c[i]]}S.qtCandles=c}return S.qtCandles}
+function qtAnswerFor(S){const c=qtCandles(S);return qtPortraits.map((p,i)=>({p,n:c[i]})).sort((a,b)=>a.n-b.n).map(o=>qtSymbols.indexOf(o.p.sym))}
+function qtStartDials(S){const a=qtAnswerFor(S);return a.map((d,i)=>(d+1+i%3)%4)}
 const qtBox={x:21.7,z:-552.85};
 let musicBox=null;
 
@@ -75,12 +78,13 @@ function scBuildQuarto(){
 }
 function scDrawQuarto(S){
  // chamas só nas velas acesas de cada retrato
- for(const p of qtPortraits){
+ const lit=qtCandles(S);
+ qtPortraits.forEach((p,pi)=>{
    const sx=p.x+p.nx*.12,sz=p.z+p.nz*.12;
-   for(let k=0;k<p.candles;k++){const u=(k-1.5)*.18,cx=sx-p.nz*u,cz=sz+p.nx*u,f=Math.sin(clock*13+k*2+p.x)>0;blob(cx,1.53+.02*Math.sin(clock*9+k),cz,.025,.05,.025,f?'ffd080':'ffb050',4,2)}
- }
+   for(let k=0;k<lit[pi];k++){const u=(k-1.5)*.18,cx=sx-p.nz*u,cz=sz+p.nx*u,f=Math.sin(clock*13+k*2+p.x)>0;blob(cx,1.53+.02*Math.sin(clock*9+k),cz,.025,.05,.025,f?'ffd080':'ffb050',4,2)}
+ });
  // caixinha de música: corpo, tambores com o símbolo virado pra frente e a tampa (abre quando acerta)
- const {x,z}=qtBox,y=.74,open=S.qtOpenAt?clamp((clock-S.qtOpenAt)/.8,0,1):0,dials=S.qtDials||[2,0,3,1];
+ const {x,z}=qtBox,y=.74,open=S.qtOpenAt?clamp((clock-S.qtOpenAt)/.8,0,1):0,dials=S.qtDials||qtStartDials(S);
  box(x,y,z,.46,.16,.3,'3a1018');box(x,y+.15,z,.48,.02,.32,'d8b058');
  const col={lua:'e8dcc0',rosa:'c01830',morcego:'1a1018',gota:'a00818'};
  for(let i=0;i<4;i++){const dx=x-.165+i*.11;box(dx,y+.03,z+.16,.08,.1,.02,'2a1a14');box(dx,y+.05,z+.172,.05,.06,.006,col[qtSymbols[dials[i]]])}
@@ -96,7 +100,7 @@ function scDrawQuarto(S){
 function scQuartoInteractables(list,S){
  if(!(S.quartoOpen>0))return;
  if(!S.qtOpenAt)list.push({x:qtBox.x,z:qtBox.z+1,r:1.3,name:'Caixinha de música',desc:'Quatro tambores com figuras, e uma fechadura sem buraco de chave.',status:'',act:musicBoxOpen});
- else if(!S.qtKeyTaken&&clock-S.qtOpenAt>.9)list.push({x:qtBox.x,z:qtBox.z+1,r:1.3,name:'Chave em forma de rosa',desc:'Pequena, de latão, com pétalas no lugar dos dentes.',status:'',act:()=>{S.qtKeyTaken=true;S.items.add('rosa');camp.grab={at:clock};sfxNamed('pickup',.6,1.1);tell('CHAVE EM FORMA DE ROSA',2);campHud()}});
+ else if(!S.qtKeyTaken&&clock-S.qtOpenAt>.9)list.push({x:qtBox.x,z:qtBox.z+1,r:1.3,name:'Chave em forma de rosa',desc:'Pequena, de latão, com pétalas no lugar dos dentes.',status:'',act:()=>{S.qtKeyTaken=true;S.items.add('rosa');camp.grab={at:clock,rose:true};sfxNamed('pickup',.6,1.1);tell('CHAVE EM FORMA DE ROSA',2);campHud()}});
 }
 // O alçapão no alto da escada da torre só abre com a chave da rosa.
 function scTowerLocked(S){
@@ -113,7 +117,7 @@ function musicBoxEnsureDom(){
 }
 function musicBoxOpen(){
  const S=scState();if(musicBox||S.qtOpenAt)return;
- musicBoxEnsureDom();S.qtDials??=[2,0,3,1];
+ musicBoxEnsureDom();S.qtDials??=qtStartDials(S);
  musicBox={sel:0,t:0,last:performance.now(),win:null,shake:0,turn:[0,0,0,0]};
  held=touchFire=false;keys={};aimed=false;
  $('musicBox').hidden=false;$('musicBox').setAttribute('aria-hidden','false');document.body.classList.add('necro-open');
@@ -131,7 +135,7 @@ function musicBoxTurn(dir){
 // (1.34) Abre sozinha quando a combinação fica certa; com E a manivela gira e, errada, trava com um clunk.
 function musicBoxCheck(crank){
  const g=musicBox,S=scState();if(!g||g.win)return;
- if(!S.qtDials.every((d,i)=>d===qtAnswer[i])){if(crank){g.shake=.35;g.crank=.5;sfxNamed('lock',.5,.8);sound(120,.12,'square')}return}
+ if(!S.qtDials.every((d,i)=>d===qtAnswerFor(S)[i])){if(crank){g.shake=.35;g.crank=.5;sfxNamed('lock',.5,.8);sound(120,.12,'square')}return}
  {
    g.win={t:0};
    // cantiga de ninar da caixinha

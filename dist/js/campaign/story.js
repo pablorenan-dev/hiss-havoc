@@ -275,7 +275,7 @@ function campDrawLadderHands(t,up){
  }
 }
 function campDrawGrab(){
- if(camp.grab.key)return campDrawKeyGrab();
+ if(camp.grab.key||camp.grab.rose)return campDrawKeyGrab();
  if(camp.grab.bottle)return campDrawBottleGrab();
  if(camp.grab.heart)return campDrawHeartGrab();
  if(camp.grab.pendulum)return campDrawPendulumGrab();
@@ -307,11 +307,12 @@ function campDrawKeyGrab(){
  const x=mix(mix(.46,.1,reach),.02,lift),y=mix(mix(-.8,-.5,reach),-.16,lift)-away*.8,z=mix(mix(.5,.7,reach),.5,lift);
  drawHand([x,y,z],[x+.22,y-.36,z-.3]);
  if(u>.26){
-   const a=lift*Math.PI*1.4,c=Math.cos(a),s=Math.sin(a),kx=x-.02,ky=y+.1,kz=z+.04,col=camp.key>=4?'ffb07a':'d8b25a';
+   const rose=camp.grab.rose,a=lift*Math.PI*1.4,c=Math.cos(a),s=Math.sin(a),kx=x-.02,ky=y+.1,kz=z+.04,col=rose?'e8a0b0':camp.key>=4?'ffb07a':'d8b25a';
    const B=(u0,v0,w,h)=>box(kx+u0*c,ky+v0,kz+u0*s,Math.max(.012,Math.abs(w*c)+.012),h,Math.max(.012,Math.abs(w*s)+.012),col);
    for(let i=0;i<8;i++){const t=i*TAU/8;B(-.07+Math.cos(t)*.035,Math.sin(t)*.035,.018,.018)}
    B(0,0,.11,.014);
-   for(let i=0;i<Math.max(1,camp.key);i++)B(.035+i*.022,-.018,.012,.022);
+   if(rose){for(let i=0;i<5;i++){const t=i*TAU/5;B(.05+Math.cos(t)*.022,Math.sin(t)*.022,.016,.016)}B(.05,0,.012,.012)} // (1.35) a chave rosa: pétalas no lugar dos dentes
+   else for(let i=0;i<Math.max(1,camp.key);i++)B(.035+i*.022,-.018,.012,.022);
  }
  return true;
 }
