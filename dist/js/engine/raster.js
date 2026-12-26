@@ -24,7 +24,27 @@ let uX=(by-yy)/det,uY=(cx-bx)/det,vX=(yy-ay)/det,vY=(ax-cx)/det;
 let zX=uX*(a[2]-c[2])+vX*(b[2]-c[2]),zY=uY*(a[2]-c[2])+vY*(b[2]-c[2]),zC=c[2],zx0=cx,zy0=yy;
 if(a.length>3||b.length>3||c.length>3){const pax=a[3]??ax,pay=a[4]??ay,pbx=b[3]??bx,pby=b[4]??by,pcx=c[3]??cx,pcy=c[4]??yy,pd=(pby-pcy)*(pax-pcx)+(pcx-pbx)*(pay-pcy);
  if(Math.abs(pd)>.00001){zX=((pby-pcy)*(a[2]-c[2])+(pcy-pay)*(b[2]-c[2]))/pd;zY=((pcx-pbx)*(a[2]-c[2])+(pax-pcx)*(b[2]-c[2]))/pd;zx0=pcx;zy0=pcy}}
-for(let y=minY;y<=maxY;y++){let u=uX*(minX-cx)+uY*(y-yy),v=vX*(minX-cx)+vY*(y-yy),z=zC+zX*(minX-zx0)+zY*(y-zy0),idx=y*width+minX;for(let x=minX;x<=maxX;x++,idx++,u+=uX,v+=vX,z+=zX){if(u<-.00001||v<-.00001||u+v>1.00001)continue;const d=depth[idx];if(z>d*depthTieHigh||z>=d*depthTieLow&&order>=depthOrder[idx]){depth[idx]=z;depthOrder[idx]=order;pixels[idx]=color}}}}
+// (1.33) Em cada linha só percorre o trecho onde o triângulo pode estar (as três bordas resolvidas em x), com uma
+// folga de 1 pixel de cada lado; o teste por pixel continua igual, então a cobertura não muda.
+const wX=uX+vX;
+for(let y=minY;y<=maxY;y++){const u0=uX*(minX-cx)+uY*(y-yy),v0=vX*(minX-cx)+vY*(y-yy);let lo=0,hi=maxX-minX;
+ const edge=(a,s)=>{if(s>1e-12){const k=Math.ceil((-.00001-a)/s)-1;if(k>lo)lo=k}else if(s<-1e-12){const k=Math.floor((-.00001-a)/s)+1;if(k<hi)hi=k}else if(a<-.00001){lo=1;hi=0}};
+ edge(u0,uX);edge(v0,vX);edge(1.00001-u0-v0,-wX);
+ if(lo>hi)continue;
+ const sx=minX+lo;let u=u0+uX*lo,v=v0+vX*lo,z=zC+zX*(sx-zx0)+zY*(y-zy0),idx=y*width+sx;for(let x=sx,ex=minX+hi;x<=ex;x++,idx++,u+=uX,v+=vX,z+=zX){if(u<-.00001||v<-.00001||u+v>1.00001)continue;const d=depth[idx];if(z>d*depthTieHigh||z>=d*depthTieLow&&order>=depthOrder[idx]){depth[idx]=z;depthOrder[idx]=order;pixels[idx]=color}}}}
 function drawFace(f){faceOrder++;let vs=f.v.map(coords);if(vs.every(p=>p[2]<.12))return;if(vs.some(p=>p[2]<.12)){let out=[];for(let i=0;i<vs.length;i++){let a=vs[i],b=vs[(i+1)%vs.length];if(a[2]>=.12)out.push(a);if((a[2]>=.12)!==(b[2]>=.12)){let t=(.12-a[2])/(b[2]-a[2]);out.push([mix(a[0],b[0],t),mix(a[1],b[1],t),.12])}}vs=out}
 let ps=vs.map(v=>screen(v,f.precise));for(let i=2;i<ps.length;i++)triangle(ps[0],ps[i-1],ps[i],f.col)}
+// (1.33) Faces fixas do cenário: uma esfera em volta de cada face (calculada uma vez) descarta as que estão atrás da
+// câmera ou fora do quadro antes de transformar os vértices. As que ficam passam pelo drawFace de sempre.
+function drawFaceStatic(f){
+ let s=f._s;
+ if(!s){let x=0,y=0,z=0;const v=f.v,n=v.length;for(const p of v){x+=p[0];y+=p[1];z+=p[2]}x/=n;y/=n;z/=n;let r=0;for(const p of v)r=Math.max(r,Math.hypot(p[0]-x,p[1]-y,p[2]-z));s=f._s=[x,y,z,r+.01]}
+ const dx=s[0]-cam.x,dy=s[1]-cam.y,dz=s[2]-cam.z,zz=dx*sy+dz*cy,X=dx*cy-dz*sy,Y=dy*cp-zz*sp,Z=zz*cp+dy*sp,r=s[3];
+ if(Z+r<.12)return;
+ const roll=Math.abs(cameraRoll)>.001,kx=roll?cullKd:cullKx,ky=roll?cullKd:cullKy;
+ if((Math.abs(X)-Z*kx)*cullNx>r||(Math.abs(Y)-Z*ky)*cullNy>r)return;
+ drawFace(f);
+}
+let cullKx=1,cullKy=1,cullKd=1,cullNx=1,cullNy=1;
+function cullSetup(){cullKx=width*.5/focal*1.02;cullKy=height*.5/focal*1.02;cullKd=Math.hypot(width*.5,height*.5)/focal*1.02;const rx=Math.abs(cameraRoll)>.001?cullKd:cullKx,ry=Math.abs(cameraRoll)>.001?cullKd:cullKy;cullNx=1/Math.hypot(1,rx);cullNy=1/Math.hypot(1,ry)}
 function resize(){let r=canvas.getBoundingClientRect();let ratio=Math.min(1,480/r.width,300/r.height);width=canvas.width=Math.max(2,Math.round(r.width*ratio));height=canvas.height=Math.max(2,Math.round(r.height*ratio));focal=height*.83;img=ctx.createImageData(width,height);pixels=new Uint32Array(img.data.buffer);depth=new Float32Array(width*height);weaponDepth=new Float32Array(width*height)}
