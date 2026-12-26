@@ -51,7 +51,8 @@ function campRocketBlast(x,y,z,direct=null,pap=false){
    const b=campMobBounds(e),dy=y<b.base?b.base-y:y>b.top?y-b.top:0,d=Math.max(0,Math.hypot(e.x-x,e.z-z,dy)-b.r*.6);
    if(d>R||spawnProgress(e)<1)continue;
    const k=e===direct?1:1-clamp(d/R,0,.85);
-   damage(e,(e.boss?120:80)*k*(e===direct?1.7:1)*(pap?1.5:1)*(1+Math.max(0,round-14)*.04),false,true,{x,z},null);
+   // (1.36) RPG dava dano demais nos chefes (pedido do Lobo): direto num chefe 204 → 112 (PaP 306 → 168)
+   damage(e,(e.boss?80:80)*k*(e===direct?(e.boss?1.4:1.7):1)*(pap?1.5:1)*(1+Math.max(0,round-14)*.04),false,true,{x,z},null);
  }
  killStyle=null;
  for(let i=0;i<6;i++)fx.push({x:x+Math.sin(i*1.1)*.8,y:y+.4+i*.2,z:z+Math.cos(i*1.1)*.8,t:.5+i*.06,life:.5+i*.06,r:1.6,color:pap?(i%2?'7ff6ff':'ff40c8'):(i%2?'ffb040':'ff5020'),plasma:true});
