@@ -155,7 +155,8 @@ function splatterScreen(distance,style){
 }
 function addCorpse(e,impact){
  if(e.boss)return;
- const style=killStyle??pickGeneric(),s=breeds[e.type].size*(e.elite?1.3:1);
+ // (1.34) A Ceifadora corta a cabeça igual à faca (o killStyle segue 'reaper' pro resto do jogo, só o corpo é o da faca).
+ const style=(killStyle==='reaper'?'knife':killStyle)??pickGeneric(),s=breeds[e.type].size*(e.elite?1.3:1);
  const dx=e.x-cam.x,dz=e.z-cam.z,d=Math.hypot(dx,dz)||1,view=Math.atan2(-dx,-dz);
  splatterScreen(d,style);
  const c={type:e.type,elite:e.elite,x:e.x,z:e.z,y:floorHeight(e.x,e.z),air:Math.max(0,(e.y??0)+(e.lift||0)-floorHeight(e.x,e.z)),airV:0,
