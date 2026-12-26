@@ -599,7 +599,7 @@ scPerkInteractables(list);scBottleInteractables(list);
    // Cada livro vermelho é o seu próprio ponto de E, na frente da lombada (antes só os do meio da estante pegavam).
    scLib(S).letters.forEach((L,i)=>{const z=scShelf.z0+i*scShelf.step;
      list.push({x:scShelf.x+1.1,z,r:.85,name:'Livro vermelho · '+L,desc:'Uma lombada vermelha com uma letra dourada.',status:S.booksOpen?'Aberto':S.pulled.includes(i)?'Puxado':'',act:()=>scPullBook(i)})});
-   if(S.rpgDrop)list.push({x:S.rpgDrop.x,z:S.rpgDrop.z,r:1.6,name:'RPG',desc:'O lança-foguetes que ela guardava. Pegar troca pela arma da mão (ou ocupa um espaço vazio).',status:'',act:()=>{S.rpgDrop=null;campGiveSpecial('rpg')}});
+   if(S.rpgDrop&&!(S.rpgDrop.at!==undefined&&clock-S.rpgDrop.at<2.2))list.push({x:S.rpgDrop.x,z:S.rpgDrop.z,r:1.6,name:'RPG',desc:'O lança-foguetes que ela guardava. Pegar troca pela arma da mão (ou ocupa um espaço vazio).',status:'',act:()=>{S.rpgDrop=null;campGiveSpecial('rpg')}});
    if(S.diaryDrop&&!S.diary)list.push({x:S.diaryDrop.x,z:S.diaryDrop.z,r:1.6,name:'Diário da Filha',desc:'Um diário de capa vermelha.',status:'',act:()=>{S.diary=true;S.items.add('diario');campSay('"Papai esconde a escada da torre atrás daquilo que eu bebo toda noite. Ele acha que eu não sei ler as lombadas."',8);campHud()}});
    if(S.booksOpen>=1)list.push({x:-20.5,z:-564.6,r:1.8,name:'Escada da torre',desc:'Sobe pro alto da torre.',status:'',act:()=>{if(!scTowerLocked(S)){if(S.items.delete('rosa')){S.towerUnlocked=true;sfxNamed('lock',.6,.9,-20.5,-565.6);campHud()}scGoTower()}}});
    scQuartoInteractables(list,S);
@@ -701,7 +701,14 @@ function scDraw(){
    // Livros vermelhos: os puxados ficam pra fora.
    scLib(S).letters.forEach((L,i)=>scDrawRedBook(i,L,S));scDrawReadingBook(S);
    const q=easeMotion(S.quartoOpen);box(9.75,0,-544-q*1.9,.3,3,2*(1-q)+.05,'3a1a14');
-   if(S.rpgDrop){const {x,z}=S.rpgDrop,y=.9+.12*Math.sin(clock*3);campDrawRpgWorld(x,y,z);for(let k=0;k<5;k++)face([[x-.04,.2+k*.6,z],[x+.04,.2+k*.6,z],[x+.04,.7+k*.6,z],[x-.04,.7+k*.6,z]],'ff6060',.8-k*.14)}
+   if(S.rpgDrop&&S.rpgDrop.at!==undefined&&clock-S.rpgDrop.at<2.4){const d=S.rpgDrop,t=clock-d.at,fall=Math.min(1,t/.85),x=mix(d.fx??d.x,d.x,fall),z=mix(d.fz??d.z,d.z,fall);
+     let y,tilt,spin;
+     if(t<.85){y=mix(d.fy,.12,fall*fall);tilt=t*9;spin=t*5}
+     else if(t<1.35){const u=(t-.85)/.5;y=.12+Math.sin(u*Math.PI)*.35;tilt=1.6+u*1.4;spin=4.25+u*2;if(!d.thud){d.thud=true;sfxNamed('metalhit',.8,.7,x,z);sfxNamed('drop',.6,.8,x,z);addPunch(.02,.01,0)}}
+     else if(t<1.9){y=.12;tilt=Math.PI*.98;spin=6.25;if(!d.thud2&&t>1.36){d.thud2=true;sfxNamed('metalhit',.4,.9,x,z)}}
+     else{const u=easeMotion((t-1.9)/.5);y=mix(.12,.9,u);tilt=mix(Math.PI,TAU,u);spin=6.25+u*.5}
+     campDrawRpgWorld(x,y+.1,z,spin,tilt)}
+   else if(S.rpgDrop){const {x,z}=S.rpgDrop,y=.9+.12*Math.sin(clock*3);campDrawRpgWorld(x,y,z);for(let k=0;k<5;k++)face([[x-.04,.2+k*.6,z],[x+.04,.2+k*.6,z],[x+.04,.7+k*.6,z],[x-.04,.7+k*.6,z]],'ff6060',.8-k*.14)}
    if(S.diaryDrop&&!S.diary){const {x,z}=S.diaryDrop;box(x,.05,z,.4,.08,.3,'7a1020')}
    // (1.33) espinhos de sangue da Filha (desenhados no mundo, fora do corpo dela)
    for(const m of mobs)if(m.campKind==='daughter')campDrawDagSpikes(m);

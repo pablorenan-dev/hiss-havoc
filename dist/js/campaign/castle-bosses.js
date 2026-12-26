@@ -156,8 +156,8 @@ function campRpgWarhead(x,y,z0,k){
  for(const z of [1.08,1.19])tube(x,y,z+d-.006,z+d+.006,.172*k,.172*k,P?'ff40c8':'2e3420',10);
 }
 // O RPG caído no chão, depois da Filha: a mesma arma, deitada e girando devagar.
-function campDrawRpgWorld(x,y,z){
- const a=clock*.8,c=Math.cos(a),s=Math.sin(a),P=(u,v,w)=>[x+u*c-w*s,y+v,z+u*s+w*c];
+function campDrawRpgWorld(x,y,z,spin=null,tilt=0){
+ const a=spin??clock*.8,c=Math.cos(a),s=Math.sin(a),tc=Math.cos(tilt),ts=Math.sin(tilt),P=(u0,v0,w)=>{const u=u0*tc-v0*ts,v=u0*ts+v0*tc;return [x+u*c-w*s,y+v,z+u*s+w*c]};
  const seg=(u0,u1,r0,r1,col,n=10)=>{for(let i=0;i<n;i++){const t0=TAU*i/n,t1=TAU*(i+1)/n;face([P(u0,Math.sin(t0)*r0,Math.cos(t0)*r0),P(u0,Math.sin(t1)*r0,Math.cos(t1)*r0),P(u1,Math.sin(t1)*r1,Math.cos(t1)*r1),P(u1,Math.sin(t0)*r1,Math.cos(t0)*r1)],col,.75+.25*Math.sin(t0))}};
  seg(-.62,-.48,.12,.075,'22261e');seg(-.48,.5,.075,.075,'3c4436');seg(-.28,.12,.1,.1,'7a4a28');seg(.5,.58,.09,.09,'2e3428');
  seg(.58,.66,.04,.04,'4a5a34');seg(.66,.82,.1,.1,'5a6a3a');seg(.82,.98,.1,.02,'4e5e34');
@@ -292,7 +292,9 @@ function campBloodFan(e,n,color,arc){
 }
 function campDaughterDown(e){
  const S=scState();S.dagDone=true;
- S.rpgDrop={x:clamp(e.x,-7,7),z:clamp(e.z,-558,-524)};S.diaryDrop={x:clamp(e.x+1.4,-7,7),z:clamp(e.z,-558,-524)};
+ // (1.36) o RPG escapa da mão dela e cai rodando, quica no chão e só depois flutua pra pegar
+ const hh=bossParts(e).h;
+ S.rpgDrop={x:clamp(e.x,-7,7),z:clamp(e.z,-558,-524),at:clock,fy:Math.max(1.4,hh[1]),fx:hh[0],fz:hh[2]};S.diaryDrop={x:clamp(e.x+1.4,-7,7),z:clamp(e.z,-558,-524)};
  for(const m of [...mobs])if(!m.boss&&m.castle){fx.push({x:m.x,y:.4,z:m.z,t:.5,life:.5,r:1.2,color:'8a7a6a'});mobs.splice(mobs.indexOf(m),1)}
  const reward=3000*pointScale();points+=reward;hp=maxHP;grenades=grenadeLimit();hud();
  tell('A FILHA DO DRÁCULA CAIU · +'+reward+' PTS',3.2);
