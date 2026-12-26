@@ -15,6 +15,10 @@
 #reviveEffect.active strong{animation:rv-text 1.7s 1s both}
 #reviveEffect.active small{animation:rv-sub 1.5s 1.2s both}
 #arena.reviving #world{animation:rv-desat 2.6s both}
+/* (1.34) Asinhas em pixel art: a tela pequena esticada sem suavizar; o batimento, os anéis e o texto saem. */
+#reviveEffect canvas.rv-wings{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges}
+#reviveEffect.wings .rv-ecg,#reviveEffect.wings .rv-ring,#reviveEffect.wings strong,#reviveEffect.wings small{display:none}
+#reviveEffect.wings .rv-shade{background:radial-gradient(ellipse at 50% 45%,#fff6e055 0,transparent 35%,#04111b99 80%)}
 @keyframes rv-life{0%,100%{opacity:1}}
 @keyframes rv-shade{0%{opacity:1}35%{opacity:1}55%{opacity:.25;background-color:#bff2ff40}100%{opacity:0}}
 @keyframes rv-trace{to{stroke-dashoffset:0}}
