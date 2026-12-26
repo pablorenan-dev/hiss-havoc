@@ -72,6 +72,7 @@ function coopDrawAvatar(p){
  const bend=heroPose(p,'bend',(crouch?.25:0)-lean+air*.08);
  const body=limb(0,hip,0,bend);
  coopDrawShirt(body,L,col,jacket,dark,light,strap);
+ (HERO_COSMETICS.acc[L.acc]||HERO_COSMETICS.acc.none).draw(body,L,col);
  // Cabeça: pescoço, rosto, olhos, boné com aba.
  const head=limb(0,hip+.72,0,heroPose(p,'head',bend*.8+(brew?-.05+gulp*.5:clamp(p.pitch,-.6,.6)*.35)),heroPose(p,'headTurn',0));
  heroPart(head,'limbY',0,.03,0,.13,.09,.13,[skinDark]);

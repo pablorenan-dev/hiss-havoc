@@ -52,7 +52,53 @@ const HERO_COSMETICS={
      coopPart(b,0,.38,F+.004,.025,.03,.008,'0d0b10');for(let i=-2;i<=2;i++)coopPart(b,i*.025,.325,F+.004,.008,.04,.008,'0d0b10');
      [.06,.1,.05,.12,.07,.11,.05].forEach((h,i)=>{coopPart(b,-.15+i*.05,.13+h/2,F,.04,h,.01,'ff7a1a',1.1);coopPart(b,-.15+i*.05,.12+h/4,F+.003,.022,h/2,.008,'ffd34a',1.15)});
      coopPart(b,0,.62,-F,.3,.06,.01,red,1.05);[.26,.2,.24,.18,.22].forEach((w,i)=>coopPart(b,0,.5-i*.075,-F,w,.028,.01,'8d8796'));heroBelt(b,c)},
-   sleeve(tr,c,extra){heroTeeSleeve(tr,c,extra,'17151b');heroMesh(tr,'wristband',['0d0b10','b9b4c2'],{y:-.02,z:.4+extra})}}
+   sleeve(tr,c,extra){heroTeeSleeve(tr,c,extra,'17151b');heroMesh(tr,'wristband',['0d0b10','b9b4c2'],{y:-.02,z:.4+extra})}},
+  // (1.36.2) Traço Feroz: homenagem aos mangás de ação dos anos 90, com arte toda inventada. Na frente, um lutador
+  // em silhueta numa pose torta pra frente (punho esticado, perna dobrada), um estouro dourado atrás dele, linhas
+  // de velocidade em leque e uma onomatopeia de traços angulosos no canto. Nas costas, o nome em blocos dourados
+  // com sombra roxa. Fundo roxo escuro, dourado e branco nos detalhes.
+  feroz:{name:'Traço Feroz',
+   torso(b,c){const F=.142,base='2a1840',gold='d9a521',gold2='f2cf5a',lilac='7a4aa8',ink='0d0a14';
+     heroPart(b,'torso',0,.38,0,.5,.68,.28,[base]);heroMesh(b,'collar',[gold]);
+     // linhas de velocidade em leque, saindo do canto de baixo
+     for(let i=0;i<7;i++){const a=-.35+i*.17,len=.16+(i%2)*.06;for(let k=0;k<4;k++){const t=(k+.5)/4;coopPart(b,-.19+Math.cos(a)*t*len*1.6,.2+Math.sin(a+.9)*t*len,F,.018,.012,.008,i%2?lilac:'4e2f72',1.05)}}
+     // estouro dourado (estrela de pontas tortas) atrás do lutador
+     // (o desenho todo é ampliado 1,3x em volta do peito, um pouco mais baixo, pra aparecer por baixo dos braços)
+     const Q=(x,y,w,h,col,gl=1,dz=0)=>coopPart(b,.03+(x-.03)*1.3,.34+(y-.42)*1.3,F+dz,w*1.3,h*1.3,.008,col,gl);
+     for(let i=0;i<8;i++){const a=i*Math.PI/4+.2,r=i%2?.085:.13;Q(.02+Math.cos(a)*r*.55,.42+Math.sin(a)*r*.55,.05,.05,i%2?gold:gold2,1.15)}
+     Q(.02,.42,.15,.15,gold,1.12);
+     // lutador inventado: tronco inclinado, cabeça pra frente, punho esticado pro canto, perna de apoio dobrada
+     const P=(x,y,w,h)=>Q(x,y,w,h,ink,1,.004);
+     P(-.005,.47,.06,.06);P(.02,.41,.07,.08);P(.04,.35,.06,.06);P(.075,.31,.05,.05);
+     P(-.04,.45,.05,.025);P(-.085,.475,.05,.022);P(-.125,.49,.035,.035);
+     P(.075,.44,.05,.022);P(.1,.4,.025,.05);
+     P(.0,.29,.03,.07);P(-.035,.245,.06,.025);P(.1,.26,.03,.07);P(.12,.215,.05,.025);
+     Q(-.003,.475,.012,.008,gold2,1.3,.009);
+     // onomatopeia inventada: três traços angulosos com contorno, em cima à direita
+     for(const [x,y,w,h] of [[.14,.6,.035,.075],[.18,.61,.03,.05],[.2,.56,.045,.02],[.175,.53,.02,.045]]){coopPart(b,x,y,F+.002,w+.014,h+.014,.008,ink);coopPart(b,x,y,F+.006,w,h,.008,'f4f0e6',1.2)}
+     coopPart(b,-.14,.62,F+.004,.06,.012,.006,gold2,1.2);coopPart(b,-.1,.6,F+.004,.03,.012,.006,gold2,1.2);
+     // costas: o nome em blocos dourados com sombra roxa, e duas faixas angulosas
+     [.06,.045,.07,.05,.065,.04].forEach((w,i)=>{const x=-.15+i*.06;coopPart(b,x+.008,.5-.008,-F,w*.8,.07,.01,lilac);coopPart(b,x,.5,-F-.003,w*.8,.07,.01,gold,1.1)});
+     coopPart(b,0,.38,-F,.34,.025,.01,gold2,1.05);coopPart(b,.03,.33,-F,.26,.018,.01,lilac);heroBelt(b,c)},
+   sleeve(tr,c,extra){heroTeeSleeve(tr,c,extra,'2a1840');heroMesh(tr,'cuff',['d9a521'],{y:-.02,z:.215,s:[1.25,1.25,.5]})}}
+ },
+ // (1.36.2) Acessórios: um a mais por cima da roupa. Por enquanto: nada ou The Black Note.
+ acc:{
+  none:{name:'Nenhum',draw(){}},
+  // The Black Note (o jogo do Lobo): caderno de couro marrom-escuro com cantoneiras de latão, preso no lado direito
+  // do cinto por uma correia. Na capa, uma grade de casinhas em relevo (o campo minado) com uma marcada em vermelho,
+  // runas inventadas em volta e um fio vermelho saindo das páginas, pela Átropos que corta o fio.
+  blacknote:{name:'The Black Note',draw(b){
+   const x=.29,y=-.06,z=.03,leather='3a2418',dark='241610',brass='b8913a',red='a8202a',page='d8cfb4';
+   coopPart(b,x,y,z,.045,.22,.16,leather);
+   coopPart(b,x-.004,y,z,.04,.21,.15,page,.9);
+   coopPart(b,x+.024,y,z,.006,.22,.16,dark);
+   for(const sy of [-1,1])for(const sz of [-1,1])coopPart(b,x+.026,y+sy*.095,z+sz*.065,.006,.03,.03,brass,1.2);
+   for(let r=0;r<3;r++)for(let k=0;k<3;k++)coopPart(b,x+.028,y+.04-r*.035,z-.035+k*.035,.004,.026,.026,r===1&&k===2?red:'4a3022',r===1&&k===2?1.25:1);
+   for(const [yy,zz,h,w] of [[.075,-.04,.012,.03],[.08,.01,.03,.008],[.075,.045,.012,.02],[-.075,-.03,.024,.008],[-.08,.02,.01,.035],[-.07,.055,.02,.008]])coopPart(b,x+.029,y+yy,z+zz,.003,h,w,brass,1.15);
+   coopPart(b,x,y+.115,z+.04,.05,.04,.02,dark);coopPart(b,x,y+.15,z+.04,.03,.05,.012,dark);
+   coopPart(b,x-.01,y-.13,z-.05,.004,.05,.004,red,1.2);coopPart(b,x-.01,y-.16,z-.045,.004,.02,.008,red,1.2);
+  }}
  }
 };
 function heroBelt(b,c){heroMesh(b,'belt',['2b2730','c9a35a',c.strap])}

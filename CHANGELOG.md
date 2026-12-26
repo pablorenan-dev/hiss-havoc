@@ -9,6 +9,13 @@ O jogo segue [versionamento semântico](https://semver.org/lang/pt-BR/): `MAIOR.
 
 A versão aparece no menu inicial e fica em `GAME_VERSION`, no `dist/js/core/base.js` (até a 1.9.3 ficava no topo do `dist/game.js`).
 
+## [1.36.2] - 2026-12-26
+
+### Todos os modos
+- Saíram o Modo demo e o Revive infinito: os botões do menu, a opção na pausa, o "Pular onda" (F2), o selo DEMO no HUD e o código dos dois. O botão REVIVER AQUI na morte continua.
+- Camiseta nova, "Traço Feroz", liberada pra todos: homenagem aos mangás de ação dos anos 90 com arte inventada (lutador em silhueta numa pose torta, estouro dourado, linhas de velocidade e uma onomatopeia de traços angulosos; o nome nas costas), em roxo e dourado.
+- Aba nova EXTRA na tela de Personalizar, com o primeiro acessório: o caderno "The Black Note" (do jogo The Black Note), de couro escuro com cantoneiras de latão, preso no cinto, com o campo minado e runas na capa e um fio vermelho saindo das páginas.
+
 ## [1.36.1] - 2026-12-26
 
 ### Todos os modos
