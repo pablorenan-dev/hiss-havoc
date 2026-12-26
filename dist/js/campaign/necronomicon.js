@@ -138,7 +138,7 @@ const necroPagesDef=[
    let y=nkTitle(g,'II','A Casa do Conde',24);
    y=nkPara(g,'O Conde chegou num navio sem nome e subiu o morro a pé. Fez o pacto na primeira noite: a vila seria o pasto da Mãe, e ele viveria enquanto o castelo tivesse sangue.',18,y,necroPW-36);
    y=nkPara(g,'Teve uma esposa e quatro filhas: Mirela, Lívia, Dora e Ágata.',18,y+6,necroPW-36);
-   y=nkPara(g,'Lívia tentou queimar este livro. A mãe pagou por ela. Desde então as três irmãs velam o caixão, e a quarta dá as costas.',18,y+6,necroPW-36);
+   y=nkPara(g,'Uma das filhas tentou queimar este livro. O fogo pegou nela antes de pegar nas páginas, e a mãe pagou pelo que ela fez. Desde então as três irmãs velam o caixão, e a quarta dá as costas.',18,y+6,necroPW-36);
    y=nkPara(g,'A caçula nasceu depois de tudo, e nunca envelheceu.',18,y+6,necroPW-36);
    nkPageNo(g,3);
  },

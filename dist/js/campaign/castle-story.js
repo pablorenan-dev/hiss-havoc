@@ -47,7 +47,7 @@ const scCoffins=[[-10.8,-438],[-10.8,-450.8],[-10.8,-455],[10.8,-438],[10.8,-455
 const scColumns=[];for(const x of [-8.6,8.6])for(const z of [-436,-442.5,-449,-455.5])scColumns.push([x,z]);
 const scAltar={x:0,z:-450,slots:[-1.1,0,1.1]};
 const scClock={x:-24.4,z:-441};
-const scStatues=[{x:17.2,z:-440.6,name:'MIRELA'},{x:23.8,z:-440.6,name:'LÍVIA · A QUE TRAIU',traitor:true},{x:17.2,z:-449.4,name:'DORA'},{x:23.8,z:-449.4,name:'ÁGATA'}];
+const scStatues=[{x:17.2,z:-440.6,name:'MIRELA'},{x:23.8,z:-440.6,name:'LÍVIA'},{x:17.2,z:-449.4,name:'DORA'},{x:23.8,z:-449.4,name:'ÁGATA'}];
 const scMother={x:20.5,z:-445};
 const scBookLetters=['G','V','E','S','R','A','U','N']; // só o tamanho e as posições da fileira (as letras da partida vêm de scLib)
 // (1.35) A palavra da estante é sorteada a cada partida. Na mesa de leitura fica um livro aberto com um
@@ -468,10 +468,11 @@ function scClockSolved(){
    campPlay([{from:campLook(-17,1.8,-446,-21.75,1.6,-454.4),to:campLook(-19,1.7,-450,-21.75,1.4,-456),dur:3,line:'',shake:.01}]);
  }
 }
+function scTraitor(){const S=scState();if(S.traitor===undefined)S.traitor=Math.floor(Math.random()*4);return S.traitor}
 function scRotateStatue(i){
  const S=scState();if(S.statuesOpen)return;
  S.statues[i]=(S.statues[i]+1)%8;sfxCampAt('stone',scStatues[i].x,scStatues[i].z);addPunch(.006,.004,0);
- const ok=scStatues.every((s,k)=>{const toMother=Math.atan2(scMother.x-s.x,scMother.z-s.z),want=s.traitor?toMother+Math.PI:toMother;
+ const ok=scStatues.every((s,k)=>{const toMother=Math.atan2(scMother.x-s.x,scMother.z-s.z),want=k===scTraitor()?toMother+Math.PI:toMother;
    const a=S.statues[k]*TAU/8;return Math.cos(a-want)>.95});
  if(ok){
    S.statuesOpen=.01;sfxCampAt('stone',scMother.x,scMother.z);sfxCampAt('gate',scMother.x,scMother.z);
@@ -589,7 +590,7 @@ scPerkInteractables(list);scBottleInteractables(list);
      tell('PÊNDULO DO RELÓGIO',2);campHud();scSpawnAround(25,-452,2,[3,0])}});
    if(S.clockOpen>=1&&!S.items.has('prata')&&S.altar[0]!=='prata'&&S.altar[2]!=='prata'&&!S.gotPrata)list.push({x:-21.5,z:-459,r:1.8,name:'Cálice de prata',desc:'Um cálice pesado, com uma lua gravada.',status:'',act:()=>{S.gotPrata=true;S.items.add('prata');camp.grab={at:clock,chalice:'c8ccd8'};sfxNamed('clink',.5,1);tell('CÁLICE DE PRATA',2);sound(880,.2,'triangle');campHud()}});
    scStatues.forEach((s,i)=>list.push({x:s.x,z:s.z,r:1.45,name:'Estátua · '+s.name,desc:'Uma serpente de pedra. Ela gira no pedestal.',status:S.statuesOpen?'Travada':'',act:()=>scRotateStatue(i)}));
-   list.push({x:20.5,z:-432.8,r:1.8,name:'Placa da galeria',desc:'Letras gastas na pedra.',status:'',act:()=>campSay('"Três irmãs velam a mãe no caixão. A quarta a traiu: essa dá as costas pra ela."',6)});
+   list.push({x:20.5,z:-432.8,r:1.8,name:'Placa da galeria',desc:'Letras gastas na pedra.',status:'',act:()=>campSay('"Três velam a mãe. A quarta não consegue olhar pra ela."',6)});
    {const gi=S.goldCoffin??0,gc=S.coffins[gi];if(gc&&gc.open>=1&&!S.gotOuro){const [x,z]=scCoffins[gi];list.push({x:x+(x<0?1:-1),z,r:1.7,name:'Cálice de ouro',desc:'Um cálice pesado, com uma estrela gravada.',status:'',act:()=>{S.gotOuro=true;S.items.add('ouro');camp.grab={at:clock,chalice:'d8b858'};sfxNamed('clink',.5,1);campHud()}})}}
    if(S.motherLid>=1&&!S.gotOsso)list.push({x:scMother.x,z:scMother.z,r:2,name:'Cálice de osso',desc:'Um cálice feito de osso, com um sol gravado.',status:'',act:()=>{S.gotOsso=true;S.items.add('osso');camp.grab={at:clock,chalice:'e8dcc0'};sfxNamed('wood',.5,1.3);tell('CÁLICE DE OSSO',2);sound(880,.2,'triangle');campHud()}});
    scAltar.slots.forEach((dx,i)=>list.push({x:scAltar.x+dx,z:scAltar.z+.95,r:.9,name:'Altar · '+['oeste','meio','leste'][i],desc:S.altar[i]?'Aqui está o cálice de '+S.altar[i]+'. E de novo tira ele.':'Um lugar vazio pra um cálice.',status:S.altarOpen?'Cheio de sangue':'',act:()=>scAltarSlot(i)}));
@@ -670,12 +671,15 @@ function scDraw(){
    const bo=S.clockOpen;box(-21.75-bo*2.4,0,-454.3,2.5,3,.45,'3a2418');for(let k=0;k<4;k++)box(-21.75-bo*2.4,.5+k*.7,-454.08,2.4,.06,.04,'2a1810');
    if(S.clockOpen>=1&&!S.gotPrata)scDrawChalice(-21.5,1,-460,'c8ccd8',true);
    // Estátuas das irmãs (a cabeça aponta pra onde ela olha).
+   // (1.36) a traidora é sorteada; o único sinal é a fuligem no pedestal dela (o livro diz que ela tentou queimá-lo)
+   {const s=scStatues[scTraitor()];for(const [ox,oz,r] of [[-.42,.2,.32],[.3,-.44,.26],[.46,.36,.2],[-.1,.5,.22]])ground(s.x+ox,s.z+oz,r,r*.8,'141010',.012);
+    for(const [ax,az,bx,bz] of [[-.5,.5,.5,.5],[.5,-.5,-.5,-.5],[.5,.5,.5,-.5],[-.5,-.5,-.5,.5]])for(let k=0;k<3;k++){const u=.2+k*.28,x=mix(s.x+ax,s.x+bx,u),z=mix(s.z+az,s.z+bz,u),nx=(az===bz?0:Math.sign(ax)),nz=(az===bz?Math.sign(az):0);face([[x-.06*Math.abs(nz),0,z-.06*Math.abs(nx)],[x+.06*Math.abs(nz),0,z+.06*Math.abs(nx)],[x+.03*Math.abs(nz),.55+k*.08,z+.03*Math.abs(nx)],[x-.03*Math.abs(nz),.55+k*.08,z-.03*Math.abs(nx)]].map(([px,py,pz])=>[px+nx*.012,py,pz+nz*.012]),'1a1414',1)}}
    scStatues.forEach((s,i)=>{const a=S.statues[i]*TAU/8,fx0=Math.sin(a),fz0=Math.cos(a);
      // Serpente de pedra enrolada: três voltas, o pescoço subindo e a cabeça comprida apontando pra onde ela olha.
      for(let k=0;k<3;k++)blob(s.x,1.02+k*.2,s.z,.42-k*.08,.11,.42-k*.08,k%2?'6a6672':'726e7a',10,3);
      const nk=[s.x-fx0*.08,1.6,s.z-fz0*.08];box(nk[0],1.4,nk[2],.16,.62,.16,'6a6672');
      blob(s.x+fx0*.12,2.08,s.z+fz0*.12,.22,.16,.22,'7a7682',8,3);blob(s.x+fx0*.36,2.04,s.z+fz0*.36,.14,.1,.16,'8a8692',8,3);
-     for(const sd of [-1,1])blob(s.x+fx0*.24+fz0*.12*sd,2.16,s.z+fz0*.24-fx0*.12*sd,.035,.035,.035,s.traitor?'a01020':'1a1820',4,2);
+     for(const sd of [-1,1])blob(s.x+fx0*.24+fz0*.12*sd,2.16,s.z+fz0*.24-fx0*.12*sd,.035,.035,.035,'1a1820',4,2);
      face([[s.x+fx0*.48,2.02,s.z+fz0*.48],[s.x+fx0*.62+fz0*.04,2.0,s.z+fz0*.62-fx0*.04],[s.x+fx0*.62-fz0*.04,2.0,s.z+fz0*.62+fx0*.04]],'a01020',1)});
    // Tampa do caixão da mãe.
    const lid=S.motherLid;box(scMother.x+lid*1.3,.8,scMother.z,1.5,.14,2.7,'3a2428');
