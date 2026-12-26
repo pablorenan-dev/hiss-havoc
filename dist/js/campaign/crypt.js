@@ -272,8 +272,9 @@ function cryptDecor(){
  }
  // Rachadura no alto do domo e o feixe de luz fria descendo (poeira no ar).
  // (1.36) o feixe ficava bem no meio, onde o guardião nasce, e parecia um pilar atravessando a cabeça dele:
- // agora desce perto da parede oeste, longe do lugar onde ele levanta.
- {const cz=tot.z-2.5,cx=-7.4,top=tot.wallH+tot.rise-1.6;
+ // agora desce em cima do sarcófago encostado na borda, longe do lugar onde ele levanta (e onde ninguém fica de pé,
+ // pra câmera não entrar no feixe).
+ {const sp=ring(4.95,1.6),cz=sp.z,cx=sp.x,top=tot.wallH+tot.rise-1.6;
   face([[cx-.5,top,cz-.8],[cx+.6,top,cz-.3],[cx+.3,top,cz+.9],[cx-.4,top,cz+.5]],'8aa0c8',1.2);
   for(let k=0;k<5;k++){const y=k*1.4;face([[cx-.45,y,cz],[cx+.45,y,cz],[cx+.6,y+1.3,cz],[cx-.6,y+1.3,cz]],'6a7a9a',.16+k*.03);face([[cx,y,cz-.45],[cx,y,cz+.45],[cx,y+1.3,cz+.6],[cx,y+1.3,cz-.6]],'6a7a9a',.16+k*.03)}}
  {const {x,z}=ring(4.95,1.6);box(x,0,z,1.1,.8,2.4,'4a4452');box(x,.8,z,1.2,.12,2.5,'5a5462');cryptBlockers.push(hitbox(x,z,1.1,2.4,.9))}
