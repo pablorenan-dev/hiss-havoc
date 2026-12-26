@@ -222,3 +222,14 @@ body.cutscene #hitmarker,body.cutscene #slashes,body.cutscene #gloryHint,body.cu
 /* (1.36) barra de rolagem do texto do inventário no tom do painel (era a branca do navegador) */
 .inv-txt p{scrollbar-width:thin;scrollbar-color:#8a6a3a #1a1210}
 .inv-txt p::-webkit-scrollbar{width:8px}.inv-txt p::-webkit-scrollbar-track{background:#1a1210}.inv-txt p::-webkit-scrollbar-thumb{background:#8a6a3a;border:2px solid #1a1210}
+/* (1.36) fim da campanha: mapa do caminho e gráficos (camp-report.js) */
+#campStats .cs-rep{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;margin:0 0 14px;max-width:1300px}
+#campStats .cs-card{background:#0b0a12e8;padding:10px 12px;box-shadow:0 -4px 0 0 #c8384e,0 4px 0 0 #5a0a14,-4px 0 0 0 #c8384e,4px 0 0 0 #5a0a14}
+#campStats .cs-card small{display:block;color:#c5ff75;letter-spacing:.16em;font-size:11px;margin-bottom:6px}
+#campStats .cs-card canvas{display:block;image-rendering:pixelated;max-width:100%}
+#campStats .cs-map canvas{width:600px;height:230px}#campStats .cs-graphs canvas{width:360px;height:230px}#campStats .cs-wpn canvas{width:300px;height:230px}
+#campStats .cs-legend{display:flex;gap:14px;margin-top:6px;font-size:11px;color:#a8957a}
+#campStats .cs-legend i{display:inline-block;width:9px;height:9px;margin-right:5px;vertical-align:-1px}
+#campStats.stamped .cs-rep .cs-card{animation:campFadeUp .45s both}
+#campStats.stamped .cs-rep .cs-card:nth-child(1){animation-delay:3.2s}#campStats.stamped .cs-rep .cs-card:nth-child(2){animation-delay:3.4s}#campStats.stamped .cs-rep .cs-card:nth-child(3){animation-delay:3.6s}
+#campStats.stamped .row{animation-delay:4.4s!important}
