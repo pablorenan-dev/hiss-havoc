@@ -34,7 +34,7 @@ const cryptShapes=[
  {n:'criptaVelha',k:'circle',x:20,z:-183.2,r:4,wallH:3.6,rise:1.6,ceil:'dome',st:'rough',pri:3,secret:true},
  // (1.36) A toca: um buraco baixo entre os ossos, do poço até o Ossuário, por fora das celas. Só passa agachado
  // (a colisão fecha a entrada pra quem está de pé, crypt.js · campCryptBlocked). Desvia das duas de ronda do corredor.
- {n:'toca',k:'path',pts:[[-3.3,-130.3],[-7.2,-131.7],[-10.7,-134.6],[-10.9,-146.6],[-12.1,-150.4]],w:.72,wallH:1.42,rise:.22,ceil:'vaultPath',st:'rough',pri:1,crawl:true},
+ {n:'toca',k:'path',pts:[[-3.3,-130.3],[-7.6,-131.4],[-11.6,-134.2],[-11.8,-146.6],[-12.5,-150.2]],w:.72,wallH:1.5,rise:.22,ceil:'vaultPath',st:'brick',pri:1,crawl:true},
  // (1.27) Nicho secreto atrás do fundo da terceira cela da direita (abre com a pedra solta, crypt-extras.js).
  {n:'nicho',k:'rect',x0:8.0,x1:10.5,z0:-147.9,z1:-146.2,wallH:2.4,rise:.2,ceil:'flat',st:'rough',pri:1,secret:'nicho'}
 ];
