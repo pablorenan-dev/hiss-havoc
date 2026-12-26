@@ -443,3 +443,22 @@ Alterações nos ambientes: mono, 22 kHz, volume normalizado, emenda do laço co
 https://opengameart.org/content/group-giggling
 CC0 1.0
   sfx/giggle-1.ogg ← group_giggling.ogg (primeiro 1,8 s, 12% mais agudo, mono, volume normalizado)
+
+--- Colete, sino do relógio e headshot (1.33) ---
+
+"202 More Sound Effects", por OwlishMedia
+https://opengameart.org/content/202-more-sound-effects
+CC0 1.0
+  sfx/velcro-1..3.ogg, sfx/cloth-1..2.ogg (colete: velcro e pano)
+
+"4 Metal Dings/Rings", por StarNinjas
+https://opengameart.org/content/4-metal-dingsrings
+CC0 1.0
+  sfx/bellring-1.ogg ← ding.1 (sino do relógio, deixado soar)
+
+"Deep Bone Crack/Break SFX", por Zane Little Music
+https://opengameart.org/content/deep-bone-crackbreak-sfx
+CC0 1.0
+  sfx/headshot-1.ogg ← Deep Break 9 misturado com ding.4 de "4 Metal Dings/Rings" (StarNinjas, CC0)
+
+Alterações: mono, 22 kHz, volume normalizado, cortes no começo e no fim.
