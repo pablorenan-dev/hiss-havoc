@@ -459,6 +459,6 @@ CC0 1.0
 "Deep Bone Crack/Break SFX", por Zane Little Music
 https://opengameart.org/content/deep-bone-crackbreak-sfx
 CC0 1.0
-  sfx/headshot-1.ogg ← Deep Break 9 misturado com ding.4 de "4 Metal Dings/Rings" (StarNinjas, CC0)
+  sfx/headshot-1.ogg ← Deep Break 9 misturado com ding.4 de "4 Metal Dings/Rings" (StarNinjas, CC0), os dois começando juntos no primeiro milésimo
 
 Alterações: mono, 22 kHz, volume normalizado, cortes no começo e no fim.

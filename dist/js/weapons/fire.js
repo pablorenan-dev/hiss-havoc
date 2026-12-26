@@ -28,7 +28,7 @@ function awardPenetration(kills){
 }
 function fireSniper(origin){
  const cap=packed?5:3,volleys=perks.has(4)?2:1;
- let pierced=0,kills=0,penetrationKills=0,headshot=false;killStyle='sniper';
+ let pierced=0,kills=0,penetrationKills=0,headshot=false,headKill=false;killStyle='sniper';
  for(let i=0;i<volleys;i++){
    const yaw=cam.yaw+i*.035,pitch=cam.pitch;
    const direction=[Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch)];
@@ -43,7 +43,7 @@ function fireSniper(origin){
      // Tiro na cabeça que mata abre um túnel na testa; no corpo fica o buraco de sempre.
      killStyle=head?'headshot':'sniper';
      const killed=damage(enemy,strength,insta>0||head&&headKillable(enemy),true,cam,impact);
-     if(killed){kills++;if(index>0)penetrationKills++;if(head)points+=8}
+     if(killed){kills++;if(index>0)penetrationKills++;if(head){points+=8;headKill=true}}
      else if(packed)enemy.mark=5;
      headshot||=head;
      const [x,y,z]=impact;
@@ -51,7 +51,7 @@ function fireSniper(origin){
    }
  }
  killStyle=null;
- if(pierced)showHit(headshot);
+ if(pierced)showHit(headshot);if(headKill)headshotSound();
  if(penetrationKills)awardPenetration(penetrationKills);
  else if(pierced>1)tell('PERFURAÇÃO ×'+pierced,.85);
  else if(headshot)tell('HEADSHOT!',.55);
@@ -61,7 +61,7 @@ function fireSniper(origin){
 function fire(press=false){if(mode!=='live'||cool>0||weaponSwap||drink)return;
 // Pump: um clique no gatilho com bala no tubo cancela a recarga e atira.
 if(reloading){if(weapon===7&&pumpLoad&&press&&ammo>0)cancelPumpReload();else{if(press&&ammo<=0)playDryFire();return}}
-if(ammo<=0){if(press)playDryFire();reload();return}let gun=guns[weapon];ammo--;if(!ammo&&!gun.flame)playDryFire(.16);cool=gun.delay*(packed?.75:1);kick=1;playShot();shootSigils([cam.x,cam.y,cam.z]);let o=[cam.x,cam.y,cam.z],heads=false,hit=false,penetrationKills=0,impulse=new Set();
+if(ammo<=0){if(press)playDryFire();reload();return}let gun=guns[weapon];ammo--;if(!ammo&&!gun.flame)playDryFire(.16);cool=gun.delay*(packed?.75:1);kick=1;playShot();shootSigils([cam.x,cam.y,cam.z]);let o=[cam.x,cam.y,cam.z],heads=false,headKill=false,hit=false,penetrationKills=0,impulse=new Set();
 if(gun.flame){fireFlame(o);applyRecoil();if(!ammo)reload();hud();return}
 if(weapon===5||gun.projectile){
  // Ceifadora: 1 serra por tiro, melhorada ou não (2 com Double Bullets). Até a 1.14.2 o PaP soltava 2.
@@ -109,6 +109,6 @@ for(let k=0,from=max,hitList=new Set([target]);k<extra;k++){
  if(!next)break;
  hitList.add(next.enemy);from=next.distance;
  const strength=gun.damage*.76*(packed?(weapon===2?2.5:1.65):1)*(weapon===6?.85**(k+1):.65)*(next.head?3:1)*gunScale(weapon);
- if(damage(next.enemy,strength,insta>0||weapon===2&&next.distance<=4.5&&!next.enemy.boss,false,cam,bloodEnabled?o.map((value,i)=>value+d[i]*next.distance):null)){penetrationKills++;if(next.head)points+=8;if(weapon===6&&packed)hp=Math.min(maxHP,hp+8)}
+ if(damage(next.enemy,strength,insta>0||weapon===2&&next.distance<=4.5&&!next.enemy.boss,false,cam,bloodEnabled?o.map((value,i)=>value+d[i]*next.distance):null)){penetrationKills++;if(next.head){points+=8;headKill=true}if(weapon===6&&packed)hp=Math.min(maxHP,hp+8)}
  heads||=next.head;
-}if(weapon===2&&!dead&&!impulse.has(target)){impulse.add(target);target.pushX=Math.sin(a);target.pushZ=Math.cos(a);target.shove=1.85}if(dead&&head)points+=8*pointScale()}let dist=Math.min(max,22);fx.push({x:o[0]+d[0]*dist,y:o[1]+d[1]*dist,z:o[2]+d[2]*dist,t:.20,life:.20,r:.25,color:head?'ffe284':'ffd096'})}if(weapon===2)boomSplash();killStyle=null;applyRecoil();if(hit){hitFlash=.19;$('hitmarker').classList.toggle('critical',heads);$('hitmarker').hidden=false;if(heads)headshotSound()}if(penetrationKills)awardPenetration(penetrationKills);else if(heads)tell('HEADSHOT!',.55);else if(hit)tell('ACERTO!',.33);if(!ammo)reload();hud()}
+}if(weapon===2&&!dead&&!impulse.has(target)){impulse.add(target);target.pushX=Math.sin(a);target.pushZ=Math.cos(a);target.shove=1.85}if(dead&&head){points+=8*pointScale();headKill=true}}let dist=Math.min(max,22);fx.push({x:o[0]+d[0]*dist,y:o[1]+d[1]*dist,z:o[2]+d[2]*dist,t:.20,life:.20,r:.25,color:head?'ffe284':'ffd096'})}if(weapon===2)boomSplash();killStyle=null;applyRecoil();if(hit){hitFlash=.19;$('hitmarker').classList.toggle('critical',heads);$('hitmarker').hidden=false;if(headKill)headshotSound()}if(penetrationKills)awardPenetration(penetrationKills);else if(heads)tell('HEADSHOT!',.55);else if(hit)tell('ACERTO!',.33);if(!ammo)reload();hud()}
