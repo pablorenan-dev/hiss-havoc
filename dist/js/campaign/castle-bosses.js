@@ -603,11 +603,20 @@ function campDrawTowerBells(){
 // ---- Estatísticas e convite pro Solo ----
 function campStatsTrack(dt){if(camp.on&&mode==='live'&&!camp.tutorial)camp.playTime=(camp.playTime||0)+dt}
 function campShowStats(){
- const t=Math.round(camp.playTime||0),mm=Math.floor(t/60),ss=String(t%60).padStart(2,'0');
- const rows=[['Tempo de campanha',mm+':'+ss],['Cobras mortas',String(kills)],['Chefes derrotados',String(bossesSlain)],['Onda alcançada',String(round)],['Gravações achadas',camp.tapes.size+' de '+campTapes.length],['Pontos',points.toLocaleString('pt-BR')]];
+ // (1.35) Mais números (como no Solo) e o retrato do personagem numa pose que combina com o jeito de jogar.
+ const t=Math.round(camp.playTime||0),mm=Math.floor(t/60),ss=String(t%60).padStart(2,'0'),st=(typeof HissUI!=='undefined'&&HissUI.stats())||{};
+ const fav=Object.entries(st.byWeapon||{}).sort((a,b)=>b[1]-a[1])[0];
+ const acc=st.shots>8?Math.round(st.hitShots/st.shots*100)+'%':'-';
+ const rows=[['Tempo de campanha',mm+':'+ss],['Cobras mortas',String(kills)],['Chefes derrotados',String(bossesSlain)],['Onda alcançada',String(round)],
+  ['Precisão',acc],['Arma favorita',fav?fav[0]+' · '+fav[1]:'-'],['Pontos ganhos',(st.earned||0).toLocaleString('pt-BR')],['Pontos gastos',(st.spent||0).toLocaleString('pt-BR')],
+  ['Dano sofrido',String(Math.round(st.taken||0))],['Bebidas',String(st.drinks||0)],['Faca e chute',String(st.melee||0)],['Distância',(HissUI?.fmtDist?HissUI.fmtDist(st.dist||0):Math.round(st.dist||0)+' m')],
+  ['Gravações achadas',camp.tapes.size+' de '+campTapes.length],['Pontos',points.toLocaleString('pt-BR')]];
+ // perfil: os mesmos do Solo, mais "Relâmpago" pra quem fechou a campanha rápido
+ let pr=null;try{pr=HissUI.profileOf(st,[{id:'speed',icon:'stamina',name:'Relâmpago',desc:'Atravessou a vila, a cripta e o castelo num piscar de olhos.',score:t>0&&t<1800?2.6-t/1800:0}])}catch{}
  let el=$('campStats');
- if(!el){document.body.insertAdjacentHTML('beforeend','<div id="campStats" hidden><small>FIM DA CAMPANHA</small><div class="stampWrap"><div class="stamp"><i>VILA VÍBORA</i><b>VILA SALVA</b><i>★ ★ ★</i></div></div><dl></dl><div class="row"><button id="campSolo" type="button">Jogar o Solo</button><button id="campMenu" type="button">Voltar ao menu</button></div></div>');el=$('campStats')}
+ if(!el){document.body.insertAdjacentHTML('beforeend','<div id="campStats" hidden><small>FIM DA CAMPANHA</small><div class="stampWrap"><div class="stamp"><i>VILA VÍBORA</i><b>VILA SALVA</b><i>★ ★ ★</i></div></div><div class="cs-body"><div class="cs-hero"><canvas id="campPose" width="96" height="120" aria-hidden="true"></canvas><b id="campArch"></b><p id="campArchDesc"></p></div><dl></dl></div><div class="row"><button id="campSolo" type="button">Jogar o Solo</button><button id="campMenu" type="button">Voltar ao menu</button></div></div>');el=$('campStats')}
  el.querySelector('dl').innerHTML=rows.map(([k,v])=>'<dt>'+k+'</dt><dd>'+v+'</dd>').join('');
+ if(pr){$('campArch').textContent=pr.main.name.toUpperCase();$('campArchDesc').textContent=pr.main.desc;try{heroRender($('campPose'),{pose:heroPoseFor(pr.main.id)})}catch(err){console.error('retrato',err)}}
  el.hidden=false;document.body.classList.add('campEnd');
  // (1.29) O selo: cai de cima, bate na tela (tremida e um baque) e o resto aparece depois.
  el.classList.remove('stamped');void el.offsetWidth;el.classList.add('stamped');

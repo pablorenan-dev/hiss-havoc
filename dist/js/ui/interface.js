@@ -392,7 +392,8 @@ function deathSound(){
 const fmtTime=s=>{s=Math.floor(s);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 const fmtDist=m=>m>=1000?(m/1000).toFixed(2).replace('.',',')+' km':Math.round(m)+' m';
 const nf=n=>Math.round(n).toLocaleString('pt-BR');
-function profileOf(st){
+function profileOf(st,extra){
+ const boomK=Object.entries(st.byWeapon||{}).filter(([n])=>/Boomstick/i.test(n)).reduce((a,[,v])=>a+v,0);
  const min=Math.max(st.time/60,.25),k=kills,acc=st.shots>8?st.hitShots/st.shots:0,kpm=k/min,dpm=st.dist/min;
  const melee=k?st.melee/k:0,boom=k?st.explosive/k:0,spentRatio=st.earned?st.spent/st.earned:0;
  const A=[
@@ -406,7 +407,11 @@ function profileOf(st){
   {id:'exterm',icon:'skull',name:'Exterminador',desc:'Ritmo de abate absurdo. Elas fugiam de ti.',score:kpm/9},
   {id:'camper',icon:'heart',name:'Dono do Canto',desc:'Achou um canto bom e não saiu mais dele.',score:dpm<35&&st.time>60?1.3:0},
   {id:'miser',icon:'ammo',name:'Mão de Vaca',desc:'Juntou ponto e quase não gastou. O banco agradece.',score:st.earned>3000&&spentRatio<.3?1.4:0},
-  {id:'tourist',icon:'freeze',name:'Turista',desc:'Veio conhecer a Vila Víbora e virou almoço.',score:k<8?2.5:0}
+  {id:'tourist',icon:'freeze',name:'Turista',desc:'Veio conhecer a Vila Víbora e virou almoço.',score:k<8?2.5:0},
+  // (1.35) perfis novos, cada um com a sua pose no retrato
+  {id:'boomstick',icon:'bullets',name:'Dois Canos',desc:'A Boomstick numa mão, a faca na outra. Resolveu quase tudo de perto.',score:k>=15?boomK/k*3.2:0},
+  {id:'spender',icon:'double',name:'Gastador',desc:'Ponto que entrava já saía: portas, bebidas, armas, tudo.',score:st.spent>12000?Math.min(2.4,st.spent/14000)*(spentRatio>.7?1:.6):0},
+  ...(extra||[])
  ].sort((a,b)=>b.score-a.score);
  const traits=[
   ['Agressividade',clampN(kpm/14,0,1)],['Precisão',clampN(acc/.7,0,1)],['Mobilidade',clampN(dpm/140,0,1)],
@@ -441,6 +446,7 @@ function fillDeathScreen(){
  $('dsArchDesc').textContent=pr.main.desc;
  $('dsArch2').textContent=pr.second&&pr.second.score>0?'Também tem um quê de '+pr.second.name:'';
  $('dsIcon').innerHTML=hudIcon(pr.main.icon);
+ try{heroRender($('dsPose'),{pose:heroPoseFor(pr.main.id)})}catch(err){console.error('retrato',err)}
  $('dsTraits').innerHTML=pr.traits.map(([n,v])=>{const f=Math.round(v*10);return '<div class="ds-tr"><small>'+n+'</small><span>'+'<i class="on"></i>'.repeat(f)+'<i></i>'.repeat(10-f)+'</span></div>'}).join('');
 }
 
@@ -665,7 +671,7 @@ function inject(){
   '<div class="ds-grid" id="dsStats"></div>'+
   '<div class="ds-cols"><div class="ds-card"><h3>ABATES POR ONDA</h3><div id="dsWaves" class="ds-bars"></div></div>'+
   '<div class="ds-card"><h3>ARMAS</h3><div id="dsWeapons"></div></div>'+
-  '<div class="ds-card ds-profile"><h3>PERFIL DE JOGADOR</h3><div class="ds-pf"><span id="dsIcon" class="ds-pf-ic"></span><div><b id="dsArch"></b><p id="dsArchDesc"></p><small id="dsArch2"></small></div></div><div id="dsTraits"></div></div></div>'+
+  '<div class="ds-card ds-profile"><h3>PERFIL DE JOGADOR</h3><div class="ds-pf"><canvas id="dsPose" class="ds-pose" width="96" height="120" aria-hidden="true"></canvas><span id="dsIcon" class="ds-pf-ic"></span><div><b id="dsArch"></b><p id="dsArchDesc"></p><small id="dsArch2"></small></div></div><div id="dsTraits"></div></div></div>'+
   '<div class="ds-actions"><button id="dsAgain" type="button">▶ JOGAR NOVAMENTE</button><button id="dsMenu" type="button">MENU PRINCIPAL</button></div></div></div></section>'+
  '<section id="story" hidden aria-label="História"><canvas id="storyCanvas"></canvas><div class="st-text"><p id="storyLine" aria-live="polite"></p></div><div id="storyBar"></div><button id="storySkip" type="button">PULAR ▶▶</button><small class="st-hint">ESC · ENTER</small></section>'+
  '<section id="settings" hidden role="dialog" aria-label="Configurações"><div class="cfg-box"><h2>CONFIGURAÇÕES</h2><div id="cfgRows"></div><div class="cfg-actions"><button id="cfgReset" type="button">Restaurar padrão</button><button id="cfgClose" type="button">▶ Voltar</button></div></div></section>');
@@ -716,6 +722,6 @@ function init(){
  $('fpsMeter').hidden=!cfg.fps;
  enterMenu();updateMenuButtons();
 }
-return {init,playStory,stats:()=>S,cfg:()=>cfg,profileOf,setMenuTime:t=>{menuT=t}};
+return {init,playStory,stats:()=>S,cfg:()=>cfg,profileOf,fmtDist,fmtTime,setMenuTime:t=>{menuT=t}};
 })();
 function initUI(){HissUI.init()}

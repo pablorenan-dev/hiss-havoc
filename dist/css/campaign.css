@@ -195,3 +195,13 @@ body.cutscene #cutFx{opacity:1}
 @keyframes cut-grain{0%{transform:translate(0,0)}33%{transform:translate(-3%,2%)}66%{transform:translate(2%,-3%)}100%{transform:translate(0,0)}}
 #cutFx.flash{opacity:1;animation:cut-flash .5s ease-out}
 @keyframes cut-flash{0%{background-color:rgba(255,170,60,.55)}100%{background-color:transparent}}
+/* (1.35) fim da campanha: retrato + números lado a lado */
+#campStats{overflow:auto;justify-content:flex-start;padding:24px 12px}
+#campStats .cs-body{display:flex;gap:22px;align-items:flex-start;justify-content:center;flex-wrap:wrap;margin:0 0 14px}
+#campStats .cs-hero{display:flex;flex-direction:column;align-items:center;gap:6px;width:200px;padding:12px;background:#0b0a12e8;box-shadow:0 -4px 0 0 #c8384e,0 4px 0 0 #5a0a14,-4px 0 0 0 #c8384e,4px 0 0 0 #5a0a14}
+#campStats .cs-hero canvas{width:176px;height:220px;image-rendering:pixelated}
+#campStats .cs-hero b{font-size:17px;color:#ffe08a;letter-spacing:.06em;text-align:center}
+#campStats .cs-hero p{margin:0;font-size:11px;line-height:1.5;color:#c9bfb2;text-align:center}
+#campStats dl{grid-template-columns:auto auto auto auto;margin:0}
+@media (max-width:760px){#campStats dl{grid-template-columns:auto auto}}
+#campStats.stamped .cs-hero{animation:campFadeUp .5s .95s both}
