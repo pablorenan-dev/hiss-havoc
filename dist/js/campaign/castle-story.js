@@ -52,7 +52,7 @@ const scMother={x:20.5,z:-445};
 const scBookLetters=['G','V','E','S','R','A','U','N'],scWord='SANGUE';
 const scShelf={x:-23.6,z0:-549.5,step:1.5};
 const scCandles=[[-3,-433.5],[3,-433.5],[-6.2,-460],[6.2,-460],[-1.8,-448.6],[1.8,-448.6],[-24,-450],[-14.4,-437.5],[24.6,-433.5],[26.2,-452.4],
- [-21.5,-461.8],[-7,-524],[7,-524],[-7,-540],[7,-540],[-7,-556],[7,-556],[-22.6,-534],[-11.6,-554],[22.6,-536],[22.6,-552],[-20.5,-564.5]];
+ [-21.5,-461.8],[-7,-524],[7,-524],[-7,-540],[7,-540],[-7,-556],[7,-556],[-22.6,-534],[-11.6,-554],[22.6,-536],[22.6,-552],[-22.2,-565.1],[-18.8,-565.1]];   // (1.33) os dois da escada da torre ficam dos lados dela
 const scTowerTorches=[];for(let k=0;k<8;k++){const a=(k+.5)*Math.PI/4;scTowerTorches.push([Math.sin(a)*8.4,-610+Math.cos(a)*8.4])}
 const scChandeliers=[{sp:'hall',x:0,y:6.6,z:-445,r:15},{sp:'hall',x:-19,y:4.2,z:-445,r:9},{sp:'hall',x:20.5,y:5.2,z:-445,r:11},{sp:'upper',x:0,y:5.4,z:-536,r:12},{sp:'upper',x:0,y:5.4,z:-552,r:12},{sp:'upper',x:-17,y:4.6,z:-544,r:10},{sp:'upper',x:17,y:3.8,z:-544,r:9}];
 let scFaces={hall:[],upper:[],tower:[]},scBlockers={hall:[],upper:[],tower:[]},scDoors={};
@@ -226,6 +226,27 @@ function buildStoryCastle(){
  for(let y=.32;y<3.9;y+=.34)box(-20.5,y,-565.62,.64,.04,.05,'7a7480');
  face([[-21.25,3.998,-566],[-19.75,3.998,-566],[-19.75,3.998,-565],[-21.25,3.998,-565]],'050407',1);
  blockers.push(hitbox(-20.5,-565.75,.9,.3,4));
+ // (1.33) Antessala da torre: tapete vermelho até a escada, moldura dourada em volta dela, estandartes
+ // do Conde nas paredes e duas serpentes de pedra guardando a entrada.
+ ground(-20.5,-561.8,1.9,7.4,'c9a048',.009,true);ground(-20.5,-561.8,1.5,7.2,'7a0c1a',.011,true);
+ for(let z=-564.9;z<-558.6;z+=.9)ground(-20.5,z,.5,.08,'c9a048',.013,true);
+ for(const sx of [-21.18,-19.82])box(sx,0,-565.8,.22,4,.2,'8a6a2a');
+ box(-20.5,3.55,-565.8,1.6,.3,.22,'8a6a2a');box(-20.5,3.62,-565.7,.5,.5,.08,'c9a048');
+ blob(-20.5,3.87,-565.62,.12,.12,.04,'7a0c1a',6,3);
+ for(const [wx,dir] of [[-22.97,1],[-18.03,-1]])for(const bz of [-563.2,-560.4]){
+   const f=wx+dir*.01;
+   face([[f,3.5,bz-.42],[f,3.5,bz+.42],[f,1.3,bz+.42],[f,.95,bz],[f,1.3,bz-.42]],'6a0a16',1);
+   face([[f+dir*.005,3.5,bz-.42],[f+dir*.005,3.5,bz+.42],[f+dir*.005,3.38,bz+.42],[f+dir*.005,3.38,bz-.42]],'c9a048',1);
+   face([[f+dir*.006,2.7,bz-.16],[f+dir*.006,2.7,bz+.16],[f+dir*.006,2.1,bz+.16],[f+dir*.006,2.1,bz-.16]],'c9a048',.9);
+   face([[f+dir*.007,2.62,bz-.1],[f+dir*.007,2.62,bz+.1],[f+dir*.007,2.18,bz+.1],[f+dir*.007,2.18,bz-.1]],'2a0a10',1);
+   box(wx+dir*.06,3.52,bz,.06,.06,1,'3a2a1c');
+ }
+ for(const sx of [-22.35,-18.65]){
+   box(sx,0,-558.9,.7,.9,.7,'4a4452');box(sx,.9,-558.9,.8,.08,.8,'5a5462');
+   blob(sx,1.2,-558.9,.28,.24,.28,'5a5462',8,4);blob(sx,1.62,-558.95,.16,.24,.14,'5a5462',8,4);blob(sx,1.84,-559.08,.15,.09,.2,'5a5462',8,3);
+   for(const dx of [-.06,.06])box(sx+dx,1.86,-559.27,.03,.03,.02,'c02030');
+   blockers.push(hitbox(sx,-558.9,.7,.7,1.9));
+ }
  // Quarto dela: cama com dossel, penteadeira com espelho, baú.
  box(19,0,-550,3,.6,2.2,'3a1a22');box(19,.6,-550,3,.2,2.2,'8a1a2a');for(const [dx,dz] of [[-1.4,-1],[1.4,-1],[-1.4,1],[1.4,1]])box(19+dx,0,-550+dz,.1,3,.1,'2a1a14');box(19,3,-550,3,.1,2.2,'5a0a14');
  blockers.push(hitbox(19,-550,3,2.2,1));blockers.push(hitbox(23.2,-538,.8,1.7,1)); // a penteadeira é desenhada em castle-gallery.js (a gaveta abre)
