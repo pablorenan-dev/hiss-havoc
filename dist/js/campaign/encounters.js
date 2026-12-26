@@ -279,7 +279,8 @@ function campArmorHint(e,text){
 function campBossDamage(e,qty,instant,impact){
  if(e.sink>.55||e.act==='under'||e.act==='campHidden')return false;
  let mul=1;
- if(e.campKind==='leaper'){if(e.act==='campStun')mul=1.6;else{mul=.3;campArmorHint(e,'A couraça segura o tiro · faz ela errar o salto')}}
+ // (1.33) Pedido do Lobo: fora do atordoamento ela toma metade do que tomava (.3 → .15); atordoada fica igual.
+ if(e.campKind==='leaper'){if(e.act==='campStun')mul=1.6;else{mul=.15;campArmorHint(e,'A couraça segura o tiro · faz ela errar o salto')}}
  if(e.campKind==='mimic'&&e.power==='shell'&&Math.hypot(cam.x-e.x,cam.z-e.z)>6){mul=.2;campArmorHint(e,'Casca da Couraçada · chega perto pra ferir')}
  if(e.campKind==='croc'||e.campKind==='brain'){mul=campPathDamageMul(e);if(!mul)return false}
  if(e.campKind==='daughter'&&(e.act==='dagMist'||e.mistT>0))return false;

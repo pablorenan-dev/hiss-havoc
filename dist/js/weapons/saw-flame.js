@@ -28,7 +28,7 @@ function updateSaw(shot,dt){
      fx.push({x:impact[0],y:impact[1],z:impact[2],t:.18,life:.18,r:.3,color:'fff1c4'});
      if(killed){shot.kills++;if(shot.kills>1)awardPenetration(1);if(head)points+=8}
      else{enemy.pushX=d[0];enemy.pushZ=d[2];enemy.shove=.9}
-     showHit(head);sound(1180,.05,'sawtooth');
+     showHit(head);if(head)headshotSound();sound(1180,.05,'sawtooth');
    }
    if(struck.length)hud();
    shot.position=o.map((value,k)=>value+d[k]*Math.max(0,travel-(travel<budget?.04:0)));
