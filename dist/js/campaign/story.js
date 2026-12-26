@@ -207,10 +207,32 @@ function campTapeInteractables(list){
 function campDrawTapes(){
  for(const t of campTapes){
    if(camp.tapes.has(t.id)||(t.z<cryptLimit)!==camp.inCrypt)continue;
-   const y=t.y||.05;
-   box(t.x,y,t.z,.5,.22,.3,'3a3a40');box(t.x-.1,y+.22,t.z,.12,.02,.12,'8a8a92');box(t.x+.1,y+.22,t.z,.12,.02,.12,'8a8a92');
-   blob(t.x+.2,y+.26,t.z-.1,.03,.03,.03,Math.sin(clock*4+t.id)>0?'ff5040':'5a2a2a',4,2);
+   campDrawRecorder(t.x,t.y||.05,t.z,t.id);
  }
+}
+// (1.34) Gravador portátil deitado no chão: corpo prateado e preto, grade do alto-falante, a janela da tampa mostrando
+// a fita com os dois carretéis, as teclas (a de gravar vermelha), a alça e a luz vermelha piscando.
+function campDrawRecorder(x,y,z,id){
+ const W=.46,D=.28,H=.1,top=y+H,ft=z+D/2,bk=z-D/2;
+ box(x,y,z,W,H*.55,D,'2a2a30');box(x,y+H*.55,z,W,H*.45,D,'9a9ca4');                 // base preta e tampa prateada
+ box(x,y+H*.5,z,W+.008,.012,D+.008,'5a5c64');                                     // friso do meio
+ // grade do alto-falante (esquerda)
+ const gx=x-W*.27;box(gx,top,z-.01,.17,.004,.17,'3a3a42');
+ for(let i=0;i<5;i++)for(let j=0;j<5;j++)box(gx-.064+i*.032,top+.004,z-.074+j*.032,.012,.002,.012,'15151a');
+ // tampa da fita com janela (direita): a fita, os carretéis e a fita marrom entre eles
+ const cx=x+W*.2,cz=z-.015;box(cx,top,cz,.2,.004,.13,'1e1e24');
+ box(cx,top+.004,cz+.035,.17,.002,.035,'d8ccb0');box(cx,top+.0045,cz+.035,.17,.002,.008,'b8302a'); // etiqueta da fita
+ box(cx,top+.004,cz-.02,.15,.002,.055,'0e0e12');                                  // janela
+ for(const s of [-1,1]){const rx=cx+s*.042,rr=s<0?.026:.018;
+  for(let k=0;k<6;k++){const a=k/6*TAU+(s<0?clock*.0:0);box(rx+Math.cos(a)*rr*.6,top+.0062,cz-.02+Math.sin(a)*rr*.6,.01,.002,.01,'5a3a22')}
+  box(rx,top+.0066,cz-.02,.016,.002,.016,'e8e8ec');box(rx,top+.0072,cz-.02,.006,.002,.006,'15151a')}
+ box(cx,top+.006,cz-.004,.05,.002,.006,'5a3a22');                                  // fita marrom passando
+ // teclas na frente (piano keys), a de gravar vermelha
+ for(let k=0;k<6;k++){const kx=x-W*.36+k*.06,pressed=k===0;box(kx,top-.012,ft-.03,.05,pressed?.008:.016,.05,k===0?'b8241e':'1a1a20');box(kx,top+(pressed?-.004:.004),ft-.046,.044,.002,.012,'c8c8d0')}
+ // alça atrás
+ for(const s of [-1,1])box(x+s*W*.36,top,bk+.022,.025,.03,.025,'5a5c64');box(x,top+.03,bk+.022,W*.76,.016,.02,'2a2a30');
+ // luz de gravação
+ box(x+W*.42,top,ft-.03,.022,.006,.022,Math.sin(clock*4+id)>0?'ff3a30':'4a1a1a');
 }
 // ---- Enfeites da vila (só na campanha): montados uma vez numa lista e desenhados por cima ----
 let campDecor=[];
@@ -265,8 +287,14 @@ function campDrawGrab(){
  // A mesma mão de luva cinza das armas (drawHand), vindo da direita.
  drawHand([x,y,z],[x+.2,y-.34,z-.3]);
  if(holding){
-   box(x,y+.07,z+.07,.17,.1,.03,'2a2a30');box(x,y+.085,z+.054,.12,.035,.005,'e8dcc0');
-   for(const s of [-1,1])box(x+s*.035,y+.06,z+.053,.025,.025,.004,'8a8a92');
+   // (1.34) Fita cassete de verdade: casca escura, etiqueta com faixa, janela com os carretéis e o recorte de baixo.
+   const fx=x,fy=y+.07,fz=z+.07,f=fz-.017;
+   box(fx,fy-.05,fz,.17,.105,.026,'26262c');
+   box(fx,fy+.012,f,.15,.034,.003,'e8dcc0');box(fx,fy+.022,f-.0005,.15,.006,.003,'b8302a');
+   box(fx,fy-.022,f,.1,.03,.003,'101014');
+   for(const s of [-1,1]){box(fx+s*.032,fy-.02,f-.001,.022,.022,.003,s<0?'4a3020':'5a3a22');box(fx+s*.032,fy-.014,f-.002,.01,.01,.003,'e8e8ec')}
+   box(fx,fy-.05,f,.09,.018,.003,'3a3a42');
+   for(const [u,v] of [[-.075,.045],[.075,.045],[-.075,-.045],[.075,-.045]])box(fx+u,fy+v-.005,f-.0005,.006,.006,.003,'8a8a92');
  }
  return true;
 }

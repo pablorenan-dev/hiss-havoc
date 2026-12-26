@@ -46,7 +46,13 @@ const invModels={
  osso(){return invChalice('e8dcc0','b8a888')},
  pagina(){const m=[];invBox(m,0,0,0,1.1,.02,1.4,'d8ccb0');for(let k=0;k<7;k++)invBox(m,-.05,.015,-.5+k*.15,.8-(k%3)*.12,.01,.03,'5a4a3a');invBox(m,.5,.02,.62,.12,.01,.14,'c8b898');return m},
  diario(){const m=[];invBox(m,0,0,0,1,.24,1.3,'7a1018');invBox(m,.03,0,0,.92,.18,1.24,'e8dcc0');invBox(m,-.5,0,0,.06,.26,1.3,'5a0a10');invBox(m,0,.13,0,.3,.02,.3,'c9a048');invBox(m,.5,0,0,.06,.1,.2,'c9a048');return m},
- tapes(){const m=[];invBox(m,0,0,0,1.4,.9,.18,'4a4a58');invBox(m,0,.05,.1,1.1,.5,.02,'d8ccb0');for(const x of [-.32,.32])invCyl(m,x,.05,.1,.15,.06,.15,8,'1a1a20','z');invBox(m,0,-.32,.1,.6,.14,.03,'3a3a44');return m},
+ // (1.34) Fita cassete: casca, etiqueta com faixa vermelha, janela com os dois carretéis de fita marrom, recorte de baixo e parafusos.
+ tapes(){const m=[];invBox(m,0,0,0,1.4,.88,.18,'2a2a32');invBox(m,0,.22,.1,1.2,.3,.02,'e8dcc0');invBox(m,0,.3,.115,1.2,.05,.01,'b8302a');
+  for(let k=0;k<3;k++)invBox(m,-.25+k*.18,.17,.115,.12+k*.04,.02,.01,'5a4a3a');
+  invBox(m,0,-.02,.1,.82,.26,.02,'101016');
+  for(const x of [-.3,.3]){invCyl(m,x,.08,0,x<0?.17:.11,.1,x<0?.17:.11,12,'5a3a22','z');invCyl(m,x,.09,0,.07,.12,.07,8,'e8e8ec','z');invCyl(m,x,.1,0,.03,.13,.03,6,'15151a','z')}
+  invBox(m,0,-.36,.1,.7,.14,.03,'3a3a44');for(const x of [-.2,.2])invBox(m,x,-.36,.12,.08,.08,.01,'15151a');
+  for(const [x,y] of [[-.62,.36],[.62,.36],[-.62,-.36],[.62,-.36],[0,-.3]])invBox(m,x,y,.1,.06,.06,.02,'8a8a92');return m},
  part(){const m=[];invBox(m,0,0,0,1.2,.36,.36,'5a6a7a');invBox(m,.7,0,0,.2,.5,.5,'3a4a5a');invCyl(m,-.6,-.15,0,.12,.15,.12,8,'8a9aaa','z');invBox(m,0,.26,0,.5,.16,.2,'c9a048');return m}
 };
 function invChalice(col,dark){const m=[];invCyl(m,0,-.8,0,.42,-.7,.42,10,dark);invCyl(m,0,-.7,0,.1,.1,.08,8,col);invCyl(m,0,.1,0,.08,.25,.3,10,col);invCyl(m,0,.25,0,.3,.75,.5,10,col);invCyl(m,0,.7,0,.5,.76,.46,10,dark);return m}
