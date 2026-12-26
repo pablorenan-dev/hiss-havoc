@@ -129,7 +129,41 @@ function scChandelier(c){
  for(let i=0;i<8;i++){const a=i*TAU/8;box(x+Math.cos(a)*1.1,y,z+Math.sin(a)*1.1,.08,.2,.08,'efe4c8');box(x+Math.cos(a)*.55,y-.02,z+Math.sin(a)*.55,1.1,.06,.06,'3a3440')}
  blob(x,y,z,.3,.18,.3,'4a3a2a',8,3);
 }
+// (1.36) Caixão de seis lados (pé estreito, ombro largo), num quadro qualquer: o = centro da base, U = eixo do
+// comprimento (pé → cabeça), V = largura, N = pra cima/pra fora (espessura). Desenha o corpo (laterais e fundo),
+// faixa de latão e cantoneiras. Serve pros caixões do salão (em pé) e pro da mãe (deitado).
+function scHexPts(o,U,V,L,W,t){const h=L/2;return [[-.32,-h],[.32,-h],[.5,h*.38],[.4,h],[-.4,h],[-.5,h*.38]].map(([a,b])=>[o[0]+V[0]*a*W+U[0]*b+t[0],o[1]+V[1]*a*W+U[1]*b+t[1],o[2]+V[2]*a*W+U[2]*b+t[2]])}
+function scHexCoffinBody(o,U,V,N,L,W,H,wood,dark,brass){
+ const n=k=>[N[0]*k,N[1]*k,N[2]*k],base=scHexPts(o,U,V,L,W,n(0)),rim=scHexPts(o,U,V,L,W,n(H));
+ face(base,dark,.7);
+ for(let i=0;i<6;i++){const j=(i+1)%6;face([base[i],base[j],rim[j],rim[i]],i%2?wood:dark,.95);
+   const b0=scHexPts(o,U,V,L,W,n(H-.1))[i],b1=scHexPts(o,U,V,L,W,n(H-.1))[j],up=n(.045);
+   face([b0,b1,[b1[0]+up[0],b1[1]+up[1],b1[2]+up[2]],[b0[0]+up[0],b0[1]+up[1],b0[2]+up[2]]],brass,1)}
+ for(const p of rim)blob(p[0],p[1],p[2],.05,.05,.05,brass,4,2);
+ return rim;
+}
+// Tampa: placa de seis lados com moldura, cruz de latão e duas alças de cada lado.
+function scHexCoffinLid(o,U,V,N,L,W,T,wood,trim,brass){
+ const n=k=>[N[0]*k,N[1]*k,N[2]*k],bot=scHexPts(o,U,V,L*1.03,W*1.04,n(0)),top=scHexPts(o,U,V,L*1.03,W*1.04,n(T));
+ face(top,wood,1.05);for(let i=0;i<6;i++){const j=(i+1)%6;face([bot[i],bot[j],top[j],top[i]],trim,.9)}
+ const fr=scHexPts(o,U,V,L*.86,W*.84,n(T+.01));for(let i=0;i<6;i++){const j=(i+1)%6,a=fr[i],b=fr[j],m=[(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2];
+   face([a,b,[m[0]+N[0]*.02,m[1]+N[1]*.02,m[2]+N[2]*.02]],trim,1.15)}
+ const c=(u,v,k)=>[o[0]+U[0]*u+V[0]*v+N[0]*k,o[1]+U[1]*u+V[1]*v+N[1]*k,o[2]+U[2]*u+V[2]*v+N[2]*k],q=T+.025;
+ face([c(-L*.28,-.035,q),c(-L*.28,.035,q),c(L*.3,.035,q),c(L*.3,-.035,q)],brass,.9);
+ face([c(L*.12,-W*.2,q),c(L*.12,W*.2,q),c(L*.18,W*.2,q),c(L*.18,-W*.2,q)],brass,.9);
+}
 function scCoffinMesh(x,z,lid,open){
+ // (1.36) agora com cara de caixão: seis lados, tampa com moldura e cruz, latão e alças
+ const side0=x<0?1:-1;
+ {const o=[x-side0*.22,0,z],U=[0,1,0],V=[0,0,1],N=[side0,0,0],L=2.2,W=.95,H=.42;
+  scHexCoffinBody([o[0],L/2+.02,o[2]],U,V,N,L,W,H,'2a1612','1e100c','8a6a2a');
+  for(const s of [-1,1])for(const y of [.7,1.5])box(x-side0*.02,y,z+s*.47,.06,.05,.04,'c9a048');
+  const lo=[o[0]+side0*(H+open*.9),L/2+.02+open*.02,o[2]+open*.4];
+  if(open<1)scHexCoffinLid(lo,U,V,N,L,W,.08,'3a2016','2a160e','8a6a30');
+  else{scHexCoffinLid([x+side0*1.1,.06,z+.6],[0,0,1],[1,0,0],[0,1,0],L,W,.08,'3a2016','2a160e','8a6a30');ground(x+side0*.6,z,1.2,1.1,'4a0810',.012)}
+  if(open>0){const inner=scHexPts([o[0]+side0*.02,L/2+.02,o[2]],U,V,L*.92,W*.88,[0,0,0]);face(inner,'0a0406',1)}}
+ return;
+ // Caixão de pé, encostado na parede, virado pro salão; a tampa desliza pra frente quando abre.
  // Caixão de pé, encostado na parede, virado pro salão; a tampa desliza pra frente quando abre.
  const side=x<0?1:-1,w=.9,h=2.2;
  box(x,0,z,.5,h,w,'2a1612');box(x+side*.02,h-.05,z,.56,.12,w+.08,'4a2a1e');
@@ -218,7 +252,7 @@ function buildStoryCastle(){
  // Sala secreta: pedestal do cálice de prata e um baú.
  box(-21.5,0,-460,.8,1,.8,'4a3a40');box(-24,0,-462,1.2,.7,.7,'4a2a1c');blockers.push(hitbox(-21.5,-460,.8,.8,1));
  // Galeria das Serpentes: o caixão da mãe no meio, as quatro irmãs em pedestais, o caixão do pêndulo.
- box(scMother.x,0,scMother.z,1.4,.8,2.6,'2a1a1e');blockers.push(hitbox(scMother.x,scMother.z,1.4,2.6,.9));
+ box(scMother.x,0,scMother.z,1.6,.12,2.9,'1e1416');blockers.push(hitbox(scMother.x,scMother.z,1.4,2.6,.9)); // (1.36) o caixão em si é desenhado no draw (seis lados)
  for(const s of scStatues){box(s.x,0,s.z,1,.9,1,'4a4452');blockers.push(hitbox(s.x,s.z,1,1,2.6))}
  blockers.push(hitbox(25.8,-455.5,1,2.2,.8)); // (1.29) o caixão do pêndulo é desenhado no scDraw (scDrawPendulumCoffin)
  // Os quadros da Galeria (prints do jogo em pixel) são desenhados em castle-gallery.js.
@@ -696,7 +730,12 @@ function scDraw(){
      for(const sd of [-1,1])blob(s.x+fx0*.24+fz0*.12*sd,2.16,s.z+fz0*.24-fx0*.12*sd,.035,.035,.035,'1a1820',4,2);
      face([[s.x+fx0*.48,2.02,s.z+fz0*.48],[s.x+fx0*.62+fz0*.04,2.0,s.z+fz0*.62-fx0*.04],[s.x+fx0*.62-fz0*.04,2.0,s.z+fz0*.62+fx0*.04]],'a01020',1)});
    // Tampa do caixão da mãe.
-   const lid=S.motherLid;box(scMother.x+lid*1.3,.8,scMother.z,1.5,.14,2.7,'3a2428');
+   const lid=S.motherLid;
+   // (1.36) caixão da mãe de seis lados sobre um estrado, tampa com moldura e cruz que desliza de lado
+   scHexCoffinBody([scMother.x,.12,scMother.z],[0,0,1],[1,0,0],[0,1,0],2.7,1.5,.68,'3a2428','2a1a1e','8a6a2a');
+   {const inner=scHexPts([scMother.x,.78,scMother.z],[0,0,1],[1,0,0],2.7*.9,1.5*.86,[0,0,0]);face(inner,'5a0a14',1)}
+   for(const s of [-1,1])for(const zz of [-.6,.4])box(scMother.x+s*.74,.48,scMother.z+zz,.05,.06,.22,'c9a048');
+   scHexCoffinLid([scMother.x+lid*1.45,.8+lid*.02,scMother.z],[0,0,1],[1,0,0],[0,1,0],2.7,1.5,.1,'3a2428','2a1a1e','8a6a30');
    if(lid>=1&&!S.gotOsso)scDrawChalice(scMother.x,.95,scMother.z,'e8dcc0',true);
    // Caixãozinho do pêndulo: a tampa pregada pela metade deixa uma fresta, e o latão brilha lá dentro.
    scDrawPendulumCoffin(S);
