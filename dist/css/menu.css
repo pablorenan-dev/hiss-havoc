@@ -1,4 +1,4 @@
-/* Menu principal (1.27): um botão grande pra jogar, os dois modos lado a lado, os três atalhos numa linha só
+/* Menu principal (1.27): um botão grande pra jogar, os dois modos lado a lado, os atalhos numa linha só
    e as chaves de teste pequenas embaixo. Antes eram nove botões empilhados e o título cortava no alto da tela.
    Só no menu de entrada; a pausa continua com a lista de antes. */
 body[data-state=intro] #startbox{display:grid;grid-template-columns:repeat(6,1fr);column-gap:10px;row-gap:0;align-items:stretch;
@@ -11,12 +11,12 @@ body[data-state=intro] #startbox h2 em{margin-left:.35em;text-shadow:6px 6px 0 #
 body[data-state=intro] #startbox #summary{font-size:15px;margin:6px 0 16px;max-width:none}
 body[data-state=intro] #startbox #go{font-size:28px;text-align:center;margin:0 0 18px;padding:14px 18px 16px}
 body[data-state=intro] #startbox #campBtn,body[data-state=intro] #startbox #coopBtn{grid-column:span 3;min-width:0;font-size:15px;line-height:1.25;margin:0 0 18px;padding:11px 10px 12px;text-align:center}
-body[data-state=intro] #startbox #storyBtn,body[data-state=intro] #startbox #settingsBtn,body[data-state=intro] #startbox #instructions{grid-column:span 2;min-width:0;font-size:12px;text-align:center;margin:0 0 12px;padding:9px 4px;background:#16141fdd}
-body[data-state=intro] #startbox #storyBtn::before,body[data-state=intro] #startbox #settingsBtn::before,body[data-state=intro] #startbox #instructions::before{content:none}
+body[data-state=intro] #startbox #storyBtn,body[data-state=intro] #startbox #settingsBtn{grid-column:span 3;min-width:0;font-size:12px;text-align:center;margin:0 0 12px;padding:9px 4px;background:#16141fdd}
+body[data-state=intro] #startbox #storyBtn::before,body[data-state=intro] #startbox #settingsBtn::before::before{content:none}
 /* Chaves de teste: só o nome e o estado; a explicação fica no title (aparece ao parar o mouse). */
 body[data-state=intro] #startbox #menuBest{margin:10px 0 0}
 body[data-state=intro] #startbox #version{margin:4px 0 0;opacity:.6}
 @media(max-width:620px){body[data-state=intro] #startbox #campBtn,body[data-state=intro] #startbox #coopBtn{font-size:12px}
-  body[data-state=intro] #startbox #storyBtn,body[data-state=intro] #startbox #settingsBtn,body[data-state=intro] #startbox #instructions{font-size:10px}}
+  body[data-state=intro] #startbox #storyBtn,body[data-state=intro] #startbox #settingsBtn{font-size:10px}}
 /* (1.36) cabeça da cobra (o mesmo desenho do ícone, em pixel) ao lado do título do menu */
 body[data-state=intro] #startbox h2::before{content:"";display:inline-block;width:1.05em;height:1.05em;margin-right:.28em;vertical-align:-.12em;background:url(../img-menu-snake.png) center/contain no-repeat;image-rendering:pixelated;filter:drop-shadow(6px 6px 0 #0d1a0b)}

@@ -10,8 +10,7 @@ const bloodSettingKey='hiss-havoc:blood';
 let bloodEnabled=false;
 bloodEnabled=true;try{bloodEnabled=localStorage.getItem(bloodSettingKey)!=='off'}catch{}
 function updateBloodSetting(){
- $('blood-effect').setAttribute('aria-pressed',String(bloodEnabled));
- $('blood-effect-state').textContent=bloodEnabled?'Ligado':'Desligado';
+ // (1.37) o botão ficava na tela Controles e arsenal; agora só a chave em Configurações > Imagem
 }
 function toggleBlood(){
  bloodEnabled=!bloodEnabled;

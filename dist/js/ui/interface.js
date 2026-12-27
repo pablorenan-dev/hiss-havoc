@@ -592,7 +592,7 @@ function closeSettings(focus=true){if(!settingsOpen)return;settingsOpen=false;$(
 function seg(key,opts){return '<div class="cfg-seg" role="radiogroup">'+opts.map(([v,l])=>'<button type="button" role="radio" data-key="'+key+'" data-val="'+v+'" aria-checked="'+(cfg[key]===v)+'">'+l+'</button>').join('')+'</div>'}
 function tog(key,on,label){return '<button type="button" class="cfg-tog" data-tog="'+key+'" aria-pressed="'+on+'"><span><i></i></span>'+(on?'LIGADO':'DESLIGADO')+'</button>'}
 // (1.32) O menu ficou em abas: Som, Imagem, Controles e Jogo, cada aba só com o que é dela.
-const CFG_TABS=[['som','Som'],['imagem','Imagem'],['controles','Controles'],['jogo','Jogo']];
+const CFG_TABS=[['som','Som'],['imagem','Imagem'],['controles','Controles'],['arsenal','Arsenal'],['itens','Itens'],['jogo','Jogo']];
 let cfgTab='som';
 function volRow(label,key,hint){return [label,'<input type="range" min="0" max="100" step="5" data-range="'+key+'" value="'+cfg[key]+'" aria-label="'+label+'"><output>'+cfg[key]+'%</output>',null,hint]}
 function renderSettings(){
@@ -609,20 +609,27 @@ function renderSettings(){
    ['Resolução',seg('res',[['leve','Leve'],['normal','Normal'],['nitida','Nítida']])],
    ['Sangue nos acertos',tog('blood',bloodEnabled)],
    ['Mostrar FPS',tog('fps',cfg.fps)],
+   ['Tela cheia','<button type="button" class="cfg-tog" data-act="full" aria-pressed="'+!!document.fullscreenElement+'"><span><i></i></span>'+(document.fullscreenElement?'LIGADA':'DESLIGADA')+'</button>'],
   ],
   controles:[
    ['Sensibilidade do mouse','<input type="range" min="0.3" max="2.5" step="0.1" data-range="sens" value="'+cfg.sens+'" aria-label="Sensibilidade"><output>'+Number(cfg.sens).toFixed(1).replace('.',',')+'×</output>'],
    ['Inverter eixo Y',tog('invertY',cfg.invertY)],
-  ['Atalhos do teclado','<div class="bind-grid">'+Object.entries(BIND_LABELS).map(([key,label])=>'<button type="button" class="bind-key'+(bindingAction===key?' listening':'')+'" data-bind="'+key+'"><span>'+label+'</span><b>'+esc(bindingAction===key?(bindingError||'Aperte uma tecla'):bindName(cfg.binds[key]))+'</b></button>').join('')+'</div><small class="bind-note">O golpe da faca também dá o parry (V ou o botão lateral M4 do mouse). Esc cancela a troca.</small>','binds']
+  ['Atalhos do teclado','<div class="bind-grid">'+Object.entries(BIND_LABELS).map(([key,label])=>'<button type="button" class="bind-key'+(bindingAction===key?' listening':'')+'" data-bind="'+key+'"><span>'+label+'</span><b>'+esc(bindingAction===key?(bindingError||'Aperte uma tecla'):bindName(cfg.binds[key]))+'</b></button>').join('')+'</div><small class="bind-note">O golpe da faca também dá o parry (V ou o botão lateral M4 do mouse). Esc cancela a troca.</small>','binds'],
+   ['Mouse e teclas fixas',cfgFixedKeysHtml(),'binds']
   ],
+  // (1.37) o que era a tela Controles e arsenal
+  arsenal:[['',cfgArsenalHtml(),'block']],
+  itens:[['',cfgItemsHtml(),'block']],
   jogo:[
    ['História ao jogar',seg('story',[['always','Sempre'],['first','1ª vez'],['never','Nunca']])],
    ['Avisar antes de fechar a aba (Ctrl+W)',tog('protectKeys',cfg.protectKeys)],
+   ['Créditos de áudio','<a class="cfg-link" href="sounds/credits.txt" target="_blank" rel="noopener">ABRIR</a>','','Gravações CC0 e trilhas usadas no jogo'],
   ],
  };
  if(!tabs[cfgTab])cfgTab='som';
  const bar='<div class="cfg-tabs" role="tablist">'+CFG_TABS.map(([id,l])=>'<button type="button" role="tab" data-tab="'+id+'" aria-selected="'+(cfgTab===id)+'">'+l+'</button>').join('')+'</div>';
  $('cfgRows').innerHTML=bar+'<div class="cfg-page" role="tabpanel">'+tabs[cfgTab].map(([l,c,k,h])=>'<div class="cfg-row'+(k?' cfg-'+k:'')+'"><label>'+l+(h?'<small>'+h+'</small>':'')+'</label><div class="cfg-ctl">'+c+'</div></div>').join('')+'</div>';
+ if(cfgTab==='arsenal')cfgDrawGunPics();
 }
 function bindName(code){return ({KeyW:'W',KeyA:'A',KeyS:'S',KeyD:'D',ShiftLeft:'Shift',ShiftRight:'Shift',Space:'Espaço',ArrowUp:'↑',ArrowDown:'↓',ArrowLeft:'←',ArrowRight:'→',Digit1:'1',Digit2:'2',Digit3:'3',ControlLeft:'Ctrl',ControlRight:'Ctrl'})[code]||code.replace(/^Key/,'').replace(/^Digit/,'')}
 function settingsClick(e){
@@ -631,6 +638,7 @@ function settingsClick(e){
  if(b.dataset.bind){bindingAction=b.dataset.bind;bindingError='';renderSettings();$('settings').querySelector('[data-bind="'+bindingAction+'"]')?.focus();return}
  if(b.dataset.key){cfg[b.dataset.key]=b.dataset.val;saveCfg();renderSettings();sound(640,.05,'square')}
  else if(b.dataset.tog){const k=b.dataset.tog;if(k==='blood')toggleBlood();else{cfg[k]=!cfg[k];saveCfg()}renderSettings();sound(700,.05,'square');$('settings').querySelector('[data-tog="'+k+'"]')?.focus()}
+ else if(b.dataset.act==='full'){(async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{}renderSettings()})();sound(700,.05,'square')}
  else if(b.id==='cfgReset'){cfg={...DEFAULTS,binds:{...DEFAULT_BINDS}};saveCfg();renderSettings()}
  else if(b.id==='cfgClose')closeSettings();
 }
@@ -661,7 +669,7 @@ function inject(){
  $('perkIntro').innerHTML='<canvas class="pi-canvas"></canvas>';
  const go=$('go');
  go.insertAdjacentHTML('afterend','<button id="storyBtn" type="button">História</button><button id="settingsBtn" type="button">Configurações</button>');
- $('instructions').insertAdjacentHTML('afterend','<button id="quitBtn" type="button">Sair pro menu</button><p id="menuBest"></p>');
+ $('settingsBtn').insertAdjacentHTML('afterend','<button id="quitBtn" type="button">Sair pro menu</button><p id="menuBest"></p>');
  arena.insertAdjacentHTML('beforeend',
  '<div id="menuCaption" aria-hidden="true"><small>SOBREVOANDO</small><b></b></div>'+
  '<div id="fpsMeter" hidden></div>'+

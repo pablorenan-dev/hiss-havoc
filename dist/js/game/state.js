@@ -52,4 +52,4 @@ function beginRound(){
  hud();
 }
 function start(){loadGunSamples();if(mode!=='paused')reset();setMode('live');canvas.focus();if(matchMedia('(pointer:fine)').matches)lockPointer()}
-function pause(){if(!$('help').hidden)return;if(mode==='live')setMode('paused');else if(mode==='paused')start()}
+function pause(){if(mode==='live')setMode('paused');else if(mode==='paused')start()}
