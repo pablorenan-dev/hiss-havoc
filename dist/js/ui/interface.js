@@ -350,7 +350,7 @@ function deathRevive(){
  if(f){cam.y=f.y;cam.pitch=f.pitch}cameraRoll=0;
  for(const e of mobs){if(e.boss)continue;const dx=e.x-cam.x,dz=e.z-cam.z,d=Math.hypot(dx,dz)||.01;if(d<4.5){const k=(4.5-d)/d;if(typeof move==='function')move(e,dx*k,dz*k,.4)}}
  hp=maxHP;inv=3;regenDelay=0;tell('',0);
- setMode('live');canvas.focus();if(matchMedia('(pointer:fine)').matches)lockPointer();
+ setMode('live');canvas.focus();if(matchMedia('(any-pointer:fine)').matches)lockPointer();
  if(typeof playRevive==='function')playRevive();hud();
 }
 function endDeath(){deathT=-1;$('deathScreen').hidden=true;$('arena').classList.remove('dying');deathAudio.forEach(o=>{try{o.stop()}catch{}});deathAudio=[]}

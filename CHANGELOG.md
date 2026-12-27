@@ -9,6 +9,12 @@ O jogo segue [versionamento semântico](https://semver.org/lang/pt-BR/): `MAIOR.
 
 A versão aparece no menu inicial e fica em `GAME_VERSION`, no `dist/js/core/base.js` (até a 1.9.3 ficava no topo do `dist/game.js`).
 
+## [1.37.1] - 2026-12-26
+
+### Todos os modos
+- Ícone da cobra refeito a partir do próprio modelo da cobra do jogo: a jiboia verde, só a cabeça e de frente, com os olhos, as bochechas e a língua dela, em pixel art. Vale pro menu e pros favicons (16, 32, 48 e o do celular). O render sai de tools/snake-icon-render.js e o pixel art de tools/snake_icon.py.
+- Mouse saindo da tela no meio da partida: quando o navegador recusava a trava do mouse (no Chrome, ao sair com Esc e voltar em menos de 1 s, ou quando a janela perde o foco no meio do pedido), o jogo seguia rodando com o cursor solto e a câmera parada. Agora ele pausa, e o Continuar tenta de novo. Notebook com tela de toque também passa a travar o mouse ao começar.
+
 ## [1.37.0] - 2026-12-26
 
 ### Todos os modos

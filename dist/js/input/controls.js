@@ -9,12 +9,21 @@
 // 3) Ignora os primeiros eventos logo depois de travar o mouse, voltar pra janela ou trocar de aba.
 const MOUSE_SPIKE=200,mouseFix={skip:0,avg:0,last:0,pend:null,timer:0};
 function resetMouseFix(skip){mouseFix.skip=skip||0;mouseFix.avg=0;mouseFix.pend=null;clearTimeout(mouseFix.timer)}
-function lockPointer(){if(!canvas.requestPointerLock||document.pointerLockElement===canvas)return;let plain=()=>{try{canvas.requestPointerLock()?.catch?.(()=>{})}catch{}};try{let p=canvas.requestPointerLock({unadjustedMovement:true});if(p&&p.catch)p.catch(err=>{if(err&&err.name==='NotSupportedError')plain()})}catch{plain()}}
+// (1.37.1) Trava do mouse. Antes, quando o navegador recusava a trava, o jogo seguia rodando com o mouse solto:
+// o cursor saía da tela e a câmera parava. Isso acontece no Chrome quando a pessoa sai com Esc e volta em menos
+// de ~1 s (ele recusa de propósito), quando a janela perde o foco no meio do pedido ou num notebook com tela de
+// toque (que não se diz "mouse fino" e por isso nunca travava ao começar). Agora, se a trava não pega, o jogo
+// pausa, e o Continuar (um clique de verdade) tenta de novo.
+const hasMouse=()=>matchMedia('(any-pointer:fine)').matches;
+// Espera um pouco antes de pausar: dois pedidos seguidos (o Continuar e o clique no jogo) fazem o segundo ser
+// recusado enquanto o primeiro ainda está pegando.
+function lockFailed(){setTimeout(()=>{if(mode==='live'&&!document.pointerLockElement&&hasMouse())setMode('paused')},350)}
+function lockPointer(){if(!canvas.requestPointerLock||document.pointerLockElement===canvas)return;let plain=()=>{try{const q=canvas.requestPointerLock();if(q&&q.catch)q.catch(lockFailed)}catch{lockFailed()}};try{let p=canvas.requestPointerLock({unadjustedMovement:true});if(p&&p.catch)p.catch(err=>{if(err&&err.name==='NotSupportedError')plain();else lockFailed()})}catch{plain()}}
 function mouseLook(e){if('pointerLockElement' in document&&document.pointerLockElement!==canvas)return;let dx=e.movementX||0,dy=e.movementY||0;if(!dx&&!dy)return;if(mouseFix.skip>0){mouseFix.skip--;return}let now=e.timeStamp||performance.now(),m=Math.hypot(dx,dy),p=mouseFix.pend;if(now-mouseFix.last>80)mouseFix.avg=0;mouseFix.last=now;if(p){mouseFix.pend=null;clearTimeout(mouseFix.timer);if(m>=p.m*.2&&dx*p.dx+dy*p.dy>0){look(p.dx,p.dy);mouseFix.avg=p.m}}if(m>MOUSE_SPIKE&&m>Math.max(mouseFix.avg,15)*8){mouseFix.pend={dx,dy,m};mouseFix.timer=setTimeout(()=>{mouseFix.pend=null},45);return}mouseFix.avg=mouseFix.avg*.6+m*.4;look(dx,dy)}
 function look(dx,dy){if(glory)return;let gain=.003*(1-.42*zoom);cam.yaw+=dx*gain;turnLean=clamp(turnLean+dx*.00075,-.065,.065);swayX=clamp(swayX+dx*.00045,-.07,.07);swayY=clamp(swayY+dy*.00045,-.05,.05);cam.pitch=clamp(cam.pitch-dy*gain,-verticalLimit,verticalLimit)}
 canvas.onpointerdown=e=>{if(mode!=='live')return;if(e.pointerType==='touch'){canvas.setPointerCapture(e.pointerId);drag={id:e.pointerId,x:e.clientX,y:e.clientY};return}};canvas.onmousedown=e=>{if(mode!=='live'||e.sourceCapabilities?.firesTouchEvents)return;if(e.button===2){aimed=true;return}if(e.button===3){e.preventDefault();knife();return}if(e.button!==0)return;held=true;fire(true);if(!document.pointerLockElement)lockPointer()};
 document.onpointermove=e=>{if(mode!=='live')return;if(e.pointerType==='touch'){if(drag&&drag.id===e.pointerId){look(e.clientX-drag.x,e.clientY-drag.y);drag.x=e.clientX;drag.y=e.clientY}}else mouseLook(e)};
-window.onpointerup=e=>{if(!drag||drag.id===e.pointerId)drag=null;};window.onmouseup=e=>{if(e.button===2)aimed=false;else if(e.button===0)held=false};document.onpointerlockchange=()=>{resetMouseFix(2);if(!document.pointerLockElement&&mode==='live'&&matchMedia('(pointer:fine)').matches)setMode('paused')};
+window.onpointerup=e=>{if(!drag||drag.id===e.pointerId)drag=null;};window.onmouseup=e=>{if(e.button===2)aimed=false;else if(e.button===0)held=false};document.onpointerlockchange=()=>{resetMouseFix(2);if(!document.pointerLockElement&&mode==='live'&&hasMouse())setMode('paused')};document.onpointerlockerror=lockFailed;
 window.addEventListener('focus',()=>resetMouseFix(2));document.addEventListener('visibilitychange',()=>resetMouseFix(2));
 let devEnabled=false,devSequence='';
 function handleDevKey(event){
@@ -47,3 +56,11 @@ let stickId=null;function joystick(e){let r=$('stick').getBoundingClientRect();s
 function moveKnob(){const k=$('stick').firstElementChild;if(k)k.style.transform=`translate(calc(-50% + ${stick.x*32}px),calc(-50% + ${-stick.z*32}px))`}
 $('stick').onpointerdown=e=>{stickId=e.pointerId;e.target.setPointerCapture(e.pointerId);joystick(e)};$('stick').onpointermove=e=>{if(stickId===e.pointerId)joystick(e)};$('stick').onlostpointercapture=()=>{stickId=null;stick={x:0,z:0};moveKnob()};
 for(let b of document.querySelectorAll('[data-act]')){b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);switch(b.dataset.act){case'aim':aimed=!aimed;b.setAttribute('aria-pressed',String(aimed));break;case'run':runTouch=!runTouch;b.setAttribute('aria-pressed',String(runTouch));break;case'fire':touchFire=true;drag={id:e.pointerId,x:e.clientX,y:e.clientY};fire(true);break;case'boot':boot();break;case'knife':knife();break;case'dash':dash();break;case'slide':slide();break;case'crouch':if(mode==='live'&&onGround)setCrouchToggle(!crouchToggle);break;case'parry':knife();break;case'jump':jumpTouch=true;jump();break;case'grenade':toss();break;case'light':toggleFlashlight();break;case'reload':reload()}};b.onlostpointercapture=()=>{if(b.dataset.act==='fire')touchFire=false;if(b.dataset.act==='jump')jumpTouch=false}}
+// (1.37.1) Vigia da trava: se o jogo está rodando, a pessoa usa mouse e a trava sumiu sem aviso (o Chrome às vezes
+// solta sem disparar o evento, ou recusa sem erro), pausa depois de 1 s. O inventário da campanha solta o mouse de
+// propósito, então ele fica de fora.
+setInterval(()=>{
+ const free=mode==='live'&&!document.hidden&&hasMouse()&&canvas.requestPointerLock&&!document.pointerLockElement&&!(typeof campInv!=='undefined'&&campInv);
+ lockWatch=free?lockWatch+1:0;if(lockWatch>=2){lockWatch=0;setMode('paused')}
+},500);
+let lockWatch=0;
