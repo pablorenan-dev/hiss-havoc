@@ -2,7 +2,7 @@
 
 Hiss Havoc é um FPS 3D de sobrevivência por ondas. A partida acontece na Vila Víbora, um mapa noturno onde tu enfrenta cobras gigantes, abre rotas e gasta pontos em armas e melhorias.
 
-[**Jogar online**](https://hiss-havoc-lobo-arcade.pristinebrass32.chatgpt.site)
+[**Jogar online**](https://pablorenan-dev.github.io/hiss-havoc/dist/)
 
 ## Como funciona
 
