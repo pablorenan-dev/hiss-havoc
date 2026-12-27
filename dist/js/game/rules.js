@@ -14,7 +14,7 @@ const offers=[
  {name:'Granadas de pulso',cost:1500,desc:'Mais dano em área, desacelera as cobras e aumenta a capacidade para cinco.'}
 ];
 let boxDraw=null,boostLanding=false,chestSite=null;
-const specials=['Balas explodem no impacto','Ralentiza a cobra atingida','Onda de choque empurra cobras próximas','Perfura uma segunda cobra','Perfura até cinco cobras e marca as sobreviventes','Explosão de plasma ampliada','Atravessa até três cobras e restaura 8 de vida em eliminações','Chumbo pesado desacelera os alvos','Estabiliza o recuo em 35%','Campo elétrico maior, com um pulso a mais','Chama azul com mais alcance e queimadura mais longa','Serras maiores que ricocheteiam cinco vezes'];
+const specials=['Balas explodem no impacto','Ralentiza a cobra atingida','Atirando pra baixo no ar dá um salto propulsado; o dano sobe 2,5 vezes','Perfura uma segunda cobra','Perfura até cinco cobras e marca as sobreviventes','Explosão de plasma ampliada','Atravessa até três cobras e restaura 8 de vida em eliminações','Chumbo pesado desacelera os alvos','Estabiliza o recuo em 35%','Campo elétrico maior, com um pulso a mais','Chama azul com mais alcance e queimadura mais longa','Serras maiores que ricocheteiam três vezes'];
 let reserve=36,packed=false,insta=0,drops=[],kills=0;
 // Power-ups das cobras: timers globais e o último tipo sorteado.
 let doublePoints=0,freezeTime=0,nukeFlash=0,lastDropKind='';
