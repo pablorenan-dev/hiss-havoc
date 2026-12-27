@@ -11,7 +11,8 @@
 // O que não está nos atalhos editáveis (mouse, toque e teclas fixas).
 // As combinações usam as teclas que estiverem nos atalhos (se tu trocar o dash, muda aqui também).
 function cfgFixedKeys(){
- const k=a=>typeof bindName==='function'?bindName(bindCode(a)):a;
+ const names={Space:'Espaço',ShiftLeft:'Shift',ShiftRight:'Shift',ControlLeft:'Ctrl',ControlRight:'Ctrl',AltLeft:'Alt',ArrowUp:'↑',ArrowDown:'↓',ArrowLeft:'←',ArrowRight:'→'};
+ const k=a=>{const c=(typeof bindCode==='function'&&bindCode(a))||'';return names[c]||c.replace(/^Key|^Digit/,'')||a};
  return [['Atirar','Clique esquerdo'],['Mirar','Segura o direito'],['Pausar','P ou Esc'],
   ['Impulso',k('dash')+', '+k('slide')+' e '+k('dash')+' na mesma direção'],['Manter a velocidade',k('jump')+' de novo ao pousar']];
 }
