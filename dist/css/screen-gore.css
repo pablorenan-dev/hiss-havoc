@@ -14,3 +14,12 @@
 /* Resquício: parte das manchas do glory kill fica na tela por mais tempo, bem apagada. */
 #screenGore .gore-splat.heavy.stay{animation:gore-fade-stay 32s ease-out forwards}
 @keyframes gore-fade-stay{0%{opacity:.95}12%{opacity:.75}70%{opacity:.4}100%{opacity:0}}
+/* 1.27: manchas em pixel (canvas pequeno ampliado sem suavizar), que escorrem um pouco e somem. */
+#screenGore .gore-splat.px{border-radius:0;background:none;filter:drop-shadow(0 1px 0 #2a0206aa);mix-blend-mode:normal;image-rendering:pixelated;animation:gore-px 14s ease-in forwards}
+#screenGore .gore-splat.px.wet{animation:gore-px-wet 11s ease-in forwards}
+#screenGore .gore-splat.px.heavy::after{display:none}
+#screenGore .gore-splat.px.heavy.stay{animation:gore-px-stay 30s ease-out forwards}
+@keyframes gore-px{0%{opacity:0;translate:0 -2px;scale:.6}4%{opacity:.92;scale:1}70%{opacity:.7;translate:0 6px}100%{opacity:0;translate:0 10px}}
+@keyframes gore-px-wet{0%{opacity:0;scale:.5}5%{opacity:.98;scale:1.04}12%{scale:1}65%{opacity:.8;translate:0 10px}100%{opacity:0;translate:0 18px}}
+@keyframes gore-px-stay{0%{opacity:0;scale:.5}5%{opacity:.98;scale:1}40%{opacity:.6;translate:0 8px}100%{opacity:0;translate:0 14px}}
+@media(prefers-reduced-motion:reduce){#screenGore .gore-splat.px{translate:none!important}}

@@ -13,7 +13,7 @@ function meleeTargets(range,minimumDot=.64){
 function boot(){
  if(mode!=='live'||bootTime>0||knifeTime>0||tossTime>0||drink||glory)return;
  bootTime=bootDuration;cool=Math.max(cool,.52);
- sound(144,.13,'triangle');
+ sfxNamed('whoosh',.5,1.4);sound(144,.13,'triangle');
 }
 // O chute pega todas as cobras no cone à frente, não só a mais próxima.
 function bootImpact(){
@@ -27,7 +27,7 @@ function bootImpact(){
    fx.push({x:enemy.x,y:floorHeight(enemy.x,enemy.z)+.25,z:enemy.z,r:.78,t:.22,life:.22,color:'e2c3a2',ring:true});
  }
  hitFlash=.18;$('hitmarker').classList.toggle('critical',false);
- sound(82,.19,'triangle');
+ sfxNamed('slam',.6,1.1);sound(82,.19,'triangle');
  if(targets.length>1)tell('CHUTE ×'+targets.length,.55);
  addPunch(.03,(Math.random()<.5?-1:1)*.035,-.06);
  return true;
@@ -37,7 +37,7 @@ function knife(){
  // Cobra atordoada perto: a faca vira execução (glory kill).
  if(tryGlory())return;
  knifeTime=knifeDuration;cool=Math.max(cool,.37);
- sound(330,.14,'triangle');
+ sfxNamed('knife',.6); // (1.36) som novo do golpe (corte seco); o sound(330) que tocava junto saiu
  // O parry acompanha o golpe da faca/adaga: V, M4 e o botão de toque rebatem cuspes.
  if(typeof parry==='function')parry(true);
 }

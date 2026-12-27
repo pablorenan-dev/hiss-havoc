@@ -54,29 +54,30 @@ function coopDrawAvatar(p){
  const air=!down&&!crouch?clamp((p.air||0)/.35,0,1):0,rising=(p.vy||0)>.5?1:.55,tuck=air*rising;
  const landK=!down&&p.land>0?Math.sin(Math.PI*(1-p.land/.22)):0;
  const rc=down?0:clamp(p.recoil||0,0,1),rcStr=clamp((recoilByWeapon[p.weapon]||.06)/.14,.4,1.6);
- const hip=(crouch?.62:1.02)-landK*.14,legLen=crouch?.6:1.02,kick=kickT>=0?1.55*Math.sin(Math.PI*Math.min(1,kickT*1.25)):0,lean=kick*.12+slide*.45+rc*.06*rcStr;
+ const hip=heroPose(p,'hip',(crouch?.62:1.02)-landK*.14),legLen=crouch?.6:1.02,kick=kickT>=0?1.55*Math.sin(Math.PI*Math.min(1,kickT*1.25)):0,lean=kick*.12+slide*.45+rc*.06*rcStr;
  // Pernas: coxa, joelheira e bota (a canela gira no joelho). No chute a perna direita sobe esticada.
  const thighLen=legLen*.5;
  for(const side of [-1,1]){
    const angle=side*swing*(kick&&side>0?0:1)*(1-air*.7)+(crouch?.9:0)+(side>0?kick:-kick*.15)+tuck*(side>0?1:.6)+air*(1-rising)*(side>0?.25:-.15)+landK*.35;
    const knee=-(tuck*(side>0?1.7:1.3)+landK*.75);
-   const tr=limb(side*.13,hip,0,angle);
-   coopPart(tr,0,-legLen*.27,0,.19,legLen*.54,.21,pants);
-   const shin=limb(side*.13,hip-thighLen*Math.cos(angle),thighLen*Math.sin(angle),angle+knee);
-   coopPart(shin,0,-legLen*.22,0,.17,legLen*.44,.19,pantsDark);
-   coopPart(shin,0,0,.1,.15,.12,.04,'4a4652');
-   coopPart(shin,0,-thighLen+.06,.06,.19,.12,.32,boots);
-   coopPart(shin,0,-thighLen+.005,.06,.2,.03,.33,'0f0d12');
+   const sk=side>0?'r':'l',A=heroPose(p,'leg'+sk,angle),K=heroPose(p,'knee'+sk,knee);
+   const tr=limb(side*.13,hip,0,A);
+   heroPart(tr,'limbY',0,-legLen*.27,0,.2,legLen*.54,.22,[pants]);
+   const shin=limb(side*.13,hip-thighLen*Math.cos(A),thighLen*Math.sin(A),A+K);
+   heroPart(shin,'limbY',0,-legLen*.22,0,.18,legLen*.44,.2,[pantsDark]);
+   heroPart(shin,'rbox',0,0,.1,.15,.12,.05,['4a4652']);
+   heroPart(shin,'boot',0,-thighLen+.06,.07,.2,.13,.34,[boots,'0f0d12']);
  }
  // Tronco: jaqueta, zíper, cinto com bolsas, ombreiras, mochila.
- const bend=(crouch?.25:0)-lean+air*.08;
+ const bend=heroPose(p,'bend',(crouch?.25:0)-lean+air*.08);
  const body=limb(0,hip,0,bend);
  coopDrawShirt(body,L,col,jacket,dark,light,strap);
+ (HERO_COSMETICS.acc[L.acc]||HERO_COSMETICS.acc.none).draw(body,L,col);
  // Cabeça: pescoço, rosto, olhos, boné com aba.
- const head=limb(0,hip+.72,0,bend*.8+(brew?-.05+gulp*.5:clamp(p.pitch,-.6,.6)*.35));
- coopPart(head,0,.03,0,.14,.08,.14,skinDark);
- coopPart(head,0,.19,0,.28,.29,.28,skin);
- coopPart(head,0,.1,.14,.2,.05,.02,skinDark);
+ const head=limb(0,hip+.72,0,heroPose(p,'head',bend*.8+(brew?-.05+gulp*.5:clamp(p.pitch,-.6,.6)*.35)),heroPose(p,'headTurn',0));
+ heroPart(head,'limbY',0,.03,0,.13,.09,.13,[skinDark]);
+ heroPart(head,'head',0,.19,0,.28,.29,.28,[skin,skinDark]);
+ coopPart(head,0,.095,.14,.1,.022,.012,coopShade(L.skin,.55));
  for(const side of [-1,1])coopPart(head,side*.065,.21,.141,.045,.04,.01,'1a1622',1);
  coopDrawHat(head,L,col);
  // Braços seguem a mira. Na facada o braço direito sobe e desce com a lâmina, e a arma some.
@@ -89,10 +90,13 @@ function coopDrawAvatar(p){
    // As duas mãos vão pra arma: a direita na empunhadura, a esquerda na frente (mais longe nas armas compridas).
    const k=(knifing||brew)&&!right?.15:1,extra=right?0:reach*k,length=.5+extra;
    const turn=brew?(right?-.75*lift:.05):knifing&&right?0:(right?-1:1)*Math.asin(clamp((.31-.1)/length,0,.9))*(right||!knifing?1:.3);
-   const tr=limb(side*.31,sh-lean*.3,brew||knifing?0:-pull,arm-(right?0:.06),turn);
-   coopDrawSleeve(tr,L,extra,jacket,skin,col);
-   coopPart(tr,0,-.04,.49+extra,.09,.1,.1,skin);
+   const ak=right?'r':'l',free=p.pose&&p.pose['arm'+ak]!==undefined,ex=free?0:extra;
+   const tr=limb(side*.31,sh-lean*.3,brew||knifing||free?0:-pull,heroPose(p,'arm'+ak,arm-(right?0:.06)),heroPose(p,'turn'+ak,turn));
+   coopDrawSleeve(tr,L,ex,jacket,skin,col);
+   heroPart(tr,'hand',0,-.04,.49+ex,.1,.11,.11,[skin],1,!right);
+   if(p.pose)heroDrawHold(tr,p.pose['hold'+ak],.49+ex,p,right);
  }
+ if(p.pose&&p.pose.free)return;
  if(brew){
    // Garrafa na mão direita, com a cor, o rótulo e a tampa da bebida; vira de boca pra baixo no gole.
    const tr=limb(.31,sh-lean*.3,0,mix(aim*.3-1.1,.38+gulp*.3,lift),-.75*lift);
@@ -153,8 +157,10 @@ function coopDrawNames(){
    ctx.globalAlpha=hidden?.45:1;ctx.font='bold '+size+'px monospace';
    if(p.downed){ctx.globalAlpha=1;const pulse=Math.sin(clock*8)>0,l2='✚ '+p.name+' · '+Math.ceil(p.bleed||0)+'s',w2=ctx.measureText(l2).width;ctx.fillStyle=pulse?'#5a0d16ee':'#14121dee';ctx.fillRect(x-w2/2-3,y-size-4,w2+6,size+7);ctx.fillStyle='#ff6b7a';ctx.fillText(l2,x-w2/2,y-1);continue}
    const label=p.name,w=ctx.measureText(label).width;
-   ctx.fillStyle='#14121dcc';ctx.fillRect(x-w/2-3,y-size-4,w+6,size+7);
-   ctx.fillStyle='#'+p.color;ctx.fillText(label,x-w/2,y-1);
+   // (1.36) a cor preta: o nome fica claro numa placa da cor do jogador com borda clara, pra ler no escuro
+   const dark=p.color==='2a2632';
+   ctx.fillStyle=dark?'#cfc8dc':'#14121dcc';ctx.fillRect(x-w/2-3,y-size-4,w+6,size+7);if(dark){ctx.fillStyle='#2a2632';ctx.fillRect(x-w/2-2,y-size-3,w+4,size+5)}
+   ctx.fillStyle=dark?'#e8e2f0':'#'+p.color;ctx.fillText(label,x-w/2,y-1);
    {ctx.fillStyle='#3a1418';ctx.fillRect(x-w/2-3,y+3,w+6,2);ctx.fillStyle='#ff5468';ctx.fillRect(x-w/2-3,y+3,(w+6)*clamp(p.hp/(p.maxHp||100),0,1),2)}
    ctx.globalAlpha=1;
  }
@@ -196,93 +202,19 @@ function coopDrawWind(){
 }
 
 // ---------- 1.23.0: roupas e chapéus do boneco (escolhidos na sala, ver coop-look.js) ----------
-const COOP_WHITE='f2f0ea';
+const COOP_WHITE='f2f0ea'; // (1.36) as roupas foram pro catálogo (player/hero-cosmetics.js)
 // Número de 7 segmentos feito de caixinhas (costas da camisa colorada). (cx,cy) é o centro do dígito, z o plano.
 function coopDigit(tr,n,cx,cy,z,col,dir){
  const segs=['abcdef','bc','abged','abgcd','fgbc','afgcd','afgedc','abc','abcdefg','abfgcd'][n],w=.07,h=.065,t=.016;
  const at={a:[0,h,w,t],b:[w/2,h/2,t,h],c:[w/2,-h/2,t,h],d:[0,-h,w,t],e:[-w/2,-h/2,t,h],f:[-w/2,h/2,t,h],g:[0,0,w,t]};
  for(const k of segs){const [x,y,sw,sh]=at[k];coopPart(tr,cx+x*dir,cy+y,z,sw,sh,.008,col,1.05)}
 }
+// (1.36) As roupas e os chapéus vêm do catálogo de cosméticos (player/hero-cosmetics.js), feitos no Blender.
+function coopShirtCtx(L,col,jacket,dark,light,strap,skin){return {L,col,jacket,dark,light,strap,skin,shirt:L.shirtColor||col}}
 function coopDrawShirt(body,L,col,jacket,dark,light,strap){
- const belt=()=>{
-   coopPart(body,0,.05,0,.54,.09,.31,'2b2730');
-   coopPart(body,0,.05,.16,.1,.07,.02,'c9a35a');
-   for(const side of [-1,1])coopPart(body,side*.19,.04,.14,.1,.13,.07,strap);
- };
- if(L.shirt==='jacket'){
-   // A jaqueta de sempre, com mochila e ombreiras.
-   coopPart(body,0,.36,0,.52,.72,.29,jacket);
-   coopPart(body,0,.36,.15,.04,.66,.01,dark);
-   coopPart(body,-.15,.44,.15,.12,.1,.02,light);
-   belt();
-   coopPart(body,0,.64,-.01,.56,.1,.31,L.shirtColor?light:col);
-   for(const side of [-1,1])coopPart(body,side*.29,.66,0,.13,.08,.3,light);
-   coopPart(body,0,.38,-.21,.4,.5,.14,dark);
-   coopPart(body,0,.62,-.21,.36,.08,.15,coopShade(col,.3));
-   for(const side of [-1,1])coopPart(body,side*.14,.4,0,.05,.7,.3,strap);
-   return;
- }
- const base=L.shirt==='inter'?'cf1420':L.shirt==='metal'?'17151b':coopShade(L.shirtColor||col,.85);
- coopPart(body,0,.38,0,.5,.68,.28,base);
- if(L.shirt==='inter'){
-   // Camisa colorada: gola e punhos brancos, friso branco dos lados e o 10 nas costas. Sem escudo nem marca.
-   coopPart(body,0,.715,0,.3,.035,.29,COOP_WHITE);
-   for(const side of [-1,1]){coopPart(body,side*.055,.665,.142,.11,.03,.01,COOP_WHITE);coopPart(body,side*.251,.4,0,.01,.6,.1,COOP_WHITE)}
-   coopPart(body,0,.18,.142,.5,.025,.01,'a80f19');
-   coopDigit(body,1,-.06,.42,-.143,COOP_WHITE,1);coopDigit(body,0,.06,.42,-.143,COOP_WHITE,1);
-   coopPart(body,.14,.56,.142,.07,.07,.01,COOP_WHITE);coopPart(body,.14,.56,.148,.045,.045,.006,'cf1420');
- }else if(L.shirt==='metal'){
-   // Camiseta de banda (inventada): letreiro pontudo vermelho, caveira com chifres, chamas embaixo; turnê nas costas.
-   const F=.142,red='c4161c',bone='e6e1d3';
-   coopPart(body,0,.72,0,.28,.03,.29,'2a262e');
-   [.05,.09,.035,.11,.04,.1,.035,.09,.05].forEach((h,i)=>coopPart(body,-.16+i*.04,.6,F,.034,h,.01,red,1.1));
-   coopPart(body,0,.42,F,.19,.13,.01,bone,1.05);
-   coopPart(body,0,.33,F,.13,.06,.01,bone,1.05);
-   for(const side of [-1,1]){coopPart(body,side*.048,.425,F+.004,.05,.045,.008,'0d0b10');coopPart(body,side*.11,.5,F,.03,.06,.01,bone);coopPart(body,side*.125,.54,F,.02,.04,.01,bone)}
-   coopPart(body,0,.38,F+.004,.025,.03,.008,'0d0b10');
-   for(let i=-2;i<=2;i++)coopPart(body,i*.025,.325,F+.004,.008,.04,.008,'0d0b10');
-   [.06,.1,.05,.12,.07,.11,.05].forEach((h,i)=>{coopPart(body,-.15+i*.05,.13+h/2,F,.04,h,.01,'ff7a1a',1.1);coopPart(body,-.15+i*.05,.12+h/4,F+.003,.022,h/2,.008,'ffd34a',1.15)});
-   coopPart(body,0,.62,-F,.3,.06,.01,red,1.05);
-   [.26,.2,.24,.18,.22].forEach((w,i)=>coopPart(body,0,.5-i*.075,-F,w,.028,.01,'8d8796'));
- }else{
-   coopPart(body,0,.715,0,.28,.035,.29,coopShade(L.shirtColor||col,.6));
- }
- belt();
+ const c=coopShirtCtx(L,col,jacket,dark,light,strap,L.skin),it=HERO_COSMETICS.shirt[L.shirt]||HERO_COSMETICS.shirt.jacket;it.torso(body,c);
 }
-// Manga: jaqueta comprida; camisetas com manga curta, braço de fora e (na de banda) munhequeira com tachas.
 function coopDrawSleeve(tr,L,extra,jacket,skin,player){
- if(L.shirt==='jacket'){
-   coopPart(tr,0,-.02,.12,.13,.13,.26,jacket);
-   coopPart(tr,0,-.02,.3+extra*.5,.11,.11,.16+extra,jacket);
-   coopPart(tr,0,-.02,.42+extra,.105,.105,.08,'2a2530');
-   return;
- }
- const col=L.shirt==='inter'?'cf1420':L.shirt==='metal'?'17151b':coopShade(L.shirtColor||player,.85);
- coopPart(tr,0,-.02,.1,.135,.135,.22,col);
- if(L.shirt==='inter')coopPart(tr,0,-.02,.215,.14,.14,.03,COOP_WHITE);
- coopPart(tr,0,-.02,.3+extra*.5,.095,.095,.2+extra,skin);
- if(L.shirt==='metal'){coopPart(tr,0,-.02,.4+extra,.105,.105,.07,'0d0b10');for(const x of [-.03,.03])coopPart(tr,x,.035,.4+extra,.02,.012,.02,'b9b4c2',1.2)}
+ const c=coopShirtCtx(L,player,jacket,coopShade(L.shirtColor||player,.4),coopShade(L.shirtColor||player,.85),'3a2f2a',skin),it=HERO_COSMETICS.shirt[L.shirt]||HERO_COSMETICS.shirt.jacket;it.sleeve(tr,c,extra);
 }
-// Chapéus. A cabeça vai de y≈.05 a .335 (frente em +z).
-function coopDrawHat(head,L,col){
- const hair='3a2a22',hc=L.hatColor||col;
- coopPart(head,0,.27,-.13,.29,.1,.06,hair);
- if(L.hat==='cap'){coopPart(head,0,.33,-.01,.31,.09,.31,hc);coopPart(head,0,.3,.17,.31,.03,.11,coopShade(hc,.55));return}
- if(L.hat==='none'){coopPart(head,0,.345,-.01,.29,.035,.29,hair);for(const s of [-1,1])coopPart(head,s*.142,.27,-.02,.01,.1,.22,hair);return}
- if(L.hat==='beanie'){
-   coopPart(head,0,.37,-.01,.3,.1,.3,hc);
-   coopPart(head,0,.31,-.01,.32,.055,.32,coopShade(hc,.72));
-   const top=head(0,.45,-.01);blob(top[0],top[1],top[2],.055,.05,.055,coopShade(hc,1.25),6,3);
-   return;
- }
- // Chapéu de mago: aba larga, faixa, cone que entorta pra trás e estrelinhas.
- const red=L.hat==='wizardRed',cone=red?'b81d24':(L.hatColor||'3b3a9e'),band=red?COOP_WHITE:'d9a521',star=red?'ffd84a':'fff0a0';
- coopPart(head,0,.335,-.01,.62,.025,.62,coopShade(cone,.82));
- const ring=(y,z,h)=>[[-h,y,z-h],[h,y,z-h],[h,y,z+h],[-h,y,z+h]].map(([x,yy,zz])=>head(x,yy,zz));
- const a=ring(.35,-.01,.165),b=ring(.66,-.06,.085),tip=head(0,.96,-.24),shade=[.8,.92,1.05,.86];
- for(let i=0;i<4;i++){const j=(i+1)%4;face([a[i],a[j],b[j],b[i]],cone,shade[i]);face([b[i],b[j],tip],cone,shade[i]*.95)}
- coopPart(head,0,.385,-.01,.345,.05,.345,band);
- // Estrelas na frente e nos lados do cone, um pouco pra fora da superfície.
- const S=(t,u,side)=>{const y=.35+.31*t,z=-.01-.05*t,h=.165-.08*t+.012;const p=side===0?[u*h*.8,y,z+h]:[side*h,y,z+u*h*.8];return head(...p)};
- for(const [t,u,side] of [[.35,.45,0],[.7,-.35,0],[.15,-.6,0],[.5,.2,1],[.3,-.3,-1],[.75,.4,-1]]){const p=S(t,u,side);blob(p[0],p[1],p[2],.022,.022,.022,star,5,2)}
-}
+function coopDrawHat(head,L,col){(HERO_COSMETICS.hat[L.hat]||HERO_COSMETICS.hat.cap).draw(head,L,col)}

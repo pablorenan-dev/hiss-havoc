@@ -44,11 +44,11 @@ let parryActive=0,parryCooldown=0,parryHits=0,parryPerfects=0,parryFlash=0,parry
 function parry(fromKnife=false){
  if(mode!=='live'||parryActive>0||drink||(!fromKnife&&parryCooldown>0))return;
  parryActive=parryGrace;parryHits=parryPerfects=0;parryCooldown=0;
- if(!fromKnife)sound(620,.06,'triangle');
+ if(!fromKnife){sfxNamed('blade',.5);sound(620,.06,'triangle')}
  parryCheck();
 }
 function parryable(shot){
- if(!shot.from||shot.reflected)return false;
+ if(!shot.from||shot.reflected||shot.croc)return false;
  const left=shot.duration-shot.t;
  if(left>parryWindow||left<0)return false;
  const p=venomPosition(shot),eyeY=cam.y-.25;
@@ -56,9 +56,11 @@ function parryable(shot){
 }
 function venomPosition(shot){
  const u=clamp(shot.t/shot.duration,0,1);
- return [mix(shot.src[0],shot.x,u),mix(shot.src[1],floorHeight(shot.x,shot.z)+.07,u)+(shot.arc??3.7)*4*u*(1-u),mix(shot.src[2],shot.z,u)];
+ return [mix(shot.src[0],shot.x,u),mix(shot.src[1],shot.endY??floorHeight(shot.x,shot.z)+.07,u)+(shot.arc??3.7)*4*u*(1-u),mix(shot.src[2],shot.z,u)];
 }
 function parryCheck(){
+ // (1.36) a bola do crocodilo não volta: o parry estoura ela ali mesmo, em radiação
+ for(const shot of venom){if(!shot.croc||shot.reflected)continue;const left=shot.duration-shot.t;if(left<0||left>parryWindow)continue;const q=venomPosition(shot);if(Math.hypot(q[0]-cam.x,q[1]-(cam.y-.25),q[2]-cam.z)>parryReach)continue;shot.x=q[0];shot.z=q[2];shot.endY=q[1];shot.duration=shot.t}
  let caught=0;
  for(const shot of venom){
    if(!parryable(shot))continue;
@@ -70,7 +72,7 @@ function parryCheck(){
  parryHits+=caught;parryTotal+=caught;parryFlash=.22;
  points+=15*caught*(typeof pointScale==='function'?pointScale():1);
  addPunch(-.03,.025,.02);
- sound(1320,.09,'square');sound(880,.16,'triangle');
+ sfxNamed('metalhit',.6,1.3);sound(1320,.09,'square');sound(880,.16,'triangle');
  tell((parryPerfects?'PARRY PERFEITO':'PARRY')+(parryHits>1?' ×'+parryHits:'')+'!',1);
  hud();
 }
@@ -87,7 +89,7 @@ function reflectVenom(shot,perfect){
 function reflectedBlast(shot){
  const y=floorHeight(shot.x,shot.z);
  fx.push({x:shot.x,y:y+.4,z:shot.z,t:.45,life:.45,r:2.6,color:shot.perfect?'ffe27a':'66c6fa',plasma:true});
- sound(240,.2,'sawtooth');
+ sfxNamed('zap',.4);sound(240,.2,'sawtooth');
  const strength=snakeHealth(1,round)*(shot.perfect?6:3.2);
  for(const e of [...mobs]){
    if(e.boss)continue;

@@ -123,3 +123,377 @@ Explosão de tripas (burst) — "Explosion with gore distance", por koipoif
 https://freesound.org/s/709007/
 CC0 1.0 — https://creativecommons.org/publicdomain/zero/1.0/
 Cortes, conversão para Opus e ajuste de nível.
+
+== Sons gerais, chefes e interface (1.28, OpenGameArt, todos CC0) ==
+
+Todos os arquivos em sounds/sfx/ vêm destes pacotes, todos em domínio público:
+CC0 1.0 — https://creativecommons.org/publicdomain/zero/1.0/
+
+"80 CC0 creature SFX", por rubberduck
+https://opengameart.org/content/80-cc0-creature-sfx
+CC0 1.0
+  sfx/growl-1.ogg ← monster_01.ogg
+  sfx/growl-2.ogg ← monster_04.ogg
+  sfx/growl-3.ogg ← monster_07.ogg
+  sfx/roar-3.ogg ← roar_02.ogg
+  sfx/grunt-1.ogg ← grunt_01.ogg
+  sfx/grunt-2.ogg ← grunt_03.ogg
+  sfx/grunt-3.ogg ← troll_02.ogg
+  sfx/hiss-1.ogg ← breath.ogg
+  sfx/hiss-2.ogg ← spit_02.ogg
+  sfx/spit-1.ogg ← spit_01.ogg
+  sfx/spit-2.ogg ← spit_03.ogg
+  sfx/rattle-1.ogg ← bug_01.ogg
+  sfx/rattle-2.ogg ← bug_02.ogg
+  sfx/snap-1.ogg ← eat_01.ogg
+  sfx/snap-2.ogg ← eat_02.ogg
+  sfx/snap-3.ogg ← eat_04.ogg
+  sfx/gurgle-1.ogg ← burble_01.ogg
+  sfx/gurgle-2.ogg ← burble_02.ogg
+  sfx/screech-1.ogg ← scream_01.ogg
+  sfx/screech-2.ogg ← scream_02.ogg
+  sfx/squeak-1.ogg ← cute_01.ogg
+  sfx/squeak-2.ogg ← cute_05.ogg
+  sfx/squeak-3.ogg ← cute_08.ogg
+
+"80 CC0 RPG SFX", por rubberduck
+https://opengameart.org/content/80-cc0-rpg-sfx
+CC0 1.0
+  sfx/growl-4.ogg ← creature_monster_03.ogg
+  sfx/roar-1.ogg ← creature_roar_02.ogg
+  sfx/roar-2.ogg ← creature_roar_03.ogg
+  sfx/whoosh-3.ogg ← blade_01.ogg
+  sfx/glob-3.ogg ← creature_slime_02.ogg
+  sfx/hurtcreature-1.ogg ← creature_hurt_01.ogg
+  sfx/hurtcreature-2.ogg ← creature_hurt_02.ogg
+  sfx/die-1.ogg ← creature_die_01.ogg
+  sfx/stone-1.ogg ← stones_01.ogg
+  sfx/stone-2.ogg ← stones_03.ogg
+  sfx/stone-3.ogg ← item_stone_02.ogg
+  sfx/chain-1.ogg ← chain_01.ogg
+  sfx/chain-2.ogg ← chain_02.ogg
+  sfx/chain-3.ogg ← chain_03.ogg
+  sfx/lock-1.ogg ← lock_01.ogg
+  sfx/lock-2.ogg ← lock_02.ogg
+  sfx/wood-1.ogg ← wood_02.ogg
+  sfx/wood-2.ogg ← wood_04.ogg
+  sfx/chime-1.ogg ← item_gem_01.ogg
+  sfx/chime-2.ogg ← item_gem_03.ogg
+  sfx/magic-1.ogg ← spell_01.ogg
+  sfx/magic-2.ogg ← spell_02.ogg
+  sfx/fire-1.ogg ← spell_fire_01.ogg
+  sfx/fire-2.ogg ← spell_fire_03.ogg
+  sfx/fire-3.ogg ← spell_fire_05.ogg
+  sfx/pickup-3.ogg ← item_misc_02.ogg
+  sfx/coins-3.ogg ← item_coins_02.ogg
+  sfx/blade-1.ogg ← blade_02.ogg
+  sfx/blade-2.ogg ← blade_03.ogg
+
+"100 CC0 SFX", por rubberduck
+https://opengameart.org/content/100-cc0-sfx
+CC0 1.0
+  sfx/dizzy-1.ogg ← spring_03.ogg
+  sfx/dizzy-2.ogg ← spring_07.ogg
+  sfx/boing-1.ogg ← spring_01.ogg
+  sfx/boing-2.ogg ← spring_05.ogg
+  sfx/boing-3.ogg ← spring_09.ogg
+  sfx/slam-3.ogg ← slam_02.ogg
+  sfx/lock-3.ogg ← key_open_01.ogg
+  sfx/gate-1.ogg ← door_01.ogg
+  sfx/gate-2.ogg ← door_02.ogg
+  sfx/wood-3.ogg ← wooden_01.ogg
+  sfx/coffin-1.ogg ← wooded_box_open.ogg
+  sfx/bell-1.ogg ← bell_01.ogg
+  sfx/bell-2.ogg ← bell_03.ogg
+  sfx/gong-1.ogg ← gong_01.ogg
+  sfx/gong-2.ogg ← gong_02.ogg
+  sfx/weird-1.ogg ← weird_01.ogg
+  sfx/weird-2.ogg ← weird_03.ogg
+  sfx/switch-2.ogg ← switch_01.ogg
+  sfx/hit-1.ogg ← hit_01.ogg
+  sfx/hit-2.ogg ← hit_03.ogg
+  sfx/paper-1.ogg ← paper_02.ogg
+  sfx/paper-2.ogg ← paper_04.ogg
+  sfx/static-1.ogg ← noise_01.ogg
+  sfx/static-2.ogg ← noise_02.ogg
+  sfx/machine-1.ogg ← machine_02.ogg
+
+"100 CC0 SFX #2", por rubberduck
+https://opengameart.org/content/100-cc0-sfx-2
+CC0 1.0
+  sfx/whoosh-1.ogg ← sfx100v2_air_02.ogg
+  sfx/whoosh-2.ogg ← sfx100v2_air_03.ogg
+  sfx/metalhit-3.ogg ← sfx100v2_metal_hit_01.ogg
+  sfx/metalstep-1.ogg ← sfx100v2_metal_02.ogg
+  sfx/metalstep-2.ogg ← sfx100v2_metal_05.ogg
+
+"75 CC0 breaking/falling/hit sfx", por rubberduck
+https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx
+CC0 1.0
+  sfx/rumble-1.ogg ← bfh1_rock_falling_02.ogg
+  sfx/rumble-2.ogg ← bfh1_rock_falling_05.ogg
+  sfx/rumble-3.ogg ← bfh1_rock_falling_08.ogg
+  sfx/slam-1.ogg ← bfh1_hit_03.ogg
+  sfx/slam-2.ogg ← bfh1_hit_07.ogg
+  sfx/rockbreak-1.ogg ← bfh1_rock_breaking_01.ogg
+  sfx/rockbreak-2.ogg ← bfh1_rock_breaking_03.ogg
+  sfx/glassbreak-1.ogg ← bfh1_glass_breaking_02.ogg
+  sfx/glassbreak-2.ogg ← bfh1_glass_breaking_05.ogg
+  sfx/metalhit-1.ogg ← bfh1_metal_hit_02.ogg
+  sfx/metalhit-2.ogg ← bfh1_metal_hit_04.ogg
+  sfx/lid-1.ogg ← bfh1_metal_hit_01.ogg
+  sfx/lid-2.ogg ← bfh1_metal_hit_05.ogg
+  sfx/hit-3.ogg ← bfh1_hit_09.ogg
+  sfx/death-1.ogg ← bfh1_falling_03.ogg
+
+"40 CC0 water/splash/slime SFX", por rubberduck
+https://opengameart.org/content/40-cc0-water-splash-slime-sfx
+CC0 1.0
+  sfx/gurgle-3.ogg ← bubble_01.ogg
+  sfx/glob-1.ogg ← slime_03.ogg
+  sfx/glob-2.ogg ← slime_07.ogg
+  sfx/splash-1.ogg ← splash_02.ogg
+  sfx/splash-2.ogg ← splash_06.ogg
+  sfx/splash-3.ogg ← splash_09.ogg
+  sfx/drip-1.ogg ← slime_10.ogg
+  sfx/drip-2.ogg ← slime_13.ogg
+  sfx/drip-3.ogg ← bubble_03.ogg
+
+"25 CC0 bang/firework SFX", por rubberduck
+https://opengameart.org/content/25-cc0-bang-firework-sfx
+CC0 1.0
+  sfx/cannon-1.ogg ← cannon_02.ogg
+  sfx/cannon-2.ogg ← cannon_04.ogg
+  sfx/bang-1.ogg ← bang_03.ogg
+  sfx/bang-2.ogg ← bang_06.ogg
+
+"50 RPG sound effects", por Kenney
+https://opengameart.org/content/50-rpg-sound-effects
+CC0 1.0
+  sfx/flutter-1.ogg ← cloth1.ogg
+  sfx/flutter-2.ogg ← cloth3.ogg
+  sfx/flutter-3.ogg ← cloth4.ogg
+  sfx/dooropen-1.ogg ← doorOpen_1.ogg
+  sfx/dooropen-2.ogg ← doorOpen_2.ogg
+  sfx/doorclose-1.ogg ← doorClose_1.ogg
+  sfx/doorclose-2.ogg ← doorClose_3.ogg
+  sfx/creak-1.ogg ← creak1.ogg
+  sfx/creak-2.ogg ← creak2.ogg
+  sfx/book-1.ogg ← bookFlip1.ogg
+  sfx/book-2.ogg ← bookFlip2.ogg
+  sfx/book-3.ogg ← bookFlip3.ogg
+  sfx/bookopen-1.ogg ← bookOpen.ogg
+  sfx/bookclose-1.ogg ← bookClose.ogg
+  sfx/coffin-2.ogg ← creak2.ogg
+  sfx/clocktick-1.ogg ← metalClick.ogg
+  sfx/pickup-1.ogg ← handleSmallLeather.ogg
+  sfx/pickup-2.ogg ← handleSmallLeather2.ogg
+  sfx/ammo-1.ogg ← beltHandle1.ogg
+  sfx/ammo-2.ogg ← beltHandle2.ogg
+  sfx/ammo-3.ogg ← metalLatch.ogg
+  sfx/coins-1.ogg ← handleCoins.ogg
+  sfx/coins-2.ogg ← handleCoins2.ogg
+  sfx/knife-1.ogg ← knifeSlice.ogg
+  sfx/knife-2.ogg ← knifeSlice2.ogg
+  sfx/knife-3.ogg ← drawKnife2.ogg
+  sfx/step-1.ogg ← footstep02.ogg
+  sfx/step-2.ogg ← footstep05.ogg
+  sfx/step-3.ogg ← footstep08.ogg
+  sfx/drop-1.ogg ← dropLeather.ogg
+
+"Interface Sounds", por Kenney
+https://opengameart.org/content/interface-sounds
+CC0 1.0
+  sfx/reward-1.ogg ← confirmation_002.ogg
+  sfx/reward-2.ogg ← confirmation_004.ogg
+  sfx/click-1.ogg ← click_002.ogg
+  sfx/click-2.ogg ← click_003.ogg
+  sfx/select-1.ogg ← select_001.ogg
+  sfx/select-2.ogg ← select_003.ogg
+  sfx/tick-1.ogg ← tick_001.ogg
+  sfx/tick-2.ogg ← tick_002.ogg
+  sfx/open-1.ogg ← open_001.ogg
+  sfx/close-1.ogg ← close_001.ogg
+  sfx/error-1.ogg ← error_004.ogg
+  sfx/switch-1.ogg ← switch_002.ogg
+
+"Sci-fi Sounds", por Kenney
+https://opengameart.org/content/sci-fi-sounds
+CC0 1.0
+  sfx/boom-1.ogg ← explosionCrunch_000.ogg
+  sfx/boom-2.ogg ← explosionCrunch_002.ogg
+  sfx/boom-3.ogg ← lowFrequency_explosion_001.ogg
+  sfx/bigboom-1.ogg ← lowFrequency_explosion_000.ogg
+  sfx/bigboom-2.ogg ← explosionCrunch_004.ogg
+  sfx/force-1.ogg ← forceField_000.ogg
+  sfx/force-2.ogg ← forceField_002.ogg
+  sfx/force-3.ogg ← forceField_004.ogg
+  sfx/thruster-1.ogg ← thrusterFire_000.ogg
+
+"63 Digital sound effects", por Kenney
+https://opengameart.org/content/63-digital-sound-effects-lasers-phasers-space-etc
+CC0 1.0
+  sfx/zap-1.ogg ← zap1.mp3
+  sfx/zap-2.ogg ← zap2.mp3
+  sfx/zap-3.ogg ← phaserDown2.mp3
+  sfx/psy-1.ogg ← phaserUp3.mp3
+  sfx/psy-2.ogg ← spaceTrash2.mp3
+  sfx/powerdown-1.ogg ← lowDown.mp3
+
+Alterações: corte do silêncio inicial, mixagem em mono, volume normalizado e conversão para Opus.
+Alguns cortes curtos (portão) e trocas de altura são feitos no jogo.
+
+== Trilha do castelo (1.28, OpenGameArt, CC0) ==
+
+Castelo — "Apparitions Ball", por bobjt
+https://opengameart.org/content/apparitions-ball
+CC0 1.0
+  music/castelo.ogg
+
+Luta com a Filha do Drácula e o Conde — "8-bit Monstervania", por Hydrogene
+https://opengameart.org/content/8-bit-monstervania-1
+CC0 1.0
+  music/conde.ogg
+
+Alterações nas músicas: volume normalizado e conversão para Opus.
+
+== Passos, pulo, dash, bebida, tremor e sibilo (1.29, OpenGameArt, CC0) ==
+
+"50 RPG sound effects", por Kenney (mesmo pacote de cima)
+  sfx/footconcrete-1..10.ogg ← footstep00.ogg a footstep09.ogg
+  sfx/jump-1.ogg ← clothBelt.ogg · sfx/jump-2.ogg ← clothBelt2.ogg · sfx/jump-3.ogg ← cloth2.ogg
+  sfx/dash-1..3.ogg ← mistura de sfx100v2_air_01.ogg (100 CC0 SFX #2, mais grave), cloth1/cloth3/cloth4.ogg e footstep03-05.ogg
+
+"Fantozzi's Footsteps (Grass/Sand & Stone)", Fantozzi, recortado por qubodup
+https://opengameart.org/content/fantozzis-footsteps-grasssand-stone
+CC0 1.0
+  sfx/footstone-1..6.ogg ← Fantozzi-StoneL1..R3.ogg
+  sfx/footgrass-1..6.ogg ← Fantozzi-SandL1..R3.ogg
+
+"42 Snow and Gravel Footsteps", Corsica_S, recortado por qubodup
+https://opengameart.org/content/42-snow-and-gravel-footsteps
+CC0 1.0
+  sfx/footdirt-1..6.ogg ← Corsica_S-Walking_on_snow_covered_gravel_01..06.flac
+
+"100 CC0 SFX #2", por rubberduck (mesmo pacote de cima)
+  sfx/footwood-1..4.ogg ← sfx100v2_footstep_wood_01..04.ogg
+  sfx/footwet-1..3.ogg ← sfx100v2_footstep_wet_01..03.ogg
+
+"100 CC0 SFX", por rubberduck (mesmo pacote de cima)
+  sfx/pop-1.ogg ← plop_01.ogg · sfx/pop-2.ogg ← plop_02.ogg
+  sfx/clink-1.ogg ← glass_02.ogg · sfx/clink-2.ogg ← glass_04.ogg
+
+"40 CC0 water/splash/slime SFX", por rubberduck (mesmo pacote de cima)
+  sfx/gulp-1..3.ogg ← bubble_01..03.ogg
+
+"Earthquake and Open sesame", por mieki256
+https://opengameart.org/content/earthquake-and-open-sesame
+CC0 1.0
+  sfx/quake-1.ogg ← shake.flac · sfx/quake-2.ogg ← shake.flac (primeiros 2,6 s)
+
+"Rumble FX", por cinameng
+https://opengameart.org/content/rumble-fx
+CC0 1.0
+  sfx/quakeloop-1.ogg ← rumble.wav (trecho de 4 a 15 s, emendado em laço com fade cruzado)
+
+"Steam release sounds", por bart
+https://opengameart.org/content/steam-release-sounds
+CC0 1.0
+  (até a 1.33) sfx/snakehiss-1..5.ogg ← steam hisses - Marker #1..#5.wav; na 1.34 viraram o sibilo sintetizado, mais abaixo
+
+Alterações: corte do silêncio inicial, mono, volume normalizado, Opus; os sibilos e o dash foram mixados aqui.
+
+--- Som ambiente da campanha (1.30) ---
+
+"Crickets Ambient Noise - loopable", por Wolfgang_
+https://opengameart.org/content/crickets-ambient-noise-loopable
+CC0 1.0
+  sfx/ambcrickets-1.ogg ← crickets-oneloop.mp3
+
+"Mild Wind Background Noise", por Bashar3A
+https://opengameart.org/content/mild-wind-background-noise
+CC0 1.0
+  sfx/ambwind-1.ogg ← wind background noise 2.wav
+
+"Loopable Dungeon Ambience", por JaggedStone
+https://opengameart.org/content/loopable-dungeon-ambience
+CC0 1.0
+  sfx/ambcrypt-1.ogg ← dungeon_ambient_1.ogg
+
+"Dripping water loop", por qubodup
+https://opengameart.org/content/dripping-water-loop
+CC0 1.0
+  sfx/ambdrips-1.ogg ← atmosbasement.flac
+
+"4 Atmospheric ghostly loops", por qubodup
+https://opengameart.org/content/4-atmospheric-ghostly-loops
+CC0 1.0
+  sfx/ambhall-1.ogg ← at.mp3 (1º laço) · sfx/ambupper-1.ogg ← at.mp3 (4º laço) · sfx/ambtower-1.ogg ← at.mp3 (3º laço)
+
+"wind whoosh loop", por SketchMan3
+https://opengameart.org/content/wind-whoosh-loop
+CC0 1.0
+  sfx/ambwoosh-1.ogg ← wind woosh loop.ogg (1.32, rajadas da torre)
+
+Alterações nos ambientes: mono, 22 kHz, volume normalizado, emenda do laço com fade cruzado.
+
+--- Cobra dourada da caixa (1.31) ---
+
+"Group giggling", por Nocturnal_Vanguard (AuraVoice)
+https://opengameart.org/content/group-giggling
+CC0 1.0
+  sfx/giggle-1.ogg ← group_giggling.ogg (primeiro 1,8 s, 12% mais agudo, mono, volume normalizado)
+
+--- Colete, sino do relógio e headshot (1.33) ---
+
+"202 More Sound Effects", por OwlishMedia
+https://opengameart.org/content/202-more-sound-effects
+CC0 1.0
+  sfx/velcro-1..3.ogg, sfx/cloth-1..2.ogg (colete: velcro e pano)
+
+"4 Metal Dings/Rings", por StarNinjas
+https://opengameart.org/content/4-metal-dingsrings
+CC0 1.0
+  sfx/bellring-1.ogg ← ding.1 (sino do relógio, deixado soar)
+
+--- Sons escolhidos pelo Lobo na página de sons (1.34) ---
+
+"Squish Sounds Effects", por EZduzziteh
+https://opengameart.org/content/squish-sounds-effects
+CC0 1.0
+"Metal Clang Explosions Zing", por Teh_Bucket
+https://opengameart.org/content/metal-clang-explosions-zing
+CC0 1.0
+  sfx/headshot-1.ogg ← squish misturado com um clang de metal, os dois começando juntos (corte de 5 ms no começo; no jogo toca 6% mais agudo)
+
+"Buzzsaw sound effect", por Spring Spring
+https://opengameart.org/content/buzzsaw-sound-effect
+CC0 1.0
+"Air whoosh", por pyranostudios
+https://opengameart.org/content/air-whoosh
+CC0 1.0
+  sfx/sawshot-1.ogg ← saw.wav misturado com whoosh2_0.wav (tiro da Ceifadora; no jogo toca 40% mais agudo)
+
+"63 Digital sound effects (lasers, phasers, space etc.)", por Kenney (enviado por smoke_th)
+https://opengameart.org/content/63-digital-sound-effects-lasers-phasers-space-etc
+CC0 1.0
+  sfx/raygun-1.ogg ← laser1.mp3 (tiro da Raygun; no jogo toca 30% mais agudo)
+
+  sfx/snakehiss-1..5.ogg ← sintetizados no próprio projeto (ruído filtrado com tremor, "sibilo com chocalho"); não vêm de gravação
+
+Alterações: mono, 22 kHz, volume normalizado, cortes no começo e no fim.
+
+--- Gravações (1.35) ---
+  sfx/tapehiss-1.ogg ← sintetizado no próprio projeto (clique, fita rebobinando e clique), sem gravação de terceiros
+  sfx/backmask-1.ogg ← sintetizado no próprio projeto: voz grave inventada (sílabas sem sentido), eco longo, invertida, com chiado e estalos de fita
+  sfx/deathflesh-1..3.ogg ← "Squish Sounds Effects" (EZduzziteh, CC0) misturado com "8 wet squish, slurp impacts" (XF3DeX, CC0, https://opengameart.org/content/8-wet-squish-slurp-impacts)
+  sfx/deathstone-1.ogg ← rockbreak e stone já do jogo (créditos acima), misturados
+  sfx/deathbat-1.ogg ← squish, flutter e squeak já do jogo (créditos acima), misturados
+
+--- Música do menu (1.36) ---
+  music/menu.ogg ← composta no próprio projeto (tools/menu_music.py: piano velho, drone grave, vento e metal arrastando, feitos com numpy), sem gravação de terceiros
+  sfx/bossdeath-1.ogg ← crush, gush, tear e squish já do jogo (créditos acima) e um baque sintetizado, misturados
+
+# (1.36)
+musicbox-1.ogg: valsa original composta no jogo (tools/musicbox136.py), timbre de caixinha sintetizado.
+knife-1..3.ogg: "Silvo rápido", uma varredura de ruído sintetizada no jogo com um pedaço de blade-1 (CC0, Kenney/OpenGameArt), em tools/knife136.py.

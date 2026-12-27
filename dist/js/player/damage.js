@@ -3,6 +3,8 @@
 // Rasgos de garra na tela a cada dano: 3 ou 4 cortes irregulares que aparecem num golpe e somem.
 function addSlash(amount=32){
  const box=$('slashes');if(!box)return;
+ // (1.27) cada pancada também deixa um respingo de sangue em pixel na beirada da tela
+ if(typeof bloodEnabled!=='undefined'&&bloodEnabled&&typeof paintBloodSplat==='function'){const ov=$('screenGore');if(ov){const s=paintBloodSplat(amount>=40),edge=Math.random()<.5,size=9+Math.random()*8;s.className='gore-splat px'+(amount>=40?' wet':'');s.style.left=(edge?(Math.random()<.5?2+Math.random()*12:74+Math.random()*12):10+Math.random()*70)+'%';s.style.top=(edge?10+Math.random()*60:Math.random()<.5?2+Math.random()*10:70+Math.random()*12)+'%';s.style.width=size+'vmin';s.style.height=(size*1.15)+'vmin';ov.appendChild(s);while(ov.childElementCount>20)ov.firstElementChild.remove()}}
  while(box.children.length>3)box.firstChild.remove();
  const claws=amount>=45?4:3,r=(a,b)=>a+Math.random()*(b-a);let body='';
  for(let c=0;c<claws;c++){
@@ -23,8 +25,8 @@ function addSlash(amount=32){
  el.addEventListener('animationend',()=>el.remove());
  box.appendChild(el);
 }
-function wound(message,amount=32){if(inv>0||mode!=='live')return;if(demoMode){damageFlash=.15;inv=.75;sound(98,.1,'triangle');addSlash(amount);return}regenDelay=5.5;hp=Math.max(0,hp-amount*woundScale(round)*(perks.has(vestId)?.75:1));damageFlash=.46;inv=.75;sound(98,.19,'triangle');addSlash(amount);hud();tell(message,.8);if(!hp&&perks.delete(6)){hp=Math.ceil(maxHP*.65);inv=3;hud();tell('REVIVE · DE VOLTA',2);
- playRevive();return}if(!hp){setMode('over');tell('Fim de jogo · Onda '+round,999)}}
+function wound(message,amount=32){if(inv>0||mode!=='live')return;regenDelay=5.5;hp=Math.max(0,hp-amount*woundScale(round)*(perks.has(vestId)?.75:1));damageFlash=.46;inv=.75;sfxNamed('hit',.6,.75);sound(98,.19,'triangle');addSlash(amount);hud();if(typeof hitFx==='function')hitFx(message);if(!hp&&perks.delete(6)){hp=Math.ceil(maxHP*.65);inv=3;hud();tell('REVIVE · DE VOLTA',2);
+ playRevive();return}if(!hp&&typeof campBottleRevive==='function'&&campBottleRevive()){hud();return}if(!hp){setMode('over');tell('Fim de jogo · Onda '+round,999)}}
 // Ground hazards reach only as high as their radius, using the closest point on the player.
 function hazardDistance(x,y,z){
  const targetY=clamp(y,jumpHeight+.20,jumpHeight+1.68);

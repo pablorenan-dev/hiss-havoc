@@ -30,10 +30,10 @@ function startDrink(id){
 function updateDrink(dt){
  if(!drink)return;
  const before=drink.t;drink.t+=dt;const t=drink.t;
- if(before<.56&&t>=.56){sound(1250,.05,'square');sound(620,.09,'triangle')}
- for(let k=0;k<3;k++){const g=.98+k*.15;if(before<g&&t>=g)sound(150-k*12,.11,'sine')}
- if(!drink.granted&&t>=drinkGulp){drink.granted=true;grantPerk(drink.id);sound(990,.18);sound(1480,.24,'triangle')}
- if(before<1.62&&t>=1.62)sound(240,.07,'triangle');
+ if(before<.56&&t>=.56){if(!sfxNamed('pop',.6,1))sfxNamed('lock',.5,1.3);sound(1250,.05,'square');sound(620,.09,'triangle')}
+ for(let k=0;k<3;k++){const g=.98+k*.15;if(before<g&&t>=g&&!sfxNamed('gulp',.6,1.02-k*.05))sound(150-k*12,.11,'sine')}
+ if(!drink.granted&&t>=drinkGulp){drink.granted=true;grantPerk(drink.id);sfxNamed('reward',.6);sound(990,.18);sound(1480,.24,'triangle')}
+ if(before<1.62&&t>=1.62&&!sfxNamed('clink',.35,.9))sound(240,.07,'triangle');
  if(t>=drinkDuration)drink=null;
 }
 // How far the weapon is pushed down out of view while drinking (0..1).
@@ -116,12 +116,8 @@ function showPerkIntro(id){
  el.classList.remove('active');void el.offsetWidth;el.classList.add('active');
 }
 function playRevive(){
- const effect=$('reviveEffect'),arena=$('arena');
- effect.classList.remove('active');arena.classList.remove('reviving');void effect.offsetWidth;
- effect.classList.add('active');arena.classList.add('reviving');
- sound(70,.5,'sine');setTimeout(()=>{sound(523,.16,'triangle');sound(784,.3,'triangle')},620);setTimeout(()=>sound(1046,.4),900);
- const y=floorHeight(cam.x,cam.z)+.08;
- for(let i=0;i<3;i++)fx.push({x:cam.x,y:y+i*.25,z:cam.z,r:3.2+i*1.4,t:.55+i*.12,life:.55+i*.12,color:i?'9fe3ff':'e9fbff',ring:true});
+ // (1.34) A animação de revive agora é a das asinhas em pixel art (js/ui/revive-wings.js).
+ rvWingsPlay();
 }
 function buy(){
  if(mode!=='live'||!near)return;
@@ -132,14 +128,16 @@ function buy(){
    if(points<pulseRefillCost){tell('Faltam '+(pulseRefillCost-points)+' pontos');return}
    points-=pulseRefillCost;grenades=grenadeLimit();tell('Granadas repostas');hud();return;
  }
- if(drink)return;
+ if(drink||vestRun)return;
  if(castleBuy(id))return;
  if(id===3&&weaponSwap)return;
+ if(id===3&&papRun){papTake();return}          // (1.32) a arma está na máquina: E pega quando ela sai
+ if(id===2&&papRun)return;
  if(id===2&&boxDraw){if(boxDraw.phase==='ready')takeBoxWeapon();else if(boxDraw.phase==='spin')tell('A caixa está girando');else if(boxDraw.phase!=='close')tell('A caixa está mudando de lugar');return}
  if(id===3){
    if(packed){tell('Arma já melhorada');return}
    if(points<packCost){tell('Faltam '+(packCost-points)+' pontos');return}
-   points-=packCost;packed=true;ammo=magazineCapacity();reserve=Math.max(reserve,baseReserve(weapon)*2);stopReloadSound();reloading=reloadTotal=0;tell(specials[weapon],2);sound(880,.3);hud();return;
+   points-=packCost;papStart(near);hud();return;   // (1.32) a melhoria entra quando o jogador pega a arma de volta (pap-anim.js)
  }
  const {name,cost}=offers[id];
  if(perks.has(id)){tell(id===daggerId?'A adaga já é tua':'Melhoria ativa');return}
@@ -155,6 +153,7 @@ function buy(){
    tell('Caixa girando…',1.45);
  }else{
    if(drinkable(id))startDrink(id);
+   else if(id===vestId)vestStart();   // (1.33) a animação de vestir dá o colete no meio (pap-anim.js)
    else{grantPerk(id);tell(name+' ativa')}
  }
  sound(880,.22);hud();

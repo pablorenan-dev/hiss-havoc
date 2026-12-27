@@ -1,0 +1,25 @@
+/* ---- (1.36) Caixinha de interação ("Altar · meio · E", "Pack-a-Punch · 5000 pontos · E"...) ----
+   Este arquivo é o padrão de TODAS elas, em todos os modos: Solo, Co-op e campanha usam a mesma caixa (#use,
+   com o título em #offer e a descrição em #desc). Mudou aqui, muda em todas.
+   Antes ela era do começo do projeto: fonte do sistema, fundo azul e borda verde. Agora segue a arte do jogo:
+   Vibora Pixel, fundo escuro quente, borda pixelada em degraus e o título num tom de osso dourado. */
+:root{
+ --prompt-bg:#120d10f0;
+ --prompt-edge:#5a3a2c;
+ --prompt-edge-dark:#0a0608;
+ --prompt-title:#e8c070;
+ --prompt-text:#e8dcc0;
+ --prompt-dim:#a8957a;
+}
+#use{
+ font-family:"Vibora Pixel",monospace!important;-webkit-font-smoothing:none;font-weight:400;
+ background:var(--prompt-bg);color:var(--prompt-text);border:0;border-radius:0;
+ /* borda pixelada: 2 px de pedra, 2 px de escuro por fora, e os cantos cortados em degrau */
+ box-shadow:0 0 0 2px var(--prompt-edge),0 0 0 4px var(--prompt-edge-dark),0 6px 0 2px var(--prompt-edge-dark);
+ clip-path:polygon(0 4px,4px 4px,4px 0,calc(100% - 4px) 0,calc(100% - 4px) 4px,100% 4px,100% calc(100% - 4px),calc(100% - 4px) calc(100% - 4px),calc(100% - 4px) 100%,4px 100%,4px calc(100% - 4px),0 calc(100% - 4px));
+ outline:2px solid var(--prompt-edge);outline-offset:-2px;
+ padding:9px 14px 10px;letter-spacing:.02em;min-width:min(300px,90vw);
+}
+#use #offer{color:var(--prompt-title);font-size:15px;letter-spacing:.06em;text-transform:none;font-weight:400}
+#use #desc{font:13px/1.4 "Vibora Pixel",monospace!important;color:var(--prompt-text);margin-top:5px}
+#use #desc:empty{display:none}

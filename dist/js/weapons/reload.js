@@ -3,7 +3,7 @@
 // Recarga da pump, cartucho por cartucho: entrada, um ciclo por cartucho e a bombada no fim.
 function reload(){
  if(mode!=='live'||weaponSwap||drink||reloading||ammo>=magazineCapacity())return;
- if(!reserve){tell('Sem munição na reserva');playDryFire();return}
+ if(!reserve){playDryFire();return}
  pumpLoad=null;
  if(weapon===7){
    const speed=perks.has(1)?.55:1,shells=Math.min(magazineCapacity()-ammo,reserve);
@@ -36,7 +36,7 @@ function equipSlot(index){
  if(mode!=='live'||drink||index===active||weaponSwap?.index===index||!slots[index])return;
  stopReloadSound();reloading=reloadTotal=0;
  weaponSwap={index,elapsed:0,swapped:false};
- sound(410,.08,'triangle');hud();
+ sfxNamed('ammo',.4);sound(410,.08,'triangle');hud();
 }
 function updateWeaponSwap(dt){
  if(!weaponSwap)return;
@@ -47,7 +47,7 @@ function updateWeaponSwap(dt){
    active=index;
    ({weapon,ammo,reserve,packed}=slots[index]);
    weaponSwap.swapped=true;
-   sound(555,.065,'triangle');hud();
+   sfxNamed('ammo',.4,1.2);sound(555,.065,'triangle');hud();
  }
  if(weaponSwap.elapsed>=.34)weaponSwap=null;
 }

@@ -57,6 +57,8 @@ function playReloadSound(duration){
  source.start();
 }
 function playRaygun(){
+ // (1.34) escolha do Lobo: laser longo, tom 1,30 (mais agudo com Pack-a-Punch); os três apitos ficam de reserva
+ if(typeof sfxNamed==='function'&&sfxNamed('raygun',.5,1.3*(packed?1.12:1)*(.97+Math.random()*.06)))return;
  try{
    audio??=new AudioContext();
    if(audio.state==='suspended')audio.resume().catch(()=>{});
@@ -89,7 +91,8 @@ function playShot(){
    if(!crossbowSample){sound(438,.14,'triangle');sound(134,.08);return}
    playSample(crossbowSample,.62,.97+Math.random()*.06);return;
  }
- if(weapon===sawId){sound(1650,.12,'sawtooth');sound(820,.2,'triangle')}
+ // (1.34) escolha do Lobo na página de sons: serra girando + zuum, tom 1,40 (o bipe sintetizado fica de reserva)
+ if(weapon===sawId&&!(typeof sfxNamed==='function'&&sfxNamed('sawshot',.55,1.4*(.97+Math.random()*.06)))){sound(1650,.12,'sawtooth');sound(820,.2,'triangle')}
  let takes=gunSamples[weapon]??[];
  if(weapon===lmgId&&!takes.length)takes=gunSamples[3];
  if(!takes.length){playSynthesizedShot();if(weapon===6)playMagnum();if(weapon===sniperId)playCannon();return}

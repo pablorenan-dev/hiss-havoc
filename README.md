@@ -11,6 +11,7 @@ Hiss Havoc é um FPS 3D de sobrevivência por ondas. A partida acontece na Vila 
 - Enfrenta a Naja Rainha a cada 10 ondas e a Lua de Sangue na onda 12.
 - Joga em co-op com até 4 amigos: um cria a sala no menu Co-op e os outros entram com o código (conexão direta entre navegadores, com servidor público de retransmissão quando a rede bloqueia). Dá pra voltar se a internet cair, entrar no meio da partida e jogar o Castelo da Vigília em grupo.
 - Desbloqueia o Castelo da Vigília com um ritual de 50 almas: corredores, alas fechadas, cobras vampiras, a Adaga do Drácula e segredos.
+- **Campanha solo (teste):** modo separado no menu, contado como história. Começa com um prólogo jogável (tutorial na estrada, dá pra pular na pausa) e segue com cutscenes e capítulos: a Naja na onda 7, uma chave que abre a vila lugar por lugar (crocodilo radioativo, Mãe-Saltante com enxame, cobra-cérebro), as Masmorras Esquecidas com as Encapuzadas e o guardião, a saída secreta pro castelo, o ritual de sangue, um castelo só da campanha com enigmas, a Filha do Drácula (RPG) e o Conde em cinco fases, que só morre com a Boomstick anciã.
 
 ## Controles
 

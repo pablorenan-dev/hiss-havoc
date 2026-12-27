@@ -5,7 +5,7 @@
 const COOP_MAX=4,COOP_PREFIX='hisshavoc-v1-',COOP_LETTERS='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const COOP_COLORS=['5ad1ff','ffb347','c48cff','7dff8a'];
 // 1.22.0: cada um escolhe a cor do boneco na sala (sem repetir). As 4 primeiras são as cores padrão das vagas.
-const COOP_PALETTE=['5ad1ff','ffb347','c48cff','7dff8a','ff5d73','ffe14d','ff8ad8','e8e8e8'];
+const COOP_PALETTE=['5ad1ff','ffb347','c48cff','7dff8a','ff5d73','ffe14d','ff8ad8','e8e8e8','2a2632']; // (1.36) preto (puxado pro cinza bem escuro)
 let coop=null;
 function coopLoadLib(){
  if(window.Peer)return Promise.resolve();

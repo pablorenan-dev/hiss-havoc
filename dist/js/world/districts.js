@@ -106,7 +106,7 @@ function activateFixture(site){
  else if(site.fixture==='gate')district.opening=true;
  else if(site.fixture==='trap'){district.trap=14;district.nextShock=0}
  else {district.turret=22;district.nextShot=0}
- sound(535,.18,'triangle');tell(offer.name+' · ativado',1.4);hud();
+ sfxNamed('machine',.5);sound(535,.18,'triangle');tell(offer.name+' · ativado',1.4);hud();
 }
 function updateDistricts(dt){
  let changed=false;
@@ -237,7 +237,11 @@ function showNearbyOffer(){
  if(!near)return;
  let offer,status='';
  if(near.fixture){offer=fixtureOffer(near);status=offer.status}
- else if(near.id===3){
+ else if(near.id===3&&papRun){
+   // (1.32) Com a arma na máquina: nada enquanto ela trabalha, depois só pegar.
+   if(!papRun.ready){$('use').style.display='none';return}
+   offer={name:'Pegar '+guns[papRun.w].name,cost:0,desc:''};status='E';
+ }else if(near.id===3){
    offer={name:'Pack-a-Punch',cost:packCost,desc:'Mais balas e disparos mais rápidos. '+specials[weapon]};
    if(packed)status='Ativa';
  }else if(near.id===2&&boxDraw){
@@ -277,7 +281,7 @@ function updateGrenades(dt){
    grenadeBlast(bomb,radius);
    fx.push({x:bomb.x,y:bomb.y+.55,z:bomb.z,t:.52,life:.52,r:bomb.upgraded?3.3:2.5,color:bomb.upgraded?'aadcff':'ffc989'});
    if(bomb.upgraded)fx.push({x:bomb.x,y:floorHeight(bomb.x,bomb.z)+.10,z:bomb.z,t:.5,life:.5,r:radius,color:'b8eaff',ring:true});
-   sound(bomb.upgraded?86:115,.36,'sawtooth');
+   sfxNamed('boom',.8,bomb.upgraded?.8:1);sound(bomb.upgraded?86:115,.36,'sawtooth');
    if(defeated)tell('Granada · '+defeated+' abatida'+(defeated===1?'':'s'));
    hud();
  }

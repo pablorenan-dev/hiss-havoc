@@ -11,7 +11,7 @@ const radSlowFactor=.55,radPoolPoison=2.2,radPoolDps=6,radBigPoolDps=9;
 // Laço: radioativas perto umas das outras se ligam. Com 2 cospem radiação de perto, com 3 de longe (máximo).
 // 1.21.1: o laço deixa elas bem mais fortes. Com 2: mais vida, mordida mais forte e cuspe mais rápido que o da
 // Cuspidora azul (que voa a 9 m/s). Com 3 viram mini-chefe: muito mais vida e dano, cuspe bem rápido (ainda dá parry).
-const radBondRange=8,radSpit={2:{range:10,every:3.6,hit:14,radius:1.5,arc:1.4,speed:15,min:.4},3:{range:18,every:2.6,hit:20,radius:1.9,arc:1.1,speed:23,min:.32}};
+const radBondRange=8,radSpit={2:{range:10,every:3.6,hit:14,radius:1.5,arc:1.4,speed:15,min:.4},3:{range:18,every:2.6,hit:20,radius:1.9,arc:1.1,speed:23,min:.32},croc:{hit:34,radius:1.5}}; // croc: bola do crocodilo (1.36)
 // Multiplicadores por tamanho do laço (1 = sozinha). A vida muda mantendo a porcentagem que a cobra já tinha.
 const radBondHp={1:1,2:1.6,3:2.6},radBondBite={1:1,2:1.35,3:1.75};
 const radLook={body:'3dff1a',dark:'1f9e0c',belly:'d6ff74'};
@@ -47,7 +47,7 @@ function irradiate(e){
  e.hp=e.maxHp=health;e.rx=e.x;e.rz=e.z;e.radTrail=0;
  radHum();radNoise(1.2,'bandpass',1400,300,.18,.9);radNoise(.9,'highpass',6000,2500,.06,.7,.25);
  sludge.push({x:e.x,z:e.z,t:-.4,life:radRiseTime+4,r:1.15,spin:Math.random()*TAU,vent:true});
- if(!radSeen){radSeen=true;try{localStorage.setItem('hissRadSeen','1')}catch{}tell('☢ Uma cobra radioativa saiu do esgoto! Não pisa no rastro.',2.6)}
+ if(!radSeen){radSeen=true;try{localStorage.setItem('hissRadSeen','1')}catch{}0}
 }
 
 // Lodo tóxico que a cobra deixa por onde passa.
@@ -74,7 +74,7 @@ function sludgeHurts(){
 // Veneno: tira vida aos poucos sem travar a tela nem dar invencibilidade.
 function poisonPlayer(time,dps,message){
  if(mode!=='live')return;
- if(radPoison<=0){tell('☢ '+message+': envenenado!',.9);radClick(.1);sound(140,.25,'sawtooth')}
+ if(radPoison<=0){radClick(.1);sound(140,.25,'sawtooth')}
  radPoison=Math.max(radPoison,time);radPoisonDps=Math.max(radPoison>0?radPoisonDps:0,dps);
 }
 function updatePoison(dt){
@@ -82,7 +82,7 @@ function updatePoison(dt){
  if(radPoison<=0){radPoisonDps=0;return}
  radPoison=Math.max(0,radPoison-dt);
  if(Math.random()<dt*9)radClick(.04);
- if(demoMode||mode!=='live')return;
+ if(mode!=='live')return;
  hp=Math.max(0,hp-radPoisonDps*dt*woundScale(round)*(perks.has(vestId)?.75:1));
  regenDelay=Math.max(regenDelay,2);
  if(hp<=0){hp=.01;inv=0;wound('Envenenado por radiação',1);return}
@@ -115,7 +115,7 @@ function updateBonds(dt){
    e.bond=Math.min(3,group.size);
    radBondBuff(e);
  }
- if(radBonds.length&&!radBondSeen){radBondSeen=true;try{localStorage.setItem('hissRadBond','1')}catch{}tell('☢ As radioativas criaram um laço: juntas elas cospem radiação!',2.6)}
+ if(radBonds.length&&!radBondSeen){radBondSeen=true;try{localStorage.setItem('hissRadBond','1')}catch{}0}
  if(freezeTime>0)return;
  for(const e of rads){
    if(e.bond<2)continue;
@@ -135,13 +135,13 @@ function landRadSpit(dt){
  for(const shot of [...venom]){
    if(!shot.rad||shot.reflected||shot.t+dt<shot.duration)continue;
    venom.splice(venom.indexOf(shot),1);
-   const cfg=radSpit[shot.rad],y=floorHeight(shot.x,shot.z);
+   const cfg=radSpit[shot.rad],y=shot.croc?Math.max(floorHeight(shot.x,shot.z),(shot.endY??0)-.9):floorHeight(shot.x,shot.z);
    fx.push({x:shot.x,y:y+.1,z:shot.z,t:.5,life:.5,r:cfg.radius+.3,color:'9dff3a',ring:true});
    fx.push({x:shot.x,y:y+.3,z:shot.z,t:.3,life:.3,r:.7,color:'7dff2a',plasma:true});
    sludge.push({x:shot.x,z:shot.z,t:.3,life:4.5,r:cfg.radius*.75,spin:Math.random()*TAU});
    for(let i=0;i<10;i++){const a=Math.random()*TAU,sp=1+Math.random()*2.5;radDrips.push({x:shot.x,y:y+.3,z:shot.z,vx:Math.sin(a)*sp,vy:2+Math.random()*2.5,vz:Math.cos(a)*sp,r:.05,t:0})}
    radNoise(.3,'lowpass',1500,200,.25,.8);sound(150,.25,'sawtooth');
-   if(hazardDistance(shot.x,y+.35,shot.z)<cfg.radius){wound(shot.rad===3?'Rajada radioativa':'Cuspe radioativo',cfg.hit);radSlow=Math.max(radSlow,1.2);poisonPlayer(2,shot.rad===3?6:5,'Cuspe radioativo')}
+   if(hazardDistance(shot.x,y+.35,shot.z)<cfg.radius){wound(shot.croc?'Bola radioativa':shot.rad===3?'Rajada radioativa':'Cuspe radioativo',cfg.hit);radSlow=Math.max(radSlow,shot.croc?3.2:1.2);poisonPlayer(2,shot.rad===3?6:5,'Cuspe radioativo')}
  }
 }
 function drawBonds(){

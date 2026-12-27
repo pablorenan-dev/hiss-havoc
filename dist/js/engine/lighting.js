@@ -40,7 +40,10 @@ function drawBloodMoon(){
 }
 const lightOriginX=-50,lightOriginZ=-44,lightCols=200,lightRows=(mapNorth-lightOriginZ+4)*2,fogTable=new Float32Array(1024);
 let lightMap=null,fogDensity=0,flashlight=true;
-function toggleFlashlight(){flashlight=!flashlight;sound(flashlight?1250:900,.04,'square');tell(flashlight?'Lanterna ligada':'Lanterna desligada',.8)}
+// Neblina extra por posição no mundo: a partir de extraFogZ (indo pro norte) o que estiver perto do chão some num cinza azulado.
+// A campanha liga isso no prólogo (a placa da vila); null desliga. Vale só pro quadro em que foi ligada.
+let extraFogZ=null;
+function toggleFlashlight(){flashlight=!flashlight;sfxNamed('switch',.45,flashlight?1.1:.9)||sound(flashlight?1250:900,.04,'square')}
 // Static lights are baked once into a half-metre grid over the ground.
 function bakeLights(){
  const grid=new Float32Array(lightCols*lightRows*3);
@@ -84,9 +87,12 @@ function nightPass(){
    active.push({x:f.x,y:f.y,z:f.z,r2:radius*radius,inv:1/(radius*radius),r:(n>>16&255)/255*k,g:(n>>8&255)/255*k,b:(n&255)/255*k});
  }
  castleLights(active);goreLights(active);
+ const xf=extraFogZ;extraFogZ=null; // a campanha liga de novo a cada quadro (dentro do castleLights)
  const roll=Math.cos(cameraRoll),tilt=Math.sin(cameraRoll),inv=1/focal,hw=width*.5,hh=height*.5,dim=castleDim();
- const ambR=(bloodMoon?.50:.30)*dim,ambG=(bloodMoon?.30:.33)*dim,ambB=(bloodMoon?.32:.44)*dim;
- const fogR=bloodMoon?62:27,fogG=bloodMoon?18:31,fogB=bloodMoon?26:49,density=bloodMoon?.034:.04;
+ // A campanha pode trocar o tom do ambiente e da neblina (a masmorra é mais fria e mais escura).
+ const tone=typeof campaignTone==='function'?campaignTone():null;
+ const ambR=tone?tone.amb[0]:(bloodMoon?.50:.30)*dim,ambG=tone?tone.amb[1]:(bloodMoon?.30:.33)*dim,ambB=tone?tone.amb[2]:(bloodMoon?.32:.44)*dim;
+ const fogR=tone?tone.fog[0]:bloodMoon?62:27,fogG=tone?tone.fog[1]:bloodMoon?18:31,fogB=tone?tone.fog[2]:bloodMoon?26:49,density=tone?tone.density:bloodMoon?.034:.04;
  const count=active.length;
  if(fogDensity!==density){fogDensity=density;for(let i=0;i<1024;i++)fogTable[i]=1-Math.exp(-i/6*density)}
  for(let y=0;y<height;y++){
@@ -122,6 +128,10 @@ function nightPass(){
      }
      const p=pixels[i],fog=fogTable[Math.min(1023,dist*6|0)];
      keep=1-fog;lr*=keep;lg*=keep;lb*=keep;fr=fogR*fog;fg=fogG*fog;fb=fogB*fog;
+     if(xf!==null&&wz>xf){
+       let e=Math.min(1,(wz-xf)/4.4);e=e*e*(3-2*e)*(wy<6?1:wy>14?0:(14-wy)/8)*.96;
+       const m=1-e;lr*=m;lg*=m;lb*=m;fr=fr*m+66*e;fg=fg*m+74*e;fb=fb*m+90*e;
+     }
      pixels[i]=(255<<24)|(Math.min(255,(p>>16&255)*lb+fb)<<16)|(Math.min(255,(p>>8&255)*lg+fg)<<8)|Math.min(255,(p&255)*lr+fr);
    }
  }

@@ -9,7 +9,7 @@ function stopCreeper(enemy){
  spray.classList.remove('active');
  void spray.offsetWidth;
  spray.classList.add('active');
- sound(290,.25,'triangle');
+ sfxNamed('splash',.5);sound(290,.25,'triangle');
  tell('Anti-Creeper · '+antiCreeperCharges+' / 3',1.35);
  hud();
  return true;
@@ -33,7 +33,7 @@ function creep(e,dt){
  }
  if(!seen&&behind&&d<2.35&&hazardDistance(e.x,floorHeight(e.x,e.z)+.55,e.z)<creeperBlastRadius){
    if(stopCreeper(e))return;
-   e.fuse=creeperFuse;sound(310,.62,'triangle');return;
+   e.fuse=creeperFuse;sfxNamed('hiss',.6,.9,e.x,e.z);sound(310,.62,'triangle');return;
  }
  const angle=Math.atan2(dx,dz),rear=cam.yaw+Math.PI;
  const difference=Math.atan2(Math.sin(rear-angle),Math.cos(rear-angle));
@@ -60,7 +60,7 @@ function settle(e,dt){
  if(e.y>floor+.04){
    e.vy=(e.vy||0)-19*dt;e.y=Math.max(floor,e.y+e.vy*dt);e.fall=(e.fall||0)+dt;
    if(e.y<=floor){
-     if(e.vy<-4){e.land=.34;fx.push({x:e.x,y:floor+.08,z:e.z,r:1.1,t:.26,life:.26,color:'b9b2a3',ring:true});if(Math.hypot(e.x-cam.x,e.z-cam.z)<20)sound(82,.12,'triangle')}
+     if(e.vy<-4){e.land=.34;fx.push({x:e.x,y:floor+.08,z:e.z,r:1.1,t:.26,life:.26,color:'b9b2a3',ring:true});if(Math.hypot(e.x-cam.x,e.z-cam.z)<20){sfxNamed('step',.35,.7,e.x,e.z);sound(82,.12,'triangle')}}
      e.vy=0;e.fall=0;
    }
  }else{e.y=floor;e.vy=0;e.fall=0}
@@ -73,8 +73,7 @@ function enrage(e){
  e.rage=true;
  fx.push({x:e.x,y:floorHeight(e.x,e.z)+.5,z:e.z,t:.45,life:.45,r:1.6,color:'ff6a2a'});
  fx.push({x:e.x,y:floorHeight(e.x,e.z)+.1,z:e.z,t:.5,life:.5,r:2.2,color:'ff8a3a',ring:true});
- sound(120,.55,'sawtooth');sound(240,.3,'square');
- if(Math.hypot(e.x-cam.x,e.z-cam.z)<26)tell('A cobra vermelha entrou em fúria!',1.4);
+ sfxNamed('boom',.8,1,e.x,e.z);sound(120,.55,'sawtooth');sound(240,.3,'square');
 }
 function scorch(e,moved){
  e.trail=(e.trail||0)+moved;
@@ -131,11 +130,11 @@ if(e.type===3){
     }
     return;
   }
-  if(!e.rest&&dist<6.1&&Math.abs(floor-jumpHeight)<1.4&&attackLine()&&walkableLine(e.x,e.z,cam.x,cam.z)){e.windup=1.65;e.heading=Math.atan2(dx,dz);sound(310,.23,'triangle');return}
+  if(!e.rest&&dist<6.1&&Math.abs(floor-jumpHeight)<1.4&&attackLine()&&walkableLine(e.x,e.z,cam.x,cam.z)){e.windup=1.4;e.heading=Math.atan2(dx,dz);sound(310,.23,"triangle");return} // (1.36) era 1,65 s: a amarela prepara o pulo um pouco mais rápido (todos os modos)
 }
 if(e.type===1){e.spit-=dt;if(e.spit<=0&&dist>2&&dist<17){
 let src=parts(e).h,dx=cam.x-src[0],dz=cam.z-src[2],len=Math.hypot(dx,dz);
-if(len>.01&&rayBlock(src,[dx/len,0,dz/len])>len){venom.push({src,x:cam.x,z:cam.z,t:0,duration:clamp(len/9,.85,1.65),from:e});e.spit=3.8;sound(410,.15)}
+if(len>.01&&rayBlock(src,[dx/len,0,dz/len])>len){venom.push({src,x:cam.x,z:cam.z,t:0,duration:clamp(len/9,.85,1.65),from:e});e.spit=3.8;if(typeof spitWarn==='function')spitWarn(src,clamp(len/9,.85,1.65));sound(410,.15)}
 }}
 if(e.type===redId&&!e.rage&&e.hp<e.maxHp*redRage)enrage(e);
 if(dist<1.2&&canBite(e)&&attackLine()){const before=hp;wound(e.rage?'Mordida em fúria':e.type===vampId?'Mordida vampira':e.biteMul>1?'Mordida radioativa':'Mordida',Math.round((e.rage?44:e.type===vampId?30:32)*(e.biteMul||1)));if(e.type===vampId&&hp<before)vampDrain(e);return}
@@ -167,10 +166,11 @@ function snake(e){
    if(j)for(let i=0;i<8;i++){let k=(i+1)%8;face([rings[j-1][i],rings[j-1][k],ring[k],ring[i]],i>4?b.belly:e.type===4&&(j+i)%4===0?'263a2b':e.type===vampId&&(j+i)%4===0?'4a1630':e.type===redId&&(j+i)%3===0?(e.rage&&Math.sin(clock*14+j)>0?'ffb347':'7a1414'):b.body,(j%4===2?.9:1)*(.90+.16*Math.sin((i+.5)*TAU/8)))}
  }
  if(armor(e)){for(let k=-1;k<=1;k++)blob(...p(k*.31,1.38,.15),.19*s,.17*s,.32*s,'80915a',7,4)}
- blob(...h,.6*s,.45*s,.55*s,(e.windup>0||e.fuse>0)&&Math.sin(clock*25)>0?'fff6b9':e.rage&&Math.sin(clock*18)>0?'ff5a1f':b.body,12,6);let y=headY;
+ // e.noHead (campanha, Encapuzadas): a cabeça e o rosto são desenhados por quem pediu, dentro do capuz.
+ if(!e.noHead)blob(...h,.6*s,.45*s,.55*s,(e.windup>0||e.fuse>0)&&Math.sin(clock*25)>0?'fff6b9':e.rage&&Math.sin(clock*18)>0?'ff5a1f':b.body,12,6);let y=headY;
  const detail=(a,yy,z,rx,ry,rz,c)=>blob(...p(a+w,yy,z+.38),rx*s,ry*s,rz*s,c,8,4);
- for(let side of [-1,1]){detail(side*.30,y+.07,.42,.11,.14,.1,e.type===redId?'ffd23a':e.type===vampId?'ff2a3a':'2e2531');detail(side*.30-.025,y+.12,.50,.037,.04,.03,'fff9ef');detail(side*.43,y-.08,.34,.10,.06,.075,'f4a0aa')}
- detail(0,y-.10,.55,.086,.022,.025,'755464');detail(.02,y-.17,.58,.028,.062,.040,'ed839a');
+ if(!e.noHead){for(let side of [-1,1]){detail(side*.30,y+.07,.42,.11,.14,.1,e.type===redId?'ffd23a':e.type===vampId?'ff2a3a':'2e2531');detail(side*.30-.025,y+.12,.50,.037,.04,.03,'fff9ef');detail(side*.43,y-.08,.34,.10,.06,.075,'f4a0aa')}
+ detail(0,y-.10,.55,.086,.022,.025,'755464');detail(.02,y-.17,.58,.028,.062,.040,'ed839a')}
  if(e.type===vampId)vampExtras(e,p,y,w,s);
  if(e.type===2)for(let j=-1;j<=1;j++)detail(j*.23,y+.40,-.04,.10,.13,.10,'e3c1f2');
  if(e.type===redId){

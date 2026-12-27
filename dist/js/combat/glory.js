@@ -143,11 +143,11 @@ function gloryScreen(count){
  const overlay=document.getElementById('screenGore');if(!overlay)return;
  overlay.style.setProperty('--blood-opacity',screenBlood.toFixed(3));
  for(let i=0;i<count;i++){
-   const stain=document.createElement('i'),size=12+Math.random()*22;
-   stain.className='gore-splat heavy'+(i%2?' stay':'');
+   const stain=paintBloodSplat(true),size=16+Math.random()*20;
+   stain.className='gore-splat px wet heavy'+(i%2?' stay':'');
    stain.style.left=(Math.random()*80)+'%';stain.style.top=(Math.random()*70)+'%';
-   stain.style.width=size+'%';stain.style.height=(size*.75)+'%';
-   stain.style.transform='rotate('+(Math.random()*360|0)+'deg)';
+   stain.style.width=size+'vmin';stain.style.height=(size*1.15)+'vmin';
+   stain.style.transform='rotate('+((Math.random()-.5)*30|0)+'deg)';
    stain.style.setProperty('--drip',(30+Math.random()*90|0)+'%');
    overlay.appendChild(stain);
  }
@@ -284,7 +284,7 @@ function updateGlory(dt){
      // O chute joga a cobra pra trás e ela desaba no chão.
      const k=easeMotion((t-.33)/.17),ax=Math.sin(g.yaw0??cam.yaw),az=Math.cos(g.yaw0??cam.yaw);
      if(t<.33)g.yaw0=cam.yaw;
-     e.x=g.ex+ax*.75*k;e.z=g.ez+az*.75*k;
+     if(!e.inHole){e.x=g.ex+ax*.75*k;e.z=g.ez+az*.75*k} // (1.29) a do bueiro não sai do buraco
      e.droop=mix(.3,1,easeMotion((t-.34)/.16));
      if(passed(prev,t,.5))e.land=.3;
      e.heading=Math.atan2(cam.x-e.x,cam.z-e.z);

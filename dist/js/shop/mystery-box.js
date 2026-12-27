@@ -36,7 +36,7 @@ function takeBoxWeapon(){
  boxDraw={phase:'close',t:0,selected,lift:boxDraw.lift};
  if(slot===active){stopReloadSound();weapon=selected;ammo=cap;reserve=startingReserve;packed=false;reloading=reloadTotal=0;weaponSwap={index:slot,elapsed:.14,swapped:true}}
  else {slots[slot]={weapon:selected,ammo:cap,reserve:startingReserve,packed:false};equipSlot(slot)}
- tell(guns[selected].name+' na mão',1.2);sound(660,.08,'triangle');sound(990,.14,'triangle');
+ sfxNamed('coffin',.6,1.1);sound(660,.08,'triangle');sound(990,.14,'triangle');
  hud();
 }
 function boxLift(){
@@ -58,30 +58,31 @@ function animateBox(dt){
      while(next===boxDraw.shown)next=[...boxPool,5][Math.floor(Math.random()*(boxPool.length+1))];
      boxDraw.shown=next;
      boxDraw.nextFlip=boxDraw.t+mix(.06,.32,u*u);
-     sound(520+Math.random()*260,.035,'square');
+     sfxNamed('tick',.35,.9+Math.random()*.4)||sound(520+Math.random()*260,.035,'square');
    }
    if(boxDraw.t>=boxSpin&&boxDraw.joker){
-     points+=boxDraw.paid;hud();
+     // 1.28: a cobra dourada não devolve mais os pontos gastos.
      boxDraw={phase:'joker',t:0,lift:boxDraw.lift};
-     tell('COBRA DOURADA! A caixa vai mudar de lugar · pontos devolvidos',3);
-     sound(180,.5,'sawtooth');sound(92,.7,'square');
+     tell('COBRA DOURADA! A caixa vai mudar de lugar',3);
+     // (1.30) risadinha travessa gravada; sem a gravação, o som sintetizado de antes
+     if(!(typeof sfxNamed==='function'&&sfxNamed('giggle',.9,1.35))){const raw=sfxRawSound||sound;raw(180,.5,'sawtooth');raw(92,.7,'square')}
    }else if(boxDraw.t>=boxSpin){
      Object.assign(boxDraw,{phase:'ready',t:0,shown:boxDraw.selected});
-     tell(guns[boxDraw.selected].name+' · E para pegar',2);sound(1010,.25);sound(1520,.18,'triangle');
+     tell(guns[boxDraw.selected].name+' · E para pegar',2);sfxNamed('reward',.6,1.1);sound(1010,.25);sound(1520,.18,'triangle');
    }
  }else if(boxDraw.phase==='ready'){
    if(boxDraw.t>=boxOffer){
      boxDraw={phase:'close',t:0,selected:boxDraw.selected,lift:boxLift(),lost:true};
-     tell('A caixa levou a arma de volta',1.4);sound(220,.3,'sawtooth');
+     tell('A caixa levou a arma de volta',1.4);sfxNamed('weird',.5);sound(220,.3,'sawtooth');
    }
  }else if(boxDraw.phase==='joker'){
    const t=boxDraw.t,before=t-dt;
    if(Math.floor(before*2.6)!==Math.floor(t*2.6)&&t<2.2)sound(2400+Math.random()*900,.09,'sawtooth');
    if(before<2.7&&t>=2.7)sound(70,1.6,'sawtooth');
-   if(t>=jokerSink){moveChest();boxDraw={phase:'rise',t:0};sound(330,.3,'triangle');sound(660,.5,'triangle')}
+   if(t>=jokerSink){moveChest();boxDraw={phase:'rise',t:0};sfxNamed('magic',.5,.9);sound(330,.3,'triangle');sound(660,.5,'triangle')}
  }else if(boxDraw.phase==='rise'){
    if(boxDraw.t>=jokerRise)boxDraw=null;
- }else if(boxDraw.t>=boxClose){boxDraw=null;sound(140,.12,'triangle')}
+ }else if(boxDraw.t>=boxClose){boxDraw=null;sfxNamed('wood',.5);sound(140,.12,'triangle')}
  if(boxDraw&&boxDraw.phase!=='close'&&boxDraw.phase!=='joker'&&boxDraw.phase!=='rise')boxDraw.lift=boxLift();
 }
 function landingWave(){

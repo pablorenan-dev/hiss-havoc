@@ -34,7 +34,7 @@ function landBolt(shot,enemy,head){
  const killed=damage(enemy,guns[crossbowId].damage*(head?2:1)*(shot.packed?1.65:1)*gunScale(crossbowId),insta>0,false,shot.origin,shot.position);
  if(!killed)enemy.slow=Math.max(enemy.slow||0,.85);
  if(head&&killed)points+=8;
- showHit(head);
+ showHit(head);if(head&&killed)headshotSound();
  hud();
 }
 function updateElectricFields(dt){

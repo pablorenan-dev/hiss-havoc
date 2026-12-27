@@ -1,7 +1,7 @@
 'use strict';
 // render(): monta o quadro inteiro (mundo, efeitos, arma, mira e filtros).
-function render(){focal=height*.83*(1+zoom*(weapon===4?1.48:.44)-sprintBlend*.09-Math.max(dashBlend*.12,momentumStrength()*.10))*(1+viewFov);cy=Math.cos(cam.yaw);sy=Math.sin(cam.yaw);cp=Math.cos(cam.pitch);sp=Math.sin(cam.pitch);sky();const insideCastle=cam.z>66;for(let f of map)if(!insideCastle||f.zmax>38)drawFace(f);if(cam.z>36)for(const f of castleInterior)drawFace(f);layer=[];for(let e of mode==='intro'?mascots:mobs){if(coords([e.x,1,e.z])[2]<-2)continue;drawSpawningSnake(e);if(e.burn>0)drawBurning(e)}drawMysteryBox();
-for(let shot of venom){const u=clamp(shot.t/shot.duration,0,1),x=mix(shot.src[0],shot.x,u),z=mix(shot.src[2],shot.z,u),y=mix(shot.src[1],floorHeight(shot.x,shot.z)+.07,u)+(shot.arc??3.7)*4*u*(1-u);
+function render(){focal=height*.83*(1+zoom*(weapon===4?1.48:.44)-sprintBlend*.09-Math.max(dashBlend*.12,momentumStrength()*.10))*(1+viewFov);cy=Math.cos(cam.yaw);sy=Math.sin(cam.yaw);cp=Math.cos(cam.pitch);sp=Math.sin(cam.pitch);sky();cullSetup();const insideCastle=cam.z>66;if(campaignInCrypt()){for(const f of campaignFaces())drawFaceStatic(f)}else{for(let f of map)if(!insideCastle||f.zmax>38)drawFaceStatic(f);if(cam.z>36)for(const f of castleInterior)drawFaceStatic(f)}layer=[];for(let e of mode==='intro'?mascots:mobs){if(coords([e.x,1,e.z])[2]<-2)continue;drawSpawningSnake(e);if(e.burn>0)drawBurning(e)}drawMysteryBox();
+for(let shot of venom){const u=clamp(shot.t/shot.duration,0,1),x=mix(shot.src[0],shot.x,u),z=mix(shot.src[2],shot.z,u),y=mix(shot.src[1],shot.endY??floorHeight(shot.x,shot.z)+.07,u)+(shot.arc??3.7)*4*u*(1-u);
  blob(x,y,z,.21*(shot.size??1),.24*(shot.size??1),.21*(shot.size??1),shot.reflected?(shot.perfect?'ffe27a':'d8f6ff'):shot.color??'3caff4',8,4);const R=shot.radius??2.15;
  for(let i=0;i<24;i++){let a=i*TAU/24,b=(i+1)*TAU/24;let mark=(a,r)=>{const x=shot.x+Math.cos(a)*r,z=shot.z+Math.sin(a)*r;return [x,floorHeight(x,z)+.075,z]};face([mark(a,R-.16),mark(b,R-.16),mark(b,R),mark(a,R)],shot.reflected?'7be8ff':shot.ring??'7be8ff',.86+.14*Math.cos(u*20))}
 }for(const ember of embers){
@@ -17,13 +17,13 @@ for(const field of electricFields)drawElectricField(field);
 drawBlood();drawGore();
 for(const shot of projectiles)drawProjectile(shot);
 for(const f of flames)drawFlame(f);
-for(const b of bombs)drawBomb(b);for(let f of fx){let s=f.r*(.2+.8*(1-f.t/f.life));if(f.ring){for(let i=0;i<28;i++){
+for(const b of bombs)drawBomb(b);for(let f of fx){let s=f.r*(.2+.8*(f.shrink?f.t/f.life:1-f.t/f.life));if(f.ring){for(let i=0;i<28;i++){
  const a=i*TAU/28,b=(i+1)*TAU/28,at=(ang,r)=>[f.x+Math.cos(ang)*r,f.y,f.z+Math.sin(ang)*r];
  face([at(a,s),at(b,s),at(b,s-.24),at(a,s-.24)],f.color,1);
  }}else if(f.plasma){for(let i=0;i<9;i++){const a=i*TAU/9;blob(f.x+Math.cos(a)*s*.70,f.y+Math.sin(a*2)*s*.23,f.z+Math.sin(a)*s*.70,s*.19,s*.19,s*.19,f.color,6,3)}}else blob(f.x,f.y,f.z,s,s,s,f.color,8,4)}for(let f of layer)drawFace(f);nightPass();drawBloodMoon();const showWeapon=mode!=='intro'&&!sniperScoped();
 if(showWeapon)drawFirstPerson();
 retroColors();ctx.putImageData(img,0,0);drawBeaconOverlay();drawSmoke(showWeapon);drawSlideWind();
-$('reticle').style.opacity=String(weapon===5?1:1-clamp((zoom-.36)*3,0,1));
+{const ret=$('reticle'),holo=weapon===5&&zoom>.45;ret.style.opacity=String(weapon===5||adsSide()>-.25?1:1-clamp((zoom-.36)*3,0,1));if(ret.classList.contains('ray-holo')!==holo)ret.classList.toggle('ray-holo',holo)}
 if(mode==='live'&&sniperScoped()){
  const radius=height*.43;ctx.fillStyle='#0a0e13';ctx.beginPath();ctx.rect(0,0,width,height);ctx.arc(width/2,height/2,radius,0,TAU);ctx.fill('evenodd');
  ctx.strokeStyle='#151922';ctx.beginPath();ctx.moveTo(width/2-radius,height/2);ctx.lineTo(width/2+radius,height/2);ctx.moveTo(width/2,height/2-radius);ctx.lineTo(width/2,height/2+radius);ctx.stroke();

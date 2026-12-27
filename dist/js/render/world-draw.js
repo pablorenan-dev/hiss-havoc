@@ -114,9 +114,10 @@ function boxLidAngle(){
  return 1.9*(1-easeMotion((t-.15)/.3));
 }
 // World copy of a first-person model, without the hands, laid on its side above the chest.
-function drawBoxWeapon(id,center,heading,size){
+// (1.32) pk desenha a versão do Pack-a-Punch (usado na animação da máquina).
+function drawBoxWeapon(id,center,heading,size,pk=false){
  const saved={weapon,packed,ammo,reloading,reloadTotal,layer},geom=[];
- weapon=id;packed=false;ammo=guns[id].cap;reloading=0;reloadTotal=0;layer=geom;
+ weapon=id;packed=pk;ammo=guns[id].cap;reloading=0;reloadTotal=0;layer=geom;
  try{makeWeaponModel(Infinity,0,0,true)}finally{({weapon,packed,ammo,reloading,reloadTotal,layer}=saved)}
  let lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity];
  for(const f of geom)for(const v of f.v)for(let k=0;k<3;k++){lo[k]=Math.min(lo[k],v[k]);hi[k]=Math.max(hi[k],v[k])}

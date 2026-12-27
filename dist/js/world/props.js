@@ -19,10 +19,17 @@ function hitbox(x,z,w,d,h,walkable=false){
  return bounds;
 }
 function ground(x,z,w,d,c,y=0,precise=false){face([[x-w/2,y,z-d/2],[x+w/2,y,z-d/2],[x+w/2,y,z+d/2],[x-w/2,y,z+d/2]],c,1,precise)}
+// (1.27) Colisão um pouco mais larga que o tronco: antes a câmera entrava na copa (a parte de baixo dela fica
+// na altura dos olhos) e via a árvore por dentro.
 function tree(x,z,s){
- hitbox(x,z,.46*s,.46*s,2.4*s);
+ hitbox(x,z,1.25*s,1.25*s,2.4*s);
  box(x,0,z,.36*s,2.3*s,.36*s,'4a3a2e');blob(x,2.9*s,z,1.35*s,1.55*s,1.2*s,'3f6e4c',7,4);blob(x-.57*s,2.72*s,z-.23*s,.8*s,1*s,.8*s,'9ac989',7,4)}
-function house(x,z,w,h,col,roof){let d=4.9;hitbox(x,z,w+.45,d+.45,h+2.45);box(x,.16,z,w,h,d,col);const f=z-d/2-.13;
+// (1.27) Casas com base de pedra, janelas laterais, beiral com acabamento e calha. houseList guarda onde cada uma está
+// (a campanha usa pra pregar tábuas nas janelas da vila evacuada).
+const houseList=[];
+function house(x,z,w,h,col,roof){let d=4.9;houseList.push({x,z,w,h});hitbox(x,z,w+.45,d+.45,h+2.45);box(x,.16,z,w,h,d,col);const f=z-d/2-.13;
+box(x,0,z,w+.12,.42,d+.12,'6e6258');for(const s of [-1,1]){const sx=x+s*(w/2+.06);box(sx,1.3,z,.1,1.4,1.5,'f8e3c2');box(sx+s*.04,1.42,z,.06,1.16,1.24,'5a7f90');box(sx+s*.06,2.06,z,.06,.07,1.3,'f7d4ae');box(sx+s*.05,1.25,z,.2,.1,1.7,'ac8471')}
+for(const s of [-1,1]){box(x+s*w*.57,h-.06,z,.16,.16,d+.86,'5a4a40');box(x+s*w*.57,h-.2,z,.1,.1,d+.9,'7a7a80')}
 for(let side of [-1,1]){let end=z+side*(d/2+.29);face([[x-w*.55,h+.1,end],[x+w*.55,h+.1,end],[x,h+2.55,end]],col,1.04)}
 for(let s of [-1,1])face([[x+s*w*.57,h+.04,z-d/2-.42],[x,h+2.62,z-d/2-.42],[x,h+2.62,z+d/2+.42],[x+s*w*.57,h+.04,z+d/2+.42]],roof,s<0?.90:1.1);
 box(x+w*.25,h+1,z+1,.7,1.8,.66,'bd7f72');box(x+w*.25,h+2.77,z+1,.88,.2,.84,'f2c5a1');
@@ -103,17 +110,35 @@ function planter(x,z,w,d){
  }
  hitbox(x,z,w,d,1.3);
 }
+// (1.27) Os carros ficaram 30% maiores pra bater com a altura do jogador e das casas.
+const CAR_S=1.3;
 function car(x,z,along,col){
- const w=along?4.3:1.95,d=along?1.95:4.3;
- box(x,.34,z,w,.8,d,col);
- box(x,1.14,z,along?2.3:1.72,.6,along?1.72:2.3,'232a33');
- box(x,1.72,z,along?2.2:1.62,.08,along?1.62:2.2,col);
- for(const a of [-1,1])for(const b of [-1,1]){
-   const wx=x+(along?a*1.35:b*.88),wz=z+(along?b*.88:a*1.35);
-   box(wx,0,wz,along?.66:.26,.66,along?.26:.66,'17191d');
+ carModel(x,z,along,col);
+ hitbox(x,z,(along?4.3:1.95)*CAR_S,(along?1.95:4.3)*CAR_S,1.85*CAR_S);
+}
+// Carro (1.27): carroceria em camadas (para-choques, capô, porta-malas), cabine com vidros e colunas,
+// rodas redondas com calota e caixa de roda, faróis, lanternas, grade, placa e retrovisores.
+// u = comprimento (frente em +u), v = largura. Tudo é multiplicado por CAR_S (a colisão em car() também).
+function carModel(x,z,along,col,opt={}){
+ const S=CAR_S;
+ const B=(u,y,v,lu,ly,lv,c)=>{u*=S;y*=S;v*=S;lu*=S;ly*=S;lv*=S;along?box(x+u,y,z+v,lu,ly,lv,c):box(x+v,y,z+u,lv,ly,lu,c)};
+ const W=(u,v)=>{u*=S;v*=S;const r=.34*S,t=.15*S;along?blob(x+u,r,z+v,r,r,t,'17191d',10,4):blob(x+v,r,z+u,t,r,r,'17191d',10,4)};
+ const dark='1a1c20',glass=opt.glass||'2a3a48',trim=opt.trim||'2a2d33';
+ B(0,.3,0,4.16,.46,1.9,col);
+ for(const s of [-1,1])B(s*2.1,.26,0,.12,.26,1.88,trim);
+ B(1.42,.76,0,1.3,.14,1.84,col);B(-1.62,.76,0,.9,.18,1.84,col);
+ B(-.18,.76,0,2.12,.66,1.72,glass);
+ B(-.18,1.42,0,1.92,.1,1.7,opt.roof||col);
+ for(const u of [.86,-.18,-1.2])for(const s of [-1,1])B(u,.8,s*.84,.1,.64,.07,col);
+ B(.92,.84,0,.05,.54,1.56,opt.windshield||'3a5060');B(-1.24,.84,0,.05,.5,1.5,glass);
+ for(const s of [-1,1]){
+   B(.3,.38,s*.955,.02,.42,.01,dark);B(-.72,.38,s*.955,.02,.42,.01,dark);
+   B(.15,.6,s*.96,.16,.04,.02,'8a8e96');B(-.88,.6,s*.96,.16,.04,.02,'8a8e96');
+   for(const u of [1.35,-1.35]){B(u,.6,s*.9,.86,.1,.16,dark);W(u,s*.9);B(u,.22,s*1.0,.26,.24,.03,'8a8e96')}
+   B(.8,.96,s*1.02,.12,.1,.14,col);
+   B(2.15,.56,s*.62,.04,.16,.34,opt.lights||'f7e6b0');B(-2.15,.6,s*.66,.04,.14,.3,'b01020');
  }
- for(const s of [-1,1])box(x+(along?-w/2:s*.6),.72,z+(along?s*.6:-d/2),along?.06:.34,.18,along?.34:.06,'f7e6b0');
- hitbox(x,z,w,d,1.85);
+ B(2.15,.42,0,.04,.14,.7,trim);B(-2.16,.4,0,.02,.12,.36,'e8e0c8');
 }
 function manhole(x,z,zone){
  spawnPoints.push({x,z,zone});

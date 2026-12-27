@@ -162,7 +162,7 @@ function coopPvpHurt(m){
  if(!coopPvpOn()||coopDead||coopDowned||mode!=='live')return;
  const by=coopFind(m.by),name=by?.name||'Alguém';
  damageFlash=Math.max(damageFlash,.25+Math.min(.3,m.a/150));
- if(demoMode){sound(98,.1,'triangle');return}
+
  const amount=m.a*(perks.has(vestId)?.75:1);
  regenDelay=5.5;sound(120,.14,'square');
  if(hp-amount>0){hp-=amount;updateLifeHud();tell(name+' te acertou'+(m.h?' na cabeça':''),.7);return}

@@ -5,11 +5,14 @@
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
     <meta name="theme-color" content="#14121d">
     <title>Hiss Havoc · Vila Víbora</title>
+    <!-- Ícone: a cabeça da cobra verde, tirada do próprio modelo do jogo (render recortado). -->
+    <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
+    <link rel="icon" type="image/png" href="favicon-32.png" sizes="32x32">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png">
     <link rel="stylesheet" href="css/base.css">
     <link rel="stylesheet" href="css/effects.css">
     <link rel="stylesheet" href="css/alerts.css">
     <link rel="stylesheet" href="css/hud.css">
-    <link rel="stylesheet" href="css/demo.css">
     <link rel="stylesheet" href="css/touch.css">
     <link rel="stylesheet" href="css/feedback.css">
     <link rel="stylesheet" href="css/interface.css">
@@ -18,6 +21,10 @@
     <link rel="stylesheet" href="css/screen-gore.css">
     <link rel="stylesheet" href="css/glory.css">
     <link rel="stylesheet" href="css/coop.css">
+    <link rel="stylesheet" href="css/campaign.css">
+    <link rel="stylesheet" href="css/prompt.css">
+    <link rel="stylesheet" href="css/hud-arm.css">
+    <link rel="stylesheet" href="css/menu.css">
   </head>
   <body data-state="intro">
     <header hidden><div class="brand"><canvas id="logo" width="27" height="26"></canvas><h1>HISS <i>HAVOC</i></h1></div><span class="tag">VILA VÍBORA</span><div class="tools"><button id="guide" aria-label="Controles" title="Controles">?</button></div></header>
@@ -28,7 +35,6 @@
           <div class="stats">
             <div class="round"><small>ONDA</small><b id="wave">01</b></div>
             <div class="score"><small>PONTOS</small><b id="score">500</b></div>
-            <div id="demoTag" aria-label="Modo demo ativo"><small>MODO</small><b>DEMO</b></div>
           </div>
           <div class="location"><i></i> VILA VÍBORA</div>
           <div id="moonTag" hidden>LUA DE SANGUE</div>
@@ -54,12 +60,11 @@
           <p id="summary">Sobrevive às ondas de cobras gigantes pelas ruas da vila.</p>
           <button id="go">▶ &nbsp; Iniciar partida</button>
           <button id="instructions">Controles e arsenal</button>
-          <button id="demo" type="button" aria-pressed="false"><span class="demo-sw" aria-hidden="true"><i></i></span><span class="demo-txt"><b>Modo demo</b><small>Vida e pontos infinitos · até chefes morrem em 1 tiro · F4 chefe</small></span><span id="demo-state">Desligado</span></button>
           <small id="version" aria-label="Versão do jogo"></small>
         </div>
         <div class="bottom">
           <div class="health"><span class="hp-icon" id="lifeIcon" aria-hidden="true"></span><div class="hp-body"><div class="hp-bar" role="img" aria-label="Vida"><i id="lifeFill"></i><span id="lifeText">100</span></div><span class="stam" aria-label="Stamina"><i id="energy"></i></span></div></div>
-          <div class="arm"><div class="arm-head"><small id="weapon">PISTOLA</small><span id="bombs"></span></div><b id="ammo">12<i>/ 12</i></b><div id="slots"><button id="slot0">1 Pistola</button><button id="slot1">2 Vazio</button><button id="slot2" hidden>3 Vazio</button></div></div>
+          <div class="arm"><div class="arm-head"><small id="weapon">PISTOLA</small><span id="bombs"></span></div><b id="ammo">12<i>/ 12</i></b><span id="ammoBar" aria-hidden="true"><i></i></span><div id="slots"><button id="slot0">1 Pistola</button><button id="slot1">2 Vazio</button><button id="slot2" hidden>3 Vazio</button></div></div>
         </div>
         <button id="use"><strong id="offer"></strong><span id="desc"></span></button>
         <button id="menu" aria-label="Pausar partida">Ⅱ</button>
@@ -90,7 +95,6 @@
           <p><b>Glory kill</b><br>De vez em quando, uma cobra quase morta fica atordoada: ela para, pisca laranja e ganha um losango em cima da cabeça por 5 s. Aperta a faca (V, M4 ou o botão Faca, que vira Executar) a até uns 7 metros e tu dá uma investida até ela e executa: arranca a cabeça, derruba e pisa no crânio, parte a cabeça ao meio com as mãos, crava a lâmina no crânio (faca ou adaga, a que tu tiver), corta a cobra no meio com a adaga ou soca e arremessa a Creeper, que explode nas outras. Durante a execução tu não toma dano, e no fim ganha 20 de vida, munição e +100, e as cobras em volta são empurradas.</p>
           <p>R recarrega. G lança uma granada. E compra na banca próxima. F liga e desliga a lanterna. P pausa.</p>
           <p>No toque, use o direcional à esquerda e arraste a cena para mirar. O botão Atirar também gira a câmera: segura e arrasta o dedo pra seguir a cobra atirando. Correr e Luz ficam acima do direcional, o resto em arco em volta do Atirar. Acerte a cabeça para causar dano triplo.</p>
-          <p><b>Modo demo</b><br>Liga na tela inicial ou na pausa. Tu não perde vida, os pontos não acabam (tudo na vila sai de graça) e qualquer acerto mata, inclusive a Naja Rainha e as vampiras (até em névoa). F3 dá +5.000 pontos e F4 pula pra onda do chefe.</p>
           <p><b>Co-op · até 4</b><br>No menu, Co-op cria uma sala com um código de 5 letras. Manda o código pros amigos, eles digitam em Entrar e o host começa a partida. As cobras vão atrás de quem estiver mais perto. Vida, armas, perks e pontos são de cada um, mas as portas abertas e os power-ups valem pra todos. Quem zera a vida fica derrubado: rasteja e atira, e um amigo levanta segurando E por 3 s (+100 pontos). Depois de 30 s sem ajuda, sangra até morrer, assiste um amigo (clique troca) e volta na próxima onda. A partida acaba quando todo mundo estiver caído. Cada jogador a mais traz mais cobras e cobras um pouco mais fortes. Quem cai da internet volta sozinho pra mesma partida, e dá pra entrar com o código numa partida que já começou. O Castelo da Vigília funciona em grupo: qualquer um abre as provas e as relíquias valem pra todos. Se a rede bloquear conexões diretas (alguns 4G e redes de empresa), o jogo passa por um servidor de retransmissão público.</p>
           <p><b>Dois slots</b><br>Troca com 1 e 2, ou toca no slot. Bull Potion libera o 3. A munição fica na arma.</p>
           <p><b>Power-ups</b><br>Às vezes uma cobra derruba um power-up com feixe de luz (até 4 por onda). Passa por cima pra pegar antes que pisque e suma. Munição máxima enche a reserva de todas as armas e as granadas. Insta-kill (a partir da onda 3) mata com um tiro por 15 s. Pontos em dobro dura 30 s. Congelamento trava as cobras por 8 s. Dedetização (a partir da onda 3) elimina todas as cobras do mapa, menos a vermelha, e dá +400.</p>
@@ -132,6 +136,42 @@
     </main>
     <!-- Extensões: só declaram funções; o jogo chama os ganchos delas depois que carrega. -->
     <script src="js/ui/hud.js"></script>
+    <!-- Campanha solo (teste): extensão que só declara funções; só age quando a partida começa pelo botão dela. -->
+    <script src="js/campaign/campaign.js"></script>
+    <script src="js/campaign/encounters.js"></script>
+    <script src="js/campaign/boss-models.js"></script>
+    <script src="js/campaign/path.js"></script>
+    <script src="js/campaign/key-hud.js"></script>
+    <script src="js/campaign/path-bosses.js"></script>
+    <script src="js/campaign/castle-story.js"></script>
+    <script src="js/campaign/castle-perks.js"></script>
+    <script src="js/campaign/castle-gallery.js"></script>
+    <script src="js/campaign/necronomicon.js"></script>
+    <script src="js/campaign/clock-game.js"></script>
+    <script src="js/campaign/castle-quarto.js"></script>
+    <script src="js/campaign/tape-ritual.js"></script>
+    <script src="js/campaign/relic-chains.js"></script>
+    <script src="js/campaign/count134.js"></script>
+    <script src="js/campaign/bats.js"></script>
+    <script src="js/campaign/cut-life.js"></script>
+    <script src="js/campaign/heart-fx.js"></script>
+    <script src="js/campaign/camp-report.js"></script>
+    <script src="js/campaign/lib-hints.js"></script>
+    <script src="js/campaign/boss-smart.js"></script>
+    <script src="js/campaign/inventory.js"></script>
+    <script src="js/campaign/castle-bosses.js"></script>
+    <script src="js/campaign/crypt.js"></script>
+    <script src="js/campaign/crypt-extras.js"></script>
+    <script src="js/campaign/hooded.js"></script>
+    <script src="js/campaign/story.js"></script>
+    <script src="js/campaign/tutorial.js"></script>
+    <!-- Sons do lança-chamas e dos chefes (instalados por último no main.js). -->
+    <script src="js/audio/boss-audio.js"></script>
+    <script src="js/audio/sfx-bank.js"></script>
+    <script src="js/ui/spit-warn.js"></script>
+    <script src="js/audio/footsteps.js"></script>
+    <script src="js/audio/ambience.js"></script>
+    <script src="js/fx/boss-death.js"></script>
     <script src="js/dlc/castle.js"></script>
     <script src="js/dlc/vigil.js"></script>
     <script src="js/fx/gore.js"></script>
@@ -146,10 +186,13 @@
     <script src="js/game/rules.js"></script>
     <script src="js/weapons/guns.js"></script>
     <script src="js/game/state.js"></script>
+    <script src="js/ui/straggler-marks.js"></script>
     <script src="js/world/collision.js"></script>
     <script src="js/enemies/spawn.js"></script>
     <script src="js/enemies/navigation.js"></script>
     <script src="js/player/damage.js"></script>
+    <script src="js/ui/hit-fx.js"></script>
+    <script src="js/ui/ammo-bar.js"></script>
     <script src="js/enemies/snakes.js"></script>
     <script src="js/enemies/boss-naja.js"></script>
     <script src="js/combat/damage.js"></script>
@@ -162,6 +205,8 @@
     <script src="js/combat/glory.js"></script>
     <script src="js/weapons/reload.js"></script>
     <script src="js/shop/perks.js"></script>
+    <script src="js/ui/revive-wings.js"></script>
+    <script src="js/shop/pap-anim.js"></script>
     <script src="js/shop/mystery-box.js"></script>
     <script src="js/player/movement.js"></script>
     <script src="js/game/update.js"></script>
@@ -173,6 +218,7 @@
     <script src="js/render/weapon-models.js"></script>
     <script src="js/render/world-draw.js"></script>
     <script src="js/render/frame.js"></script>
+    <script src="js/render/ambient-occlusion.js"></script>
     <script src="js/input/controls.js"></script>
     <script src="js/enemies/radioactive.js"></script>
     <!-- Co-op: conexão, simulação em grupo, boneco dos amigos e tela de sala (o PeerJS só carrega ao abrir o Co-op). -->
@@ -181,11 +227,18 @@
     <script src="js/net/coop-world.js"></script>
     <script src="js/net/coop-rules.js"></script>
     <script src="js/net/coop-extras.js"></script>
+    <script src="js/player/hero-shapes.js"></script>
+    <script src="js/player/hero-model.js"></script>
+    <script src="js/player/fp-feet.js"></script>
+    <script src="js/player/hero-cosmetic-shapes.js"></script>
+    <script src="js/player/hero-cosmetics.js"></script>
     <script src="js/net/coop-avatar.js"></script>
     <script src="js/net/coop-lobby.js"></script>
     <script src="js/net/coop-look.js"></script>
+    <script src="js/ui/hero-portrait.js"></script>
     <script src="js/net/coop-combat.js"></script>
     <script src="js/net/coop-ui.js"></script>
+    <script src="js/audio/sample-sfx.js"></script>
     <script src="js/main.js"></script>
   </body>
 </html>

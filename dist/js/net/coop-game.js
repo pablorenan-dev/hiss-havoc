@@ -355,8 +355,7 @@ function installCoop(){
  coopWrap('damage',orig=>function(e,qty,instant=false,sniper=false,origin=cam,impact=null){
    if(!coopIsClient())return orig.apply(this,arguments);
    if(!e||!e.nid)return false;
-   if(spawnProgress(e)<1||e.mist>0&&!demoMode||e.glory===true)return false;
-   if(demoMode)instant=true;
+   if(spawnProgress(e)<1||e.mist>0||e.glory===true)return false;
    coopLastHit=performance.now();
    coopSend({t:'hit',id:e.nid,q:coopR(qty),i:instant?1:0,s:sniper?1:0,o:origin?[coopR(origin.x,100),coopR(origin.z,100)]:null,imp:impact?impact.map(n=>coopR(n,100)):null,ks:killStyle||null});
    if(e.boss){if(bloodEnabled&&impact)emitBlood(e,impact);return false}
