@@ -56,3 +56,11 @@ let stickId=null;function joystick(e){let r=$('stick').getBoundingClientRect();s
 function moveKnob(){const k=$('stick').firstElementChild;if(k)k.style.transform=`translate(calc(-50% + ${stick.x*32}px),calc(-50% + ${-stick.z*32}px))`}
 $('stick').onpointerdown=e=>{stickId=e.pointerId;e.target.setPointerCapture(e.pointerId);joystick(e)};$('stick').onpointermove=e=>{if(stickId===e.pointerId)joystick(e)};$('stick').onlostpointercapture=()=>{stickId=null;stick={x:0,z:0};moveKnob()};
 for(let b of document.querySelectorAll('[data-act]')){b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);switch(b.dataset.act){case'aim':aimed=!aimed;b.setAttribute('aria-pressed',String(aimed));break;case'run':runTouch=!runTouch;b.setAttribute('aria-pressed',String(runTouch));break;case'fire':touchFire=true;drag={id:e.pointerId,x:e.clientX,y:e.clientY};fire(true);break;case'boot':boot();break;case'knife':knife();break;case'dash':dash();break;case'slide':slide();break;case'crouch':if(mode==='live'&&onGround)setCrouchToggle(!crouchToggle);break;case'parry':knife();break;case'jump':jumpTouch=true;jump();break;case'grenade':toss();break;case'light':toggleFlashlight();break;case'reload':reload()}};b.onlostpointercapture=()=>{if(b.dataset.act==='fire')touchFire=false;if(b.dataset.act==='jump')jumpTouch=false}}
+// (1.37.1) Vigia da trava: se o jogo está rodando, a pessoa usa mouse e a trava sumiu sem aviso (o Chrome às vezes
+// solta sem disparar o evento, ou recusa sem erro), pausa depois de 1 s. O inventário da campanha solta o mouse de
+// propósito, então ele fica de fora.
+setInterval(()=>{
+ const free=mode==='live'&&!document.hidden&&hasMouse()&&canvas.requestPointerLock&&!document.pointerLockElement&&!(typeof campInv!=='undefined'&&campInv);
+ lockWatch=free?lockWatch+1:0;if(lockWatch>=2){lockWatch=0;setMode('paused')}
+},500);
+let lockWatch=0;
