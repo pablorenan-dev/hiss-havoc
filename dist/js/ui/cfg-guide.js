@@ -9,11 +9,12 @@
 // ficam velhos de novo quando uma arma ou um preço mudar.
 
 // O que não está nos atalhos editáveis (mouse, toque e teclas fixas).
-const CFG_FIXED_KEYS=[
- ['Atirar','Clique esquerdo'],['Mirar','Segura o direito'],['Faca / parry','Botão lateral M4 também'],
- ['Pausar','P ou Esc'],['Trocar de arma','Roda do mouse ou 1, 2 e 3'],
- ['Impulso','X, C e X na mesma direção'],['Manter a velocidade','Pula de novo ao pousar']
-];
+// As combinações usam as teclas que estiverem nos atalhos (se tu trocar o dash, muda aqui também).
+function cfgFixedKeys(){
+ const k=a=>typeof bindName==='function'?bindName(bindCode(a)):a;
+ return [['Atirar','Clique esquerdo'],['Mirar','Segura o direito'],['Pausar','P ou Esc'],
+  ['Impulso',k('dash')+', '+k('slide')+' e '+k('dash')+' na mesma direção'],['Manter a velocidade',k('jump')+' de novo ao pousar']];
+}
 // Uma linha curta do que cada arma faz (na ordem de guns). O resto (pente, PaP) vem dos dados.
 const CFG_GUN_INFO=[
  'Semiautomática. É a arma com que tu começa.',
@@ -39,7 +40,7 @@ const CFG_DROP_INFO={ammo:'Enche a reserva de todas as armas e as granadas.',ins
 
 function cfgEsc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 function cfgFixedKeysHtml(){
- return '<div class="cfg-fixed">'+CFG_FIXED_KEYS.map(([a,k])=>'<div><span>'+cfgEsc(a)+'</span><b>'+cfgEsc(k)+'</b></div>').join('')+'</div>';
+ return '<div class="cfg-fixed">'+cfgFixedKeys().map(([a,k])=>'<div><span>'+cfgEsc(a)+'</span><b>'+cfgEsc(k)+'</b></div>').join('')+'</div>';
 }
 function cfgArsenalHtml(){
  const cards=guns.map((g,i)=>'<div class="cfg-gun" style="--c:#'+g.color+'"><canvas class="cfg-gun-pic" width="120" height="56" data-gun="'+i+'" aria-hidden="true"></canvas>'+
