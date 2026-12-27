@@ -496,4 +496,4 @@ Alterações: mono, 22 kHz, volume normalizado, cortes no começo e no fim.
 
 # (1.36)
 musicbox-1.ogg: valsa original composta no jogo (tools/musicbox136.py), timbre de caixinha sintetizado.
-knife-1..3.ogg: corte seco montado a partir de whoosh-2 e blade-1 (CC0, Kenney/OpenGameArt) em tools/knife136.py.
+knife-1..3.ogg: "Silvo rápido", uma varredura de ruído sintetizada no jogo com um pedaço de blade-1 (CC0, Kenney/OpenGameArt), em tools/knife136.py.

@@ -2,7 +2,7 @@
 # Duas versões. Melodia e harmonia nossas (ré menor), sem tirar nada de música de outro jogo.
 import numpy as np,subprocess,io,wave,sys
 SR=32000;rng=np.random.default_rng(1335)
-OUT=sys.argv[1] if len(sys.argv)>1 else '/home/user/sompage/v2/'
+OUT=(sys.argv[1].rstrip('/')+'/') if len(sys.argv)>1 else './'
 def N(t):return int(t*SR)
 def hz(m):return 440*2**((m-69)/12)
 def fft_filter(x,lo=None,hi=None,peaks=()):
