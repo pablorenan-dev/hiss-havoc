@@ -9,6 +9,18 @@ O jogo segue [versionamento semântico](https://semver.org/lang/pt-BR/): `MAIOR.
 
 A versão aparece no menu inicial e fica em `GAME_VERSION`, no `dist/js/core/base.js` (até a 1.9.3 ficava no topo do `dist/game.js`).
 
+## [1.37.0] - 2026-12-26
+
+### Todos os modos
+- A tela "Controles e arsenal" (a da primeira versão do jogo, um texto corrido com números velhos) saiu do menu. O conteúdo foi pras Configurações, em abas no mesmo estilo das outras:
+  - **Controles:** sensibilidade, eixo Y e atalhos editáveis, como antes, e embaixo o que não muda de tecla (atirar, mirar, pausar, trocar de arma, impulso).
+  - **Arsenal:** cada arma com o desenho do próprio modelo 3D do jogo, o pente, uma linha do que ela faz e o que o Pack-a-Punch dá. Faca, chute e granada no fim.
+  - **Itens:** bebidas e máquinas com ícone, preço e efeito, o Pack-a-Punch e os power-ups.
+  Os nomes, pentes, preços e efeitos saem dos dados do jogo, então não ficam desatualizados de novo.
+- Tela cheia foi pra Configurações > Imagem e os créditos de áudio pra Configurações > Jogo.
+- Pack-a-Punch: o texto da Boomstick fala do salto propulsado e do dano 2,5 vezes maior, e o da Ceifadora diz três ricochetes (dizia cinco).
+- Ícone da cobra refeito: a cabeça de frente, em pixel art, com olhos grandes, bochecha rosada e a língua bifurcada. Vale pro menu e pros favicons (tools/snake_icon.py).
+
 ## [1.36.2] - 2026-12-26
 
 ### Todos os modos

@@ -12,7 +12,7 @@ body[data-state=intro] #startbox #summary{font-size:15px;margin:6px 0 16px;max-w
 body[data-state=intro] #startbox #go{font-size:28px;text-align:center;margin:0 0 18px;padding:14px 18px 16px}
 body[data-state=intro] #startbox #campBtn,body[data-state=intro] #startbox #coopBtn{grid-column:span 3;min-width:0;font-size:15px;line-height:1.25;margin:0 0 18px;padding:11px 10px 12px;text-align:center}
 body[data-state=intro] #startbox #storyBtn,body[data-state=intro] #startbox #settingsBtn{grid-column:span 3;min-width:0;font-size:12px;text-align:center;margin:0 0 12px;padding:9px 4px;background:#16141fdd}
-body[data-state=intro] #startbox #storyBtn::before,body[data-state=intro] #startbox #settingsBtn::before::before{content:none}
+body[data-state=intro] #startbox #storyBtn::before,body[data-state=intro] #startbox #settingsBtn::before{content:none}
 /* Chaves de teste: só o nome e o estado; a explicação fica no title (aparece ao parar o mouse). */
 body[data-state=intro] #startbox #menuBest{margin:10px 0 0}
 body[data-state=intro] #startbox #version{margin:4px 0 0;opacity:.6}
