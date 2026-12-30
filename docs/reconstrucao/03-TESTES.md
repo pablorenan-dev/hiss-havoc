@@ -29,7 +29,7 @@ Ferramentas em `tools/remake/` (precisam de `playwright-core` e `@sparticuz/chro
 - Lanterna estourava paredes de perto: intensidade se adapta à distância e o foco saiu de dentro da arma.
 - Criatura com o corpo preto (faces viradas), máscara parecendo barbatana, cor de meia: corrigido o modelo, máscara colada na cabeça, cor mais escura, capelo que abre antes do bote.
 - O revólver tapava a mira: pose de mira mais baixa.
-- A luta da estufa tirava 96 de vida mesmo vencendo: bote das duas com aviso mais longo e mordida 20.
+- A luta da estufa tirava 96 de vida mesmo vencendo: bote das duas com aviso mais longo e mordida 20 (no teste automático, que não desvia, caiu pra 80).
 
 ## Desempenho
 
