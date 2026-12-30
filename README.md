@@ -4,6 +4,10 @@ Hiss Havoc é um FPS 3D de sobrevivência por ondas. A partida acontece na Vila 
 
 [**Jogar online**](https://pablorenan-dev.github.io/hiss-havoc/dist/)
 
+## Hiss Havoc: A Muda (reconstrução em teste)
+
+Na pasta `game/` está uma demonstração nova, separada do jogo de ondas: um survival horror em primeira pessoa de 10 a 15 minutos, numa colônia alemã da serra gaúcha em 1987. Pra jogar, `cd game` e `py -m http.server 8000` (Windows) e abra http://localhost:8000. Detalhes em [game/README.md](game/README.md) e em [docs/reconstrucao](docs/reconstrucao).
+
 ## Como funciona
 
 - Sobrevive às ondas e usa os pontos pra abrir portões, comprar melhorias e sortear armas na caixa surpresa.
